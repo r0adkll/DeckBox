@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft, revision 2 (2026-12-29).** Tracking issue: #462 (parent #388). PR: #468.
+**Accepted (2026-12-29)** as the switch-over minimum. The deferred parts are not accepted here and await a Phase 5 pricing design. Revision 2. Tracking issue: #462 (parent #388). PR: #468.
 
 - **Scope:** the price UI the Phase 3 switch-over (#440, target date 2027-03-01) needs, and nothing more. By maintainer decision the rest of the first draft moves to a future Phase 5 pricing design ([Deferred](#deferred-to-the-phase-5-pricing-design)).
 - **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Direct mode"), both accepted.
@@ -250,7 +250,7 @@ The price card is built as separate children (date, selector, headline, table), 
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR (#471), for the maintainer's approval. Nothing in this document depends on a change to a schema, a wire type or a route.
+Made in the separate amendment PR (#471), accepted by the maintainer on 2026-12-29. Nothing in this document depends on a change to a schema, a wire type or a route.
 
 | Design | Amendment |
 |---|---|
