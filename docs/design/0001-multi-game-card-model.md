@@ -16,7 +16,7 @@ Proposed in a separate PR after acceptance, as `docs/design/README.md` requires,
 | A2 | Section 6, "Deck and collection value" | Deck and booster pack value use each card's cheapest near-mint raw market price across its variants. `headline_price` is unchanged. | Maintainer decision: totals keep today's meaning (design 0004). |
 | A3 | Section 7, "Game modules add presentation only" | `FilterPresentation` carries a label key, group, order and control hint. Icons resolve in the game's `ui` module. The filter sheet is rebuilt from the search schema at the switch-over. | `:games:api` has no Compose; maintainer decision on the filter sheet (design 0006). |
 | A4 | Section 9 | `Validation` carries structured issues. `GameDefinition` gains presentation data (deck sections, counters, expansion groups, related-card queries, pickers). `DeckBoard` has an id, a kind, limits and a picker id. | Shared UI words shared messages; features need no per-game branches (design 0006). |
-| A5 | Section 10, and "one module per game" wherever it appears | A game is a module group, `:games:<game>:impl` and `:games:<game>:ui`. `:games:public-ui` holds the Compose contract. `:games:api` depends on `:core` and `:backend:contract`. | Maintainer decision, round 6. The roadmap's "Game modules" line needs the same edit. |
+| A5 | Section 10, and "one module per game" wherever it appears | A game is a module group, `:games:<game>:impl` and `:games:<game>:ui`. `:games:public-ui` holds the Compose contract. `:games:api` depends on `:core` and `:backend:contract`. | Maintainer decision, round 6, recorded in the roadmap under "Game modules". |
 
 **Errata** (corrections of text that contradicted the rest of the document; no change of design)
 
