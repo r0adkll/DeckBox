@@ -133,17 +133,22 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :app:{android,common,desktop,ios}
 :core
 :common:{screens,compose,test}
-:data:{network,db,...}:*
+:data:network:{api,impl,direct,test}    CatalogApi and its backend, direct-mode and fake implementations (design 0002)
+:data:db:{catalog,user,mapping}         the two databases and the wire type to DB to domain mappers (design 0001)
+:games:{api,pokemon,...}                game definitions, rules, filter presentation; one module per game (design 0001)
+:backend:{contract,scrydex,server}      wire types and search schemas; Scrydex client and mapper; the Ktor server (design 0002)
 :features:{name}:{api,impl,ui,test}
 :infra:*          cross-cutting infrastructure
 :ui:*             shared UI
 ```
 
+The `:data:network:*`, `:data:db:*`, `:games:*` and `:backend:*` modules are laid out in design 0001 section 10 and design 0002 ("Module layout" and "Client side"). They do not exist yet.
+
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
 - `ui`: Circuit presenters and UIs. Depends on `:api` modules, never on `:impl`.
 - `test`: hand-written fakes and fixtures. No mocking library.
-- New modules are added to `app/common/build.gradle.kts`.
+- New modules are added to `app/common/build.gradle.kts`, except `:backend:server`, `:backend:scrydex` and `:data:network:direct`; see design 0002.
 
 Today's `public` modules become `api`.
 
@@ -152,7 +157,7 @@ Today's `public` modules become `api`.
 - **DI:** Metro, with one `@DependencyGraph(AppScope::class)` per platform, and a `UserScope` that holds a single anonymous session until accounts exist. The usual binding is `@SingleIn(AppScope::class) @ContributesBinding(AppScope::class) @Inject class Impl(...) : Api`. Never bind a function-type typealias; use a `fun interface`.
 - **Screens:** one each of `XScreen`, `XPresenter`, `XUi`, `XUiState` (state plus a sealed `XUiEvent`). `@CircuitInject` goes on both the presenter and the UI. The screen and `Navigator` are plain constructor parameters.
 - **Data:** offline-first. A repository interface in `api`, a Store-backed implementation in `impl`, and the database as the source of truth. Three model layers: network models, database models and domain models, with mappers between them. For the catalog the network models are design 0002's wire types, and catalog search is online only.
-- **Network:** an API interface plus a `KtorXApi` implementation. Every call returns `Result<T>`.
+- **Network:** an API interface plus a `KtorXApi` implementation. Every call returns `Result<T>`. For the catalog the real names are `CatalogApi`, `BackendCatalogApi` and `DirectCatalogApi`; see "Client side" in design 0002.
 - **Database:** SQLDelight with numbered `.sqm` migrations. A schema change without a migration fails CI. Under design 0001 this applies to the user database; the catalog database has no migrations and is replaced by a new versioned file instead.
 - **Errors:** `Result` at the network edge, `LoadState` (Loading / Loaded / Error) in UI state.
 - **Dispatchers:** inject `DispatcherProvider`; do not reference `Dispatchers.*` directly.
@@ -167,11 +172,11 @@ Two designs are accepted and carry the detail. Read the relevant one before touc
 Build these only through their implementation issues, in the order each doc's Rollout gives. If implementation shows a design is wrong, stop and open a PR that amends the doc; do not quietly diverge from it.
 
 - **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`. It holds the Scrydex key, keeps a scheduled, synced copy of the catalog and current prices in Postgres, and answers every app request from that copy. The mobile apps never call Scrydex directly.
-- **Direct mode:** desktop is the exception. It calls Scrydex itself with a key the user supplies, through the same client and mapper the backend uses. Direct mode is built first; the backend is built in parallel once the contract module exists.
+- **Direct mode:** the app calls Scrydex itself, through the same client and mapper the backend uses. In design 0002's words, "Direct mode exists on desktop and in Android debug builds": desktop uses a key the user supplies, and Android debug builds use a developer key from Gradle properties. It is never in release mobile builds and never on iOS ("iOS never links `:backend:scrydex`"). Direct mode is built first; the backend is built in parallel once the contract module exists.
 - **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module (`:backend:contract`), not the domain models.
 - **Two databases:** a disposable catalog database and a protected user database. The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
 - **One module per game** (`:games:api`, `:games:pokemon`, ...). Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
-- **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
+- **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public mobile release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
 - **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until direct mode is complete.
 - **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only, with no accepted design yet (design 0003); do not build any of it. See "Backend, accounts and monetization" in `docs/roadmap.md`.
 
