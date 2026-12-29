@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft, revision 2 (2026-12-29).** Tracking issue: #463 (parent #388). PR: #467.
+**Accepted (2026-12-29).** Revision 2. Tracking issue: #463 (parent #388). PR: #467.
 
 - **Revised together with** design 0004 (pricing UI, PR #468) and design 0006 (multi-game UX, PR #466). The one list of what the switch-over (#440) needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
 - Campfire facts were read from its code on GitHub `main` on 2026-12-29.
@@ -320,7 +320,7 @@ data class SettingsScreen(val page: Page = Page.Root) : BaseScreen(name = "Setti
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR (#471), for the maintainer's approval.
+Made in the separate amendment PR (#471), accepted by the maintainer on 2026-12-29.
 
 | Design | Amendment |
 |---|---|
