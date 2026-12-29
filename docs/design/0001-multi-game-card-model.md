@@ -6,7 +6,7 @@
 
 ## Amendment 1 (2026-12-29): for the UI designs
 
-Proposed in a separate PR after acceptance, as `docs/design/README.md` requires, and in force only once the maintainer approves that PR. It follows from the revisions of designs 0004 (pricing UI), 0005 (settings) and 0006 (multi-game UX) and from the maintainer's round 6 and round 7 decisions. **No database schema and no wire type changes.**
+**Accepted by the maintainer on 2026-12-29** (PR #471). Proposed in a separate PR after this design was accepted, as `docs/design/README.md` requires. It follows from the revisions of designs 0004 (pricing UI), 0005 (settings) and 0006 (multi-game UX) and from the maintainer's round 6 and round 7 decisions. **No database schema and no wire type changes.**
 
 **Amendments**
 

@@ -93,7 +93,7 @@ Made by the maintainer on 2026-12-29, except where a row says "delegated": the m
 | Databases | Two: a disposable catalog database, and a protected user database that keeps a snapshot of every card the user has touched. |
 | Game modules | One module group per game, laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`. The exact names are settled when design 0006 is accepted. |
 | Game and language settings | Owned by design 0005 (settings), as one interface in the settings feature's `api` module. Design 0006 (multi-game UX) consumes it. |
-| Switch-over scope | One shared list of the UI and settings work required at the switch-over (#440), with sizes, risks and cut order, is kept in `docs/design/switch-over-scope.md` once design 0006 is accepted. |
+| Switch-over scope | One shared list of the UI and settings work required at the switch-over (#440), with sizes, risks and cut order, is kept in `docs/design/switch-over-scope.md`, accepted with design 0006. |
 | Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
 | Cut-over to the new model | Phase 3 builds the new data layer as unused modules, then switches every feature over in one change. It is a hard cut-over with no data carried across, since the app is a re-release. |
 
@@ -148,9 +148,9 @@ Runs alongside Phase 1 and produces documents, not code.
 | [0001](design/0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29) |
 | [0002](design/0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29) |
 | 0003 (provisional) | Accounts, entitlements and monetization | To draft |
-| 0004 | Pricing model and UI | Draft, PR #468 |
-| 0005 | Settings rebuild | Draft, PR #467 |
-| 0006 | Multi-game UX: game switching, per-game filters, deck rules and theming | Draft, PR #466 |
+| [0004](design/0004-pricing-ui.md) | Pricing UI for the switch-over | Accepted (2026-12-29) as the switch-over minimum; the rest awaits a Phase 5 pricing design |
+| [0005](design/0005-settings.md) | Settings rebuild | Accepted (2026-12-29) |
+| [0006](design/0006-multi-game-ux.md) | Multi-game UX: game switching, per-game filters, deck rules and theming | Accepted (2026-12-29) |
 | Planned | Product scope: sealed products, listings, card scanning | To draft |
 
 Live verification against Scrydex needs an account and key, which the maintainer is setting up. The maintainer is also putting the questions listed under "Scrydex's terms" in design 0002 to Scrydex, and asking for the answer in writing. The items to verify with a key are listed in both designs and at the end of `docs/research/scrydex-api.md`.
