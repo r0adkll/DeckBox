@@ -1,16 +1,19 @@
 #!/bin/sh
+# Verifies code style before a push. Check only: it never rewrites files and
+# never touches the stash, the index or the working tree, so it is safe to use
+# with several worktrees sharing one repository.
+#
+# ktlint reads the working tree, so uncommitted changes are checked too.
+# Fix violations with `scripts/ktlint --format`, commit, then push again.
 
 echo "**** Running Pre-Push Check ****"
 
-git stash -q --keep-index
+REPO_ROOT="$(git rev-parse --show-toplevel)"
 
-./gradlew spotlessCheck
-./gradlew -P gradle/build-logic spotlessCheck
-
-status=$?
-
-git stash pop -q
+if ! "$REPO_ROOT/scripts/ktlint" --check; then
+  echo "**** Pre-Push Check Failed: run scripts/ktlint --format, commit, and push again ****"
+  exit 1
+fi
 
 echo "**** Pre-Push Check Finished ****"
-
-exit $status
+exit 0
