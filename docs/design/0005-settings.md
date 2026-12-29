@@ -350,7 +350,7 @@ Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR, for the maintainer's approval.
+Made in the separate amendment PR (#471), for the maintainer's approval.
 
 | Design | Amendment |
 |---|---|
