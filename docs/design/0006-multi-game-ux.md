@@ -11,7 +11,7 @@
 
 ## Changes in this revision
 
-This revision answers the independent review on PR #466 and applies the maintainer's round 6 and round 7 decisions.
+This revision answers the independent review on PR #466 and applies the maintainer's round 6, round 7 and round 8 decisions.
 
 **Maintainer decisions applied**
 
@@ -24,6 +24,8 @@ This revision answers the independent review on PR #466 and applies the maintain
 | Pokémon character art, Poké Ball loaders and the bundled card-back images are removed before the first public release; today's energy symbols stay; each later game's symbols are decided in its own review | Section 5. |
 | Beta games are listed with a Beta label. The app keeps the name DeckBox with a game-neutral subtitle | Sections 5 and 6. |
 | Design 0005 owns game and language settings | This document's `GameSettings` and its `:features:mygames` data layer are gone. Section 2 names what it reads. |
+| The attribution credits Scrydex by name as the source of card data and prices, beside the card copyright holders (2026-12-29, round 8; delegated by the maintainer to the coordinator) | Section 5. The wording is a draft in design 0005 that the maintainer must approve before public release. |
+| 2027-03-01 is a target, not a hard deadline, and no fallback applies automatically (2026-12-29, round 8; delegated by the maintainer to the coordinator) | The scope document is reworded. The older filter specs are used only if the maintainer chooses that (Alternatives). |
 
 **Review items, by number in the review**
 
@@ -273,7 +275,7 @@ These are maintainer decisions and facts about the code. This document draws no 
 - **Kept** (decided): today's project-drawn energy symbols, which move to `:games:pokemon:ui`.
 - **Each later game's symbols** are decided in that game's Phase 4 review. `GenericSymbol`, a disc with a short label, renders any token a game has no drawing for.
 - **Beta games** (One Piece and Riftbound on Scrydex today) are listed like any other with a "Beta" label (decided).
-- **Attribution** is a section of design 0005's About pane: each game's notice from `GameIdentity.notice`, and a credit to Scrydex. The open-source licence list is a separate screen there. Both are required before the first public release, not at the switch-over.
+- **Attribution** is a section of design 0005's About pane: each game's notice from `GameIdentity.notice`, and a credit to Scrydex by name as the source of card data and prices (decided). Design 0005 holds the draft wording, which the maintainer must approve before public release. The open-source licence list is a separate screen there. Both are required before the first public release, not at the switch-over.
 - **Renames.** `PokemonCard`, `PokemonCardGrid` and `PokemonList` become `CardTile`, `CardGrid` and `CardList`.
 
 ### 6. Name and store listing
@@ -307,7 +309,7 @@ Decided: the app keeps the name DeckBox, with a game-neutral subtitle. The roadm
 
 ### What the switch-over needs
 
-[`switch-over-scope.md`](switch-over-scope.md) is the single list, shared with designs 0004 and 0005: each item with its owner, module, dependencies and size, what is not required, and what to cut if the date is at risk. This document does not restate it.
+[`switch-over-scope.md`](switch-over-scope.md) is the single list, shared with designs 0004 and 0005: each item with its owner, module, dependencies and size, what is not required, and what to cut if the maintainer decides to protect the target date. This document does not restate it.
 
 **Before the first public release:** the art removals and replacements in section 5, and the attribution section. **With the second game (Phase 4):** My games, the switcher and first run, glyphs and accents, board frames, the capability flags, `:games:test`'s fake game in shared-screen tests.
 
@@ -334,7 +336,7 @@ Made in the separate amendment PR (#471), for the maintainer's approval. None ch
 
 **Everything as data, with no composables from a game.** Suits a game with thin data and fails Pokémon's attacks and Magic's card faces without growing into a layout language. Not chosen for the attributes block; chosen for everything else, which is why the `ui` module is small.
 
-**Keep today's five filter specs, re-pointed at the new query,** and build the generic sheet in Phase 4. Smaller for the switch-over. The reviewer advised it; the maintainer chose the generic sheet now. It remains the fallback if the date is at risk (scope document).
+**Keep today's five filter specs, re-pointed at the new query,** and build the generic sheet in Phase 4. Smaller for the switch-over. The reviewer advised it; the maintainer chose the generic sheet now. It remains a fallback the maintainer can choose; it does not apply automatically (scope document).
 
 **A full colour scheme per game.** Not chosen: it fights dynamic colour and multiplies every screenshot and test by the number of games.
 
@@ -342,7 +344,7 @@ Made in the separate amendment PR (#471), for the maintainer's approval. None ch
 
 ## Open questions
 
-**For the maintainer:** none specific to this document. Rounds 6 and 7 answered its questions. The questions that affect the switch-over as a whole are in the scope document and design 0005.
+**For the maintainer:** none. Rounds 6 and 7 answered this document's questions, and round 8 answered those in the scope document and design 0005.
 
 **To verify with a live key.** No new items. This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, on design 0002's direct-mode checks for Japanese names, and on how complete Scrydex's translations are per field, which decides how often the fallback in section 2 shows.
 
