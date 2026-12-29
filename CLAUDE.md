@@ -94,9 +94,9 @@ Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 :shared                         umbrella module and iOS framework; root UI and DI
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose,resources:strings,settings}
-:data:network:{public,impl}     pokemontcg.io client
+:data:network:{api,impl}        pokemontcg.io client
 :data:db                        SQLDelight schema, adapters, mappers
-:features:{name}:{public,impl,ui}
+:features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
 :di:kotlin-inject-merge, :di:kotlin-inject-merge-annotations
 :thirdparty:shimmer             vendored
@@ -104,9 +104,10 @@ Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 
 Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`).
 
-- `public` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs.
+- `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
+- `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
-- Some source directories have literal dots in their name, for example `features/decks/ui/src/commonMain/kotlin/app.deckbox.ui.decks/`. Search by file name, not by package path.
+- Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
 - Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test}`.
 
 ### Things that will surprise you
@@ -149,8 +150,6 @@ The `:data:network:*`, `:data:db:*`, `:games:*` and `:backend:*` modules are lai
 - `ui`: Circuit presenters and UIs. Depends on `:api` modules, never on `:impl`.
 - `test`: hand-written fakes and fixtures. No mocking library.
 - New modules are added to `app/common/build.gradle.kts`, except `:backend:server`, `:backend:scrydex` and `:data:network:direct`; see design 0002.
-
-Today's `public` modules become `api`.
 
 ### Architecture
 

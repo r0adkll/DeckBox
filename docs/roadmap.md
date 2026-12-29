@@ -98,7 +98,7 @@ Phase 6 is a workstream more than a step in a sequence: it depends only on the b
 
 Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417), with tasks #392 to #416.
 
-**In progress.** #392 (remove parked features and dead code, pause Renovate) is done in PR #420. #393 (rename `public` modules to `api`, fix dotted source directories) is in progress.
+**In progress.** Done: #392 (remove parked features and dead code, pause Renovate) in PR #420, and #393 (rename `public` modules to `api`, fix dotted source directories) in PR #421. In progress: #394 (test infrastructure and `:common:test`) and #400 (replace Spotless with `scripts/ktlint`).
 
 Bring the existing Pokémon app to Campfire parity without changing what it does.
 
@@ -106,7 +106,7 @@ Bring the existing Pokémon app to Campfire parity without changing what it does
 - A staged toolchain upgrade in four hops (see #417), ending at Gradle 9, Kotlin 2.5, AGP 9, Compose Multiplatform 1.13, JDK 21.
 - Metro replaces kotlin-inject and the custom KSP merge processor. KSP is removed. A `UserScope` with a single anonymous session is added as part of this.
 - Circuit 0.40.
-- Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api`, `test` modules with fakes.
+- Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api` (done, #393), `test` modules with fakes.
 - Coil 3 replaces image-loader. Compose Multiplatform resources replace Lyricist.
 - ktlint via `scripts/ktlint` replaces Spotless. Danger, Kover, Renovate rules and CI workflows follow Campfire.
 - Tournaments and playtest have left the build, and `.github/workflows/todo.yml` (the TODO-to-issue bot) is deleted (#392, PR #420).
@@ -123,9 +123,9 @@ Runs alongside Phase 1 and produces documents, not code.
 | [0001](design/0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29) |
 | [0002](design/0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29) |
 | 0003 (provisional) | Accounts, entitlements and monetization | To draft |
-| Planned | Settings rebuild | To draft |
-| Planned | Pricing model and UI | To draft |
-| Planned | Multi-game UX: game switching, per-game filters, deck rules and theming | To draft |
+| 0004 | Pricing model and UI | Being drafted |
+| 0005 | Settings rebuild | Draft, PR #467 |
+| 0006 | Multi-game UX: game switching, per-game filters, deck rules and theming | Draft, PR #466 |
 | Planned | Product scope: sealed products, listings, card scanning | To draft |
 
 Live verification against Scrydex needs an account and key, which the maintainer is setting up. The maintainer is also putting the questions listed under "Scrydex's terms" in design 0002 to Scrydex, and asking for the answer in writing. The items to verify with a key are listed in both designs and at the end of `docs/research/scrydex-api.md`.
