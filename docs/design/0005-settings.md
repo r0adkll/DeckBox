@@ -10,19 +10,32 @@
 
 ## Changes in this revision
 
-This revision answers the independent review on PR #467 and applies the maintainer's round 6 and round 7 decisions.
+This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
 
 **Maintainer decisions applied**
 
 | Decision | Effect here |
 |---|---|
-| Secure storage of the desktop Scrydex key **is a gate for the switch-over** | It stays in the switch-over stage, against the reviewer's suggestion to move it later. The section is corrected so it can be built as written (section 5, [Appendix C](#appendix-c-desktop-key-storage)). The risk to the date is stated in [`switch-over-scope.md`](switch-over-scope.md). |
+| Secure storage of the desktop Scrydex key **is a gate for the switch-over** | It stays in the switch-over stage, against the reviewer's suggestion to move it later. The section is corrected so it can be built as written (section 5, [Appendix C](#appendix-c-desktop-key-storage)). The risk to the target date is stated in [`switch-over-scope.md`](switch-over-scope.md). |
 | No credential store: keep the key for the current run only | Section 5. There is no option to save it unprotected. |
 | Desktop is packaged with Compose Multiplatform's own packaging and signing, not Conveyor | Section 5 says what that means for macOS signing, notarisation and the Keychain. |
 | This document owns game and language settings; design 0006 consumes them | One interface, `GameSettings`, in `:features:settings:api`. It gains card text mode and, with the second game, the current game and My games (section 3). Design 0006 drops its own copy. |
 | Direct mode never spends a credit automatically on stale data; a local daily credit limit exists | Section 4. The cost table matches design 0004 and design 0002. |
 | Privacy policy and terms are static pages on `deckboxtcg.app`, needed before public release | Section 6, Appendix H and Rollout stage C. |
 | Japanese cards show English text where available, printed name always visible | The card text setting's default (section 3). |
+
+**Round 8 decisions (2026-12-29).** The maintainer answered the test machine and Apple signing questions and delegated the others to the coordinator, who decided them. They replace the seven questions this document had open.
+
+| Decision | Decided by | Effect here |
+|---|---|---|
+| **The gate** is satisfied by the macOS Keychain store working in a signed, notarised build and checked by hand. The Windows and Linux stores are enabled one by one after a manual check on each system, and are not a gate | Coordinator, delegated | Section 5, Rollout stages B and C |
+| **Test machines** for Windows and Linux are available | Maintainer | The checks on those systems can be planned (section 5, Rollout stage C) |
+| **Apple signing.** A Developer ID certificate and notarisation credentials are available. The maintainer needs a guided setup | Maintainer | A step-by-step setup wizard is prepared before the signing work ([Appendix C](#appendix-c-desktop-key-storage), Rollout stage B) |
+| **Desktop with no key** opens normally; there is no blocking first-run gate | Coordinator, delegated | Section 4, as already proposed |
+| **Device backups** include the app preferences and the user database, and exclude the catalog database and the image cache | Coordinator, delegated | Section 2, "Device backups" |
+| **Export and delete** ship before the first public release. Import is left to design 0003 | Coordinator, delegated | Moved from stage D to stage C ([Appendix H](#appendix-h-panes-that-arrive-after-the-switch-over)) |
+| **Attribution** credits Scrydex by name as the source of card data and prices, beside the card copyright holders | Coordinator, delegated | Appendices E and H. The wording itself still needs the maintainer's approval before public release |
+| **2027-03-01 is a target,** not a hard deadline | Coordinator, delegated | Context and Rollout |
 
 **Review items, by number in the review**
 
@@ -49,7 +62,7 @@ Responses to the "should consider" items are in [Appendix G](#appendix-g-respons
 - The roadmap says Settings is rebuilt on Campfire's settings pattern, and that the rebuild needs a design because it is user-facing UI.
 - Design 0001 makes English the default card language and says Japanese "is switched on per game in settings". No such setting exists.
 - Design 0002 makes desktop a direct-mode client that uses a Scrydex key the user enters, stored "in the operating system's credential store where one exists", with a settings screen that "says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action".
-- The switch-over (#440) must merge before 2027-03-01 and needs both.
+- The switch-over (#440) needs both. Its target is to merge before 2027-03-01; that is not a hard deadline.
 
 **What Campfire does** (file map in [Appendix D](#appendix-d-campfire-reference-and-departures)).
 
@@ -129,6 +142,12 @@ Low fidelity: structure and wording, not visual design.
 - **Why prefix now, with one anonymous session.** Phase 1 adds `UserScope` with a single anonymous session (#407), and design 0001 names the user database `user-<sessionId>.db`. Using the same id for settings keys keeps a session's data and settings together.
 - **What prefixing costs, honestly.** When accounts arrive, design 0003 still has to decide whether the anonymous session's settings are adopted, copied or left: adopt-or-copy is a migration either way. Campfire leaves signed-out keys unprefixed and seeds an account's keys on first open. Prefixing is chosen here because DeckBox always has a session id; it does not remove that decision.
 - **The session id** is stored by #407 in the app-wide store. This document's code never clears the app-wide store.
+- **Device backups** (Android and iOS; decided in round 8).
+  - *Included:* the app preferences, meaning the one settings store that holds both the app-wide and the per-user keys, and the user database.
+  - *Excluded:* the catalog database and the image cache. Both are downloaded again when needed.
+  - *The session id is backed up with the preferences* and is never excluded on its own. The user database's file name and the per-user keys both contain it, so a restored app that finds the id opens the restored `user-<sessionId>.db` with its settings. A new id is created only when none is stored, so a restore never replaces it.
+  - *Two devices restored from one backup share an id.* That is harmless in the first release: the id only names local storage and is not sent to the backend. Design 0003 must not assume it is unique to a device.
+  - The platform rules that do this are settled in implementation. A backup and restore is checked by hand on each platform before public release: decks, collection and per-user settings are present, and the catalog loads again.
 - **Key length.** Desktop's `java.util.prefs` rejects keys over 80 characters. The prefix with a UUID is 42, so per-user keys stay at 38 or fewer, enforced by a test as in Campfire.
 
 **No migration code and no clean-up step.** The app is a fresh re-release and `modern` is unreleased. `pref_theme` and `pref_dynamic_colors` keep their keys and values. The other seven existing preferences move under the per-user prefix with the same types and defaults; their old unprefixed values are simply never read again. The first draft's version-marker clean-up is dropped: it could have deleted the session id, and nothing released needs it.
@@ -202,7 +221,7 @@ interface DirectModeUsage {
 - **A notice at the top:** the desktop app needs the user's own paid Scrydex plan, DeckBox does not include or sell one, every request is billed to the user's Scrydex account, **Scrydex keeps charging past the plan's credits unless the user sets a cap in their Scrydex dashboard**, and they should set one. It links to Scrydex's pricing page and states no price.
 - **A table of what each kind of action costs** ([Appendix E](#appendix-e-wording)), labelled as an estimate. Design 0004's refresh buttons use the same figures from the same constants.
 
-**With no key.** The app opens normally: decks, collections and favorites work from the user database (design 0001, section 5.2). Catalog screens show one state, "Connect Scrydex to browse cards", with a button that opens `SettingsScreen(Page.Scrydex)`. There is no blocking first-run gate.
+**With no key.** The app opens normally: decks, collections and favorites work from the user database (design 0001, section 5.2). Catalog screens show one state, "Connect Scrydex to browse cards", with a button that opens `SettingsScreen(Page.Scrydex)`. There is no blocking first-run gate (decided in round 8).
 
 **Android debug builds** in direct mode take a developer key from Gradle properties (design 0002) and show no key entry. The limit still applies.
 
@@ -242,15 +261,16 @@ This is the `ScrydexCredentialStore` that issue #431 already names. Its implemen
 
 - **What this protects against:** the key sitting in a preferences file that is backed up, synced or readable by another user of the machine. **What it does not:** software running as the same user. The pane therefore says "stored in the macOS Keychain", not "secure".
 - **Never unprotected.** There is no option to save the key in plain preferences (maintainer decision).
-- **Enabled per operating system, after a manual check.** Each implementation is switched on by a build setting only once the checks in Appendix C have been run on that system and recorded on the implementation PR. Until then that system uses the this-run-only store. macOS is specified in full and is the system the gate is measured on; Windows and Linux are specified so they can be verified later. Whether that satisfies the gate is [open question 1](#open-questions).
+- **Enabled per operating system, after a manual check.** Each implementation is switched on by a build setting only once the checks in Appendix C have been run on that system and recorded on the implementation PR. Until then that system uses the this-run-only store. macOS is specified in full; Windows and Linux are specified so they can be verified on the maintainer's test machines.
+- **What satisfies the switch-over gate** (decided in round 8): the macOS Keychain store works in a signed, notarised build and has been checked by hand. The Windows and Linux stores are not part of the gate.
 
-**Packaging and signing** (maintainer decision: Compose Multiplatform's own packaging, not Conveyor). A Keychain item belongs to the program that created it, so the macOS store needs a build signed with a stable Developer ID identity and notarised; the Compose Gradle plugin can do both, and the project has neither configured today. Unsigned and `./gradlew run` builds never use the Keychain. JNA under the hardened runtime is expected to work and is *unverified*.
+**Packaging and signing** (maintainer decision: Compose Multiplatform's own packaging, not Conveyor). A Keychain item belongs to the program that created it, so the macOS store needs a build signed with a stable Developer ID identity and notarised; the Compose Gradle plugin can do both, and the project has neither configured today. The certificate and credentials are available, and a setup wizard is prepared for the maintainer before that work ([Appendix C](#appendix-c-desktop-key-storage)). Unsigned and `./gradlew run` builds never use the Keychain. JNA under the hardened runtime is expected to work and is *unverified*.
 
 Key-handling rules, signing, mechanics per system, failure handling and the manual checks are in [Appendix C](#appendix-c-desktop-key-storage).
 
 ### 6. Panes that arrive later
 
-None of these is needed for the switch-over. **Appearance**, **About** (links, open-source licences) and **Help and diagnostics** (read-only app and data-source facts) can land any time after the shell. **Data and storage** (clear downloaded card data, clear the image cache), card attribution, backend status and the privacy policy and terms links (static pages on `deckboxtcg.app`, by maintainer decision) arrive before public release. Export and delete of user data come later. They are specified in [Appendix H](#appendix-h-panes-that-arrive-after-the-switch-over).
+None of these is needed for the switch-over. **Appearance**, **About** (links, open-source licences) and **Help and diagnostics** (read-only app and data-source facts) can land any time after the shell. **Data and storage** (clear downloaded card data, clear the image cache, export and delete user data), card attribution, backend status and the privacy policy and terms links (static pages on `deckboxtcg.app`, by maintainer decision) arrive before public release. They are specified in [Appendix H](#appendix-h-panes-that-arrive-after-the-switch-over).
 
 ### 7. The account slot
 
@@ -330,17 +350,11 @@ Made in the separate amendment PR (#471), for the maintainer's approval.
 
 ## Open questions
 
-**For the maintainer**
+**For the maintainer:** none. Round 8 settled the seven questions this document had; see [Changes in this revision](#changes-in-this-revision).
 
-1. **What satisfies the gate.** Recommended: the switch-over requires the macOS Keychain store working in a signed build and checked by hand; Windows and Linux ship their implementations disabled, using the this-run-only store, until each is checked on a real machine. Is that the gate you meant, or must all three be checked before #440?
-2. **Test machines.** Do you have a Windows machine and a Linux desktop (or virtual machines with a desktop session and keyring) for those checks? Asked in round 7 and not yet answered.
-3. **Apple signing.** The macOS store needs a Developer ID Application certificate and notarisation credentials for the desktop build. Do you have them from Campfire's account, and may the desktop build use them?
-4. **Desktop with no key.** Recommended: the app opens, user data works, and catalog screens link to the Scrydex connection pane. Or should first launch require a key?
-5. **Backups.** Recommended: include the app-wide preferences (which hold the session id) and the user database in Android's and iOS's device backups, so a restored phone has its decks and their settings; exclude the catalog database and the image cache. Agreed?
-6. **Export without import.** Recommended: ship export and delete before public release as a one-way backup, and design import with sync in design 0003. Or leave both until then?
-7. **Attribution wording** (Appendix E): is this the text to ship, and should Scrydex be credited by name even though it does not ask for it?
+**Needed from the maintainer before public release,** and not blocking this document: reading and approving the attribution wording in [Appendix E](#appendix-e-wording).
 
-Answered already and no longer asked: no unprotected save (round 7); legal links on `deckboxtcg.app` (round 7); the valuation condition (design 0001: near mint); reuse of the legacy application id (the roadmap: fresh app, no import).
+**Settled by testing:** everything in [Appendix J](#appendix-j-to-verify-before-implementation).
 
 ## Rollout
 
@@ -350,12 +364,12 @@ Nothing starts before this document is accepted. The switch-over's items, with s
 |---|---|---|---|
 | A1. Foundation the switch-over needs | Phase 1, as early as #407 allows | The four settings modules, `AppSettings`, the per-user store, the settings shell with its pane list, theme and display settings moved from `:common:settings` (which is deleted, with its seven readers updated) | Metro and `UserScope` (#407), Compose resources (#404), the app module split (#410), Circuit conventions (#413) |
 | A2. Rest of the foundation | Any time after A1 | Appearance pane, About (links, licences), Help and diagnostics (app and device rows), `:ui:attribution` | A1 |
-| **B. Switch-over** | Phase 3, merged before or with #440 | `GameSettings` and the Games and languages pane; `:infra:secrets` with the macOS store checked and enabled; `ScrydexCredentialStore` and `DirectModeUsage`; the Scrydex connection pane with the notice, cost table and limit; the three catalog states; signing for the macOS desktop build | A1; `:games:api` (#433); direct mode (#431) |
-| C. Before public release | Phase 3, after #440 | Data and storage pane; backend status and "update required"; card attribution; legal links; Windows and Linux stores enabled as each is checked | Catalog database (#434); the maintainer's answers |
-| D. Later | Phases 4 to 6 | My games and current game; export and delete; account, subscription and ads sections | Their own designs |
+| **B. Switch-over** | Phase 3, merged before or with #440 | `GameSettings` and the Games and languages pane; `:infra:secrets` with the macOS store checked by hand in a signed, notarised build and enabled; `ScrydexCredentialStore` and `DirectModeUsage`; the Scrydex connection pane with the notice, cost table and limit; the three catalog states; the signing setup wizard, then signing and notarisation for the macOS desktop build | A1; `:games:api` (#433); direct mode (#431) |
+| C. Before public release | Phase 3, after #440 | Data and storage pane, with export and delete of user data; device backup rules; backend status and "update required"; card attribution; legal links; Windows and Linux stores enabled as each is checked (this can also happen earlier) | Catalog database (#434); the export format; the maintainer's approval of the attribution wording |
+| D. Later | Phases 4 to 6 | My games and current game; import of user data (design 0003); account, subscription and ads sections | Their own designs |
 
 - **If A1 is late,** stage B cannot land: the mock cannot host a pane and there is no per-user store. A1 is therefore on the switch-over's critical path and is listed there as its own item. A2 is not: the switch-over can ship with only the Games and languages pane and, on desktop, the Scrydex connection pane.
-- **Issues,** filed after acceptance: A1's data layer; A1's shell; A2; `:infra:secrets` with the macOS check; the Windows and Linux stores; `ScrydexCredentialStore`, `DirectModeUsage` and the pane; the catalog states; Games and languages; stage C.
+- **Issues,** filed after acceptance: A1's data layer; A1's shell; A2; `:infra:secrets` with the macOS check; the Windows and Linux stores; `ScrydexCredentialStore`, `DirectModeUsage` and the pane; the catalog states; Games and languages; the signing setup wizard; stage C.
 
 **Backing out.** Stage A is a revert; the theme keys are unchanged, so a user's theme survives it. Stage B's panes can be removed without touching stored data, and "Remove key" clears the credential-store item. If key storage proves unworkable on a system, that system stays on the this-run-only store, which is already a supported path.
 
@@ -394,7 +408,7 @@ Actions and read-only rows, which store nothing:
 | Backend status, update required | Help and diagnostics | C |
 | Clear downloaded card data, clear image cache | Data and storage | C |
 | Card attribution, privacy policy, terms | About | C |
-| Export my data, delete my data | Data and storage | D |
+| Export my data, delete my data | Data and storage | C |
 | Account, subscription, ads | reserved slot | D (design 0003) |
 
 Card languages are stored as a comma-joined list of lower-case language codes. The effective set for a game is the stored set, restricted to the languages the game offers, plus `en`.
@@ -520,7 +534,8 @@ All of this is *unverified* until the checks below are run on real machines.
 
 - The desktop app is built with the Compose Gradle plugin's native distributions (`jpackage` underneath). `desktopApp/build.gradle.kts` configures no signing today.
 - **A Keychain item is tied to the program that created it.** For a build signed with a stable Developer ID identity, updates of the app keep access without a prompt. An unsigned or ad-hoc-signed build is identified by its code hash, so every new build makes macOS ask again *(unverified on this app)*.
-- **So the macOS store needs a signed build.** The Compose plugin can sign and notarise (`nativeDistributions.macOS.signing` and `notarization`), given a Developer ID Application certificate and an Apple developer account. Obtaining those is a maintainer action and is on the switch-over scope list.
+- **So the macOS store needs a signed build.** The Compose plugin can sign and notarise (`nativeDistributions.macOS.signing` and `notarization`), given a Developer ID Application certificate and an Apple developer account. The maintainer has both available (round 8). Setting them up is a maintainer action, item D6 on the switch-over scope list.
+- **A setup wizard comes first.** An interactive script, prepared for the maintainer, walks through creating and exporting the certificate, storing the notarisation credentials, the Gradle signing configuration and the CI secrets. It is a deliverable that precedes D6, and it writes no secret into the repository.
 - **Under `./gradlew run`** the calling program is the JDK's `java` binary, so an item written there would belong to the JDK and be readable by any Java program. Development runs therefore never use the Keychain: they use the developer Gradle properties if set, and the this-run-only store otherwise. The Keychain store is enabled only by the release distribution's build setting.
 - **JNA under the hardened runtime.** JNA loads a native library of its own. Campfire ships JNA in a notarised app and had to stop it being extracted unsigned at run time. Compose's packager signs native libraries inside jars and its default entitlements disable library validation, so it is expected to work *(unverified)*; it is the first thing the macOS check covers.
 
@@ -648,7 +663,9 @@ The figures are replaced with measured ones after the verification spike (#425).
 
 In direct mode, added: *Downloading again uses your Scrydex credits.*
 
-**Card attribution, Pokémon** (draft; needs the maintainer's review)
+**Card attribution, Pokémon**
+
+**DRAFT WORDING, NOT APPROVED.** This is a statement made in the maintainer's name. The maintainer must read and approve it before public release. That it credits Scrydex by name is decided; the words are not.
 
 > Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. Card images and text are © their respective owners. DeckBox is not produced, endorsed, supported by or affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.
 >
@@ -704,7 +721,7 @@ Each later game adds its own notice with the game.
 | Linux details | Changed. Package name, Secret Service availability, Flatpak and Snap, the timeout; the pure-Java client is under Alternatives. |
 | Windows details | Changed. No deletion on failure; the directory is named. |
 | Version-marker clean-up | Dropped. |
-| Prefixing | Changed. The cost is stated; the session id's home is named; backups are an open question. |
+| Prefixing | Changed. The cost is stated; the session id's home is named; backups are specified in section 2. |
 | DI of the no-key binding | Changed. A declared object bound per app graph. |
 | One presenter loads everything | Changed. State is loaded per pane; resizing is specified. |
 | Clear catalog does not shrink the file | Changed. The file is deleted and recreated. |
@@ -723,7 +740,7 @@ Arrives before public release (stage C).
 |---|---|---|
 | Clear downloaded card data | Deletes and recreates the catalog database file, the way design 0001 already replaces it on a version change, so the space is really freed. Decks, collections and favorites are untouched, because the user database holds card snapshots. | Yes. **In direct mode the dialog adds that downloading again spends the user's Scrydex credits.** |
 | Clear image cache | Empties the image loader's disk cache. | No |
-| Export my data, delete my data | Stage D. The export format is a contract and is specified with design 0003's sync or in a follow-up to this document. | Delete is two steps; the default button is Cancel. |
+| Export my data, delete my data | Export writes a one-way file; delete removes everything the user has stored. Both ship before the first public release (stage C). The export format is a contract and is specified in a follow-up to this document before it is built. Import is left to design 0003. | Delete is two steps; the default button is Cancel. |
 
 The operations belong to the modules that own the data: the catalog database module exposes the clear, the image loader its own. The settings feature calls them and owns no database code.
 
@@ -733,7 +750,7 @@ The operations belong to the modules that own the data: the catalog database mod
 
 - Links: source on GitHub, report an issue. Privacy policy and terms are static pages on `deckboxtcg.app` (maintainer decision) and are linked from here before public release. URLs come from an `ApplicationUrls` value in `:core`, as in Campfire.
 - Open-source licences: opens `AttributionScreen`, generated by AboutLibraries.
-- Card attribution: one notice per game in the build, taken from that game's identity in design 0006, plus "Card data and prices from Scrydex". Scrydex's docs recommend attribution to copyright holders and ask for none to Scrydex. The draft wording is in Appendix E and needs the maintainer's review before public release.
+- Card attribution: one notice per game in the build, taken from that game's identity in design 0006, plus a credit to Scrydex by name as the source of card data and prices (decided in round 8). Scrydex's docs recommend attribution to copyright holders and ask for none to Scrydex; the credit is given anyway. The wording in Appendix E is a draft that the maintainer must read and approve before public release.
 
 **Help and diagnostics** is read-only: the data source (the DeckBox backend and its host, or "Scrydex, with your key"), the app version, version code and build commit, the OS, and the catalog's content version. Backend reachability and "update required" arrive in stage C. "Copy diagnostics" copies those rows as text and never includes the Scrydex key, its hint or the team id.
 
