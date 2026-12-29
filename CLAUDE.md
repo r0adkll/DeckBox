@@ -20,7 +20,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **No commit attribution.** Do not add `Co-Authored-By` trailers to commits, and do not add "Generated with" lines to commits or pull request descriptions.
 - **Never bypass commit signing.** If this checkout is configured to sign commits, never bypass signing. If signing fails, retry a few times over a few minutes, then stop and report.
 - **Use the glossary.** `CONTEXT.md` defines the domain vocabulary. Say "expansion", not "set"; "variant", not "printing" or "finish".
-- **Subagents.** Subagents spawned for this workstream state what they could not verify, and never mark a design Accepted or merge a PR themselves.
+- **Spawned agents.** Agents spawned for this workstream state what they could not verify. They never merge a PR, and they mark a design Accepted only when the coordinator tells them the maintainer has approved it.
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
 - **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests.
@@ -47,7 +47,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392, #393, #394 (test infrastructure, PR #470) and #400 are done. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392, #393, #394 (test infrastructure, PR #470) and #400 are done; #395, #396 and #399 are in progress. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
