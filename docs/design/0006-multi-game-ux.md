@@ -1,6 +1,6 @@
 # Design 0006: Multi-game UX
 
-- **Status:** Draft (2026-12-29)
+- **Status:** Draft (2026-12-29). PR #466
 - **Tracking issue:** #464 (parent #388)
 - **Related:** 0001 Multi-game card model and schema (accepted), 0002 Scrydex access and backend (accepted), #462 pricing UI, #463 settings rebuild, #440 Phase 3 switch-over
 
