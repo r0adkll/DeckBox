@@ -3,7 +3,7 @@ name: TODO <> Issues
 on:
   push:
     branches:
-      - main
+      - modern
 
 jobs:
   build:
