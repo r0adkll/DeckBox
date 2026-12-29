@@ -38,6 +38,7 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 
 - If implementation shows the design is wrong, stop and open a PR that amends the doc. Do not quietly diverge from it.
 - A design that replaces an earlier one sets the earlier doc's status to "Superseded by NNNN".
+- Typo-level errata in an accepted design, which do not change its meaning, may be fixed as mechanical changes after agent review. Anything that changes meaning still needs the maintainer's approval.
 
 ## Index
 
@@ -46,7 +47,7 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 | [0001](0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29), PR #389 |
 | [0002](0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29), PR #390 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
-| 0004 | Pricing model and UI | Being drafted |
+| 0004 | Pricing model and UI | Draft, PR #468 |
 | 0005 | Settings rebuild | Draft, PR #467 |
 | 0006 | Multi-game UX | Draft, PR #466 |
 

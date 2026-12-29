@@ -136,7 +136,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :common:{screens,compose,test}
 :data:network:{api,impl,direct,test}    CatalogApi and its backend, direct-mode and fake implementations (design 0002)
 :data:db:{catalog,user,mapping}         the two databases and the wire type to DB to domain mappers (design 0001)
-:games:{api,pokemon,...}                game definitions, rules, filter presentation; one module per game (design 0001)
+:games:api, :games:{game}:{impl,ui}     game definitions; one module group per game: rules, filters and formats in impl (no Compose), UI in ui
 :backend:{contract,scrydex,server}      wire types and search schemas; Scrydex client and mapper; the Ktor server (design 0002)
 :features:{name}:{api,impl,ui,test}
 :infra:*          cross-cutting infrastructure
@@ -174,7 +174,7 @@ Build these only through their implementation issues, in the order each doc's Ro
 - **Direct mode:** the app calls Scrydex itself, through the same client and mapper the backend uses. In design 0002's words, "Direct mode exists on desktop and in Android debug builds": desktop uses a key the user supplies, and Android debug builds use a developer key from Gradle properties. It is never in release mobile builds and never on iOS ("iOS never links `:backend:scrydex`"). Direct mode is built first; the backend is built in parallel once the contract module exists.
 - **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module (`:backend:contract`), not the domain models.
 - **Two databases:** a disposable catalog database and a protected user database. The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
-- **One module per game** (`:games:api`, `:games:pokemon`, ...). Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
+- **One module group per game,** laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`, beside `:games:api`. This refines design 0001's single `:games:pokemon` module; the exact names are settled when design 0006 is accepted. Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
 - **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public mobile release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
 - **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until direct mode is complete.
 - **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only, with no accepted design yet (design 0003); do not build any of it. See "Backend, accounts and monetization" in `docs/roadmap.md`.

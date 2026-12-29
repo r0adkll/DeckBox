@@ -35,6 +35,8 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Game order | Pokémon first, then Lorcana and Magic: The Gathering, then Gundam, One Piece and Riftbound. The model is designed for all six from the start. |
 | Japanese Pokémon cards | In the first release. |
 | Language | English by default. Japanese is switched on per game. |
+| Japanese cards in deck validation | Japanese and English prints count as the same card. A card with no translation is reported as "could not be checked". |
+| Text on Japanese cards | English text is shown where available, with the printed name always visible. |
 | Mobile distribution | Google Play and the App Store only. |
 | Desktop release | Desktop does not ship until direct mode (a Scrydex key supplied by the user) is complete. |
 | Public release | The official public mobile release waits for Scrydex's written confirmation of its terms. Private and tester builds may use the backend meanwhile. |
@@ -42,12 +44,17 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Deck boards | In the schema from the start. |
 | Collection | Counted per variant, with optional condition and grade. |
 | Catalog search | Online only. No offline catalog search. Desktop and mobile search may behave slightly differently. |
+| Filter sheet | The generic, schema-driven filter sheet is rebuilt for the Phase 3 switch-over, not deferred to Phase 4. |
 | Filter options | Bundled, not fetched: the option lists are part of each game's search schema in the shared contract module and ship inside the app. Game modules add presentation only. The backend's sync alerts the maintainer when a bundled list is missing a value. |
 | Deck legality | Validation and legality are computed on demand from card snapshots, not stored. |
 | "Evolves into" | Dropped entirely. Scrydex documents no `evolves_to` field, only `evolves_from`. |
 | Price freshness | At launch, prices for long-tail cards may be up to about 8 days old. The UI shows the date on any price fetched more than 48 hours ago. |
 | Graded prices and trends | Optional throughout. They may be absent on the Starter plan; where they are, the app hides graded valuation instead of showing zero. |
 | Marketplace buy links | Dropped. Scrydex documents no marketplace URLs. |
+| Pokémon artwork | Pokémon character art, Poké Ball loaders and bundled real card-back images are removed before the first public release, replaced by a neutral card back, with an attribution screen added. |
+| Game symbols | Today's energy symbols stay. Each new game's symbols are decided in its Phase 4 review. |
+| Beta games | Listed in the game list with a Beta label. |
+| App name and store listing | The app keeps the name DeckBox, with a game-neutral subtitle. Supported games are listed in the store description, not the title. The icon is revisited before public release. |
 | Parked | Tournaments and playtest are removed from the build during modernization and revisited after multi-game ships. They stay in git history. Settings is rebuilt on Campfire's settings pattern. |
 
 ### Architecture
@@ -68,7 +75,7 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Alerts | Sent to email or a private Discord webhook. |
 | Desktop | Direct mode: desktop calls Scrydex with a key supplied by the user, not the backend. |
 | Databases | Two: a disposable catalog database, and a protected user database that keeps a snapshot of every card the user has touched. |
-| Game modules | One module per game. |
+| Game modules | One module group per game, laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`. The exact names are settled when design 0006 is accepted. |
 | Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
 | Cut-over to the new model | Phase 3 builds the new data layer as unused modules, then switches every feature over in one change. It is a hard cut-over with no data carried across, since the app is a re-release. |
 
@@ -79,7 +86,7 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | 0. Groundwork | Agent docs, design-review process, tracker, CI green | None |
 | 1. Modernize | Campfire parity on the existing Pokémon app. Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417) | None (mechanical) |
 | 2. Design track | Design docs, written in parallel with Phase 1 | Design review for each |
-| 3. Pokémon on Scrydex | Backend, new data layer and pricing on the new model, at feature parity | Phase 2 designs accepted |
+| 3. Pokémon on Scrydex | Backend, new data layer and pricing on the new model, at feature parity | Designs 0001 and 0002 accepted (done). The pricing UI, settings and multi-game UX designs gate only their own screens at the switch-over. |
 | 4. More games | Lorcana and Magic, then Gundam, One Piece, Riftbound | Per-game design review |
 | 5. Expanded features | Price history, graded prices, sealed products, listings, card scanning, release automation | Design review for each |
 | 6. Accounts and monetization | User accounts, entitlements, ads and subscriptions | Backend live (Phase 3); design 0003 accepted |
@@ -123,7 +130,7 @@ Runs alongside Phase 1 and produces documents, not code.
 | [0001](design/0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29) |
 | [0002](design/0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29) |
 | 0003 (provisional) | Accounts, entitlements and monetization | To draft |
-| 0004 | Pricing model and UI | Being drafted |
+| 0004 | Pricing model and UI | Draft, PR #468 |
 | 0005 | Settings rebuild | Draft, PR #467 |
 | 0006 | Multi-game UX: game switching, per-game filters, deck rules and theming | Draft, PR #466 |
 | Planned | Product scope: sealed products, listings, card scanning | To draft |
@@ -137,15 +144,17 @@ Live verification against Scrydex needs an account and key, which the maintainer
 - The backend from design 0002 in its minimal first version, built in parallel once the contract exists. It runs self-hosted for testing first and moves to Fly.io before the public release.
 - A new network layer, the two databases, the Pokémon game module and the domain model from design 0001, built as new modules that nothing uses yet.
 - Pricing from Scrydex, replacing the TCGPlayer- and Cardmarket-shaped tables.
+- The generic, schema-driven filter sheet, rebuilt for the switch-over.
 - One change that switches every feature to the new modules and removes the old ones.
 - English and Japanese Pokémon cards, with English as the default.
 - Feature parity with the Pokémon app as it stood at the end of Phase 1, minus marketplace buy links and "evolves into".
 - Target: the switch-over is merged before March 1, 2027.
+- Before the first public release: Pokémon character art, Poké Ball loaders and bundled real card-back images are removed, and the icon is revisited.
 - The official public mobile release waits for Scrydex's written confirmation. Private and tester builds may use the backend before then. Desktop ships when direct mode is complete.
 
 ### Phase 4: More games
 
-Lorcana and Magic: The Gathering first, since they are generally available on Scrydex and well documented. Then Gundam, One Piece and Riftbound. One Piece and Riftbound are in beta on Scrydex, and its terms allow beta features to be withdrawn. Each game is its own module.
+Lorcana and Magic: The Gathering first, since they are generally available on Scrydex and well documented. Then Gundam, One Piece and Riftbound. One Piece and Riftbound are in beta on Scrydex, and its terms allow beta features to be withdrawn. Each game is its own module group.
 
 ### Phase 5: Expanded features
 

@@ -108,7 +108,7 @@ The local database that holds decks, collections, favorites and other data the u
 
 **Wire type**:
 A versioned type in the shared contract module that describes data exchanged between the backend and the apps. Distinct from the domain model and from Scrydex's own JSON.
-_Avoid_: DTO (ambiguous with the Scrydex client's types), API model
+_Avoid_: DTO in prose (ambiguous with the Scrydex client's types), API model. The `Dto` suffix on wire type names in code, such as `CardDto`, is kept.
 
 **Price snapshot**:
 The backend's own stored record of a variant's raw price for one condition, written on a day the fetched price had changed. The backend collects these as it syncs, independent of Scrydex's price history; they are not yet served to the apps.
