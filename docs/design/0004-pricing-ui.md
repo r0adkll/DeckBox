@@ -259,7 +259,7 @@ The price card is built as separate children (date, selector, headline, table), 
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR, for the maintainer's approval. Nothing in this document depends on a change to a schema, a wire type or a route.
+Made in the separate amendment PR (#471), for the maintainer's approval. Nothing in this document depends on a change to a schema, a wire type or a route.
 
 | Design | Amendment |
 |---|---|
