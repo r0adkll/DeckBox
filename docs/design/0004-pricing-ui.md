@@ -22,7 +22,8 @@ This revision answers the independent review on PR #468 and applies the maintain
 | Losing Cardmarket euro prices is accepted | Listed with every other loss in [What a user loses](#what-a-user-loses-at-the-switch-over). |
 | Desktop direct mode never spends a credit automatically on stale data; a local daily credit limit exists | Sections 3 and 4, [Appendix B](#appendix-b-states-and-refresh). The cost wording matches design 0005's table. |
 | When tiles gain prices later: a clock icon on tiles, the date on card detail | Recorded under Deferred for the Phase 5 design. Not built now. |
-| 2027-03-01 is a target, not a hard deadline (2026-12-29, round 8; delegated by the maintainer to the coordinator) | Status. Scope is not cut and review is not skipped to meet it. Nothing else in this document changes. |
+| 2027-03-01 is a target, not a hard deadline (2026-12-29, round 8; delegated by the maintainer to the coordinator) | Status. Scope is not cut and review is not skipped to meet it. No scope change here. |
+| Desktop with no key opens normally, and catalog screens link to the settings pane (2026-12-29, round 8; delegated by the maintainer to the coordinator) | Sections 2 and 3, [Appendix B](#appendix-b-states-and-refresh). With no key, price and value surfaces show stored prices if there are any, and otherwise design 0005's "Connect Scrydex" state. |
 
 **Review items, by number in the review**
 
@@ -129,6 +130,7 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 | No price data | Prices were fetched and every variant's list is empty | Panel D |
 | Variant has none | Other variants have prices, the selected one does not | Panel E |
 | Unavailable | Nothing stored, and the fetch failed | Panel F, with Retry |
+| No key (desktop direct mode) | Nothing stored, and no Scrydex key is entered | Design 0005's "Connect Scrydex" state in place of the card (section 3) |
 
 - **A failed refresh over stored prices is silent.** The stored prices stay, and the date already says how old they are.
 - **Retry, not auto-reload.** The app has no connectivity monitor and this design does not add one. Retry is offered whenever a fetch failed; opening the card again also tries again.
@@ -143,6 +145,7 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 - **Loading something that is not stored yet happens automatically** and costs what design 0002's direct-mode table says. Opening a card that was never loaded is one credit.
 - **Nothing already stored is refreshed automatically,** however old. That is design 0005's rule for every kind of stored catalog data. A stale price shows its date and a "Refresh prices" button that states the cost (panel G).
 - **A local daily credit limit applies** (owned by design 0005). When it is reached the refresh buttons are disabled and say why (panel H); a fetch of something not stored fails with a "daily limit reached" error that links to Settings.
+- **With no key entered** nothing is fetched and no refresh is offered. Stored prices are shown with their date and no refresh button. Where nothing is stored, the price card and the value summary are replaced by the shared "Connect Scrydex" state, which links to the settings pane. Design 0005 (sections 4 and 8, Appendix E) defines that state, its wording and its composable; this document only uses it.
 
 In direct mode design 0002's 24-hour window therefore means "old enough to offer a refresh", not "refresh now". That is an amendment to design 0002, listed below.
 
@@ -290,7 +293,7 @@ Nothing here starts before approval. No source changes come with this document. 
 | 1 | `:core` pricing functions, with tests | The new domain types (#432) | Ahead of #440, unused |
 | 2 | `:ui:pricing`: `formatMoney`, `PriceCard`, `ValueSummary`, with render and semantics tests | Step 1; Compose resources (#404) | Ahead of #440, unused |
 | 3 | `observeValue` and `refreshPrices` on the deck and booster pack repositories | #437, as part of #438 | Ahead of #440, unused |
-| 4 | Wire card detail, both builders and the collection card; delete the old composables, `CurrencyFormatter` and the buy buttons | Steps 1 to 3 | Inside #440 |
+| 4 | Wire card detail, both builders and the collection card; delete the old composables, `CurrencyFormatter` and the buy buttons | Steps 1 to 3; design 0005's "Connect Scrydex" state | Inside #440 |
 
 **Tests.**
 
@@ -372,7 +375,7 @@ expect fun formatMoney(money: Money, languageTag: String? = null): String   // n
   val variants: ImmutableList<VariantOption>,   // name, label, hasPrices
   val selectedVariant: String,
   val prices: LoadState<out VariantPrices>,     // for the selected variant
-  val refresh: RefreshOffer,                    // None | Offered(credits) | LimitReached; direct mode only
+  val refresh: RefreshOffer,                    // None | Offered(credits) | LimitReached | NoKey; direct mode only
 )
 @Immutable data class VariantPrices(
   val checkedAt: Instant,
@@ -410,10 +413,14 @@ data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 | Nothing stored | Running | Skeleton | E |
 | Nothing stored | Failed | "Prices could not be loaded", with Retry | F |
 | Nothing stored | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button | H |
+| Some or all cards loaded, no key (direct mode) | Idle | The valuation for what is stored, with "Prices not loaded for N cards" where that applies, and no refresh button | A, B, C, or H without the button |
+| Nothing stored, no key (direct mode) | Idle | Design 0005's "Connect Scrydex" state in place of the summary | Design 0005, figure 3, panel D |
 
 A deck with 59 of 60 prices stored shows its value while the last one loads. "Idle with cards not loaded" is the normal state in direct mode and in the backend's stored-only mode.
 
-**What triggers a fetch.**
+**No key.** `RefreshOffer.NoKey` applies in direct mode whenever `ScrydexCredentialStore` (design 0005) reports no key, and takes precedence over `Offered` and `LimitReached`. When a key is saved, the surface returns to the states above without a restart.
+
+**What triggers a fetch.** In direct mode this needs a key; with none, nothing is sent.
 
 | Surface | Backend mode | Desktop direct mode |
 |---|---|---|
