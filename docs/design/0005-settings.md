@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft.** Written 2026-12-29. Tracking issue: #463 (parent #388). PR: to be filled in when opened.
+**Draft.** Written 2026-12-29. Tracking issue: #463 (parent #388). PR: #467.
 
 Campfire facts below were read from its code on GitHub `main` on 2026-12-29. Nothing here has been prototyped; what still has to be checked is listed under [Open questions](#open-questions).
 
