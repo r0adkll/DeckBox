@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Root layout at expanded width">
+<title>Root layout at expanded width</title>
+<rect width="1000" height="700" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Root at expanded width and on desktop (Phase 4 shown; Phase 3 is the same without the switcher)</text>
+<rect x="20" y="40" width="960" height="500" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="108" y1="40" x2="108" y2="540" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="32" y="54" width="64" height="54" rx="14" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<circle cx="64.0" cy="74" r="11" fill="#ffffff" stroke="#1565c0" stroke-width="1.2"/>
+<text x="64.0" y="78" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="middle">M</text>
+<text x="64.0" y="100" font-size="10" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Magic ▾</text>
+<circle cx="100" cy="56" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="100" y="60" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<rect x="40.0" y="144" width="48" height="26" rx="13" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="64.0" y="186" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Decks</text>
+<rect x="40.0" y="206" width="48" height="26" rx="13" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="64.0" y="248" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Booster packs</text>
+<rect x="40.0" y="268" width="48" height="26" rx="13" fill="#dedede" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="64.0" y="310" font-size="10" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Expansions</text>
+<rect x="40.0" y="330" width="48" height="26" rx="13" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="64.0" y="372" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Browse</text>
+<rect x="40.0" y="478" width="48" height="26" rx="13" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="64.0" y="520" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Settings</text>
+<text x="128" y="76" font-size="17" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansions</text>
+<rect x="128" y="90" width="360" height="32" rx="16" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="144" y="111" font-size="12" fill="#767676" font-weight="normal" text-anchor="start">Search expansions</text>
+<text x="128" y="152" font-size="11" fill="#767676" font-weight="bold" text-anchor="start">2026</text>
+<rect x="128" y="160" width="360" height="50" rx="10" fill="#f1f1f1" stroke="#2b2b2b" stroke-width="1.2"/>
+<rect x="138" y="170" width="46" height="30" rx="4" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="196" y="183" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="196" y="199" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">281 cards</text>
+<rect x="128" y="218" width="360" height="50" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="138" y="228" width="46" height="30" rx="4" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="196" y="241" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="196" y="257" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">281 cards</text>
+<rect x="128" y="276" width="360" height="50" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="138" y="286" width="46" height="30" rx="4" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="196" y="299" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="196" y="315" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">281 cards</text>
+<text x="128" y="352" font-size="11" fill="#767676" font-weight="bold" text-anchor="start">2025</text>
+<rect x="128" y="360" width="360" height="50" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="138" y="370" width="46" height="30" rx="4" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="196" y="383" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="196" y="399" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">281 cards</text>
+<rect x="128" y="418" width="360" height="50" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="138" y="428" width="46" height="30" rx="4" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="196" y="441" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="196" y="457" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">281 cards</text>
+<circle cx="174" cy="340" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="174" y="344" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<line x1="508" y1="40" x2="508" y2="540" stroke="#9a9a9a" stroke-width="1"/>
+<text x="528" y="76" font-size="17" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion name</text>
+<text x="528" y="96" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">281 cards · released 2026</text>
+<rect x="528" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="528" y1="116" x2="590" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="590" y1="116" x2="528" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="600" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="600" y1="116" x2="662" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="662" y1="116" x2="600" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="672" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="672" y1="116" x2="734" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="734" y1="116" x2="672" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="744" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="744" y1="116" x2="806" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="806" y1="116" x2="744" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="816" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="816" y1="116" x2="878" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="878" y1="116" x2="816" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="888" y="116" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="888" y1="116" x2="950" y2="203" stroke="#dedede" stroke-width="1"/>
+<line x1="950" y1="116" x2="888" y2="203" stroke="#dedede" stroke-width="1"/>
+<rect x="528" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="528" y1="216" x2="590" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="590" y1="216" x2="528" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="600" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="600" y1="216" x2="662" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="662" y1="216" x2="600" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="672" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="672" y1="216" x2="734" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="734" y1="216" x2="672" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="744" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="744" y1="216" x2="806" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="806" y1="216" x2="744" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="816" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="816" y1="216" x2="878" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="878" y1="216" x2="816" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="888" y="216" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="888" y1="216" x2="950" y2="303" stroke="#dedede" stroke-width="1"/>
+<line x1="950" y1="216" x2="888" y2="303" stroke="#dedede" stroke-width="1"/>
+<rect x="528" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="528" y1="316" x2="590" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="590" y1="316" x2="528" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="600" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="600" y1="316" x2="662" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="662" y1="316" x2="600" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="672" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="672" y1="316" x2="734" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="734" y1="316" x2="672" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="744" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="744" y1="316" x2="806" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="806" y1="316" x2="744" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="816" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="816" y1="316" x2="878" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="878" y1="316" x2="816" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="888" y="316" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="888" y1="316" x2="950" y2="403" stroke="#dedede" stroke-width="1"/>
+<line x1="950" y1="316" x2="888" y2="403" stroke="#dedede" stroke-width="1"/>
+<rect x="528" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="528" y1="416" x2="590" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="590" y1="416" x2="528" y2="503" stroke="#dedede" stroke-width="1"/>
+<rect x="600" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="600" y1="416" x2="662" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="662" y1="416" x2="600" y2="503" stroke="#dedede" stroke-width="1"/>
+<rect x="672" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="672" y1="416" x2="734" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="734" y1="416" x2="672" y2="503" stroke="#dedede" stroke-width="1"/>
+<rect x="744" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="744" y1="416" x2="806" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="806" y1="416" x2="744" y2="503" stroke="#dedede" stroke-width="1"/>
+<rect x="816" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="816" y1="416" x2="878" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="878" y1="416" x2="816" y2="503" stroke="#dedede" stroke-width="1"/>
+<rect x="888" y="416" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="888" y1="416" x2="950" y2="503" stroke="#dedede" stroke-width="1"/>
+<line x1="950" y1="416" x2="888" y2="503" stroke="#dedede" stroke-width="1"/>
+<circle cx="522" cy="60" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="522" y="64" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<rect x="34" y="114" width="226" height="152" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
+<circle cx="58" cy="138" r="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="58" y="142" font-size="10" fill="#2b2b2b" font-weight="bold" text-anchor="middle">P</text>
+<text x="76" y="143" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Pokémon</text>
+<circle cx="58" cy="174" r="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="58" y="178" font-size="10" fill="#2b2b2b" font-weight="bold" text-anchor="middle">L</text>
+<text x="76" y="179" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Disney Lorcana</text>
+<rect x="40" y="194" width="214" height="32" rx="8" fill="#e3f0fc" stroke="none" stroke-width="1.2"/>
+<circle cx="58" cy="210" r="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="58" y="214" font-size="10" fill="#2b2b2b" font-weight="bold" text-anchor="middle">M</text>
+<text x="76" y="215" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Magic: The Gathering</text>
+<line x1="42" y1="232" x2="252" y2="232" stroke="#9a9a9a" stroke-width="1"/>
+<text x="50" y="253" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Add or remove games</text>
+<circle cx="29" cy="576" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="29" y="580" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="46" y="580" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The switcher button is the rail header.</text>
+<text x="46" y="596" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The same list is a dropdown here and a</text>
+<text x="46" y="612" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">bottom sheet on phones.</text>
+<circle cx="359" cy="576" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="359" y="580" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="376" y="580" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Each game module decides how its</text>
+<text x="376" y="596" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">expansions are grouped: by series for</text>
+<text x="376" y="612" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Pokémon, by year here.</text>
+<circle cx="689" cy="576" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="689" y="580" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="706" y="580" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Detail screens open in the supporting</text>
+<text x="706" y="596" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">pane, as today. Switching game resets</text>
+<text x="706" y="612" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">both panes.</text>
+<text x="20" y="672" font-size="11.5" fill="#767676" font-weight="normal" text-anchor="start">Compact width uses the bottom bar (previous wireframes). Medium and expanded widths use this rail and supporting pane, as today.</text>
+</svg>
