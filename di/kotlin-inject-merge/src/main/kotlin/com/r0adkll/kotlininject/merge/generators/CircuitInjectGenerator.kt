@@ -100,7 +100,6 @@ class CircuitInjectGenerator : Generator {
       ?: throw IllegalStateException("@CircuitInject requires your composable function to have a Modifier parameter")
 
     return FileSpec.buildFile(packageName, classSimpleName) {
-
       addType(
         TypeSpec.interfaceBuilder(componentClassName)
           .addAnnotation(
@@ -109,7 +108,7 @@ class CircuitInjectGenerator : Generator {
               .build(),
           )
           .addFunction(
-            FunSpec.builder("bind${classSimpleName}")
+            FunSpec.builder("bind$classSimpleName")
               .addAnnotation(IntoSet::class)
               .addAnnotation(Provides::class)
               .addParameter("factory", className)
@@ -153,7 +152,6 @@ class CircuitInjectGenerator : Generator {
           )
           .build(),
       )
-
     } isAggregating false
   }
 
@@ -213,13 +211,16 @@ class CircuitInjectGenerator : Generator {
           val parameterTypeClassName = parameter.type.resolve().declaration.toClassName()
           if (parameterTypeClassName in allowedAssistedTypes) {
             ParameterSpec(parameter.name!!.asString(), parameterTypeClassName)
-          } else null
-        } else null
+          } else {
+            null
+          }
+        } else {
+          null
+        }
       }
       ?: emptyList()
 
     return FileSpec.buildFile(packageName, classSimpleName) {
-
       addType(
         TypeSpec.interfaceBuilder(componentClassName)
           .addAnnotation(
@@ -228,7 +229,7 @@ class CircuitInjectGenerator : Generator {
               .build(),
           )
           .addFunction(
-            FunSpec.builder("bind${classSimpleName}")
+            FunSpec.builder("bind$classSimpleName")
               .addAnnotation(IntoSet::class)
               .addAnnotation(Provides::class)
               .addParameter("factory", className)
@@ -285,7 +286,6 @@ class CircuitInjectGenerator : Generator {
           )
           .build(),
       )
-
     } isAggregating false
   }
 }

@@ -88,7 +88,6 @@ class MergeComponentGenerator : Generator {
     } isAggregating true
   }
 
-
   private fun FileSpec.Builder.generateComponent(
     context: MergeContext,
     packageName: String,
@@ -180,7 +179,9 @@ class MergeComponentGenerator : Generator {
         ParameterSpec.builder("parent", parent)
           .addAnnotation(Component::class)
           .build()
-      } else null
+      } else {
+        null
+      }
 
       primaryConstructor(
         FunSpec.constructorBuilder()
@@ -221,7 +222,8 @@ class MergeComponentGenerator : Generator {
             .returns(subcomponentClassName)
             .addParameters(subcomponentConstructorParams)
             .addStatement(
-              "return %T.create(${subcomponentConstructorParams.joinToString { "%L" }}${if (subcomponentConstructorParams.isNotEmpty()) ", " else ""}this)",
+              "return %T.create(${subcomponentConstructorParams.joinToString { "%L" }}" +
+                "${if (subcomponentConstructorParams.isNotEmpty()) ", " else ""}this)",
               subcomponentClassName,
               *subcomponentConstructorParams.map { it.name }.toTypedArray(),
             )

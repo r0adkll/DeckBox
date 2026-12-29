@@ -1,3 +1,0 @@
-// Copyright $YEAR, Drew Heavner and the Deckbox project contributors
-// SPDX-License-Identifier: Apache-2.0
-
