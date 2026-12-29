@@ -10,16 +10,25 @@ import kotlinx.coroutines.test.runTest
 /**
  * Creates an in-memory [SqlDriver] for the current platform with the [DeckBoxDatabase] schema
  * already created.
+ *
+ * @param foreignKeys whether SQLite enforces foreign keys, see [testDb].
  */
-expect fun createTestDriver(): SqlDriver
+expect fun createTestDriver(foreignKeys: Boolean = true): SqlDriver
 
 /**
  * Runs [block] in [runTest] against a fresh in-memory [DeckBoxDatabase]. The database is built with
  * the production [DatabaseFactory], so it uses the same column adapters as the app, and is closed
  * when [block] returns.
+ *
+ * @param foreignKeys whether SQLite enforces foreign keys, including `ON DELETE CASCADE`. The default
+ * matches production Android. Production iOS and desktop currently run with enforcement off, so tests
+ * of those platforms' behaviour pass `foreignKeys = false`.
  */
-fun testDb(block: suspend TestScope.(DeckBoxDatabase) -> Unit): TestResult = runTest {
-  val driver = createTestDriver()
+fun testDb(
+  foreignKeys: Boolean = true,
+  block: suspend TestScope.(DeckBoxDatabase) -> Unit,
+): TestResult = runTest {
+  val driver = createTestDriver(foreignKeys)
   try {
     block(DatabaseFactory(driver).build())
   } finally {
