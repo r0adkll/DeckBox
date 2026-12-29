@@ -6,10 +6,10 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.features.cards.impl.db.CardDao
-import app.deckbox.features.cards.public.model.appendValue
-import app.deckbox.features.cards.public.model.buildQuery
-import app.deckbox.features.cards.public.paging.ExpansionCardPagingSource
-import app.deckbox.features.cards.public.paging.ExpansionCardPagingSourceFactory
+import app.deckbox.features.cards.api.model.appendValue
+import app.deckbox.features.cards.api.model.buildQuery
+import app.deckbox.features.cards.api.paging.ExpansionCardPagingSource
+import app.deckbox.features.cards.api.paging.ExpansionCardPagingSourceFactory
 import app.deckbox.network.PokemonTcgApi
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
 import me.tatarka.inject.annotations.Inject

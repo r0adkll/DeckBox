@@ -6,8 +6,8 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
-        implementation(projects.features.cards.public)
-        implementation(projects.features.collection.public)
+        implementation(projects.features.cards.api)
+        implementation(projects.features.collection.api)
       }
     }
   }

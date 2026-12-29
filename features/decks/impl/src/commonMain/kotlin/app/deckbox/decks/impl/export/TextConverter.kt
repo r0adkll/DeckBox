@@ -4,7 +4,7 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
-import app.deckbox.features.cards.public.CardRepository
+import app.deckbox.features.cards.api.CardRepository
 import kotlinx.coroutines.flow.first
 import me.tatarka.inject.annotations.Inject
 
