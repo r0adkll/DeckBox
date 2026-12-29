@@ -1,12 +1,13 @@
 package app.deckbox.core.model
 
+import assertk.all
+import assertk.assertThat
+import assertk.assertions.first
+import assertk.assertions.hasSize
+import assertk.assertions.index
+import assertk.assertions.isEqualTo
+import assertk.assertions.prop
 import kotlin.test.Test
-import strikt.api.expectThat
-import strikt.assertions.elementAt
-import strikt.assertions.get
-import strikt.assertions.hasSize
-import strikt.assertions.isEqualTo
-import strikt.assertions.withFirst
 
 class EvolutionTest {
 
@@ -19,18 +20,14 @@ class EvolutionTest {
     val result = Evolution.create(listOf(card.stack()))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 1
-        get { nodes }
-          .withFirst {
-            get { cards }
-              .hasSize(1)
-              .get(0)
-              .get { card.name } isEqualTo "Charmander"
-          }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(1)
+      prop(Evolution::nodes).first().prop(Evolution.Node::cards).all {
+        hasSize(1)
+        index(0).transform { it.card.name }.isEqualTo("Charmander")
       }
+    }
   }
 
   @Test
@@ -44,16 +41,15 @@ class EvolutionTest {
     val result = Evolution.create(listOf(basic, stage1, stage2))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 3
-        with({ nodes }) {
-          elementAt(0).hasName("Charmander")
-          elementAt(1).hasName("Charmeleon")
-          elementAt(2).hasName("Charizard")
-        }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(3)
+      prop(Evolution::nodes).all {
+        index(0).hasName("Charmander")
+        index(1).hasName("Charmeleon")
+        index(2).hasName("Charizard")
       }
+    }
   }
 
   @Test
@@ -67,16 +63,15 @@ class EvolutionTest {
     val result = Evolution.create(listOf(stage2, stage1, basic))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 3
-        with({ nodes }) {
-          elementAt(0).hasName("Charmander")
-          elementAt(1).hasName("Charmeleon")
-          elementAt(2).hasName("Charizard")
-        }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(3)
+      prop(Evolution::nodes).all {
+        index(0).hasName("Charmander")
+        index(1).hasName("Charmeleon")
+        index(2).hasName("Charizard")
       }
+    }
   }
 
   @Test
@@ -89,15 +84,14 @@ class EvolutionTest {
     val result = Evolution.create(listOf(basic, stage2))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 2
-        with({ nodes }) {
-          elementAt(0).hasName("Charmander")
-          elementAt(1).hasName("Charizard")
-        }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(2)
+      prop(Evolution::nodes).all {
+        index(0).hasName("Charmander")
+        index(1).hasName("Charizard")
       }
+    }
   }
 
   @Test
@@ -110,15 +104,14 @@ class EvolutionTest {
     val result = Evolution.create(listOf(stage2, basic))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 2
-        with({ nodes }) {
-          elementAt(0).hasName("Charmander")
-          elementAt(1).hasName("Charizard")
-        }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(2)
+      prop(Evolution::nodes).all {
+        index(0).hasName("Charmander")
+        index(1).hasName("Charizard")
       }
+    }
   }
 
   @Test
@@ -133,21 +126,21 @@ class EvolutionTest {
     val result = Evolution.create(listOf(basic1, stage1, basic2, basic3))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 2
-        with({ nodes }) {
-          elementAt(0)
-            .hasName("Eevee")
-            .with({ cards }) {
-              hasSize(3)
-              elementAt(0).get { card.id } isEqualTo basic1.card.id
-              elementAt(1).get { card.id } isEqualTo basic2.card.id
-              elementAt(2).get { card.id } isEqualTo basic3.card.id
-            }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(2)
+      prop(Evolution::nodes).all {
+        index(0).all {
+          hasName("Eevee")
+          prop(Evolution.Node::cards).all {
+            hasSize(3)
+            index(0).transform { it.card.id }.isEqualTo(basic1.card.id)
+            index(1).transform { it.card.id }.isEqualTo(basic2.card.id)
+            index(2).transform { it.card.id }.isEqualTo(basic3.card.id)
+          }
         }
       }
+    }
   }
 
   @Test
@@ -162,22 +155,22 @@ class EvolutionTest {
     val result = Evolution.create(listOf(stage11, basic, stage12, stage13))
 
     // then
-    expectThat(result)
-      .hasSize(1)
-      .withFirst {
-        get { size } isEqualTo 2
-        with({ nodes }) {
-          elementAt(0).hasName("Eevee")
-          elementAt(1)
-            .hasName("Vaporeon-GX")
-            .with({ cards }) {
-              hasSize(3)
-              elementAt(0).get { card.name } isEqualTo stage11.card.name
-              elementAt(1).get { card.name } isEqualTo stage12.card.name
-              elementAt(2).get { card.name } isEqualTo stage13.card.name
-            }
+    assertThat(result).hasSize(1)
+    assertThat(result).first().all {
+      prop(Evolution::size).isEqualTo(2)
+      prop(Evolution::nodes).all {
+        index(0).hasName("Eevee")
+        index(1).all {
+          hasName("Vaporeon-GX")
+          prop(Evolution.Node::cards).all {
+            hasSize(3)
+            index(0).transform { it.card.name }.isEqualTo(stage11.card.name)
+            index(1).transform { it.card.name }.isEqualTo(stage12.card.name)
+            index(2).transform { it.card.name }.isEqualTo(stage13.card.name)
+          }
         }
       }
+    }
   }
 
   @Test
@@ -192,6 +185,6 @@ class EvolutionTest {
     val chain2 = Evolution.create(listOf(stage2, basic, stage1))
 
     // then
-    expectThat(chain1) isEqualTo chain2
+    assertThat(chain1).isEqualTo(chain2)
   }
 }

@@ -36,7 +36,9 @@ class UiConventionPlugin : Plugin<Project> {
         libs.findLibrary("circuit-runtime").ifPresent { implementation(it) }
       }
       sourceSets["commonTest"].dependencies {
-        libs.findLibrary("kotlin-test").ifPresent { implementation(it) }
+        implementation(project(":common:test"))
+        libs.findBundle("test-common").ifPresent { implementation(it) }
+        libs.findBundle("test-ui").ifPresent { implementation(it) }
       }
     }
 

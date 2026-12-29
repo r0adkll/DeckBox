@@ -1,7 +1,8 @@
 package app.deckbox.core.model
 
+import assertk.assertThat
+import assertk.assertions.isEqualTo
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class SearchFilterTest {
 
@@ -20,6 +21,6 @@ class SearchFilterTest {
     val result = attack.damageAmount
 
     // then
-    assertEquals(40, result)
+    assertThat(result).isEqualTo(40)
   }
 }
