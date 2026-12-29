@@ -38,7 +38,9 @@ kotlin {
 
     commonTest {
       dependencies {
-        implementation(libs.kotlin.test)
+        implementation(libs.bundles.test.common)
+        implementation(libs.kotlinx.coroutines.test)
+        implementation(libs.ktor.client.mock)
       }
     }
 

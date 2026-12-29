@@ -9,6 +9,7 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.shared.di.UiComponent
 import app.deckbox.shared.root.DeckBoxContentWithInsets
 import com.r0adkll.kotlininject.merge.annotations.ContributesSubcomponent
+import com.slack.circuit.foundation.Circuit
 
 @ActivityScope
 @ContributesSubcomponent(
@@ -17,6 +18,7 @@ import com.r0adkll.kotlininject.merge.annotations.ContributesSubcomponent
 )
 abstract class WindowComponent : UiComponent {
   abstract val deckBoxContent: DeckBoxContentWithInsets
+  abstract val circuit: Circuit
 
   companion object
 }
