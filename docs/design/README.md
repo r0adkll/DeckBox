@@ -12,7 +12,15 @@ A change needs one if it does any of these:
 - changes user-facing behaviour, navigation or visual design;
 - adds, removes or parks a feature.
 
-**Exempt:** mechanical work that brings existing code to Campfire parity without changing behaviour, and plain bug fixes. Examples: version bumps, replacing kotlin-inject with Metro, renaming `public` modules to `api`, moving to ktlint, adding tests for existing behaviour, fixing a bug so the code does what it was already meant to do.
+### Exempt
+
+Three kinds of change need no design doc:
+
+1. **Mechanical Campfire-parity work** that does not change behaviour. Examples: version bumps, replacing kotlin-inject with Metro, renaming `public` modules to `api`, moving to ktlint, adding tests for existing behaviour.
+2. **Plain bug fixes**: making the code do what it was already meant to do.
+3. **Changes the maintainer has already decided** and recorded under Decisions in `docs/roadmap.md`. Examples: parking tournaments and playtest, dropped targets, dropped buy links, and in Phase 1, desktop database persistence and the desktop sharing fix.
+
+**Not exempt: the Settings rebuild.** The decision to rebuild it is recorded, but what it becomes is user-facing UI and needs a design.
 
 If you are unsure whether a change is exempt, treat it as a design change and ask on the tracking issue (#388).
 
@@ -22,7 +30,7 @@ If you are unsure whether a change is exempt, treat it as a design change and as
 2. **Agent critique.** An agent that did not write the doc reviews it cold and posts its critique as a comment on the PR. It should check the proposal against the research in `docs/research/`, look for unstated assumptions and missing alternatives, and say what it would change.
 3. **Revise.** The author answers each point, either by changing the doc or by explaining why not.
 4. **Approval.** The maintainer reviews and approves. Only the maintainer's approval counts; an agent's approval does not.
-5. **Merge.** The maintainer merges the PR, which sets the status to Accepted. Agents do not merge design PRs. Implementation issues may then be filed and labelled `ready-for-agent`.
+5. **Merge.** After the maintainer's approval, the PR author sets Status to Accepted in the doc and in the index below as the last commit, and the PR is merged. A design PR is never merged before that approval. Implementation issues may then be filed and labelled `ready-for-agent`.
 
 No implementation of a design starts before step 5. Throwaway prototypes that inform a design are fine, as long as they are not merged.
 
@@ -35,8 +43,8 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 
 | No. | Title | Status |
 |---|---|---|
-| 0001 | Multi-game card model and schema | Being drafted in a separate PR |
-| 0002 | Scrydex access and backend | Being drafted in a separate PR |
+| 0001 | Multi-game card model and schema | In review, PR #389 |
+| 0002 | Scrydex access and backend | In review, PR #390 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
 
 Planned, not yet started: pricing model and UI; multi-game UX (game switching, per-game filters, deck rules and theming); product scope.

@@ -16,19 +16,20 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Rules that always apply
 
-- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Mechanical work that brings a module to Campfire parity is exempt, and so are plain bug fixes.
+- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Three things are exempt: mechanical work that brings a module to Campfire parity, plain bug fixes, and changes the maintainer has already decided and recorded under Decisions in `docs/roadmap.md`. The Settings rebuild is not exempt: it is user-facing UI and needs a design.
 - **No commit attribution.** Do not add `Co-Authored-By` trailers to commits, and do not add "Generated with" lines to commits or pull request descriptions.
-- **Commits are signed.** Signing goes through an SSH agent that can be briefly unavailable. If a commit fails to sign, wait and retry. Never bypass signing (no `--no-gpg-sign`, no changing `commit.gpgsign`).
+- **Never bypass commit signing.** If this checkout is configured to sign commits, never bypass signing. If signing fails, retry a few times over a few minutes, then stop and report.
 - **Use the glossary.** `CONTEXT.md` defines the domain vocabulary. Say "expansion", not "set"; "variant", not "printing" or "finish".
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
-- **Merging.** Mechanical PRs may be merged by the coordinating agent once CI is green and an independent agent has reviewed them. Design doc PRs are merged only by the maintainer.
+- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests.
 
 ## Where to look
 
 | Need | Read |
 |---|---|
-| Phases, decisions, what is parked | `docs/roadmap.md`, issue [#388](https://github.com/r0adkll/DeckBox/issues/388) |
+| Decisions, phases, what is parked | `docs/roadmap.md` (authoritative for decisions) |
+| Phase checklist | Issue [#388](https://github.com/r0adkll/DeckBox/issues/388) |
 | Phase 1 (modernize) tasks | Issue [#417](https://github.com/r0adkll/DeckBox/issues/417) |
 | How design review works, design doc template | `docs/design/README.md` |
 | Domain vocabulary | `CONTEXT.md` |
@@ -55,15 +56,14 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 # Builds, as CI runs them
 ./gradlew :androidApp:build lint -x :androidApp:assemble -x :androidApp:bundle
 ./gradlew :desktopApp:packageDistributionForCurrentOS
-
-# Install the pre-push hook
-./gradlew bootstrap
 ```
 
 Known problems with these commands:
 
-- The `ios-test` CI job currently executes no tests. It only proves that the iOS targets compile. A green `ios-test` says nothing about behaviour until Phase 1 fixes it.
-- `scripts/spotlessApply` and `scripts/pre-push` pass `-P gradle/build-logic` (capital P) where `-p` is meant, and `scripts/pre-push` uses a bare `git stash`. Prefer the Gradle commands above.
+- The `ios-test` CI job currently executes no tests: its test-results upload finds no files. It only proves that the iOS targets compile, so a green `ios-test` says nothing about behaviour until Phase 1 fixes it.
+- Do not run `./gradlew bootstrap` or install `scripts/pre-push` until Phase 1 replaces it (#400): the hook uses a bare `git stash`/`git stash pop`, which is unsafe with shared worktrees.
+- `scripts/spotlessApply` and `scripts/pre-push` pass `-P gradle/build-logic` (capital P) where `-p` is meant. Prefer the Gradle commands above.
+- Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`.
 - Warnings are errors for every Kotlin compile task (`build.gradle.kts`), so dependency bumps tend to break the build.
 
 ### Stack

@@ -1,6 +1,6 @@
 # Roadmap: modernization and multi-game support
 
-This mirrors the tracking issue, [#388](https://github.com/r0adkll/DeckBox/issues/388). If the two disagree, the issue is authoritative; fix this file.
+This file is authoritative for the workstream's decisions. The tracking issue, [#388](https://github.com/r0adkll/DeckBox/issues/388), is the phase checklist and points here.
 
 ## Goals
 
@@ -20,11 +20,11 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 |---|---|
 | Workstream home | GitHub Issues for tasks, `docs/design/` for design docs. |
 | Design review | Every design change gets a design doc PR in `docs/design/`, an independent agent critique, then maintainer approval before implementation. See `docs/design/README.md`. |
-| Exempt from design review | Mechanical Campfire-parity work, and plain bug fixes. |
-| Merging | The coordinator may merge mechanical PRs once CI is green and an independent agent has reviewed them. Design PRs wait for the maintainer. |
+| Exempt from design review | Mechanical Campfire-parity work, plain bug fixes, and changes already recorded in these tables. The Settings rebuild is not exempt: it is user-facing UI and needs a design. |
+| Merging | The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests. |
 | Order of work | Modernize first, with the design track in parallel. |
 | Commits | No co-author trailers or generated-with lines. |
-| Renovate backlog | The 17 stale Renovate PRs were closed; the coordinated toolchain upgrade supersedes them. |
+| Renovate backlog | The 17 stale Renovate PRs were closed; the toolchain upgrade supersedes them. Renovate is paused by #392 until #415 re-enables it. |
 
 ### Product
 
@@ -43,9 +43,9 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Catalog search | Online only. No offline catalog search. Desktop and mobile search may behave slightly differently. |
 | Filter options | Bundled with the app per game, not fetched. |
 | Deck legality | Computed on demand, not stored. |
-| "Evolves into" | Dropped entirely. Scrydex provides only `evolves_from`. |
+| "Evolves into" | Dropped entirely. Scrydex documents no `evolves_to` field, only `evolves_from`. |
 | Price freshness | At launch, prices for long-tail cards may be up to about 8 days old. The UI labels a price with its age. |
-| Marketplace buy links | Dropped. Scrydex does not provide them. |
+| Marketplace buy links | Dropped. Scrydex documents no marketplace URLs. |
 | Parked | Tournaments and playtest are removed from the build during modernization and revisited after multi-game ships. They stay in git history. Settings is rebuilt on Campfire's settings pattern. |
 
 ### Architecture
@@ -97,13 +97,13 @@ Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417), with tasks #39
 Bring the existing Pokémon app to Campfire parity without changing what it does.
 
 - Tests for the database and network layers first, since neither has any today.
-- One coordinated toolchain upgrade: Gradle 9, Kotlin 2.5, AGP 9, Compose Multiplatform 1.13, JDK 21.
+- A staged toolchain upgrade in four hops (see #417), ending at Gradle 9, Kotlin 2.5, AGP 9, Compose Multiplatform 1.13, JDK 21.
 - Metro replaces kotlin-inject and the custom KSP merge processor. KSP is removed. A `UserScope` with a single anonymous session is added as part of this.
 - Circuit 0.40.
 - Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api`, `test` modules with fakes.
 - Coil 3 replaces image-loader. Compose Multiplatform resources replace Lyricist.
 - ktlint via `scripts/ktlint` replaces Spotless. Danger, Kover, Renovate rules and CI workflows follow Campfire.
-- Tournaments and playtest leave the build. Settings is rebuilt.
+- Tournaments and playtest leave the build. Settings is rebuilt, after its design is accepted.
 - `.github/workflows/todo.yml` (the TODO-to-issue bot) is deleted in #392.
 - The `ios-test` CI job is made to run tests; today it executes none.
 - Known bugs in `docs/research/deckbox-inventory-2026-12.md` are fixed where the affected code survives.
@@ -166,6 +166,6 @@ Design 0003 needs to settle at least:
 - how entitlements are verified on the backend across Android, iOS and desktop stores;
 - which ad formats and placements, and on which platforms;
 - how desktop's user-supplied Scrydex key fits with tiers;
-- whether Scrydex's terms allow paid access to features built on its data. The terms prohibit reselling or redistributing the service without written permission, so this needs an answer from Scrydex before the design is accepted.
+- whether Scrydex's terms allow paid access to features built on its data. As read from the public terms, they prohibit reselling or redistributing the service without written permission, so this needs an answer from Scrydex before the design is accepted.
 
 Designs 0001 and 0002 should not block on this, but should avoid choices that make it harder: the backend should be able to identify a caller and apply per-caller limits later.

@@ -82,8 +82,8 @@ Sources: <https://scrydex.com/docs/getting-started/api-credits>, <https://scryde
 
 ### Terms relevant to a mobile client
 
-- **No explicit proxy requirement.** The terms do not mention mobile or client apps. The practical case for a proxy rests on three things: the auth-page warning against client-side keys, auto-billed overage, and one key shared per team.
-- **Resale and proxying.** Section 4 of the terms prohibits reselling or redistributing the services, or using them as a "substitute backend, proxy, or wholesale data source" for a competing product, without written permission. A private proxy for our own app is not obviously covered by this, but the wording deserves a read by the maintainer.
+- **No explicit requirement for a backend.** The terms do not mention mobile or client apps. The practical case for putting a backend between the apps and Scrydex rests on three things: the auth-page warning against client-side keys, auto-billed overage, and one key shared per team.
+- **Resale and proxying.** Section 4 of the terms prohibits reselling or redistributing the services, or using them as a "substitute backend, proxy, or wholesale data source" for a competing product, without written permission. A private backend for our own app is not obviously covered by this, but the wording deserves a read by the maintainer.
 - **Caching is encouraged.** Prices: at least 24 hours ("changes at most once per day"). Card and expansion metadata: long-lived. Listings: shorter. A local database is recommended for high traffic.
 - **Images.** Use is allowed. Scrydex recommends downloading and self-hosting or caching them, and using its URLs directly only as a fallback. The docs warn: "Never assume the urls -> they generally follow a specific pattern, but that is not guaranteed." Always use the URLs from the payload.
 - **Copyright and attribution.** Scrydex claims no ownership of images. Attribution to copyright holders is "recommended". No attribution to Scrydex is required. **[not found]**
@@ -415,6 +415,6 @@ Sources: <https://scrydex.com/docs/getting-started/webhooks>, <https://scrydex.c
 8. Price history default and maximum `page_size`, lookback, and graded row shape.
 9. Error response format and 429 headers.
 10. Full variant-name vocabulary per game.
-11. Whether the "proxy" clause in the terms affects a first-party caching backend.
+11. Whether the clause in the terms about a "substitute backend, proxy, or wholesale data source" affects a first-party caching backend.
 
 When an item is settled, record the answer here with the date and how it was checked.
