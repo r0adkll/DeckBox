@@ -1,0 +1,831 @@
+# Design 0002: Scrydex access and backend
+
+## Status
+
+**Accepted (2026-12-29).** Revision 3. Tracking issue: #388. First written 2026-12-29; revised the same day after two independent reviews, four rounds of maintainer decisions and the maintainer's review comment on this PR.
+
+Nothing here has been tested against the live Scrydex API, because the project has no Scrydex key yet. Scrydex facts come from its docs, pricing page, FAQ and terms as read on 2026-12-29. Hosting prices were read from the providers' own pricing pages on the same day unless marked otherwise. Items marked *unverified* are listed in [Appendix C](#appendix-c-to-verify).
+
+## Changes in this revision
+
+Maintainer decisions applied:
+
+| Decision | Effect here |
+|---|---|
+| The server is built in parallel now; the risk that Scrydex's answer forces rework is accepted | Rollout no longer blocks the server build on Scrydex's reply. Direct mode is still built first. |
+| The official public release waits for Scrydex's written confirmation | Private and tester builds may use the backend meanwhile. See [Rollout](#rollout). |
+| Fly.io is the hosting choice for release; until then the maintainer self-hosts the server for testing | See [Self-hosted testing](#self-hosted-testing). |
+| First server version cut to the minimum | Removed from v1: the on-demand refresh route, the tiers table, demand weighting, budget partitions and the public status page. See [Deferred](#deferred). |
+| Spend stays capped at the current plan, with adjustable limits and overage limits | The budget, reserve, daily ceiling and overage allowance are runtime settings, changed from the admin page, under Scrydex's own overage cap. See [Credit ledger](#credit-ledger). |
+| Alerts go to the maintainer by Discord or email, and acting on them must be fast through a server admin web page | A minimal [admin page](#admin-page) is in v1. |
+| Separate, versioned wire types | The contract module has its own card and expansion types. The server does not depend on the app's `:core`. See [Wire types](#wire-types). |
+| Desktop and mobile search may differ slightly | Stated in [Search](#search), with one owner for the per-game filter schema. |
+| Scrydex overage cap set to its minimum | `403 CREDIT_CAP_HIT` is the outer hard stop. |
+| About 8-day-old long-tail prices are acceptable at launch, with a visible age label | Recorded in [What Starter sustains](#what-starter-sustains). |
+| Japanese Pokémon cards are in the first release; default language is English, Japanese is switched on per game | Language is a path segment on every catalog route, and the arithmetic covers both languages. |
+| "Evolves into" is dropped | No route, filter or lookup for it. |
+| Filter options are bundled in the app | There is no `filters` route. See [Search](#search) for how the bundles stay current. |
+| Mobile is distributed through Google Play and the Apple App Store only | No own-key mode on mobile and no question about sideloaded builds. |
+| Desktop does not ship until bring-your-own-key is ready | Desktop is direct mode only. |
+| Firebase in the Android and iOS apps solely for App Check is accepted | No alternative attestation is designed. |
+| Evaluate other hosting options | [Hosting](#hosting) compares eight options from the providers' own pages. |
+| The server keeps daily price snapshots | Designed and sized in [Price snapshots](#price-snapshots). The question to Scrydex stays. |
+| Graded prices and trends may be absent on Starter | Graded rows and trends are optional end to end. A response without graded rows never erases stored ones. |
+| Scrydex need not be asked about an unauthenticated shared cache or a second development key | Dropped from the question list. |
+
+Round-2 review, "must fix":
+
+| Item | Resolution |
+|---|---|
+| 1. Card payload never defined | [Wire types](#wire-types) and [Appendix F](#appendix-f-wire-types). Japanese-to-English canonicalisation lives in the shared Scrydex mapper. |
+| 2. Search understated | [Search](#search): semantics, mechanism, Japanese text, ranges, ordering, the reference implementation and the single schema owner. |
+| 3. Direct mode not specified per call | [Direct mode](#direct-mode) has a table: call, Scrydex request, credits. |
+| 4. Ledger and reconcile | [Credit ledger](#credit-ledger): reconcile only lowers, cycle reset is detected, a daily ceiling bounds a wrong cycle date, the Scrydex cap is the outer stop, lease and crash behaviour are stated. The interactive partition is gone with the refresh route. |
+| 5. Scrydex facts contradicted by its own pages | Corrected in [Context](#context): graded data and trends, webhooks, credits per request, id compatibility. |
+| 6. Terms section incomplete | [Scrydex's terms](#scrydexs-terms) quotes every clause the reviewer listed, adds the omitted facts and the stored-data question. |
+
+Responses to the "should consider" items are in [Appendix D](#appendix-d-responses-to-should-consider-items). The cross-document table from the review is answered row by row in [What design 0001 takes from this document](#what-design-0001-takes-from-this-document).
+
+## Context
+
+DeckBox is moving its data source from pokemontcg.io, which stops serving existing keys on 2027-03-01, to [Scrydex](https://scrydex.com/docs). What is known about Scrydex:
+
+- **Paid and metered.** Starter is $29/month for 5,000 credits; Growth is $99 for 50,000. Unused credits do not roll over.
+- **Credits per request are not fully pinned down.** The docs say most requests cost 1, price history 3, image identification 5. The FAQ adds that "more complex historical data or bulk requests may consume more". Whether a 100-card page with prices costs 1 is *unverified* and is the first thing the spike measures.
+- **A self-set overage cap exists.** The FAQ describes an overage credit cap set in the dashboard, and a `403 CREDIT_CAP_HIT` response once it is reached.
+- **Graded prices and trends may need Growth.** The pricing page lists them under every plan. The FAQ says: "Starter plans include raw market prices. Growth and Professional plans add historical trends and graded card data". This design assumes raw prices only on Starter until the spike shows otherwise.
+- **Webhooks: unknown, not unavailable.** The docs describe price webhooks carrying `expansion_ids` with no plan restriction, and the FAQ says webhooks are available. The pricing page lists "custom webhooks" under Enterprise only.
+- **Old ids carry over.** The FAQ says ids from the old API are compatible.
+- **Keys must not ship in clients.** Every request needs `X-Api-Key` and `X-Team-ID`.
+- **Usage data lags.** The usage endpoint is updated every 20 to 30 minutes and carries no billing-cycle date.
+
+The maintainer has decided that a Kotlin Ktor backend holds the key, and that the backend is meant to grow into accounts and server-side deck storage later. This document decides what that service does for catalog and price data, how the app talks to it, where it runs and what it costs. Design 0001 defines the app's domain model and local databases.
+
+## Goals and non-goals
+
+**Goals**
+
+- The project's Scrydex key never leaves the backend.
+- Scrydex spend cannot exceed the plan plus whatever overage the maintainer has explicitly allowed, whatever clients or bugs do.
+- The maintainer can see spend and stop it within a minute, from a phone.
+- One person can run it, with a flat hosting bill.
+- The app can reach Scrydex without the backend (direct mode), so the 2027-03-01 cutoff does not depend on the server.
+- Adding a game is a mapper, a search schema and a backfill, not a new service.
+- Nothing in the first version blocks accounts, entitlements or user data later.
+
+**Non-goals**
+
+- Accounts, entitlements, subscriptions, billing, ads, deck sync. Design 0003.
+- A public API for third parties, or a public status page.
+- Serving price history to the app. Snapshots are collected now; the route and UI come later.
+- Image identification, sold listings, sealed products.
+- Marketplace buy links (dropped) and "evolves into" (dropped).
+- Mobile builds outside Google Play and the App Store.
+- Mirroring card images.
+
+## Proposal
+
+### Summary
+
+A **Ktor server with Postgres keeps a synced copy of the catalog and current prices**. One scheduler inside the server is the only code that calls Scrydex with the project's key, and every call is paced by one credit ledger with runtime-adjustable limits, under Scrydex's own overage cap. The app talks to the backend through **DeckBox's own versioned API with its own wire types**; every request is answered from Postgres and costs no credits. A small **admin page** shows spend and sync state and holds the kill switch. The same Scrydex client and mapper also run inside the desktop app with a user-supplied key (**direct mode**), which is built first.
+
+### First version
+
+In:
+
+- Scheduled sync: backfill, recent expansions daily, everything else oldest first.
+- One credit ledger with adjustable limits, and the Scrydex cap as outer stop.
+- Read routes: expansions, cards, batch, search, prices.
+- App Check verification.
+- An entitlement name on every request, always `anonymous`.
+- Daily price snapshots, collected and not yet served.
+- The admin page.
+
+<a id="deferred"></a>**Deferred** to design 0003 or later: on-demand price refresh, a tiers table and per-tier allowances, demand-weighted refresh order, budget partitions, a public status page, a price-history route, user routes under `/v1/me`.
+
+### Module layout
+
+| Module | Targets | Contents | Depends on |
+|---|---|---|---|
+| `:backend:contract` | JVM, Android, iOS | Wire types for `/v1`, the structured `CardQuery`, and each game's search schema with its bundled option lists | kotlinx.serialization only |
+| `:backend:scrydex` | JVM, Android | Scrydex Ktor client, Scrydex DTOs, the mapper from Scrydex DTOs to wire types (including Japanese canonicalisation), and the renderer from `CardQuery` to Scrydex's `q` | `:backend:contract` |
+| `:backend:server` | JVM | Ktor server, scheduler, ledger, admin page, Postgres access, migrations | both |
+
+- **Four shapes, three mappers.** Scrydex DTO → wire type (in `:backend:scrydex`), wire type → server rows (in the server), wire type → app domain and database (in the app, design 0001). That is the cost of separate wire types. What it buys: a released app keeps working when the app's domain model or Scrydex's JSON changes.
+- **The server never sees `:core`.** The app never sees Scrydex DTOs outside direct mode.
+- **iOS never links `:backend:scrydex`.** Direct mode exists on desktop and in Android debug builds. iOS development uses fixtures, a local backend, or the deployed backend with an App Check debug token.
+
+### Wire types
+
+Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
+
+- **`CardDto`**: `id` (Scrydex's id), `game`, `language`, `name`, `nameEn`, `number`, `printedNumber`, `sortOrder`, `rarity`, `rarityCode`, `artist`, `rules`, `images`, `expansion` (a reference: id, name, English name, code), `legalities` (a map, empty when Scrydex gives none), `variants`, `attributes`, `canonicalIncomplete`, `updatedAt`.
+- **`attributes`** is a sealed type with one class per game and a `"game"` discriminator, carrying that game's fields with numbers parsed and dates normalised. Unknown discriminators decode to an `Unknown` case, so an old app survives a new game.
+- **`VariantDto`**: `name`, `images`, `attributes` (printings, border colour), `rawPrices`, `gradedPrices`, `pricesFetchedAt`.
+- **`ExpansionDto`**: `id`, `game`, `language`, `name`, `nameEn`, `code`, `series`, `type`, `total`, `printedTotal`, `releaseDate`, `logo`, `symbol`, `isOnlineOnly`, `attributes` (game extras), `nextPriceRefreshNotBefore`, `updatedAt`.
+- **`PageDto<T>`**: `items`, `page`, `pageSize`, `count`, `totalCount`, `nextPage` (null on the last page). Page size is 100 on every paged route.
+
+**Prices on the wire.**
+
+| Field | Meaning |
+|---|---|
+| `rawPrices` | Rows keyed by `condition` (NM, LP, MP, HP, DM) with `low`, `market`, `currency`, flags and optional `trends`. **Absent** means "not included in this response". An empty list means "fetched, and there are none". |
+| `gradedPrices` | Rows keyed by `company` and `grade` with `low`, `mid`, `high`, `market`, `currency`, flags and optional `trends`. Same absent-versus-empty rule. |
+| `pricesFetchedAt` | When the backend received this variant's prices from Scrydex. One timestamp per variant, because all of a variant's rows arrive in one response. In the body, not a header. |
+
+- Every numeric is nullable. `trends` is nullable as a whole.
+- **Absent never overwrites.** The server and the app each store raw and graded rows separately and replace one only when a response includes it. A list page that carries raw rows therefore cannot erase graded rows stored earlier.
+- **Plan capability.** `/v1/config` reports per game whether graded prices and trends are available. When they are not, `gradedPrices` is always absent and the app hides graded valuation instead of showing zero.
+- List routes (expansion cards, search, batch) carry `rawPrices` only. The single-card route and the price routes carry both, when graded data exists.
+
+**Where canonicalisation lives.** The Scrydex mapper produces canonical English values for Japanese cards: `nameEn`, and the game's canonical attribute fields from `translation.en`, falling back to a small Japanese-to-English table for closed vocabularies. A value it cannot resolve is left null and the card is marked `canonicalIncomplete`. The table sits in `:backend:scrydex` because server-side search runs over canonical fields; direct mode uses the same mapper, so both paths agree. Design 0001's game modules consume the result and hold no translation table of their own.
+
+### App-facing API
+
+All catalog routes carry game and language in the path. `{lang}` is a lower-case language code. English is the default; `/v1/config` lists the other languages a game offers (Japanese for Pokémon in the first release).
+
+| Route | Returns | Prices |
+|---|---|---|
+| `GET /v1/config` | Games, languages per game, price capabilities per game, minimum supported app version | |
+| `GET /v1/{game}/{lang}/expansions` | All expansions, unpaged | |
+| `GET /v1/{game}/{lang}/expansions/{id}` | One expansion | |
+| `GET /v1/{game}/{lang}/expansions/{id}/cards?page=` | A page of cards | raw |
+| `GET /v1/{game}/{lang}/expansions/{id}/prices` | Prices for every card in the expansion, keyed by card id and variant | raw and graded |
+| `GET /v1/{game}/{lang}/cards/{id}` | One card | raw and graded |
+| `POST /v1/{game}/{lang}/cards/batch` | Up to 100 cards by id; unknown ids are listed in `missing` | raw |
+| `POST /v1/{game}/{lang}/cards/search` | A page of cards for a `CardQuery` | raw |
+| `POST /v1/{game}/{lang}/prices/batch` | Prices for up to 100 card ids | raw and graded |
+| `GET /healthz` | Liveness, unauthenticated | |
+
+Rules:
+
+- **An id is looked up within its game and language.** Nothing assumes an id is unique across languages. The app builds its own key from game, language and id (design 0001).
+- **No raw query strings, no field selection, no client-chosen page size.**
+- **A page past the end** is an empty page.
+- **An unknown id** is a primary-key miss and a `404`. Nothing is fetched.
+- **Expansion contents are whatever the game's spec says they are.** For most games that is Scrydex's `/expansions/{id}/cards`. A game where that is wrong (One Piece reprint sets, which Scrydex finds by a printings query) overrides the sync request in its spec in `:backend:scrydex`; the route and the app do not change. That detail is settled in One Piece's own review.
+- **Caching.** `GET` routes carry `ETag` and `Cache-Control`. The two `POST` routes get no HTTP caching; the app's own database is the cache for search results and batches.
+- **Versioning.** Changes within `/v1` are additive. The app sends platform and version; `/v1/config` can ask old builds to update.
+
+**Freshness, owned by this document.** Design 0001 refers here and states no numbers of its own.
+
+| Data | Stale after (backend mode) | Stale after (direct mode) | Measured from |
+|---|---|---|---|
+| Prices | 24 hours, and not before the expansion's `nextPriceRefreshNotBefore` | 24 hours | `pricesFetchedAt` |
+| Expansion list | 24 hours | 24 hours | app fetch time |
+| Search result pages | 24 hours | 24 hours | app fetch time |
+| Expansion card pages and card rows (metadata) | 7 days | 30 days | app fetch time |
+
+- **Polling hint.** Each expansion carries `nextPriceRefreshNotBefore`, the earliest time the scheduler could have newer prices. The app does not ask for that expansion's prices again before then, so clients do not poll hourly for an answer that has not changed.
+- **Age label.** Any price whose `pricesFetchedAt` is more than 48 hours old is shown with its date. On Starter that is most long-tail prices, by accepted decision.
+- `pricesFetchedAt` is when the backend fetched, not when Scrydex priced. A price can be up to a day older than shown.
+
+### Search
+
+Search over our own data is a second search engine, and direct mode makes two. This section says what each does.
+
+**One query model.** `CardQuery` lives in `:backend:contract`: an optional text match on the name (`Contains`, `Prefix`, `Exact`), a list of clauses (`AnyOf`, `Range`, `Equals`, `Not`) over named fields, and a sort.
+
+**One schema owner.** Each game's search schema is data in `:backend:contract`: field ids, kind (choice, multi-choice, range, text), allowed operators, whether a range field is numeric, and the **bundled option lists** for choice fields (rarities, subtypes, types). Bundling was chosen as the easiest and cheapest option: no route, no table, no request.
+
+- The server validates queries against the schema.
+- Direct mode's renderer maps field ids to Scrydex field names (that mapping is in `:backend:scrydex`).
+- The app's game modules add presentation only: labels, icons, order.
+- **Keeping bundles current.** Closed lists (energy types, supertypes) change with a game's rules, rarely. Open lists (rarities, subtypes) gain a value occasionally. The server's sync compares the values it ingests with the bundled lists and sends an alert naming any value that is missing; the fix is a one-line addition shipped in the next app and server release. Until then the card displays normally and is simply not selectable by that value. A query naming an unbundled value is still accepted, because choice values are bound parameters and are not checked against the list.
+- **Is bundling alone sufficient?** Yes, with that alert. The one gap is the days between a new value appearing and the next app release, which affects one filter option and no data.
+
+**Backend semantics (the reference implementation).**
+
+| Aspect | Behaviour |
+|---|---|
+| Name match | Case-insensitive substring, prefix or exact. Trigram index (`pg_trgm`). No tokenisation, stemming or full-text search. |
+| Which name | `name` or `nameEn`. A Japanese-scope query matches either, so "リザードン" and "charizard" both find the card. |
+| Japanese text | Substring only, which needs no word boundaries. Trigram behaviour on Japanese text depends on the database collation and is *unverified*; the fallback is an unindexed `ILIKE` within one game and language, which is small enough to scan. |
+| Choice clauses | Match if any of the card's values for that field is in the set. |
+| Ranges over string stats | The mapper parses each stat to a number where it can (`"120"` → 120). Non-numeric values (`*`, `X`) have no number and match no range. |
+| Nested fields | `attackDamage` and `attackCost` match if any attack satisfies the range. |
+| `Not` | Excludes cards that match the inner clause. |
+| Sort | Release date then `sortOrder` (default), name, number (by `sortOrder`), or near-mint raw market price of the first priced variant, nulls last. Card id breaks ties, so paging is stable. |
+| Totals | Exact. |
+
+**Mechanism.** At mapping time the server extracts each searchable field into a facet table, `card_facets(card, field, text_value, number_value)`, one row per value. A clause becomes an `EXISTS` on that table. This avoids per-game columns and `jsonb` path queries.
+
+- A query with a variable list of clauses is dynamic SQL. SQLDelight compiles fixed statements and cannot express it. The search route uses a small hand-written SQL builder over JDBC.
+- **Field names never reach SQL from the request.** The builder takes a field id, looks it up in the game's schema, and emits a fixed fragment with the id as a bound parameter. Every value is a bound parameter. An unknown field, operator or sort key is a `400`.
+- SQLDelight's PostgreSQL dialect is used for everything else (ledger, sync, upserts, lookups).
+
+**Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both; results may differ at the edges:
+
+| Aspect | Direct mode |
+|---|---|
+| Name match | Scrydex wildcards (`name:*x*`), with whatever tokenisation Scrydex applies |
+| Japanese names | Scrydex's native `name` only, unless a translation field is queryable (*unverified*) |
+| String ranges | Scrydex's own handling (*unverified*) |
+| Sort by price | Not offered unless Scrydex supports it (*unverified*) |
+| Tie order, totals | Scrydex's |
+
+A shared set of query fixtures is run against both: the server test asserts result ids against a fixture database, and the renderer test asserts the exact `q` string.
+
+### Direct mode
+
+`CatalogApi` in the app has two implementations: `BackendCatalogApi`, and `DirectCatalogApi`, which wraps `:backend:scrydex` with a key and team id the user enters. Direct mode returns the same wire types, because it uses the same mapper. It spends the user's own credits, so every call is listed with its cost.
+
+| `CatalogApi` call | Scrydex request | Credits |
+|---|---|---|
+| Config | None. Built in: the games and languages this build supports; price capabilities assumed raw-only until a response shows graded rows. | 0 |
+| Expansion list | `GET /{game}/v1/[{lang}/]expansions`, all pages | 1 per page |
+| One expansion | Served from the cached list | 0 |
+| Expansion cards, a page | `GET /{game}/v1/[{lang}/]expansions/{id}/cards?include=prices&page=` | 1 per page |
+| Expansion prices | The same request as expansion cards; one fetch fills both | 0 extra |
+| One card | `GET /{game}/v1/cards/{id}?include=prices` | 1 |
+| Cards batch | `GET /{game}/v1/cards?q=id:(a OR b ...)`, in chunks (*unverified*). Fallback: the expansion-cards pages that contain the ids, or single-card requests for five ids or fewer. | 1 per chunk or page |
+| Search | `GET /{game}/v1/[{lang}/]cards?q=<rendered>&page=` with prices | 1 per page |
+| Prices batch | The cards-batch request with `include=prices` | 1 per chunk or page |
+
+- `pricesFetchedAt` is the time of the response. `nextPriceRefreshNotBefore` is that time plus 24 hours.
+- The app's databases do the saving: expansion pages are cached 30 days for metadata, prices are refreshed at most daily per expansion, and decks never load card by card (design 0001).
+- The key is stored in the operating system's credential store where one exists. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action.
+- **Desktop does not ship until this mode is complete.** There is no other way for a desktop build to get data.
+
+### How sync works
+
+1. **Backfill.** For each game and language, fetch every expansion's cards with prices, 100 a page. One request returns metadata and prices together.
+2. **Store.** Each response is mapped to wire types, then written to `cards`, `card_variants`, `card_facets` and the expansion's page records in one transaction. The latest raw body of each page is kept, gzip-compressed, so a mapper fix can be re-applied without spending credits.
+3. **Daily.** Poll the expansion list for each game and language. Fetch any new expansion immediately.
+4. **Refresh order.** Pages of expansions released in the last 90 days are refreshed every day. Every other page is refreshed oldest first with what remains of the day's allowance.
+5. **One page, one job.** Each page is a row with a status and a lease. A job claims the row and takes its credits in one transaction before fetching.
+
+If webhooks turn out to work on the plan, a price-updated webhook marks the named expansions' pages as due and the oldest-first rule needs no other change. Version 1 does not depend on them.
+
+A possible saving for the spike to test: paging a whole language's cards in one sequence (`/{game}/v1/{lang}/cards?include=prices`) avoids partly empty last pages, about 400 requests for both Pokémon languages against 560.
+
+### Credit ledger
+
+**Two layers.**
+
+- **Outer stop: Scrydex's overage cap,** set in Scrydex's dashboard to its minimum (or to whatever overage the maintainer chooses to allow). Whatever our code does, Scrydex stops serving and stops billing at the cap. When the server sees `403 CREDIT_CAP_HIT` it halts the scheduler until the next cycle and sends an alert. The API keeps serving stored data.
+- **Pacing and budget: the ledger.** It spreads the budget across the month so the cap is never reached in normal running.
+
+**Limits are runtime settings.** They live in a settings table, are read by the scheduler at the start of every run, and are changed from the admin page with no deploy. Each change is recorded with its time and old and new values.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Monthly budget | The plan's credits (5,000 on Starter) | What the ledger may spend in a cycle before overage |
+| Overage allowance | 0 | Extra credits beyond the plan that the ledger may spend. Must not exceed the cap set on Scrydex's side; the admin page shows both. |
+| Reserve | 10% of the budget | Held back for spend the ledger cannot see |
+| Daily ceiling | 2 × budget ÷ 30 | The most that can be spent in one day |
+| Daily allowance override | none | A fixed per-day figure, replacing the computed one |
+| Cost per page | 1 | Credits debited per request; set from the spike's measurement |
+| Recent window | 90 days | Which expansions are refreshed daily |
+| Mode | normal | `normal`, `paused` (no sync) or `stored-only` (the kill switch) |
+
+Moving to Growth is changing the monthly budget after upgrading the plan.
+
+**The ledger** is one Postgres row per billing cycle holding the credits the server believes remain: budget plus overage allowance, minus reserve, minus spend.
+
+| Rule | Detail |
+|---|---|
+| Debit first | A job takes a page's cost from the ledger in the same transaction that claims the page. If the take fails, no request is made. |
+| Daily allowance | Remaining credits ÷ days left in the cycle, never above the daily ceiling. The ceiling means a wrong cycle date cannot spend the month in a day. |
+| Reconcile only lowers | A few times a day the server reads Scrydex's usage. It computes Scrydex's remaining credits (plus the overage allowance), minus the reserve, minus what the ledger debited in the last 30 minutes, which Scrydex's lagging count may not include yet. If that is lower than the ledger, the ledger is lowered. A reconcile never raises it, so a lagging count cannot hand back credits that were just spent. |
+| Cycle reset is detected | A new cycle starts when Scrydex's `used_credits` falls between two polls. Only then is the ledger set afresh. The configured anniversary date is used for "days left" and nothing else. |
+| Outside spend | Development against the same key, or anything else the ledger did not see, shows up as a lower Scrydex count and is absorbed by the next reconcile. |
+| Drift alert | If Scrydex's count and the ledger differ by more than a margin, an alert is sent. That is how a wrong cost per page shows up. |
+| Lease | A claimed page's lease lasts 5 minutes. |
+| Crash mid-fetch | The debit stands and is not refunded. The lease expires and the page is claimed again with a new debit. The ledger is therefore slightly pessimistic after a crash, which is the safe direction. |
+| Failed requests | Counted as spent until the spike shows whether Scrydex charges for them. |
+
+There are no partitions in version 1. Usage polls are counted as one credit each until verified.
+
+### Admin page
+
+The maintainer asked for alerts to be actionable quickly through a server admin web page. It is in version 1.
+
+**What it shows**
+
+- Credits: Scrydex's reported total, used and remaining; the ledger's balance; today's allowance and spend; the cycle's projected end-of-month spend; the overage cap as last entered.
+- Sync: mode, last successful run per game and language, pages due, pages failed, the last error, and a histogram of price age.
+- Recent alerts and the last 50 settings changes.
+
+**What it does**
+
+| Action | Effect |
+|---|---|
+| Kill switch | Sets the mode to `stored-only`: the scheduler stops, nothing calls Scrydex, the API keeps serving stored data. One button, with a confirmation. |
+| Pause and resume sync | Per game and language, or everything |
+| Trigger sync | Run a backfill or a refresh for one expansion or one game and language now, within the ledger |
+| Adjust limits | Every setting in the table above |
+| Verify key | Calls the usage endpoint with the stored key and shows the result |
+| Key rotation | Shows the written procedure: create a new key in Scrydex's dashboard, set it as a platform secret, restart, press "verify key", revoke the old key. The key itself is never displayed or entered on the page; it stays a platform secret. |
+
+**How it is protected.** It is never reachable without authentication.
+
+1. **A separate hostname,** `admin.deckboxtcg.app`. Admin routes are not mounted on the API hostname at all.
+2. **Cloudflare Access in front,** with a policy that admits only the maintainer's identity (*unverified* that the free Zero Trust plan covers this; it is advertised for small teams).
+3. **Server-side check.** The server verifies the signed Access token Cloudflare attaches to each request (signature, audience, expiry, and the allowed identity). A request that reaches the origin without it is refused, so a misconfigured Cloudflare rule alone does not expose the page.
+4. **Origin lock-down** applies as for the API: the host accepts traffic only from Cloudflare.
+5. **State changes are `POST` with a CSRF token,** and each is written to an audit table.
+
+The page is server-rendered HTML from the Ktor server, with no client framework, and works on a phone. Alerts link straight to it.
+
+### What Starter sustains
+
+Arithmetic and assumptions are in [Appendix A](#appendix-a-credit-arithmetic). Catalog sizes are assumptions until a key exists.
+
+| | English and Japanese Pokémon (first release) | English only, for comparison |
+|---|---|---|
+| Backfill, once | about 560 credits, 4 days | about 280 credits, 2 days |
+| Recent expansions | daily | daily |
+| Everything else | about every 6 days | about every 2 days |
+
+- Most long-tail prices carry the "as of" date label. The maintainer has accepted prices up to about 8 days old at launch.
+- A small game such as Lorcana also fits.
+- **Does not fit:** every Pokémon price daily in both languages (about 16,800 credits a month), Magic (backfill about 1,400; weekly refresh about 200 a day), or price history from Scrydex at any volume.
+- **Growth** covers Pokémon and the four small games daily, with Magic about every two days. All six games daily is about 63,000 credits a month, over Growth.
+
+### Price snapshots
+
+The maintainer has decided the server keeps its own daily record of the prices it fetches, to build price history without paying 3 credits a request for Scrydex's history endpoint. Whether Scrydex permits this is one of the questions to them.
+
+**Storage.**
+
+```sql
+CREATE TABLE price_snapshots (
+  variant_id  INTEGER  NOT NULL,   -- server's surrogate key for a card variant
+  condition   SMALLINT NOT NULL,   -- raw condition code
+  day         DATE     NOT NULL,
+  market      NUMERIC(12,2),
+  low         NUMERIC(12,2),
+  currency    SMALLINT NOT NULL,
+  PRIMARY KEY (variant_id, condition, day)
+);
+```
+
+- **Written by sync.** When a page's prices are stored, each raw row is compared with the latest snapshot for the same variant and condition. A row is written only if the market or low price changed.
+- **Raw prices only in version 1.** Graded snapshots wait until graded data is confirmed on the plan and the pricing UI is designed.
+- **A point exists only for days the price was fetched.** On Starter the long tail gets a point every few days, not daily. History charts must draw gaps honestly.
+- **Retention.** Daily points for 13 months, then one point a week.
+- **Not served yet.** No route exposes snapshots in version 1.
+- **Isolated.** One table, one writer, no foreign keys from other tables.
+
+**Size.** Assumptions: about 140 pages refreshed a day on Starter, about 70 cards a page, 2 variants a card, 5 conditions, about 60 bytes a row with its index.
+
+| Case | Rows a day | Growth a year |
+|---|---|---|
+| Every row written (worst case) | about 98,000 | about 2.1 GB |
+| Only changed rows, if a third change | about 33,000 | about 0.7 GB |
+| Growth plan, all games daily, a third change | about 500,000 | about 11 GB |
+
+On Starter with change-only writes this fits a 5 GB database beside the catalog for the first year. On Growth it does not, and the database plan has to grow with it. These are estimates to be replaced by a measurement in the spike.
+
+**If Scrydex objects:** stop writing, drop the table in one migration, and take history from Scrydex's price-history endpoint at 3 credits a request when that feature is built. Nothing else depends on the table.
+
+### Abuse protection
+
+Reads cannot spend credits, so protection is about keeping the server responsive and not handing the dataset to anyone who asks.
+
+1. **Firebase App Check, verified directly.** The app sends the App Check token on every request. The server verifies it as a signed JWT against Firebase's published keys (cached up to 6 hours) and checks issuer, audience, expiry and app id. No session token. Firebase is in the Android and iOS apps solely for this, which the maintainer has accepted.
+2. **What App Check does not give.** A token identifies the app, not the device, and can be replayed until it expires (one hour by default). A replayed token buys read access at the rate limit. The Firebase Admin Java SDK supports replay protection in beta at the cost of a network call per verification; it is reserved for sensitive routes added later.
+3. **Rate limits.** Per IP address and per token: a request rate and a daily cap on batch and search calls. State is in the server's memory while there is one instance. A Cloudflare rate-limit rule stops floods earlier.
+4. **Limits slow copying; they do not prevent it.** The whole Pokémon dataset is a few hundred list requests. Any limit that allows normal browsing allows a full copy within a day from one captured token. Daily caps per IP will also sometimes hit users behind carrier NAT. This is stated here because it is a fact Scrydex should know when answering the terms questions.
+5. **Origin lock-down.** The server must be reachable only through Cloudflare, or a caller could reach the host directly and forge the forwarded address header. Cloudflare adds a secret request header through a transform rule and the server rejects requests without it (*unverified* that the plan in use allows that rule). The fallback is a Cloudflare Tunnel, with no public port on the host at all.
+6. **Rollout.** App Check in monitor-only mode first, enforced before any public release.
+
+**The seam for accounts and tiers.** Authentication is a Ktor plugin with one provider today, yielding an anonymous principal with the entitlement name `anonymous`. Rate limits read the entitlement name. That name is the only tier machinery in version 1. A user provider, a tiers table and per-tier allowances are added by design 0003 without touching catalog routes. The app's `UserScope` session supplies the credentials the backend client sends.
+
+**App Check on the client is platform code.** Firebase publishes no Kotlin Multiplatform App Check SDK. The app defines an `AttestationTokenProvider` interface in common code; Android implements it with the Firebase Android SDK (Play Integrity), and iOS implements it in Swift (App Attest) and passes it into the Kotlin graph at start-up. It sits in an isolated vendor module that is skipped when Firebase configuration is absent, as Campfire does.
+
+**Who gets data how:**
+
+| Build | How it gets data |
+|---|---|
+| Android from Google Play, iOS from the App Store | The backend, attested by App Check. These are the only mobile distribution channels. |
+| Desktop | Direct mode with the user's own key |
+| Android emulator, iOS simulator | App Check debug provider; debug tokens are secrets and never committed |
+| Android debug builds | Fixtures, a local backend, or direct mode with a developer key |
+
+### Monetization (future)
+
+The maintainer intends a free tier supported by ads with limited, stored-data access, and subscription tiers with more. Version 1 provides only the entitlement name on the principal and a ledger whose limits are already adjustable. Everything else (sign-in, products, billing, ads, what tiers include, how desktop fits) is design 0003. Nothing is monetized before Scrydex answers question 3 below.
+
+### Scrydex's terms
+
+Nothing in this section is legal advice or a conclusion. It records the text and the facts so the maintainer can put the question to Scrydex.
+
+From https://scrydex.com/terms as read on 2026-12-29. Section 4 lists, among prohibited uses:
+
+> Circumvent authentication systems, rate limits, billing systems, or usage tracking mechanisms.
+
+> Use the Services in a manner that unreasonably or disproportionately consumes system resources.
+
+> Use automated systems or excessive request patterns inconsistent with normal commercial usage.
+
+> Reverse engineer, decompile, benchmark, copy, or attempt to extract source code, models, prompts, datasets, or proprietary technology from the Services.
+
+> Resell, sublicense, redistribute, mirror, or commercially exploit the Services without prior written authorization from Scrydex.
+
+> Use the Services primarily as a substitute backend, proxy, or wholesale data source for a competing commercial product or service without written authorization from Scrydex.
+
+Elsewhere on the page:
+
+- Section 9: "Except as expressly permitted under these Terms, no rights are granted to you by implication or otherwise." The terms contain no grant to store or serve data. The guidance to cache, keep a local database and refresh it with background jobs is in the docs' best-practices page, not the terms.
+- Section 2: changes to the terms take effect on posting.
+- Section 11: Scrydex may suspend or terminate access "with or without notice". Neither section says what happens to data already stored.
+
+From the pricing page: Starter is described as for "a personal collection tracker or a small community discord bot", and whitelabeling is listed only under Enterprise.
+
+Facts about this design that bear on those clauses:
+
+- The server holds a full, scheduled copy of card data and current prices for each supported game, plus the latest raw response pages.
+- It serves that copy through its own search, batch and price routes to attested DeckBox apps. There is no access for third parties.
+- Attestation and rate limits slow extraction through a genuine app and do not prevent it.
+- The server keeps daily price snapshots in order not to use the paid price-history endpoint.
+- The sync is an automated, scheduled crawl, of the kind the best-practices page recommends.
+- DeckBox is a deck-building and collection app. Scrydex also runs its own consumer card browser and search on scrydex.com.
+- The app is intended to carry ads and sell subscriptions that give more access to data served by this backend.
+- This repository is public.
+- Desktop users bring their own key and never touch the backend.
+
+**Questions for the maintainer to put to Scrydex, asking for the answer in writing** (section 4 asks for "prior written authorization"):
+
+1. Is a first-party backend that keeps a scheduled copy of the data and serves only our own apps permitted? If it needs authorization, on what terms?
+2. Is the answer different for a cache filled on demand?
+3. Are an ad-supported free tier and paid subscription tiers on top of that backend permitted, and on which plan?
+4. May we keep our own daily record of prices we have already fetched, to show history?
+5. If the subscription ends, what must happen to data stored on our server and cached on users' devices?
+6. Is letting desktop users enter their own key acceptable?
+7. Do graded prices and trends come with Starter? (Pricing page and FAQ disagree.)
+8. Does a 100-card request with prices always cost 1 credit? Do failed requests and the usage endpoint cost credits?
+9. Are price webhooks available on Starter and Growth?
+
+**If Scrydex refuses the synced copy.** What survives: `:backend:contract`, `:backend:scrydex` (client, mapper, renderer), direct mode, the app's whole data layer, App Check, the ledger and the admin page. What is discarded: the catalog sync, the server-side catalog tables and search, and the snapshots. The server would fall back to the demand-filled cache shape if Scrydex permits that, and mobile would otherwise need terms agreed with Scrydex. The maintainer has accepted this risk by choosing to build the server in parallel.
+
+### Hosting
+
+The server is one always-on JVM process with an internal scheduler, plus a database. Prices were read from each provider's pricing page on 2026-12-29 unless marked.
+
+| Option | Monthly cost | Backups | Cold starts | Scheduler fit | Burden |
+|---|---|---|---|---|---|
+| **Fly.io Machine (shared CPU, 1 GB) + Fly Managed Postgres, Developer plan** | $6.70 + $4 = **$10.70**. A personal organization includes $5 of usage a month. | One full backup a day; no point-in-time restore on this plan | None; the machine stays up | Good: always-on process | Low. Database capped at 5 GB with 20 connections and no support. |
+| Fly.io Machine + Managed Postgres, Basic plan | $6.70 + $38 + $0.28/GB | As the plan provides | None | Good | Low |
+| Fly.io Machine + SQLite on a volume | $6.70 + $0.15/GB of volume, about **$8** with 10 GB | Ours: a stream or nightly copy to object storage | None | Good | Medium. One writer, one machine, backups are ours. |
+| Render web service + Render Postgres | $7 (0.5 CPU, 512 MB) or $25 (1 CPU, 2 GB), plus $6 (256 MB) or $19 (1 GB): **$13 to $44** | Point-in-time recovery on paid databases | None on paid instances | Good | Low. 512 MB is tight for a JVM with a scheduler; the realistic pairing is $25 + $6 = $31. |
+| Railway service + Postgres | Usage-based at $10 per GB of RAM and $20 per vCPU a month, $5 minimum on Hobby. About **$15 to $20** for a 1 GB JVM and a small Postgres (my estimate from those rates). | Volume backups; Postgres is a template we operate | None | Good | Low to medium. Hobby volumes stop at 5 GB. The bill varies with use. |
+| Google Cloud Run + a database | Scale-to-zero is nearly free but stops the scheduler. An always-on instance is roughly $40 to $50 (my estimate from per-second rates, not a quote). Cloud SQL's smallest dedicated instance is about $30 more; Neon's always-on 5 GB example is $26. | Managed | Several seconds for a JVM when scaled to zero | Poor unless always-on, or the scheduler moves to Cloud Scheduler | Medium |
+| Hetzner cloud server with Docker (server and Postgres on one host) | Shared plans start at **€5.49 to €5.99**, excluding VAT (plan sizes not captured) | Ours: nightly dump to object storage | None | Good | High: operating system, Postgres upgrades, backups and monitoring are all ours. No database size cap beyond the disk. |
+| Oracle Cloud "Always Free" Arm instance | $0 | Ours | None | Good | High, and not credible for this: free capacity is often unavailable at sign-up and idle free instances can be reclaimed (*unverified*, from general reports). |
+
+**Recommendation: Fly.io, one 1 GB shared-CPU Machine and Fly Managed Postgres on the Developer plan, behind Cloudflare. About $11 a month, or about $6 in a personal organization.**
+
+- It is the least to operate for an always-on JVM, the bill is flat, and the database is backed up without work from the maintainer.
+- **Its limit is the 5 GB database.** The catalog, compressed raw pages and a first year of change-only snapshots are estimated to fit for Pokémon on Starter. They will not fit on Growth with all games.
+- **Exit, when the database passes about 4 GB:** move Postgres to the Basic plan ($38 plus storage), or to a self-managed Postgres on a Hetzner server if the maintainer prefers cost over convenience by then. Both are a dump and restore. The server's code does not change.
+- **Hetzner is the runner-up** and is the cheapest by a wide margin once the database is large. It is not recommended first because every operational task becomes the maintainer's.
+- **SQLite on a volume** is cheaper still, but accounts and user data are the stated reason for this backend, the search design uses Postgres features, and a later migration would cost more than $4 a month saves.
+
+#### Self-hosted testing
+
+Until the move to Fly.io before public release, the maintainer runs the server on their own machine or home server.
+
+- **One image plus Postgres.** The server runs from a single container image, with Postgres beside it, through Docker Compose. The same image is what Fly.io will run.
+- **Reached through a Cloudflare Tunnel** on a non-production hostname, suggested `api-dev.deckboxtcg.app`. The host opens no public port. Test builds are built against that hostname.
+- **The admin page stays behind Cloudflare Access,** on its own non-production hostname, with the same server-side check.
+- **A separate non-production configuration:** its own database, App Check in monitor-only mode or with debug tokens, and alert destinations of its own.
+- **The same credit ledger and Scrydex overage cap are in force,** because the test deployment uses the real key and spends real credits. Only one deployment runs the scheduler against a given key at a time; when Fly.io takes over, the self-hosted scheduler is paused first.
+- **Backups are the maintainer's** in this phase: a nightly dump is enough, since the catalog can be rebuilt and snapshots are not yet relied on.
+
+**Cloudflare** provides DNS and TLS for `api.deckboxtcg.app` and `admin.deckboxtcg.app`, rate-limit rules, Access for the admin page and the origin lock-down. Edge caching stays off, so no response is served without App Check verification.
+
+**The old Ktor template** on `origin/dh/ktor-template` is not reused: it is 2023 generator output with sample schemas and a kotlin-inject component that Phase 1 removes.
+
+### Build and Gradle
+
+A JVM server in the app's build would otherwise make the server's image build configure every Android and iOS module and need the Android SDK.
+
+- A settings switch (`-Pdeckbox.serverOnly=true`) includes only `:backend:*` and the build logic. Under it, the convention plugin configures only the JVM target of the two shared modules.
+- The server's image build and the backend CI workflow use the switch.
+- The backend workflow's path filter covers `backend/**`, `gradle/libs.versions.toml` and `gradle/build-logic/**`.
+- Backend modules are created after Phase 1 reaches Kotlin 2.5 and Metro (#407).
+
+### Client side
+
+| Module | Contents |
+|---|---|
+| `:data:network:api` | `CatalogApi`; every call returns `Result<T>` of wire types. `AttestationTokenProvider`. |
+| `:data:network:impl` | `BackendCatalogApi` (Ktor client for `/v1`, App Check header, credentials from the current session) |
+| `:data:network:direct` | `DirectCatalogApi` over `:backend:scrydex`. Linked into desktop and Android debug builds only. |
+| `:data:network:test` | `FakeCatalogApi` and JSON fixtures |
+
+The backend URL is a Gradle property written into `BuildConfig`. A build-logic check fails any release build in which a developer Scrydex key property is set.
+
+**Local development.**
+
+| Mode | How | Needs a key |
+|---|---|---|
+| Fixtures | `FakeCatalogApi` or ktor-client-mock with checked-in JSON. CI uses only this. | No |
+| Local backend | The server run from Gradle against a local Postgres seeded from fixture pages, sync disabled | No |
+| Direct | Developer key and team id as Gradle properties (debug only), or entered in desktop settings | Yes |
+
+Fixtures are small recorded Scrydex pages per game and language, including awkward cases: a missing `low`, graded rows, a raw-only response, Japanese cards with and without translations, multi-face Magic cards.
+
+### Operations
+
+| Concern | Approach |
+|---|---|
+| Build and test | The path-filtered workflow builds the backend modules and runs unit tests, plus integration tests against a throwaway Postgres with Scrydex mocked from fixtures |
+| Deploy | On merge to `modern`, an image tagged with the commit is deployed behind a GitHub environment that needs the maintainer's approval. Dependency-update PRs cannot deploy by themselves. |
+| Migrations | Run by the platform's release step before the new version starts. Additive first, destructive only in a later release, so the previous image always runs against the current schema. |
+| Rollback | Redeploy the previous image tag: one documented command |
+| Kill switch | The `stored-only` mode on the admin page. Last resort: revoke the key in Scrydex's dashboard. |
+| Secrets | Scrydex key and team id, database credentials and the origin header secret, as platform secrets. Rotation procedures are written down and shown on the admin page. |
+| Alerts | To the maintainer by a private Discord webhook, email, or both (the destinations are settings). Sent for: cycle credits at 50%, 80% and 100% of budget; `CREDIT_CAP_HIT`; ledger drift; no successful sync for 24 hours; a bundled option list missing a value. Each alert links to the admin page. |
+| External checks | A dead machine cannot send its own alert. An uptime monitor outside the host requests `/healthz`, and the scheduler pings a dead-man check after each successful run; both notify the same destinations. |
+| Backups | The managed daily backup. There is no point-in-time restore on the recommended plan. The catalog can be rebuilt from Scrydex at the cost of the backfill; snapshots cannot, so they depend on the daily backup. |
+| Bad data | Re-map from the stored raw pages, or mark pages for re-fetch, from the admin page. Neither needs a deploy. |
+
+## What design 0001 takes from this document
+
+Every row of the review's cross-document table, with the single place it is now decided.
+
+| Topic | Decided here | Design 0001 |
+|---|---|---|
+| DTOs and endpoint | Own contract and wire types; two `CatalogApi` implementations | Maps wire types to domain and database. No Scrydex DTOs, no `CatalogEndpoint`. |
+| Where search runs | Server-side SQL in backend mode; Scrydex `q` in direct mode | Search is online in both; the app builds a `CardQuery` |
+| Where `CardQuery` lives | `:backend:contract` | Uses it from there |
+| Freshness | The table under [App-facing API](#app-facing-api) | Refers to it |
+| Price age | `pricesFetchedAt` per variant, in the body | Stores it per variant |
+| Stale label | After 48 hours | Refers to it |
+| Graded rows | Separate `rawPrices` and `gradedPrices`; absent never overwrites | Stores them separately |
+| Bulk loading | `cards/batch` and `prices/batch`; direct-mode equivalents in the table above | One `refresh(keys)` call over `CatalogApi` |
+| Keys and language | `{lang}` in every route; ids looked up within game and language | Builds its key from game, language, id |
+| Filter options | Bundled in the search schema in `:backend:contract`; no route | Game modules add presentation only; no observed-values table |
+| "Evolves into" | Dropped | Dropped |
+| Page size and paging fields | 100; `PageDto` | Stores `totalCount` and `nextPage` |
+| One Piece expansion contents | The game's spec in `:backend:scrydex` chooses the sync request | Calls the expansion-cards route |
+| Japanese canonicalisation | The Scrydex mapper | Consumes `nameEn` and canonical attributes |
+
+## Alternatives considered
+
+- **Key compiled into the app.** Rejected by decision in #388.
+- **TypeScript Worker (revision 1).** Superseded by the decision for a Kotlin backend that can grow into accounts.
+- **Demand-filled cache on the Ktor server.** Cannot answer search without forwarding it, and forwarded search is unbounded spend. It remains the fallback shape if Scrydex permits a cache but not a synced copy.
+- **Mirroring Scrydex's JSON.** One set of DTOs, but the server would have to accept Scrydex's query language, and a released app would break when Scrydex's JSON changes.
+- **Sharing the app's domain `Card` as the wire type.** Least code. Rejected by decision: released apps cannot be updated in step with the server.
+- **`jsonb` path queries or per-game columns for search.** Rejected for the facet table, which needs no per-game schema.
+- **A `filters` route, or observed filter values.** Rejected for bundled lists, by decision.
+- **Direct mode on mobile.** Would put a paid Scrydex plan in front of every user; ruled out with store-only distribution.
+- **Operating by command line only.** Rejected: the maintainer asked for a web page that makes acting on an alert fast.
+
+## Open questions
+
+No design questions remain open. Two were resolved by the maintainer on 2026-12-29 and are recorded under [Changes in this revision](#changes-in-this-revision): the official public release waits for Scrydex's written confirmation, and hosting is Fly.io for release with a self-hosted server for testing until then.
+
+**Actions for the maintainer** (not design questions):
+
+1. Obtain a Scrydex account, team id and key.
+2. Set the overage cap in Scrydex's dashboard to its minimum.
+3. Send the nine questions under [Scrydex's terms](#scrydexs-terms) and ask for the answer in writing.
+
+Technical, settled in the spike: everything in Appendix C.
+
+## Rollout
+
+Design 0001's Phase 3 builds the app's new data layer as unused modules and then switches every feature over in one change, before 2027-03-01.
+
+1. **Key, cap and questions.** The maintainer obtains a key, sets the overage cap and sends the questions.
+2. **Verification spike.** A script works through Appendix C in well under 100 credits and records real responses as the first fixtures. Both designs are updated with the results.
+3. **Contract, Scrydex module and direct mode first.** `:backend:contract`, `:backend:scrydex` and `DirectCatalogApi`. This alone gives the app Scrydex data on desktop and in debug builds, and protects the cutoff. Needs Phase 1 at #407.
+4. **Server, in parallel with step 3 once the contract exists.** Sync, ledger, admin page, read routes, snapshots, App Check in monitor-only mode. **Self-hosted test deployment first** (see [Self-hosted testing](#self-hosted-testing)), with the admin page behind Access and the backfill run there. **Moved to Fly.io before public release.**
+5. **Switch-over.** The app's features move to the new data layer in one change. Mobile binds the backend.
+6. **Public mobile release.** Waits for Scrydex's written confirmation (decided). Private and tester builds may use the backend before then. Desktop ships when direct mode is complete.
+7. **More games.** Each adds a mapper, a search schema and a backfill. The plan is revisited before Magic.
+8. **Later.** Price-history route, sold listings, image identification; accounts, entitlements and monetization under design 0003.
+
+---
+
+## Appendix A: Credit arithmetic
+
+Card counts are **assumptions**, replaced with real figures in the spike. Expansion pages are partly empty, so pages are taken as cards ÷ 100 × 1.4. The uplift grows with the number of expansions, so it is likely worse for Japanese and Magic.
+
+| Game | Assumed cards | Pages |
+|---|---|---|
+| Pokémon (English) | 20,000 | 280 |
+| Pokémon (Japanese) | 20,000 | 280 |
+| Magic: The Gathering | 100,000 | 1,400 |
+| Lorcana | 2,500 | 35 |
+| One Piece | 5,000 | 70 |
+| Gundam | 1,500 | 21 |
+| Riftbound | 1,000 | 14 |
+| **Total** | **150,000** | **2,100** |
+
+**Starter allowance.** Budget 5,000; reserve 500; usable 4,500, or 150 a day. Daily ceiling: 2 × 5,000 ÷ 30 ≈ 333.
+
+**Fixed daily costs.** Usage polls: 4 (if charged). Expansion-list polls: about 4 for English, about 7 for English and Japanese (the reviewer's estimate).
+
+**English and Japanese.** 150 − 4 − 7 = 139 a day for pages.
+- Backfill: 560 credits, about 4 days.
+- 60 recent pages daily leaves 79 a day for 500 tail pages: about 6.3 days a cycle. (Revision 2 computed 7.7 days with 20 credits a day held back for partitions that no longer exist.)
+- Full daily refresh: 560 × 30 = 16,800 a month. Over Starter.
+
+**English only, for comparison.** 150 − 4 − 4 = 142 a day for pages.
+- Backfill: 280 credits, 2 days.
+- 30 recent pages daily leaves 112 a day for 250 tail pages: about 2.2 days a cycle.
+
+**If whole-language paging works** (no padding): about 400 pages for both languages; tail cycle about 4.3 days.
+
+**Adding games on Starter.** Lorcana: backfill 35, about 5 pages a day weekly. Fits. Magic: backfill 1,400; weekly refresh 200 a day. Does not fit.
+
+**Growth.** Budget 50,000; reserve 5,000; usable 45,000, or 1,500 a day.
+- All six games daily: 2,100 × 30 = 63,000. Does not fit.
+- Pokémon (560) plus four small games (140) daily leaves 800 a day for Magic's 1,400 pages: about 1.75 days a cycle. Fits.
+
+**Plans** (https://scrydex.com/pricing)
+
+| Plan | Price | Credits | Overage per credit |
+|---|---|---|---|
+| Starter | $29 | 5,000 | $0.006 |
+| Growth | $99 | 50,000 | $0.002 |
+| Professional | $399 | 250,000 | $0.0016 |
+
+**Monthly cost**
+
+| Stage | Scrydex | Hosting | Total |
+|---|---|---|---|
+| Launch: Pokémon, English and Japanese | $29 | about $11 | **about $40** |
+| With Magic and the other games | $99 | about $45 to $60 (database on a larger plan) | **about $145 to $160** |
+
+All of this assumes one credit per page.
+
+## Appendix B: Data flow
+
+```
+                        ┌────────────── backend (Ktor) ───────────────┐
+Android / iOS           │                                             │
+  App Check token ──▶ Cloudflare ──▶ /v1 API ──────▶ Postgres         │
+                        │   (verify JWT,        ▲   catalog, facets,  │
+Maintainer              │    rate limit)        │   prices, snapshots,│
+  Cloudflare Access ──▶ │  admin page ──────────┤   raw pages, ledger,│
+                        │                       │   settings, audit   │
+                        │  scheduler ───────────┘                     │
+                        │   claim page → debit → fetch ───────────────┼──▶ Scrydex
+                        └─────────────────────────────────────────────┘        ▲
+                                                                               │ overage cap
+Desktop, Android debug                                                         │ (outer stop)
+  user's own key ──▶ :backend:scrydex (same client and mapper) ────────────────┘
+```
+
+## Appendix C: To verify
+
+No key is available yet.
+
+First, because the design's numbers rest on them:
+
+1. Credits charged for a 100-card page with `include=prices`, and for failed requests and the usage endpoint.
+2. Whether Starter returns graded rows and trends.
+3. The minimum overage cap, and the exact `403 CREDIT_CAP_HIT` response.
+4. Real card, expansion and page counts per game and language.
+5. Whether deep paging across a whole language is allowed.
+6. Whether price webhooks can be subscribed to on the plan.
+
+Contract and mapping:
+
+7. Whether the priced expansion-cards request returns everything a single-card request does.
+8. Paging key casing on list responses, and the error body format.
+9. Language-scoped paths for Pokémon; language scoping and id uniqueness across languages for the other games.
+10. Coverage of `translation.en` on Japanese cards.
+11. Whether `q=id:(a OR b ...)` works, and its length limit.
+12. Whether Scrydex can sort by price, and how it handles ranges on string fields.
+13. Usage endpoint field names (the docs show two spellings).
+
+Hosting, database and access:
+
+14. Whether trigram search behaves on Japanese text under the database's collation.
+15. Size of a mapped card with full prices, a compressed raw page, and a day of snapshots.
+16. Whether Cloudflare's plan in use allows the request-header rule for origin lock-down, and covers Access for the admin hostname.
+17. Play Integrity quota use at the default token lifetime.
+
+Kept for design 0001: presence and shape of `legalities`; Gundam's expansions endpoint; the variant-name vocabulary per game; image sizes.
+
+Answered since revision 2: Pokémon ids are compatible with pokemontcg.io's (FAQ). The Firebase Admin Java SDK (9.12.0 or later) verifies App Check tokens and offers beta replay protection.
+
+## Appendix D: Responses to "should consider" items
+
+| Item | Response |
+|---|---|
+| Scope for a first version | Adopted. See [First version](#first-version). The admin page is the one addition, by the maintainer's request. |
+| What the user sees | Stated in [What Starter sustains](#what-starter-sustains) and under the freshness table. |
+| Client polling | Adopted: `nextPriceRefreshNotBefore`. |
+| Fewer pages | Added as a spike item, with its effect in Appendix A. |
+| Catalog partition | Partitions are gone; expansion-list polls are a fixed daily cost in Appendix A. |
+| Origin exposure | Adopted. See [Abuse protection](#abuse-protection), item 5. |
+| Scraping | Stated plainly in item 4. |
+| HTTP caching on `POST` | Stated: none; the app's database is the cache. |
+| Gradle | Adopted: a server-only settings switch, path filters, and `:backend:scrydex` limited to JVM and Android. |
+| Database size and migrations | Raw pages are kept compressed and only the latest per page. Sizing is a spike item. Migrations run in the release step. The lack of point-in-time restore is stated. |
+| Operations | An external uptime check and a dead-man check are added. |
+| App Check on the client | Stated as platform code behind a common interface. |
+| Sequencing against 2027-03-01 | Adopted: direct mode is rollout step 3. |
+
+## Appendix E: Sources
+
+Scrydex, read 2026-12-29:
+
+- https://scrydex.com/docs/getting-started/authentication
+- https://scrydex.com/docs/getting-started/api-credits
+- https://scrydex.com/docs/getting-started/rate-limits
+- https://scrydex.com/docs/getting-started/best-practices
+- https://scrydex.com/docs/getting-started/prices
+- https://scrydex.com/docs/getting-started/webhooks
+- https://scrydex.com/docs/pokemon/api-reference
+- https://scrydex.com/pricing
+- https://scrydex.com/faq
+- https://scrydex.com/terms
+
+Hosting, read from the pages 2026-12-29:
+
+- https://fly.io/docs/about/pricing/ and https://fly.io/changelog/highly-available-managed-postgres-for-4-a-month/
+- https://render.com/pricing
+- https://railway.com/pricing and https://docs.railway.com/reference/pricing/plans
+- https://www.hetzner.com/cloud
+- https://neon.com/pricing
+- https://cloud.google.com/run/pricing and https://cloud.google.com/sql/pricing
+- https://www.oracle.com/cloud/free/
+
+Attestation:
+
+- https://firebase.google.com/docs/app-check/custom-resource-backend
+
+## Appendix F: Wire types
+
+Sketches, in `:backend:contract`. Names and nullability are settled against real responses in the spike.
+
+```kotlin
+@Serializable data class PageDto<T>(
+  val items: List<T>, val page: Int, val pageSize: Int,
+  val count: Int, val totalCount: Int, val nextPage: Int?,
+)
+
+@Serializable data class CardDto(
+  val id: String, val game: String, val language: String,
+  val name: String, val nameEn: String?,
+  val number: String, val printedNumber: String?, val sortOrder: Int?,
+  val rarity: String?, val rarityCode: String?, val artist: String?,
+  val rules: List<String>,
+  val images: List<ImageDto>,                 // type, small, medium, large
+  val expansion: ExpansionRefDto,             // id, name, nameEn, code
+  val legalities: Map<String, String> = emptyMap(),
+  val variants: List<VariantDto>,
+  val attributes: CardAttributesDto,          // sealed, discriminator "game", Unknown fallback
+  val canonicalIncomplete: Boolean = false,
+  val updatedAt: Instant,
+)
+
+@Serializable data class VariantDto(
+  val name: String,
+  val images: List<ImageDto> = emptyList(),
+  val attributes: VariantAttributesDto = VariantAttributesDto(),  // printings, borderColor
+  val rawPrices: List<RawPriceDto>? = null,       // null = not included
+  val gradedPrices: List<GradedPriceDto>? = null, // null = not included
+  val pricesFetchedAt: Instant? = null,
+)
+
+@Serializable data class RawPriceDto(
+  val condition: String, val low: Double?, val market: Double?, val currency: String,
+  val isPerfect: Boolean = false, val isSigned: Boolean = false, val isError: Boolean = false,
+  val trends: TrendsDto? = null,
+)
+
+@Serializable data class GradedPriceDto(
+  val company: String, val grade: String,
+  val low: Double?, val mid: Double?, val high: Double?, val market: Double?, val currency: String,
+  val isPerfect: Boolean = false, val isSigned: Boolean = false, val isError: Boolean = false,
+  val trends: TrendsDto? = null,
+)
+
+@Serializable data class ExpansionDto(
+  val id: String, val game: String, val language: String,
+  val name: String, val nameEn: String?, val code: String?,
+  val series: String?, val type: String?,
+  val total: Int?, val printedTotal: Int?, val releaseDate: LocalDate?,
+  val logo: String?, val symbol: String?, val isOnlineOnly: Boolean = false,
+  val attributes: JsonObject = JsonObject(emptyMap()),
+  val nextPriceRefreshNotBefore: Instant? = null,
+  val updatedAt: Instant,
+)
+
+@Serializable data class CardQuery(
+  val text: TextMatch? = null,
+  val clauses: List<Clause> = emptyList(),
+  val sort: Sort = Sort.Release,
+  val page: Int = 1,
+)
+
+// One per game, as data:
+data class SearchSchema(val game: String, val fields: List<SearchField>)
+data class SearchField(
+  val id: String, val kind: FieldKind, val operators: Set<Operator>,
+  val numeric: Boolean = false, val options: List<String> = emptyList(),  // bundled
+)
+```
+
+Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`.
