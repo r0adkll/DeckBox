@@ -62,7 +62,7 @@ Known problems with these commands:
 
 - The `ios-test` CI job currently executes no tests: its test-results upload finds no files. It only proves that the iOS targets compile, so a green `ios-test` says nothing about behaviour until Phase 1 fixes it.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
-- `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
+- `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
 - Licence headers are not enforced by any tool. Keep the existing header on files that have one, and do not add or rewrite headers in bulk.
 - Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`.

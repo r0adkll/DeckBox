@@ -10,6 +10,12 @@ echo "**** Running Pre-Push Check ****"
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 
+# The hook is shared by all worktrees, some on branches without the script.
+if [ ! -x "$REPO_ROOT/scripts/ktlint" ]; then
+  echo "scripts/ktlint not found or not executable, skipping the pre-push check"
+  exit 0
+fi
+
 if ! "$REPO_ROOT/scripts/ktlint" --check; then
   echo "**** Pre-Push Check Failed: run scripts/ktlint --format, commit, and push again ****"
   exit 1
