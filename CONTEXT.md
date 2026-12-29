@@ -98,10 +98,17 @@ The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds 
 _Avoid_: Proxy (it is expected to do more than forward requests), server, API (ambiguous with Scrydex), BFF
 
 **Catalog database**:
-The local database that caches the catalog. It can be deleted and rebuilt at any time.
+The local database that caches the catalog. It can be deleted and rebuilt at any time. Whether this is a separate database from the user database is pending reconfirmation; see `docs/roadmap.md`.
 
 **User database**:
 The local database that holds decks, collections, favorites and other data the user created. It is never deleted, and every schema change needs a migration.
+
+**Wire type**:
+A versioned type in the shared contract module that describes data exchanged between the backend and the apps. Distinct from the domain model and from Scrydex's own JSON.
+_Avoid_: DTO (ambiguous with the Scrydex client's types), API model
+
+**Price snapshot**:
+The backend's own stored copy of a card's prices for one day. The backend keeps these daily, independent of Scrydex's price history.
 
 **Account**:
 A user's identity on the backend. Not yet designed; today every install is a single anonymous session.

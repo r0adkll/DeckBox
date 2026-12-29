@@ -18,6 +18,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 - **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Mechanical work that brings a module to Campfire parity is exempt, and so are plain bug fixes.
 - **No commit attribution.** Do not add `Co-Authored-By` trailers to commits, and do not add "Generated with" lines to commits or pull request descriptions.
+- **Commits are signed.** Signing goes through an SSH agent that can be briefly unavailable. If a commit fails to sign, wait and retry. Never bypass signing (no `--no-gpg-sign`, no changing `commit.gpgsign`).
 - **Use the glossary.** `CONTEXT.md` defines the domain vocabulary. Say "expansion", not "set"; "variant", not "printing" or "finish".
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
@@ -61,7 +62,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 Known problems with these commands:
 
-- `./gradlew jvmTest` fails on `modern`: the eight `EvolutionTest` cases use Strikt 0.35.1, which needs Java 17 bytecode, while the toolchain is JDK 11.
+- The `ios-test` CI job currently executes no tests. It only proves that the iOS targets compile. A green `ios-test` says nothing about behaviour until Phase 1 fixes it.
 - `scripts/spotlessApply` and `scripts/pre-push` pass `-P gradle/build-logic` (capital P) where `-p` is meant, and `scripts/pre-push` uses a bare `git stash`. Prefer the Gradle commands above.
 - Warnings are errors for every Kotlin compile task (`build.gradle.kts`), so dependency bumps tend to break the build.
 
@@ -72,10 +73,10 @@ Known problems with these commands:
 | Gradle / AGP | 8.14.9 / 8.6.0 |
 | Kotlin / KSP | 1.9.24 / 1.9.25-1.0.20 |
 | Compose Multiplatform | 1.6.11 |
-| JDK toolchain | 11 |
+| JDK toolchain | 17 |
 | Android SDK | compile 34, target 34, min 26 |
 | Presentation | Circuit 0.20.0 |
-| DI | kotlin-inject 0.7.1 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
+| DI | kotlin-inject 0.7.2 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
 | Network | Ktor 2.3.13 |
 | Database | SQLDelight 2.0.2, Store5 |
 | Images | qdsfdhvh image-loader 1.8.3 |
@@ -159,7 +160,8 @@ Today's `public` modules become `api`.
 These are settled in `docs/roadmap.md`; the design docs carry the detail. Do not build any of them ahead of the accepted doc.
 
 - **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`, which holds the Scrydex key and caches responses. They never call Scrydex directly. Desktop is the exception: it uses a Scrydex key supplied by the user.
-- **Two databases:** a disposable catalog database and a protected user database.
+- **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module, not the domain models.
+- **Pending:** one database or two, and whether Japanese Pokémon cards are in the first release, are being reconfirmed. Check `docs/roadmap.md` before relying on either.
 - **One module per game.**
 - **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only; see "Backend, accounts and monetization" in `docs/roadmap.md`.
 
