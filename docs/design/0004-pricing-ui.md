@@ -4,14 +4,14 @@
 
 **Draft, revision 2 (2026-12-29).** Tracking issue: #462 (parent #388). PR: #468.
 
-- **Scope:** the price UI the Phase 3 switch-over (#440, hard date 2027-03-01) needs, and nothing more. By maintainer decision the rest of the first draft moves to a future Phase 5 pricing design ([Deferred](#deferred-to-the-phase-5-pricing-design)).
+- **Scope:** the price UI the Phase 3 switch-over (#440, target date 2027-03-01) needs, and nothing more. By maintainer decision the rest of the first draft moves to a future Phase 5 pricing design ([Deferred](#deferred-to-the-phase-5-pricing-design)).
 - **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Direct mode"), both accepted.
 - **Revised together with** design 0005 (settings, PR #467) and design 0006 (multi-game UX, PR #466). The one list of what #440 needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
 - **Not verified against Scrydex.** The project has no Scrydex key yet. Items marked *(unverified)* are collected in [Appendix E](#appendix-e-to-verify-with-a-live-key).
 
 ## Changes in this revision
 
-This revision answers the independent review on PR #468 and applies the maintainer's round 7 decisions.
+This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
 
 **Maintainer decisions applied**
 
@@ -22,6 +22,7 @@ This revision answers the independent review on PR #468 and applies the maintain
 | Losing Cardmarket euro prices is accepted | Listed with every other loss in [What a user loses](#what-a-user-loses-at-the-switch-over). |
 | Desktop direct mode never spends a credit automatically on stale data; a local daily credit limit exists | Sections 3 and 4, [Appendix B](#appendix-b-states-and-refresh). The cost wording matches design 0005's table. |
 | When tiles gain prices later: a clock icon on tiles, the date on card detail | Recorded under Deferred for the Phase 5 design. Not built now. |
+| 2027-03-01 is a target, not a hard deadline (2026-12-29, round 8; delegated by the maintainer to the coordinator) | Status. Scope is not cut and review is not skipped to meet it. Nothing else in this document changes. |
 
 **Review items, by number in the review**
 
@@ -272,7 +273,7 @@ Made in the separate amendment PR (#471), for the maintainer's approval. Nothing
 
 ## Open questions
 
-**For the maintainer:** none. Round 7 answered the questions this document had.
+**For the maintainer:** none. Round 7 answered the questions this document had, and round 8 added none.
 
 **Settled by testing**
 
