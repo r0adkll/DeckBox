@@ -111,13 +111,11 @@ Design 0001 gives the UI what it needs to stop assuming: `Game`, keys with game 
 
 All of this is Phase 4. In Phase 3 the game is the constant `Game.Pokemon` and nothing above is drawn.
 
-**Why this model.** The alternatives are every game mixed with a filter on each screen, or game tabs inside each section. Mixing serves one real want, seeing every deck at once, and pays for it everywhere else: search and expansion lists are one request per game, and a list of decks from games that cannot be combined needs "New deck" to ask for a game every time. Tabs per section, kept in sync, are this model with a more expensive control. The comparison table is in [Appendix C](#appendix-c-the-three-models-compared).
+**Why this model.** The alternatives are every game mixed with a filter on each screen, or game tabs inside each section. Mixing serves one real want, seeing every deck at once, and pays for it everywhere else: search and expansion lists are one request per game, and a list of decks from games that cannot be combined needs "New deck" to ask for a game every time. Tabs per section, kept in sync, are this model with a more expensive control. The comparison table is in [Appendix C](#appendix-c-the-three-models-compared-and-first-run).
 
 **What it costs.** A player of several games cannot see all decks in one list, and switching takes two taps. A cross-game deck list could be added later as a view inside Decks.
 
-**First run.** While only Pokémon ships there is no first-run screen. Once a second game ships, a new install asks "Which games do you play?", with at least one required; the first one picked becomes the current game. A user updating from the Pokémon-only release keeps Pokémon and sees a one-time card on Decks. Removing a game hides it; its decks and collection stay in the user database.
-
-![First run](assets/0006/01-first-run.svg)
+**First run** is unchanged while only Pokémon ships. What a second game adds is in [Appendix C](#appendix-c-the-three-models-compared-and-first-run).
 
 ### 2. Languages
 
@@ -238,9 +236,7 @@ Each game contributes one `GameUi` into a map in `AppScope`. The root provides t
 
 **Deck tags.** The deck list's Standard/Expanded/Unlimited tags come from the computed check against the game's formats, replacing the three legality fields `TagSlice` reads today.
 
-**Boards** (Phase 4). A game's boards have one of three kinds, drawn in one scroll: the main list; a pinned slot above it (a leader or commander), which opens the picker; and a headed section below (a sideboard). A card moves between boards from its menu (section 8). Pokémon has one board and draws no board headers.
-
-![Deck list with boards](assets/0006/05-deck-boards.svg)
+**Boards** are Phase 4: a main list, a pinned slot and a headed section, drawn in one scroll ([Appendix D](#appendix-d-phase-4-boards-and-games-with-gaps)). Pokémon has one board and draws no board headers.
 
 **Capabilities.** Design 0001's `GameCapabilities` stays as accepted, including price capability from the backend. Flags for beta status, a missing expansion list, expansion progress and deck text formats are added by the Phase 4 review of the first game that needs each. Nothing in Phase 3 reads them.
 
@@ -255,18 +251,7 @@ The maintainer decided the generic filter sheet is built for the switch-over. To
 - **The search schema** (design 0002's `SearchSchema`, bundled per game): each field's id, kind, operators, whether it is numeric, and its options.
 - **The game's `FilterPresentation`:** for each field id, a group, an order, a control hint and a label key.
 
-**Controls,** chosen from the field's kind and the hint:
-
-| Control | For | Notes |
-|---|---|---|
-| Chips | A choice with few options | Single or multiple, from the operators the field allows |
-| Searchable list | A choice with many options (rarity, subtype) | Opens from a row that shows the count selected |
-| Symbol grid | A choice the presentation marks as symbols (type) | Symbols from the game's `ui`, each with a text name |
-| Range | A numeric field (HP) | A slider with two number fields; bounds from the schema |
-| Text | A text field (artist) | Contains-match |
-| Expansion picker | The expansion field | A searchable list of the current scope's expansions |
-
-**State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck. `FilterUiState` carries the built field list, not per-concept members.
+**Controls and state.** Six controls cover every field kind: chips, a searchable list, a symbol grid, a range, a text field and an expansion picker. The selection is a map from field id to values, a range or text; one function turns it into design 0002's query clauses, and a second evaluates it against a card for filtering inside a deck. The table, the state types and the tests are in [Appendix F](#appendix-f-filter-sheet-detail).
 
 **Rules.**
 
@@ -274,8 +259,6 @@ The maintainer decided the generic filter sheet is built for the switch-over. To
 - **Option labels are the schema's English values** in the first release. Per-option string resources would be hundreds per game.
 - **A field the schema has and the presentation lacks** is still shown, last, under "More", and a test fails so it gets a proper place.
 - In desktop direct mode a filter on a canonical value is *(unverified)* for Japanese scope (design 0001, section 3).
-
-**Tests.** Every schema field has presentation and a label. Every control kind renders and round-trips its selection. The clause builder is tested against the same fixtures as design 0002's query translation, so the sheet cannot produce a query the backend rejects.
 
 **Sequencing.** It depends only on the contract (#426) and `:games:api` (#433), so it can be built and tested as an unused module ahead of #440 and swapped in there. Size and risk are in the scope document.
 
@@ -498,7 +481,7 @@ Screen keys live in feature `api` modules once Phase 1 moves them.
 | `PokemonCardBack` and three bitmaps | `CardBackPlaceholder` | Before public release |
 | Poké Ball loaders; empty views with character art | `LoadingIndicator`; the same views with neutral art | Before public release |
 
-## Appendix C: The three models compared
+## Appendix C: The three models compared, and first run
 
 | | (a) Current game scopes the app | (b) All games mixed, filter per screen | (c) Game tabs in each section |
 |---|---|---|---|
@@ -509,9 +492,19 @@ Screen keys live in feature `api` modules once Phase 1 moves them.
 | State to keep consistent | One value | One per screen | One per section, unless synced, in which case it is (a) drawn as a strip |
 | Cost on screen | One button | A filter row on four screens | A tab row on four screens; six games do not fit a phone |
 
-## Appendix D: Games with gaps (Phase 4)
+**First run.** While only Pokémon ships there is no first-run screen. Once a second game ships, a new install asks "Which games do you play?", with at least one required; the first one picked becomes the current game. A user updating from the Pokémon-only release keeps Pokémon and sees a one-time card on Decks. Removing a game hides it; its decks and collection stay in the user database.
 
-**The rule.** Hide what cannot work. Annotate what works in part. Never show a control that leads to an empty or wrong result. Root tabs never appear or disappear per game.
+![First run](assets/0006/01-first-run.svg)
+
+## Appendix D: Phase 4: boards, and games with gaps
+
+**Boards** (Phase 4). A game's boards have one of three kinds, drawn in one scroll: the main list; a pinned slot above it (a leader or commander), which opens the picker; and a headed section below (a sideboard). A card moves between boards from its menu (section 8). Pokémon has one board and draws no board headers.
+
+![Deck list with boards](assets/0006/05-deck-boards.svg)
+
+**Games with gaps.**
+
+The rule: hide what cannot work. Annotate what works in part. Never show a control that leads to an empty or wrong result. Root tabs never appear or disappear per game.
 
 Illustrative, from the research note; each game's review decides, and nothing here was checked against live data. The flag named is added by that review.
 
@@ -563,3 +556,20 @@ How each game might use the extension points (symbols, sections, boards, groupin
 | New listing or an update | Removed; the roadmap already says fresh app. |
 
 **Wireframe states the review found missing:** a mixed-language deck with badges and the unchecked group (figure 09), a card with printed text only and Expansions with the language switch (figure 10), the filter sheet (figure 08). The card picker's locked chip and "catalog unavailable" are described in text and not drawn. All figures still use a white background.
+
+## Appendix F: Filter sheet detail
+
+**Controls,** chosen from the field's kind and the hint:
+
+| Control | For | Notes |
+|---|---|---|
+| Chips | A choice with few options | Single or multiple, from the operators the field allows |
+| Searchable list | A choice with many options (rarity, subtype) | Opens from a row that shows the count selected |
+| Symbol grid | A choice the presentation marks as symbols (type) | Symbols from the game's `ui`, each with a text name |
+| Range | A numeric field (HP) | A slider with two number fields; bounds from the schema |
+| Text | A text field (artist) | Contains-match |
+| Expansion picker | The expansion field | A searchable list of the current scope's expansions |
+
+**State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck. `FilterUiState` carries the built field list, not per-concept members.
+
+**Tests.** Every schema field has presentation and a label. Every control kind renders and round-trips its selection. The clause builder is tested against the same fixtures as design 0002's query translation, so the sheet cannot produce a query the backend rejects.
