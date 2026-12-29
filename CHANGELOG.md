@@ -11,6 +11,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and the Gradle configuration it switches on. Builds stay unsigned until it is used.
+
 ### Changed
 
 ### Deprecated
