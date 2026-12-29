@@ -9,8 +9,8 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.features.cards.impl.db.CardDao
-import app.deckbox.features.cards.public.model.CardQuery
-import app.deckbox.features.cards.public.paging.CardPagingSourceFactory
+import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.sqldelight.Cards
 import app.deckbox.sqldelight.RemoteKey
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding

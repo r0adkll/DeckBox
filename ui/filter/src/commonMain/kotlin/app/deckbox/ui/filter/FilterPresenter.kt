@@ -11,8 +11,8 @@ import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Format
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.expansions.ExpansionsRepository
-import app.deckbox.features.cards.public.RarityStore
-import app.deckbox.features.cards.public.SubtypeStore
+import app.deckbox.features.cards.api.RarityStore
+import app.deckbox.features.cards.api.SubtypeStore
 import app.deckbox.ui.filter.spec.AttackCostFilterSpec
 import app.deckbox.ui.filter.spec.AttackDamageFilterSpec
 import app.deckbox.ui.filter.spec.AttributeFilterSpec

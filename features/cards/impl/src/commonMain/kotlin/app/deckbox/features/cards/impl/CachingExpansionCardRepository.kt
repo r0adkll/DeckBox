@@ -3,10 +3,10 @@ package app.deckbox.features.cards.impl
 import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
+import app.deckbox.features.cards.api.ExpansionCardRepository
+import app.deckbox.features.cards.api.model.appendValue
+import app.deckbox.features.cards.api.model.buildQuery
 import app.deckbox.features.cards.impl.db.CardDao
-import app.deckbox.features.cards.public.ExpansionCardRepository
-import app.deckbox.features.cards.public.model.appendValue
-import app.deckbox.features.cards.public.model.buildQuery
 import app.deckbox.network.PokemonTcgApi
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
 import kotlinx.coroutines.flow.map
