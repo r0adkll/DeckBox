@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" width="1120" height="800" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Settings on desktop: Scrydex connection pane with a saved key">
+<title>Settings on desktop: Scrydex connection pane with a saved key</title>
+<rect width="1120" height="800" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Settings on desktop: Scrydex connection pane with a saved key</text>
+<rect x="20" y="44" width="1080" height="736" rx="12" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="20" y1="76" x2="1100" y2="76" stroke="#9a9a9a" stroke-width="1"/>
+<circle cx="42" cy="60" r="6" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="62" cy="60" r="6" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="82" cy="60" r="6" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="560" y="65" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">DeckBox</text>
+<line x1="340" y1="76" x2="340" y2="780" stroke="#9a9a9a" stroke-width="1"/>
+<text x="44" y="116" font-size="17" fill="#2b2b2b" font-weight="bold" text-anchor="start">Settings</text>
+<rect x="32" y="134" width="296" height="36" rx="8" fill="#ffffff" stroke="#b3261e" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="44" y="157" font-size="10" fill="#b3261e" font-weight="normal" text-anchor="start">Account slot (design 0003): not drawn</text>
+<rect x="40" y="190" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="200" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Games and languages</text>
+<text x="74" y="216" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Pokémon: English, Japanese</text>
+<rect x="40" y="246" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="256" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Appearance</text>
+<text x="74" y="272" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Dark theme</text>
+<rect x="28" y="292" width="304" height="50" rx="8" fill="#e6e6e6" stroke="#2b2b2b" stroke-width="1.2"/>
+<rect x="40" y="302" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="312" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Scrydex connection</text>
+<text x="74" y="328" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Key works</text>
+<rect x="40" y="358" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="368" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Data and storage</text>
+<text x="74" y="384" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Clear downloaded card data</text>
+<rect x="40" y="414" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="424" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">About</text>
+<text x="74" y="440" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Licences, card attribution, links</text>
+<rect x="40" y="470" width="22" height="22" rx="5" fill="#dedede" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="74" y="480" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Help and diagnostics</text>
+<text x="74" y="496" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Direct mode</text>
+<text x="368" y="116" font-size="17" fill="#2b2b2b" font-weight="bold" text-anchor="start">Scrydex connection</text>
+<rect x="368" y="134" width="704" height="96" rx="8" fill="#f1f1f1" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="384" y="158" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">The desktop app needs your own paid Scrydex plan.</text>
+<text x="384" y="176" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">DeckBox does not include or sell one. Every request this app sends is billed to your Scrydex account in credits.</text>
+<text x="384" y="192" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Scrydex keeps charging past your plan's credits unless you set a cap in your Scrydex dashboard. Set one.</text>
+<text x="384" y="208" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Decks, collections and favorites keep working without a key.</text>
+<text x="1058" y="158" font-size="11" fill="#1565c0" font-weight="normal" text-anchor="end">See Scrydex plans ↗</text>
+<text x="368" y="262" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">✓ Key ending in 4f2a works</text>
+<text x="598" y="262" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Checked today at 14:02</text>
+<text x="368" y="282" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Stored in the macOS Keychain, not in DeckBox's files.</text>
+<rect x="368" y="296" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="423.0" y="315.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Replace key</text>
+<rect x="490" y="296" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="545.0" y="315.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Remove key</text>
+<rect x="612" y="296" width="170" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="697.0" y="315.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Check again · 1 credit</text>
+<circle cx="798" cy="262" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="798" y="266" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<line x1="368" y1="344" x2="1072" y2="344" stroke="#dedede" stroke-width="1"/>
+<text x="368" y="368" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Credits used this billing cycle: 1,240 of 5,000</text>
+<rect x="698" y="358" width="200" height="10" rx="5" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="698" y="358" width="50" height="10" rx="5" fill="#4a4a4a" stroke="#4a4a4a" stroke-width="1.2"/>
+<text x="368" y="386" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Scrydex's own figure, updated every 20 to 30 minutes.</text>
+<text x="368" y="416" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Daily limit in this app</text>
+<rect x="538" y="400" width="70" height="24" rx="6" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="573" y="416" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">150</text>
+<text x="618" y="416" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">credits a day · 37 used today · resets at midnight</text>
+<text x="368" y="434" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">When the limit is reached this app stops sending requests until tomorrow or until you raise it.</text>
+<circle cx="968" cy="412" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="968" y="416" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<line x1="368" y1="452" x2="1072" y2="452" stroke="#dedede" stroke-width="1"/>
+<text x="368" y="476" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">What each action costs</text>
+<rect x="368" y="488" width="704" height="234" rx="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="380" y="505" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Open an expansion for the first time</text>
+<text x="740" y="505" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit per 100 cards, prices included</text>
+<line x1="368" y1="514" x2="1072" y2="514" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="531" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Search</text>
+<text x="740" y="531" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit per page of 100 results</text>
+<line x1="368" y1="540" x2="1072" y2="540" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="557" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Open a card that is not loaded yet</text>
+<text x="740" y="557" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit</text>
+<line x1="368" y1="566" x2="1072" y2="566" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="583" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Refresh a card's prices, when you ask</text>
+<text x="740" y="583" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit</text>
+<line x1="368" y1="592" x2="1072" y2="592" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="609" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Refresh an expansion or a deck's prices, when you ask</text>
+<text x="740" y="609" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">about 1 credit per 100 cards</text>
+<line x1="368" y1="618" x2="1072" y2="618" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="635" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Load or refresh the expansion list</text>
+<text x="740" y="635" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit per page</text>
+<line x1="368" y1="644" x2="1072" y2="644" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="661" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Show cards and prices already downloaded</text>
+<text x="740" y="661" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Free. Never refreshed unless you ask</text>
+<line x1="368" y1="670" x2="1072" y2="670" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="687" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Open, edit or validate a deck</text>
+<text x="740" y="687" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Free</text>
+<line x1="368" y1="696" x2="1072" y2="696" stroke="#9a9a9a" stroke-width="1"/>
+<text x="380" y="713" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Check this key</text>
+<text x="740" y="713" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1 credit</text>
+<line x1="728" y1="488" x2="728" y2="722" stroke="#9a9a9a" stroke-width="1"/>
+<text x="368" y="742" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Estimates from Scrydex's published rates. Scrydex decides the actual charge.</text>
+<circle cx="1058" cy="476" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1058" y="480" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="368" y="762" font-size="10" fill="#b3261e" font-weight="normal" text-anchor="start">1: a saved key is never shown again; only its last four characters are kept.  2: the local limit.  3: matches design 0002's direct-mode table.</text>
+</svg>
