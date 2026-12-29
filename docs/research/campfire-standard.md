@@ -103,7 +103,7 @@ From `docs/architecture/MODULARIZATION.md` and `CLAUDE.md`:
 - **`test` and light `api` modules:** often only `multiplatform`.
 - **No custom module DSL.** Helpers are functions such as `campfireVersionCode()`, `campfireBuildCommit()`, `deriveVersionCode()`. Build logic has its own unit tests, run in CI.
 - **Catalog:** kebab-case keys, `version.ref`, and three bundles: `test-common`, `test-impl`, `test-ui`. No comments on dependency lines; explain in the PR instead.
-- **API keys:** `providers.gradleProperty("mixpanel_token")` into the gmazzo BuildConfig plugin (`data/analytics/mixpanel/build.gradle.kts`). CI passes `ORG_GRADLE_PROJECT_*`. A key compiled into an app is extractable, which is why DeckBox's Scrydex key lives in the proxy instead.
+- **API keys:** `providers.gradleProperty("mixpanel_token")` into the gmazzo BuildConfig plugin (`data/analytics/mixpanel/build.gradle.kts`). CI passes `ORG_GRADLE_PROJECT_*`. A key compiled into an app is extractable, which is why DeckBox's Scrydex key lives on the backend instead.
 
 ## Architecture
 
@@ -117,7 +117,7 @@ From `docs/architecture/MODULARIZATION.md` and `CLAUDE.md`:
 - `ComponentHolder` is the lookup for framework-created objects. Lifecycle hooks: `AppInitializer` (a prioritized set) and `Scoped` (onCreate/onDestroy per user session).
 - Gotchas from `CLAUDE.md`: never bind a function-type typealias (use a `fun interface`); specify `binding = binding<T>()` when there are several supertypes; default parameter values are ignored on Circuit-injected parameters.
 
-Whether DeckBox needs a `UserScope` is open. Campfire's exists for multi-server login, and DeckBox has no accounts today.
+Campfire's `UserScope` exists for multi-server login. DeckBox adds one during the Metro migration, holding a single anonymous session until accounts exist (decided 2026-12-29).
 
 ### Circuit UI
 

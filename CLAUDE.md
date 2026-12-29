@@ -16,17 +16,19 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Rules that always apply
 
-- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Mechanical work that brings a module to Campfire parity is exempt.
+- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Mechanical work that brings a module to Campfire parity is exempt, and so are plain bug fixes.
 - **No commit attribution.** Do not add `Co-Authored-By` trailers to commits, and do not add "Generated with" lines to commits or pull request descriptions.
 - **Use the glossary.** `CONTEXT.md` defines the domain vocabulary. Say "expansion", not "set"; "variant", not "printing" or "finish".
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
+- **Merging.** Mechanical PRs may be merged by the coordinating agent once CI is green and an independent agent has reviewed them. Design doc PRs are merged only by the maintainer.
 
 ## Where to look
 
 | Need | Read |
 |---|---|
 | Phases, decisions, what is parked | `docs/roadmap.md`, issue [#388](https://github.com/r0adkll/DeckBox/issues/388) |
+| Phase 1 (modernize) tasks | Issue [#417](https://github.com/r0adkll/DeckBox/issues/417) |
 | How design review works, design doc template | `docs/design/README.md` |
 | Domain vocabulary | `CONTEXT.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
@@ -144,13 +146,22 @@ Today's `public` modules become `api`.
 
 ### Architecture
 
-- **DI:** Metro, with one `@DependencyGraph(AppScope::class)` per platform. The usual binding is `@SingleIn(AppScope::class) @ContributesBinding(AppScope::class) @Inject class Impl(...) : Api`. Never bind a function-type typealias; use a `fun interface`.
+- **DI:** Metro, with one `@DependencyGraph(AppScope::class)` per platform, and a `UserScope` that holds a single anonymous session until accounts exist. The usual binding is `@SingleIn(AppScope::class) @ContributesBinding(AppScope::class) @Inject class Impl(...) : Api`. Never bind a function-type typealias; use a `fun interface`.
 - **Screens:** one each of `XScreen`, `XPresenter`, `XUi`, `XUiState` (state plus a sealed `XUiEvent`). `@CircuitInject` goes on both the presenter and the UI. The screen and `Navigator` are plain constructor parameters.
 - **Data:** offline-first. A repository interface in `api`, a Store-backed implementation in `impl`, and the database as the source of truth. Three model layers: network DTOs, database models and domain models, with mappers between them.
 - **Network:** an API interface plus a `KtorXApi` implementation. Every call returns `Result<T>`.
 - **Database:** SQLDelight with numbered `.sqm` migrations. A schema change without a migration fails CI.
 - **Errors:** `Result` at the network edge, `LoadState` (Loading / Loaded / Error) in UI state.
 - **Dispatchers:** inject `DispatcherProvider`; do not reference `Dispatchers.*` directly.
+
+### Decided, pending design docs
+
+These are settled in `docs/roadmap.md`; the design docs carry the detail. Do not build any of them ahead of the accepted doc.
+
+- **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`, which holds the Scrydex key and caches responses. They never call Scrydex directly. Desktop is the exception: it uses a Scrydex key supplied by the user.
+- **Two databases:** a disposable catalog database and a protected user database.
+- **One module per game.**
+- **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only; see "Backend, accounts and monetization" in `docs/roadmap.md`.
 
 ### Quality
 

@@ -38,11 +38,15 @@ The language a card was printed in. Pokémon cards exist in English and Japanese
 ### User data
 
 **Deck**:
-A user-built list of cards for one game, with a count per card.
+A user-built list of cards for one game, with a count per card, divided into boards.
 _Avoid_: Decklist (that is the exported text form), build
 
+**Board**:
+A named section of a deck, such as the main deck or a sideboard. Which boards exist depends on the game.
+_Avoid_: Zone, section, pile
+
 **Collection**:
-The cards a user owns, counted per variant.
+The cards a user owns, counted per variant, optionally split by condition or by grading company and grade.
 _Avoid_: Inventory, binder, library
 
 **Booster pack**:
@@ -89,12 +93,30 @@ _Avoid_: Pop count, census
 
 ### Infrastructure
 
-**Proxy**:
-The DeckBox backend that sits between the apps and Scrydex. It holds the Scrydex key and caches responses. The apps never call Scrydex directly.
-_Avoid_: Server, API (ambiguous with Scrydex), BFF
+**Backend**:
+The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds the Scrydex key, caches Scrydex responses, and is where accounts and entitlements will live. The mobile apps call the backend and never call Scrydex directly.
+_Avoid_: Proxy (it is expected to do more than forward requests), server, API (ambiguous with Scrydex), BFF
+
+**Catalog database**:
+The local database that caches the catalog. It can be deleted and rebuilt at any time.
+
+**User database**:
+The local database that holds decks, collections, favorites and other data the user created. It is never deleted, and every schema change needs a migration.
+
+**Account**:
+A user's identity on the backend. Not yet designed; today every install is a single anonymous session.
+_Avoid_: Profile, login
+
+**Tier**:
+A level of service a user is on, such as the free ad-supported tier or a paid subscription tier. Not yet designed.
+_Avoid_: Plan (that is Scrydex's word for what DeckBox pays for), level, membership
+
+**Entitlement**:
+What a user's tier permits, as decided by the backend: for example how much fresh API access they get. Not yet designed.
+_Avoid_: Permission (that is an OS concept), feature flag
 
 **Credit**:
-The unit Scrydex bills in. Most requests cost one credit.
+The unit Scrydex bills DeckBox in. Most requests cost one credit. Credits are a backend cost, not something users see.
 
 **Design doc**:
 A numbered proposal in `docs/design/` that must be approved before a design change is implemented.
