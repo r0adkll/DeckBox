@@ -67,7 +67,7 @@ Made by the maintainer on 2026-12-29, except where a row says "delegated": the m
 | Stale prices on tiles | When tiles gain prices (Phase 5), a stale price shows a clock icon on the tile and its date on card detail. |
 | Graded prices and trends | Optional throughout. They may be absent on the Starter plan; where they are, the app hides graded valuation instead of showing zero. |
 | Marketplace buy links | Dropped. Scrydex documents no marketplace URLs. |
-| Pokémon artwork | Pokémon character art, Poké Ball loaders and bundled real card-back images are removed before the first public release, replaced by a neutral card back, with an attribution screen added. |
+| Pokémon artwork | Pokémon character art, Poké Ball loaders and bundled real card-back images are removed before the first public release, replaced by a neutral card back. Card attribution is added as a section of the About pane in settings, crediting the card copyright holders and Scrydex by name; it is not a separate screen. |
 | Game symbols | Today's energy symbols stay. Each new game's symbols are decided in its Phase 4 review. |
 | Beta games | Listed in the game list with a Beta label. |
 | App name and store listing | The app keeps the name DeckBox, with a game-neutral subtitle. Supported games are listed in the store description, not the title. The icon is revisited before public release. |
