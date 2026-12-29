@@ -98,7 +98,7 @@ The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds 
 _Avoid_: Proxy (it is expected to do more than forward requests), server, API (ambiguous with Scrydex), BFF
 
 **Catalog database**:
-The local database that caches the catalog. It can be deleted and rebuilt at any time. Whether this is a separate database from the user database is pending reconfirmation; see `docs/roadmap.md`.
+The local database that caches the catalog. It can be deleted and rebuilt at any time. It is separate from the user database.
 
 **User database**:
 The local database that holds decks, collections, favorites and other data the user created. It is never deleted, and every schema change needs a migration.

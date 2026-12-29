@@ -14,11 +14,6 @@ This mirrors the tracking issue, [#388](https://github.com/r0adkll/DeckBox/issue
 
 Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the accepted doc is authoritative for the detail.
 
-**Pending reconfirmation.** Two items were decided and are being reconfirmed with the maintainer. Treat them as open, and do not build on either answer until this note is removed:
-
-- one database or two;
-- whether Japanese Pokémon cards are in the first release.
-
 ### Workstream
 
 | Topic | Decision |
@@ -38,8 +33,10 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | App identity and data | Fresh app. The current schema is replaced, with numbered migrations enforced from then on. No import from the legacy app or from today's `modern` database. |
 | Targets | Match Campfire: Android minSdk 31, JVM desktop (with a persistent database), iosArm64, iosSimulatorArm64. iosX64 is dropped. |
 | Game order | Pokémon first, then Lorcana and Magic: The Gathering, then Gundam, One Piece and Riftbound. The model is designed for all six from the start. |
-| Japanese Pokémon cards | **Pending.** Whether they are in the first release is being reconfirmed. |
-| Default language | English. |
+| Japanese Pokémon cards | In the first release. |
+| Language | English by default. Japanese is switched on per game. |
+| Mobile distribution | Google Play and the App Store only. |
+| Desktop release | Desktop does not ship until bring-your-own-key is ready. |
 | Magic deck validation | Construction rules only, since Scrydex documents no legality data for Magic. The UI says so. |
 | Deck boards | In the schema from the start. |
 | Collection | Counted per variant, with optional condition and grade. |
@@ -60,14 +57,15 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Scrydex plan | Starter ($29/month) now. Moving to Growth is an explicit later decision, when multi-game is ready. |
 | Abuse protection | Firebase App Check now. Accounts may become required later. |
 | Backend sequencing | The backend is built in parallel with the app work and is not gated on Scrydex's reply about its terms. The direct Scrydex client is sequenced first. |
-| First backend version | Minimal: a scheduled sync from Scrydex, one credit ledger with a hard stop, read routes, and App Check. Tiers and on-demand refresh are deferred to design 0003. |
+| First backend version | Minimal: a scheduled sync from Scrydex, one credit ledger with a hard stop, read routes, App Check, and a small authenticated admin web page (usage, limits, kill switch, sync control). Tiers and on-demand refresh are deferred to design 0003. |
+| Credit limits | Adjustable at runtime, and capped at the current Scrydex plan. |
 | Scrydex overage cap | Set to its minimum. |
 | Wire format | Separate, versioned wire types in a shared contract module. The backend and apps do not share the domain card type. |
 | Price snapshots | The backend keeps its own daily price snapshots. |
 | Hosting | Not chosen. Options are still being compared. |
 | Alerts | Sent to email or a private Discord webhook. |
 | Desktop | Uses a Scrydex key supplied by the user, not the backend. |
-| Databases | **Pending.** One database or two (a disposable catalog database plus a protected user database) is being reconfirmed. |
+| Databases | Two: a disposable catalog database, and a protected user database. |
 | Game modules | One module per game. |
 | Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
 | Cut-over to the new model | Phase 3 builds the new data layer as unused modules, then switches every feature over in one change. It is a hard cut-over with no data carried across, since the app is a re-release. |
@@ -128,10 +126,10 @@ Live verification against Scrydex needs an account and key, which the maintainer
 ### Phase 3: Pokémon on Scrydex
 
 - The direct Scrydex client first, then the backend from design 0002 in its minimal first version, built in parallel with the app work.
-- A new network layer, the database schema and the domain model from design 0001, built as new modules that nothing uses yet.
+- A new network layer, the two databases and the domain model from design 0001, built as new modules that nothing uses yet.
 - Pricing from Scrydex, replacing the TCGPlayer- and Cardmarket-shaped tables.
 - One change that switches every feature to the new modules and removes the old ones.
-- English Pokémon cards. Japanese cards are pending reconfirmation.
+- English and Japanese Pokémon cards, with English as the default.
 - Feature parity with the Pokémon app as it stood at the end of Phase 1, minus marketplace buy links and "evolves into".
 - Target: before March 1, 2027.
 

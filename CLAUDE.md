@@ -161,7 +161,8 @@ These are settled in `docs/roadmap.md`; the design docs carry the detail. Do not
 
 - **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`, which holds the Scrydex key and caches responses. They never call Scrydex directly. Desktop is the exception: it uses a Scrydex key supplied by the user.
 - **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module, not the domain models.
-- **Pending:** one database or two, and whether Japanese Pokémon cards are in the first release, are being reconfirmed. Check `docs/roadmap.md` before relying on either.
+- **Two databases:** a disposable catalog database and a protected user database.
+- **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until bring-your-own-key is ready.
 - **One module per game.**
 - **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only; see "Backend, accounts and monetization" in `docs/roadmap.md`.
 
