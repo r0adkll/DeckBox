@@ -9,17 +9,18 @@ DeckBox is a Kotlin Multiplatform deck-building and collection app for trading c
 The project is in the middle of a large modernization, tracked in [#388](https://github.com/r0adkll/DeckBox/issues/388):
 
 - bring the codebase to the same standard as [Campfire](https://github.com/r0adkll/Campfire);
-- move the data source to [Scrydex](https://scrydex.com/docs), since pokemontcg.io stops serving existing keys on 2027-03-01;
+- move the data source to [Scrydex](https://scrydex.com/docs), since pokemontcg.io stops serving existing keys on 2027-03-01 (that date is the target for the Phase 3 switch-over, not a hard deadline: do not cut scope or skip review to meet it);
 - support every game Scrydex offers, and use its pricing data.
 
 **This file has two halves.** "Current state" describes the code as it is, which is what you will find when you open a file. "Target standard" describes where the code is heading. When you write new code, check which phase the module you are touching is in (see `docs/roadmap.md`) before choosing which half applies.
 
 ## Rules that always apply
 
-- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Three things are exempt: mechanical work that brings a module to Campfire parity, plain bug fixes, and changes the maintainer has already decided and recorded under Decisions in `docs/roadmap.md`. The Settings rebuild is not exempt: it is user-facing UI and needs a design.
+- **Design review comes first.** Any design change (data model, schema, API surface, architecture that departs from Campfire, user-facing behaviour or UI) needs an approved design doc before implementation. The process is in `docs/design/README.md`. Three things are exempt: mechanical work that brings a module to Campfire parity, plain bug fixes, and changes the maintainer has already decided and recorded under Decisions in `docs/roadmap.md`. The Settings rebuild is not exempt: it is user-facing UI, and its design is 0005.
 - **No commit attribution.** Do not add `Co-Authored-By` trailers to commits, and do not add "Generated with" lines to commits or pull request descriptions.
 - **Never bypass commit signing.** If this checkout is configured to sign commits, never bypass signing. If signing fails, retry a few times over a few minutes, then stop and report.
 - **Use the glossary.** `CONTEXT.md` defines the domain vocabulary. Say "expansion", not "set"; "variant", not "printing" or "finish".
+- **Subagents.** Subagents spawned for this workstream state what they could not verify, and never mark a design Accepted or merge a PR themselves.
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
 - **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests.
@@ -34,6 +35,10 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | How design review works, design doc template | `docs/design/README.md` |
 | The card model, the two databases, game modules (accepted design) | `docs/design/0001-multi-game-card-model.md` |
 | The backend, wire types, direct mode, hosting (accepted design) | `docs/design/0002-scrydex-access-and-proxy.md` |
+| Pricing UI at the switch-over (accepted as the switch-over minimum) | `docs/design/0004-pricing-ui.md` |
+| Settings, game and language settings, the desktop key (accepted design) | `docs/design/0005-settings.md` |
+| Multi-game UX, what a game module supplies, the filter sheet (accepted design) | `docs/design/0006-multi-game-ux.md` |
+| UI and settings work the switch-over needs (accepted with 0006) | `docs/design/switch-over-scope.md` |
 | Domain vocabulary | `CONTEXT.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 | Scrydex API reference | `docs/research/scrydex-api.md` |
@@ -41,6 +46,8 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | What the code looked like before modernization, known bugs | `docs/research/deckbox-inventory-2026-12.md` |
 
 ## Current state
+
+Phase 1 progress: #392, #393, #394 (test infrastructure, PR #470) and #400 are done. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -116,7 +123,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations**, and the desktop app uses an in-memory database.
 - **There are almost no tests**: nine `@Test` functions in `:core`, and three self-tests for the `testDb { }` helper in `:common:test`. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
-- **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock and will be rebuilt, after its design is accepted.
+- **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
 ## Target standard
@@ -137,20 +144,24 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :common:{screens,compose,test}
 :data:network:{api,impl,direct,test}    CatalogApi and its backend, direct-mode and fake implementations (design 0002)
 :data:db:{catalog,user,mapping}         the two databases and the wire type to DB to domain mappers (design 0001)
-:games:api, :games:{game}:{impl,ui}     game definitions; one module group per game: rules, filters and formats in impl (no Compose), UI in ui
+:games:api              game definitions and the data shared UI draws; no Compose (design 0006)
+:games:public-ui        the Compose contract a game's UI implements (design 0006)
+:games:<game>:{impl,ui} one module group per game: rules, filters and formats in impl (no Compose), UI in ui
+:games:test             a fake second game for tests of shared screens (design 0006)
 :backend:{contract,scrydex,server}      wire types and search schemas; Scrydex client and mapper; the Ktor server (design 0002)
-:features:{name}:{api,impl,ui,test}
-:infra:*          cross-cutting infrastructure
-:ui:*             shared UI
+:features:{name}:{api,impl,ui,test}     includes :features:settings (design 0005)
+:infra:*          cross-cutting infrastructure; :infra:secrets:{api,impl,test} is design 0005's
+:ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The `:data:network:*`, `:data:db:*`, `:games:*` and `:backend:*` modules are laid out in design 0001 section 10 and design 0002 ("Module layout" and "Client side"). They do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1 and design 0006 section 3. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:*`, `:features:settings:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
 - `ui`: Circuit presenters and UIs. Depends on `:api` modules, never on `:impl`.
 - `test`: hand-written fakes and fixtures. No mocking library.
-- New modules are added to `app/common/build.gradle.kts`, except `:backend:server`, `:backend:scrydex` and `:data:network:direct`; see design 0002.
+- The `:games:*` modules have their own dependency rules; see design 0006 section 3.
+- New modules are added to `app/common/build.gradle.kts`, except `:backend:server`, `:backend:scrydex`, `:data:network:direct` and `:infra:secrets:impl`; see designs 0002 and 0005.
 
 ### Architecture
 
@@ -164,10 +175,14 @@ The `:data:network:*`, `:data:db:*`, `:games:*` and `:backend:*` modules are lai
 
 ### Decided, not yet built
 
-Two designs are accepted and carry the detail. Read the relevant one before touching anything it covers:
+These designs are accepted and carry the detail. Read the relevant one before touching anything it covers:
 
 - [`docs/design/0001-multi-game-card-model.md`](docs/design/0001-multi-game-card-model.md): the multi-game card model, the two databases, card snapshots, prices, game modules and the switch-over.
 - [`docs/design/0002-scrydex-access-and-proxy.md`](docs/design/0002-scrydex-access-and-proxy.md): the backend, its API and wire types, search, direct mode, the credit ledger, the admin page, hosting and rollout.
+- [`docs/design/0004-pricing-ui.md`](docs/design/0004-pricing-ui.md): the pricing UI, accepted as the switch-over minimum.
+- [`docs/design/0005-settings.md`](docs/design/0005-settings.md): the settings rebuild.
+- [`docs/design/0006-multi-game-ux.md`](docs/design/0006-multi-game-ux.md): multi-game UX.
+- [`docs/design/switch-over-scope.md`](docs/design/switch-over-scope.md): the shared list of UI and settings work for the switch-over.
 
 Build these only through their implementation issues, in the order each doc's Rollout gives. If implementation shows a design is wrong, stop and open a PR that amends the doc; do not quietly diverge from it.
 
@@ -175,7 +190,7 @@ Build these only through their implementation issues, in the order each doc's Ro
 - **Direct mode:** the app calls Scrydex itself, through the same client and mapper the backend uses. In design 0002's words, "Direct mode exists on desktop and in Android debug builds": desktop uses a key the user supplies, and Android debug builds use a developer key from Gradle properties. It is never in release mobile builds and never on iOS ("iOS never links `:backend:scrydex`"). Direct mode is built first; the backend is built in parallel once the contract module exists.
 - **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module (`:backend:contract`), not the domain models.
 - **Two databases:** a disposable catalog database and a protected user database. The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
-- **One module group per game,** laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`, beside `:games:api`. This refines design 0001's single `:games:pokemon` module; the exact names are settled when design 0006 is accepted. Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
+- **One module group per game,** laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`, beside `:games:api` and `:games:public-ui`; see design 0006 section 3. Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
 - **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public mobile release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
 - **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until direct mode is complete.
 - **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only, with no accepted design yet (design 0003); do not build any of it. See "Backend, accounts and monetization" in `docs/roadmap.md`.
