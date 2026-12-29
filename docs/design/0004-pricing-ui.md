@@ -140,7 +140,7 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 **Desktop direct mode.** Every request spends the user's own Scrydex credits, so, by maintainer decision:
 
 - **Loading something that is not stored yet happens automatically** and costs what design 0002's direct-mode table says. Opening a card that was never loaded is one credit.
-- **Nothing already stored is refreshed automatically,** however old. A stale price shows its date and a "Refresh prices" button that states the cost (panel G).
+- **Nothing already stored is refreshed automatically,** however old. That is design 0005's rule for every kind of stored catalog data. A stale price shows its date and a "Refresh prices" button that states the cost (panel G).
 - **A local daily credit limit applies** (owned by design 0005). When it is reached the refresh buttons are disabled and say why (panel H); a fetch of something not stored fails with a "daily limit reached" error that links to Settings.
 
 In direct mode design 0002's 24-hour window therefore means "old enough to offer a refresh", not "refresh now". That is an amendment to design 0002, listed below.
@@ -419,7 +419,7 @@ A deck with 59 of 60 prices stored shows its value while the last one loads. "Id
 | Everything else | Never; nothing else shows prices | The same |
 
 - In backend mode none of these cost Scrydex credits, and the app does not ask for an expansion's prices before `nextPriceRefreshNotBefore`.
-- In direct mode opening an expansion refreshes that expansion's prices with its card pages, at most once a day, as design 0002's table says; that is a load of the page, not a refresh of a stored price, and it is in design 0005's cost table.
+- In direct mode opening an expansion for the first time loads its card pages with their prices, as design 0002's table says, and that fills the price card for its cards. A stored expansion is not refetched on its own either: the expansion screen offers a refresh with its cost (design 0005, section 4).
 - The credit figures on the buttons come from the same constants as design 0005's cost table, and both are replaced with measured figures after the spike (#425).
 
 ## Appendix C: Formatting
