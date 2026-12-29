@@ -205,22 +205,9 @@ One `expect`/`actual` `formatMoney` in `:ui:pricing` replaces the per-platform `
 - **Price age comes from `pricesFetchedAt`**, never from when the app fetched. The device clock only decides whether 48 hours have passed.
 - **The app does not poll.**
 
-### 9. Modules, state and composables
+### 9. Modules
 
-Module names follow the target standard in `CLAUDE.md`. Signatures are in [Appendix A](#appendix-a-types-and-signatures).
-
-| Module | Added | Changed or removed |
-|---|---|---|
-| `:core` (`app.deckbox.core.pricing`) | `Money`, `CardPrice`, `Valuation`, the currency-decimals table, `toMinorUnits`, `Card.cheapestPrice()`, `CardVariant.nearMintPrice()`, `isStale` | `core/extensions/TcgPlayerPrices.kt` and `CurrencyType` are deleted with the old model |
-| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `PriceDateLabel`, `ValueSummary`, `formatMoney`, condition and variant labels, their strings | Replaces `CurrencyFormatter` in `:common:resources:strings` |
-| `:features:cards:ui` | `CardDetailUiState.prices` and events `SelectVariant`, `RetryPrices`, `RefreshPrices` | `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` deleted. `CollectionCard` lists the card's variants. The buy use of `OpenUrl` goes |
-| `:features:decks:api`, `:impl`, `:ui` | `DeckRepository.observeValue`, `refreshPrices`; `DeckBuilderUiState.value`; events `RetryValue`, `RefreshValue` | `DeckPrices`, `DeckPriceState`, `DeckPrice` deleted. The presenter no longer computes totals |
-| `:features:boosterpacks:api`, `:impl`, `:ui` | The same on the booster pack repository and builder | `PackPrices`, `PackPriceState`, `PackPrice` deleted |
-| `:features:collection:ui` | | `CardCollectionEditorUiState.variants` comes from the card |
-
-- **Which variant is selected is presenter state,** saved with the screen.
-- **Why a new `:ui:pricing` module.** Three feature UI modules need the same composables and formatter. `:common:compose` could hold them, but pricing brings its own strings and rules, and the target layout has `:ui:*` for shared UI.
-- **No new Circuit screen.** The refine sheet that needed one is deferred.
+Rules are pure functions in `:core`. The composables and `formatMoney` live in a new shared `:ui:pricing` module, because three feature UI modules need them and pricing brings its own strings. Repositories gain `observeValue` and `refreshPrices`; presenters stop computing totals. No new Circuit screen is needed. The module table and signatures are in [Appendix A](#appendix-a-modules-types-and-signatures).
 
 ### What a user loses at the switch-over
 
@@ -281,7 +268,7 @@ Made in the separate amendment PR (#471), for the maintainer's approval. Nothing
 
 **F. Converting everything to one currency.** Needs exchange rates the project does not have, and a converted total would hide which market a price came from.
 
-**G. Composables in `:common:compose`.** Argued in section 9.
+**G. Composables in `:common:compose`.** Argued in Appendix A.
 
 ## Open questions
 
@@ -317,9 +304,25 @@ Nothing here starts before approval. No source changes come with this document. 
 
 ---
 
-## Appendix A: Types and signatures
+## Appendix A: Modules, types and signatures
 
-Sketches. Names are settled in implementation review.
+
+Module names follow the target standard in `CLAUDE.md`.
+
+| Module | Added | Changed or removed |
+|---|---|---|
+| `:core` (`app.deckbox.core.pricing`) | `Money`, `CardPrice`, `Valuation`, the currency-decimals table, `toMinorUnits`, `Card.cheapestPrice()`, `CardVariant.nearMintPrice()`, `isStale` | `core/extensions/TcgPlayerPrices.kt` and `CurrencyType` are deleted with the old model |
+| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `PriceDateLabel`, `ValueSummary`, `formatMoney`, condition and variant labels, their strings | Replaces `CurrencyFormatter` in `:common:resources:strings` |
+| `:features:cards:ui` | `CardDetailUiState.prices` and events `SelectVariant`, `RetryPrices`, `RefreshPrices` | `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` deleted. `CollectionCard` lists the card's variants. The buy use of `OpenUrl` goes |
+| `:features:decks:api`, `:impl`, `:ui` | `DeckRepository.observeValue`, `refreshPrices`; `DeckBuilderUiState.value`; events `RetryValue`, `RefreshValue` | `DeckPrices`, `DeckPriceState`, `DeckPrice` deleted. The presenter no longer computes totals |
+| `:features:boosterpacks:api`, `:impl`, `:ui` | The same on the booster pack repository and builder | `PackPrices`, `PackPriceState`, `PackPrice` deleted |
+| `:features:collection:ui` | | `CardCollectionEditorUiState.variants` comes from the card |
+
+- **Which variant is selected is presenter state,** saved with the screen.
+- **Why a new `:ui:pricing` module.** Three feature UI modules need the same composables and formatter. `:common:compose` could hold them, but pricing brings its own strings and rules, and the target layout has `:ui:*` for shared UI.
+- **No new Circuit screen.** The refine sheet that needed one is deferred.
+
+**Signatures.** Sketches. Names are settled in implementation review.
 
 ```kotlin
 // :core, app.deckbox.core.pricing
