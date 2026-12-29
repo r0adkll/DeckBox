@@ -1,0 +1,171 @@
+# Roadmap: modernization and multi-game support
+
+This file is authoritative for the workstream's decisions. The tracking issue, [#388](https://github.com/r0adkll/DeckBox/issues/388), is the phase checklist and points here.
+
+## Goals
+
+- Bring the project to the same standard as [Campfire](https://github.com/r0adkll/Campfire): toolchain, module structure, build logic, architecture, quality tooling and CI.
+- Move the data source from pokemontcg.io to [Scrydex](https://scrydex.com/docs). pokemontcg.io's deprecation notice says existing keys stop working on **March 1, 2027**.
+- Support every game Scrydex offers.
+- Use Scrydex pricing data (raw and graded prices, trends, history) as the only pricing source.
+- Make the project pay for its own API costs (see "Backend, accounts and monetization").
+
+## Decisions
+
+Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the accepted doc is authoritative for the detail.
+
+### Workstream
+
+| Topic | Decision |
+|---|---|
+| Workstream home | GitHub Issues for tasks, `docs/design/` for design docs. |
+| Design review | Every design change gets a design doc PR in `docs/design/`, an independent agent critique, then maintainer approval before implementation. See `docs/design/README.md`. |
+| Exempt from design review | Mechanical Campfire-parity work, plain bug fixes, and changes already recorded in these tables. The Settings rebuild is not exempt: it is user-facing UI and needs a design. |
+| Merging | The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests. |
+| Order of work | Modernize first, with the design track in parallel. |
+| Commits | No co-author trailers or generated-with lines. |
+| Renovate backlog | The 17 stale Renovate PRs were closed; the toolchain upgrade supersedes them. Renovate is paused by #392 until #415 re-enables it. |
+
+### Product
+
+| Topic | Decision |
+|---|---|
+| App identity and data | Fresh app. The current schema is replaced, with numbered migrations enforced from then on. No import from the legacy app or from today's `modern` database. |
+| Targets | Match Campfire: Android minSdk 31, JVM desktop (with a persistent database), iosArm64, iosSimulatorArm64. iosX64 is dropped. |
+| Game order | Pokémon first, then Lorcana and Magic: The Gathering, then Gundam, One Piece and Riftbound. The model is designed for all six from the start. |
+| Japanese Pokémon cards | In the first release. |
+| Language | English by default. Japanese is switched on per game. |
+| Mobile distribution | Google Play and the App Store only. |
+| Desktop release | Desktop does not ship until bring-your-own-key is ready. |
+| Magic deck validation | Construction rules only, since Scrydex documents no legality data for Magic. The UI says so. |
+| Deck boards | In the schema from the start. |
+| Collection | Counted per variant, with optional condition and grade. |
+| Catalog search | Online only. No offline catalog search. Desktop and mobile search may behave slightly differently. |
+| Filter options | Bundled with the app per game, not fetched. |
+| Deck legality | Computed on demand, not stored. |
+| "Evolves into" | Dropped entirely. Scrydex documents no `evolves_to` field, only `evolves_from`. |
+| Price freshness | At launch, prices for long-tail cards may be up to about 8 days old. The UI labels a price with its age. |
+| Marketplace buy links | Dropped. Scrydex documents no marketplace URLs. |
+| Parked | Tournaments and playtest are removed from the build during modernization and revisited after multi-game ships. They stay in git history. Settings is rebuilt on Campfire's settings pattern. |
+
+### Architecture
+
+| Topic | Decision |
+|---|---|
+| Scrydex access | The apps call the DeckBox backend, which holds the Scrydex key and caches responses. No key ships in the mobile apps. |
+| Backend | A Kotlin Ktor server at `api.deckboxtcg.app`, not a serverless proxy. Chosen so it can later support accounts and server-side deck storage and sync. |
+| Scrydex plan | Starter ($29/month) now. Moving to Growth is an explicit later decision, when multi-game is ready. |
+| Abuse protection | Firebase App Check now. Accounts may become required later. |
+| Backend sequencing | The backend is built in parallel with the app work and is not gated on Scrydex's reply about its terms. The direct Scrydex client is sequenced first. |
+| First backend version | Minimal: a scheduled sync from Scrydex, one credit ledger with a hard stop, read routes, App Check, and a small authenticated admin web page (usage, limits, kill switch, sync control). Tiers and on-demand refresh are deferred to design 0003. |
+| Credit limits | Adjustable at runtime, and capped at the current Scrydex plan. |
+| Scrydex overage cap | Set to its minimum. |
+| Wire format | Separate, versioned wire types in a shared contract module. The backend and apps do not share the domain card type. |
+| Price snapshots | The backend keeps its own daily price snapshots. |
+| Hosting | Not chosen. Options are still being compared. |
+| Alerts | Sent to email or a private Discord webhook. |
+| Desktop | Uses a Scrydex key supplied by the user, not the backend. |
+| Databases | Two: a disposable catalog database, and a protected user database. |
+| Game modules | One module per game. |
+| Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
+| Cut-over to the new model | Phase 3 builds the new data layer as unused modules, then switches every feature over in one change. It is a hard cut-over with no data carried across, since the app is a re-release. |
+
+## Phases
+
+| Phase | What | Gate |
+|---|---|---|
+| 0. Groundwork | Agent docs, design-review process, tracker, CI green | None |
+| 1. Modernize | Campfire parity on the existing Pokémon app. Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417) | None (mechanical) |
+| 2. Design track | Design docs, written in parallel with Phase 1 | Design review for each |
+| 3. Pokémon on Scrydex | Backend, new data layer and pricing on the new model, at feature parity | Phase 2 designs accepted |
+| 4. More games | Lorcana and Magic, then Gundam, One Piece, Riftbound | Per-game design review |
+| 5. Expanded features | Price history, graded prices, sealed products, listings, card scanning, release automation | Design review for each |
+| 6. Accounts and monetization | User accounts, entitlements, ads and subscriptions | Backend live (Phase 3); design 0003 accepted |
+
+Phase 6 is a workstream more than a step in a sequence: it depends only on the backend, so it can run alongside Phases 4 and 5.
+
+### Phase 0: Groundwork
+
+- `CLAUDE.md`, `CONTEXT.md`, `docs/agents/`, `docs/design/README.md`, this roadmap and the research in `docs/research/`.
+- Triage and workstream labels on GitHub.
+- CI green on `modern`. The desktop job failed because a test library needs Java 17 bytecode and the toolchain was JDK 11; fixed in #418.
+
+### Phase 1: Modernize
+
+Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417), with tasks #392 to #416.
+
+Bring the existing Pokémon app to Campfire parity without changing what it does.
+
+- Tests for the database and network layers first, since neither has any today.
+- A staged toolchain upgrade in four hops (see #417), ending at Gradle 9, Kotlin 2.5, AGP 9, Compose Multiplatform 1.13, JDK 21.
+- Metro replaces kotlin-inject and the custom KSP merge processor. KSP is removed. A `UserScope` with a single anonymous session is added as part of this.
+- Circuit 0.40.
+- Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api`, `test` modules with fakes.
+- Coil 3 replaces image-loader. Compose Multiplatform resources replace Lyricist.
+- ktlint via `scripts/ktlint` replaces Spotless. Danger, Kover, Renovate rules and CI workflows follow Campfire.
+- Tournaments and playtest leave the build. Settings is rebuilt, after its design is accepted.
+- `.github/workflows/todo.yml` (the TODO-to-issue bot) is deleted in #392.
+- The `ios-test` CI job is made to run tests; today it executes none.
+- Known bugs in `docs/research/deckbox-inventory-2026-12.md` are fixed where the affected code survives.
+
+### Phase 2: Design track
+
+Runs alongside Phase 1 and produces documents, not code.
+
+| Doc | Subject |
+|---|---|
+| 0001 | Multi-game card model and schema |
+| 0002 | Scrydex access and backend |
+| 0003 (provisional) | Accounts, entitlements and monetization |
+| Planned | Pricing model and UI |
+| Planned | Multi-game UX: game switching, per-game filters, deck rules and theming |
+| Planned | Product scope: sealed products, listings, card scanning |
+
+Live verification against Scrydex needs an account and key, which the maintainer is setting up; the maintainer is also asking Scrydex about its terms. The open items are listed at the end of `docs/research/scrydex-api.md`.
+
+### Phase 3: Pokémon on Scrydex
+
+- The direct Scrydex client first, then the backend from design 0002 in its minimal first version, built in parallel with the app work.
+- A new network layer, the two databases and the domain model from design 0001, built as new modules that nothing uses yet.
+- Pricing from Scrydex, replacing the TCGPlayer- and Cardmarket-shaped tables.
+- One change that switches every feature to the new modules and removes the old ones.
+- English and Japanese Pokémon cards, with English as the default.
+- Feature parity with the Pokémon app as it stood at the end of Phase 1, minus marketplace buy links and "evolves into".
+- Target: before March 1, 2027.
+
+### Phase 4: More games
+
+Lorcana and Magic: The Gathering first, since they are generally available on Scrydex and well documented. Then Gundam, One Piece and Riftbound. One Piece and Riftbound are in beta on Scrydex, and its terms allow beta features to be withdrawn. Each game is its own module.
+
+### Phase 5: Expanded features
+
+Price history, graded prices and population reports, sealed products, listings, card scanning through Scrydex's vision endpoint, and release automation. Each needs its own design doc.
+
+### Phase 6: Accounts and monetization
+
+See the next section. Nothing here is designed yet.
+
+## Backend, accounts and monetization
+
+**Status: direction from the maintainer, not a design.** Nothing in this section may be implemented until design 0003 (accounts, entitlements and monetization) has been through design review.
+
+Scrydex bills per request and has no free tier, so the project needs to pay for itself. The intended model:
+
+- **A free tier supported by embedded ads**, with limited API access. Serving free users from cached responses is fine.
+- **Subscription tiers** that grant more API access.
+- **User accounts** on the DeckBox backend, which the tiers attach to.
+
+The first backend version deliberately leaves tiers and on-demand refresh out; design 0003 adds them.
+
+This is why the backend is a Ktor server and not a thin serverless proxy: it is expected to grow into accounts, entitlements, and server-side deck storage and sync. Accounts may also replace or supplement Firebase App Check as the way the backend decides who may call it.
+
+Design 0003 needs to settle at least:
+
+- what "API access" means as something a tier can limit (fresh versus cached data, request quotas, features such as price history or card scanning that cost more credits);
+- account and sign-in model, and what works without an account;
+- how entitlements are verified on the backend across Android, iOS and desktop stores;
+- which ad formats and placements, and on which platforms;
+- how desktop's user-supplied Scrydex key fits with tiers;
+- whether Scrydex's terms allow paid access to features built on its data. As read from the public terms, they prohibit reselling or redistributing the service without written permission, so this needs an answer from Scrydex before the design is accepted.
+
+Designs 0001 and 0002 should not block on this, but should avoid choices that make it harder: the backend should be able to identify a caller and apply per-caller limits later.
