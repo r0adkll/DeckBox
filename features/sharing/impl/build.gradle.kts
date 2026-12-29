@@ -14,8 +14,8 @@ kotlin {
       dependencies {
         implementation(projects.core)
 
-        api(projects.features.sharing.public)
-        api(projects.features.decks.public)
+        api(projects.features.sharing.api)
+        api(projects.features.decks.api)
 
         api(compose.runtime)
         api(compose.ui)

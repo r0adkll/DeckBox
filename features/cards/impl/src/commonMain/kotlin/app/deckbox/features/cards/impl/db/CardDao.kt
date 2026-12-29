@@ -4,7 +4,7 @@ import app.cash.sqldelight.Query
 import app.cash.sqldelight.TransactionCallbacks
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
-import app.deckbox.features.cards.public.model.CardQuery
+import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.network.PagedResponse
 import app.deckbox.sqldelight.Cards
 import kotlinx.coroutines.flow.Flow

@@ -5,7 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.MergeAppScope
-import app.deckbox.features.cards.public.RarityStore
+import app.deckbox.features.cards.api.RarityStore
 import app.deckbox.network.PokemonTcgApi
 import app.deckbox.sqldelight.Rarities
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding

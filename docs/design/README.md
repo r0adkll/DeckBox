@@ -38,17 +38,20 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 
 - If implementation shows the design is wrong, stop and open a PR that amends the doc. Do not quietly diverge from it.
 - A design that replaces an earlier one sets the earlier doc's status to "Superseded by NNNN".
+- Typo-level errata in an accepted design, which do not change its meaning, may be fixed as mechanical changes after agent review. Anything that changes meaning still needs the maintainer's approval.
 
 ## Index
 
 | No. | Title | Status |
 |---|---|---|
-| 0001 | Multi-game card model and schema | In review, PR #389 |
-| 0002 | Scrydex access and backend | In review, PR #390 |
+| [0001](0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29), PR #389 |
+| [0002](0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29), PR #390 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
-| 0004 | Pricing UI | In review, PR #468 |
+| 0004 | Pricing model and UI | Draft, PR #468 |
+| 0005 | Settings rebuild | Draft, PR #467 |
+| 0006 | Multi-game UX | Draft, PR #466 |
 
-Planned, not yet started: multi-game UX (game switching, per-game filters, deck rules and theming); product scope.
+Planned, not yet started: product scope.
 
 Maintainer decisions that designs must follow are recorded in `docs/roadmap.md`. A design that needs to depart from one says so under Open questions.
 

@@ -13,9 +13,9 @@ kotlin {
       dependencies {
         implementation(projects.core)
         implementation(projects.data.db)
-        implementation(projects.data.network.public)
+        implementation(projects.data.network.api)
 
-        api(projects.features.expansions.public)
+        api(projects.features.expansions.api)
 
         implementation(libs.store)
         implementation(libs.kotlinx.atomicfu)
