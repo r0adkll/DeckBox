@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Value summary states in the deck and booster pack builders">
+<title>Value summary states in the deck and booster pack builders</title>
+<rect width="1120" height="640" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Value summary states in the deck and booster pack builders</text>
+<rect x="20" y="60" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">A. Every card priced</text>
+<text x="32" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="32" y="122" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$184.20</text>
+<text x="32" y="144" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Cheapest near-mint market prices</text>
+<text x="32" y="170" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">All 60 cards priced.</text>
+<rect x="295" y="60" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="295" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">B. Some cards have no price</text>
+<text x="307" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="307" y="104" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">At least</text>
+<text x="307" y="128" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$171.05</text>
+<text x="307" y="148" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Cheapest near-mint market prices</text>
+<text x="307" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">5 of 60 cards have no price.</text>
+<text x="307" y="190" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">41 prices older than 2 days · oldest 21 Dec</text>
+<rect x="570" y="60" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="570" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">C. Two currencies, never added together</text>
+<text x="582" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="582" y="122" font-size="20" fill="#2b2b2b" font-weight="bold" text-anchor="start">$92.40</text>
+<text x="700" y="122" font-size="20" fill="#2b2b2b" font-weight="bold" text-anchor="start">¥8,640</text>
+<text x="582" y="140" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">44 cards</text>
+<text x="700" y="140" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">16 cards</text>
+<text x="582" y="166" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Cheapest near-mint market prices.</text>
+<text x="582" y="182" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Amounts in different currencies are not combined.</text>
+<rect x="845" y="60" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="845" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">D. Partly loaded, refresh running</text>
+<text x="857" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="857" y="104" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">At least</text>
+<text x="857" y="128" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$150.10</text>
+<text x="857" y="152" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Prices not loaded for 12 cards.</text>
+<text x="857" y="170" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Loading prices…</text>
+<rect x="20" y="280" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="272" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">E. Nothing stored, refresh running</text>
+<text x="32" y="304" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<rect x="32" y="326" width="120" height="22" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="32" y="360" width="180" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="32" y="382" width="140" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="295" y="280" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="295" y="272" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">F. Nothing stored, refresh failed</text>
+<text x="307" y="304" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="307" y="336" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Prices could not be loaded.</text>
+<rect x="307" y="354" width="80" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="347.0" y="373.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Retry</text>
+<rect x="570" y="280" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="570" y="272" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">G. Partly loaded, refresh failed</text>
+<text x="582" y="304" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="582" y="324" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">At least</text>
+<text x="582" y="348" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$150.10</text>
+<text x="582" y="372" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Prices not loaded for 12 cards.</text>
+<rect x="582" y="384" width="80" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="622.0" y="403.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Retry</text>
+<rect x="845" y="280" width="250" height="150" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="845" y="272" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">H. Desktop direct mode</text>
+<text x="857" y="304" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Deck value</text>
+<text x="857" y="324" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">At least</text>
+<text x="857" y="348" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$150.10</text>
+<text x="857" y="372" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Prices not loaded for 12 cards.</text>
+<rect x="857" y="384" width="210" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="962.0" y="403.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Refresh prices · about 1 credit</text>
+<text x="20" y="480" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Stored prices are shown at once in every state. The skeleton (E) appears only when nothing is stored.</text>
+<text x="20" y="500" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">"At least" precedes a subtotal whenever any card is unpriced or not loaded.</text>
+<text x="20" y="520" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">"Cards" counts copies: a 60-card deck has 60 cards.</text>
+<text x="20" y="540" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">H: in desktop direct mode a refresh is never automatic, and the button is disabled when today's credit limit is reached.</text>
+</svg>

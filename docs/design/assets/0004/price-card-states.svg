@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Price card states">
+<title>Price card states</title>
+<rect width="1120" height="700" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Price card states</text>
+<rect x="20" y="60" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">A. Loaded, checked within 48 hours</text>
+<text x="32" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<text x="258" y="84" font-size="11" fill="#767676" font-weight="normal" text-anchor="end">Checked 28 Dec</text>
+<text x="32" y="126" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$915.43</text>
+<text x="32" y="144" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Near Mint · Market price</text>
+<text x="32" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Near Mint</text>
+<text x="32" y="194" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Lightly Played</text>
+<text x="32" y="216" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Damaged</text>
+<text x="258" y="172" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="end">$915.43</text>
+<text x="258" y="194" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="end">$702.10</text>
+<text x="258" y="216" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="end">—</text>
+<rect x="295" y="60" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="295" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">B. Loaded, older than 48 hours</text>
+<text x="307" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<rect x="417" y="69" width="116" height="22" rx="11" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<circle cx="430" cy="80" r="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<line x1="430" y1="80" x2="430" y2="76" stroke="#2b2b2b" stroke-width="1.2"/>
+<line x1="430" y1="80" x2="433" y2="80" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="441" y="84" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Checked 21 Dec</text>
+<text x="307" y="126" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$915.43</text>
+<text x="307" y="144" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Near Mint · Market price</text>
+<text x="307" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Near Mint</text>
+<text x="307" y="194" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Lightly Played</text>
+<text x="533" y="172" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="end">$915.43</text>
+<text x="533" y="194" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="end">$702.10</text>
+<rect x="570" y="60" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="570" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">C. Loading: nothing stored, fetch running</text>
+<text x="582" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<rect x="582" y="106" width="110" height="22" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="582" y="136" width="150" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="582" y="164" width="100" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="758" y="164" width="50" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="582" y="186" width="100" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="758" y="186" width="50" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="582" y="208" width="100" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="758" y="208" width="50" height="10" rx="5" fill="#e6e6e6" stroke="#e6e6e6" stroke-width="1.2"/>
+<rect x="845" y="60" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="845" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">D. No price data</text>
+<text x="857" y="84" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<text x="1083" y="84" font-size="11" fill="#767676" font-weight="normal" text-anchor="end">Checked 28 Dec</text>
+<text x="857" y="126" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">—</text>
+<text x="857" y="156" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Scrydex has no prices for this card.</text>
+<rect x="20" y="320" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="312" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">E. Selected variant has no prices</text>
+<text x="32" y="344" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<rect x="32" y="356" width="72" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="68.0" y="373.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Holofoil</text>
+<rect x="110" y="356" width="110" height="26" rx="13.0" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<text x="165.0" y="373.0" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Reverse Holofoil</text>
+<text x="32" y="418" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">—</text>
+<text x="32" y="444" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">No prices for this variant.</text>
+<text x="32" y="460" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Other variants have prices.</text>
+<rect x="295" y="320" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="295" y="312" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">F. Unavailable: never fetched, fetch failed</text>
+<text x="307" y="344" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<text x="307" y="382" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Prices could not be loaded.</text>
+<text x="307" y="402" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Check your connection and try again.</text>
+<rect x="307" y="424" width="80" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="347.0" y="443.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Retry</text>
+<rect x="570" y="320" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="570" y="312" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">G. Desktop direct mode, older than 24 hours</text>
+<text x="582" y="344" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<rect x="692" y="329" width="116" height="22" rx="11" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<circle cx="705" cy="340" r="6" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<line x1="705" y1="340" x2="705" y2="336" stroke="#2b2b2b" stroke-width="1.2"/>
+<line x1="705" y1="340" x2="708" y2="340" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="716" y="344" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Checked 21 Dec</text>
+<text x="582" y="386" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$915.43</text>
+<text x="582" y="404" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Near Mint · Market price</text>
+<rect x="582" y="424" width="190" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="677.0" y="443.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Refresh prices · 1 credit</text>
+<text x="582" y="476" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Never refreshed automatically.</text>
+<text x="582" y="492" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Uses your Scrydex credits.</text>
+<rect x="845" y="320" width="250" height="190" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="845" y="312" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">H. Desktop direct mode, daily limit reached</text>
+<text x="857" y="344" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<text x="857" y="386" font-size="22" fill="#2b2b2b" font-weight="bold" text-anchor="start">$915.43</text>
+<text x="857" y="404" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Near Mint · Market price</text>
+<rect x="857" y="424" width="190" height="30" rx="8" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="952" y="443" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">Refresh prices · 1 credit</text>
+<text x="857" y="476" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Today's credit limit is reached.</text>
+<text x="857" y="492" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Change it in Settings.</text>
+<text x="20" y="560" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A failed refresh over stored prices is silent: the stored prices stay and the date says how old they are.</text>
+<text x="20" y="580" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Retry (F) is offered whenever a fetch failed. There is no automatic reload when the connection returns.</text>
+<text x="20" y="600" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">G and H exist only in desktop direct mode. In backend mode a refresh costs nothing and runs by itself when prices pass the freshness window.</text>
+<text x="20" y="620" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Text meets 4.5:1 on the card surface. Stale is a clock icon plus an outline, never colour alone.</text>
+</svg>

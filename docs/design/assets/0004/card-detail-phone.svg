@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 720" width="700" height="720" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Card detail on a phone: collection card and price card (switch-over scope)">
+<title>Card detail on a phone: collection card and price card (switch-over scope)</title>
+<rect width="700" height="720" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Card detail on a phone: collection card and price card (switch-over scope)</text>
+<rect x="20" y="40" width="320" height="660" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="158.0" y1="50" x2="202.0" y2="50" stroke="#2b2b2b" stroke-width="3"/>
+<text x="40" y="78" font-size="18" fill="#2b2b2b" font-weight="normal" text-anchor="start">←</text>
+<text x="70" y="78" font-size="16" fill="#2b2b2b" font-weight="bold" text-anchor="start">Charizard</text>
+<text x="70" y="94" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Base · 4/102 · Rare Holo</text>
+<rect x="120" y="106" width="120" height="150" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="120" y1="106" x2="240" y2="256" stroke="#dedede" stroke-width="1"/>
+<line x1="240" y1="106" x2="120" y2="256" stroke="#dedede" stroke-width="1"/>
+<rect x="34" y="268" width="292" height="112" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="46" y="288" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Collection</text>
+<text x="46" y="310" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Holofoil</text>
+<circle cx="262" cy="306" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="262" y="310" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">−</text>
+<text x="284" y="310" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">1</text>
+<circle cx="306" cy="306" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="306" y="310" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">+</text>
+<text x="46" y="332" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">1st Edition Holofoil</text>
+<circle cx="262" cy="328" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="262" y="332" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">−</text>
+<text x="284" y="332" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">0</text>
+<circle cx="306" cy="328" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="306" y="332" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">+</text>
+<text x="46" y="354" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Shadowless Holofoil</text>
+<circle cx="262" cy="350" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="262" y="354" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">−</text>
+<text x="284" y="354" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">0</text>
+<circle cx="306" cy="350" r="9" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="306" y="354" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">+</text>
+<circle cx="338" cy="272" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338" y="276" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<rect x="34" y="392" width="292" height="292" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="46" y="414" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
+<text x="314" y="414" font-size="11" fill="#767676" font-weight="normal" text-anchor="end">Checked 21 Dec</text>
+<rect x="46" y="426" width="72" height="26" rx="13.0" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<text x="82.0" y="443.0" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Holofoil</text>
+<rect x="124" y="426" width="120" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="184.0" y="443.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">1st Edition Holofoil</text>
+<rect x="250" y="426" width="70" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="285.0" y="443.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Shadowl…</text>
+<text x="46" y="486" font-size="24" fill="#2b2b2b" font-weight="bold" text-anchor="start">$915.43</text>
+<text x="46" y="504" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Near Mint · Market price</text>
+<line x1="46" y1="518" x2="314" y2="518" stroke="#dedede" stroke-width="1"/>
+<text x="46" y="536" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Condition</text>
+<text x="250" y="536" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">Market</text>
+<text x="314" y="536" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">Low</text>
+<text x="46" y="558" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Near Mint</text>
+<text x="250" y="558" font-size="11.5" fill="#2b2b2b" font-weight="bold" text-anchor="end">$915.43</text>
+<text x="314" y="558" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">$868.00</text>
+<text x="46" y="582" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Lightly Played</text>
+<text x="250" y="582" font-size="11.5" fill="#2b2b2b" font-weight="bold" text-anchor="end">$702.10</text>
+<text x="314" y="582" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">$650.00</text>
+<text x="46" y="606" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Moderately Played</text>
+<text x="250" y="606" font-size="11.5" fill="#2b2b2b" font-weight="bold" text-anchor="end">$540.00</text>
+<text x="314" y="606" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">—</text>
+<text x="46" y="630" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Heavily Played</text>
+<text x="250" y="630" font-size="11.5" fill="#2b2b2b" font-weight="bold" text-anchor="end">$410.25</text>
+<text x="314" y="630" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">$380.00</text>
+<text x="46" y="654" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Damaged</text>
+<text x="250" y="654" font-size="11.5" fill="#2b2b2b" font-weight="bold" text-anchor="end">—</text>
+<text x="314" y="654" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">$251.00</text>
+<circle cx="338" cy="396" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338" y="400" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<circle cx="338" cy="438" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338" y="442" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<circle cx="338" cy="480" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338" y="484" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<circle cx="338" cy="552" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="338" y="556" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<circle cx="380" cy="76" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="80" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="397" y="80" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Collection card. Variants come from the</text>
+<text x="397" y="96" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">card's own variant list, not from which</text>
+<text x="397" y="112" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">prices exist. Quick add and remove per</text>
+<text x="397" y="128" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">variant. No values in this scope.</text>
+<circle cx="380" cy="166" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="170" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="397" y="170" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Price date, from the selected variant's</text>
+<text x="397" y="186" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">fetch time. Always an absolute date.</text>
+<text x="397" y="202" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">After 48 hours it becomes a chip with a</text>
+<text x="397" y="218" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">clock icon (see the states figure).</text>
+<circle cx="380" cy="256" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="260" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="397" y="260" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Variant selector, in Scrydex's order.</text>
+<text x="397" y="276" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Hidden when the card has one variant.</text>
+<text x="397" y="292" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The first variant with a near-mint price</text>
+<text x="397" y="308" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">starts selected.</text>
+<circle cx="380" cy="346" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="350" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="397" y="350" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Near-mint market price of the selected</text>
+<text x="397" y="366" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">variant. No trend, no Buy button and no</text>
+<text x="397" y="382" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">marketplace name.</text>
+<circle cx="380" cy="420" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="424" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<text x="397" y="424" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Raw prices by condition, fixed order.</text>
+<text x="397" y="440" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A missing number is a dash, never zero.</text>
+<text x="397" y="456" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Graded prices and trends are deferred</text>
+<text x="397" y="472" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">to the Phase 5 pricing design.</text>
+</svg>
