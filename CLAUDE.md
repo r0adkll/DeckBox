@@ -32,6 +32,8 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | Phase checklist | Issue [#388](https://github.com/r0adkll/DeckBox/issues/388) |
 | Phase 1 (modernize) tasks | Issue [#417](https://github.com/r0adkll/DeckBox/issues/417) |
 | How design review works, design doc template | `docs/design/README.md` |
+| The card model, the two databases, game modules (accepted design) | `docs/design/0001-multi-game-card-model.md` |
+| The backend, wire types, direct mode, hosting (accepted design) | `docs/design/0002-scrydex-access-and-proxy.md` |
 | Domain vocabulary | `CONTEXT.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 | Scrydex API reference | `docs/research/scrydex-api.md` |
@@ -92,27 +94,28 @@ Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 :shared                         umbrella module and iOS framework; root UI and DI
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose,resources:strings,settings}
-:data:network:{public,impl}     pokemontcg.io client
+:data:network:{api,impl}        pokemontcg.io client
 :data:db                        SQLDelight schema, adapters, mappers
-:features:{name}:{public,impl,ui}
+:features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
 :di:kotlin-inject-merge, :di:kotlin-inject-merge-annotations
 :thirdparty:shimmer             vendored
 ```
 
-Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `tournament`, `playtest`, `sharing` (no `ui`).
+Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`).
 
-- `public` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs.
+- `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
+- `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
-- Some source directories have literal dots in their name, for example `features/decks/ui/src/commonMain/kotlin/app.deckbox.ui.decks/`. Search by file name, not by package path.
+- Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
 - Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test}`.
 
 ### Things that will surprise you
 
-- **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is a design doc (`docs/design/0001-*`).
+- **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations**, and the desktop app uses an in-memory database.
 - **There are almost no tests**: nine `@Test` functions, all in `:core`.
-- **`tournament` and `playtest` are being parked.** Do not invest in them. `:ui:settings` is a mock and will be rebuilt.
+- **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock and will be rebuilt, after its design is accepted.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
 ## Target standard
@@ -131,40 +134,50 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :app:{android,common,desktop,ios}
 :core
 :common:{screens,compose,test}
-:data:{network,db,...}:*
+:data:network:{api,impl,direct,test}    CatalogApi and its backend, direct-mode and fake implementations (design 0002)
+:data:db:{catalog,user,mapping}         the two databases and the wire type to DB to domain mappers (design 0001)
+:games:api, :games:{game}:{impl,ui}     game definitions; one module group per game: rules, filters and formats in impl (no Compose), UI in ui
+:backend:{contract,scrydex,server}      wire types and search schemas; Scrydex client and mapper; the Ktor server (design 0002)
 :features:{name}:{api,impl,ui,test}
 :infra:*          cross-cutting infrastructure
 :ui:*             shared UI
 ```
 
+The `:data:network:*`, `:data:db:*`, `:games:*` and `:backend:*` modules are laid out in design 0001 section 10 and design 0002 ("Module layout" and "Client side"). They do not exist yet.
+
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
 - `ui`: Circuit presenters and UIs. Depends on `:api` modules, never on `:impl`.
 - `test`: hand-written fakes and fixtures. No mocking library.
-- New modules are added to `app/common/build.gradle.kts`.
-
-Today's `public` modules become `api`.
+- New modules are added to `app/common/build.gradle.kts`, except `:backend:server`, `:backend:scrydex` and `:data:network:direct`; see design 0002.
 
 ### Architecture
 
 - **DI:** Metro, with one `@DependencyGraph(AppScope::class)` per platform, and a `UserScope` that holds a single anonymous session until accounts exist. The usual binding is `@SingleIn(AppScope::class) @ContributesBinding(AppScope::class) @Inject class Impl(...) : Api`. Never bind a function-type typealias; use a `fun interface`.
 - **Screens:** one each of `XScreen`, `XPresenter`, `XUi`, `XUiState` (state plus a sealed `XUiEvent`). `@CircuitInject` goes on both the presenter and the UI. The screen and `Navigator` are plain constructor parameters.
-- **Data:** offline-first. A repository interface in `api`, a Store-backed implementation in `impl`, and the database as the source of truth. Three model layers: network DTOs, database models and domain models, with mappers between them.
-- **Network:** an API interface plus a `KtorXApi` implementation. Every call returns `Result<T>`.
-- **Database:** SQLDelight with numbered `.sqm` migrations. A schema change without a migration fails CI.
+- **Data:** offline-first. A repository interface in `api`, a Store-backed implementation in `impl`, and the database as the source of truth. Three model layers: network models, database models and domain models, with mappers between them. For the catalog the network models are design 0002's wire types, and catalog search is online only.
+- **Network:** an API interface plus a `KtorXApi` implementation. Every call returns `Result<T>`. For the catalog the real names are `CatalogApi`, `BackendCatalogApi` and `DirectCatalogApi`; see "Client side" in design 0002.
+- **Database:** SQLDelight with numbered `.sqm` migrations. A schema change without a migration fails CI. Under design 0001 this applies to the user database; the catalog database has no migrations and is replaced by a new versioned file instead.
 - **Errors:** `Result` at the network edge, `LoadState` (Loading / Loaded / Error) in UI state.
 - **Dispatchers:** inject `DispatcherProvider`; do not reference `Dispatchers.*` directly.
 
-### Decided, pending design docs
+### Decided, not yet built
 
-These are settled in `docs/roadmap.md`; the design docs carry the detail. Do not build any of them ahead of the accepted doc.
+Two designs are accepted and carry the detail. Read the relevant one before touching anything it covers:
 
-- **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`, which holds the Scrydex key and caches responses. They never call Scrydex directly. Desktop is the exception: it uses a Scrydex key supplied by the user.
-- **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module, not the domain models.
-- **Two databases:** a disposable catalog database and a protected user database.
-- **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until bring-your-own-key is ready.
-- **One module per game.**
-- **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only; see "Backend, accounts and monetization" in `docs/roadmap.md`.
+- [`docs/design/0001-multi-game-card-model.md`](docs/design/0001-multi-game-card-model.md): the multi-game card model, the two databases, card snapshots, prices, game modules and the switch-over.
+- [`docs/design/0002-scrydex-access-and-proxy.md`](docs/design/0002-scrydex-access-and-proxy.md): the backend, its API and wire types, search, direct mode, the credit ledger, the admin page, hosting and rollout.
+
+Build these only through their implementation issues, in the order each doc's Rollout gives. If implementation shows a design is wrong, stop and open a PR that amends the doc; do not quietly diverge from it.
+
+- **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`. It holds the Scrydex key, keeps a scheduled, synced copy of the catalog and current prices in Postgres, and answers every app request from that copy. The mobile apps never call Scrydex directly.
+- **Direct mode:** the app calls Scrydex itself, through the same client and mapper the backend uses. In design 0002's words, "Direct mode exists on desktop and in Android debug builds": desktop uses a key the user supplies, and Android debug builds use a developer key from Gradle properties. It is never in release mobile builds and never on iOS ("iOS never links `:backend:scrydex`"). Direct mode is built first; the backend is built in parallel once the contract module exists.
+- **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module (`:backend:contract`), not the domain models.
+- **Two databases:** a disposable catalog database and a protected user database. The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
+- **One module group per game,** laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`, beside `:games:api`. This refines design 0001's single `:games:pokemon` module; the exact names are settled when design 0006 is accepted. Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
+- **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public mobile release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
+- **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until direct mode is complete.
+- **Accounts and monetization:** a free, ad-supported tier with limited API access and paid subscription tiers are intended. This is direction only, with no accepted design yet (design 0003); do not build any of it. See "Backend, accounts and monetization" in `docs/roadmap.md`.
 
 ### Quality
 
