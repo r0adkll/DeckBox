@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 700" width="680" height="700" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Deck builder with boards">
+<title>Deck builder with boards</title>
+<rect width="680" height="700" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">A deck list with boards (Phase 4; game and contents are illustrative)</text>
+<rect x="20" y="40" width="300" height="640" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="148.0" y1="50" x2="192.0" y2="50" stroke="#2b2b2b" stroke-width="3"/>
+<text x="36" y="87" font-size="18" fill="#2b2b2b" font-weight="normal" text-anchor="start">←</text>
+<text x="68" y="87" font-size="17" fill="#2b2b2b" font-weight="bold" text-anchor="start">Red rush</text>
+<circle cx="294" cy="81" r="11" fill="#f1f1f1" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="294" y="85" font-size="10" fill="#767676" font-weight="normal" text-anchor="middle">⋮</text>
+<line x1="20" y1="104" x2="320" y2="104" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="32" y="114" width="276" height="48" rx="10" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
+<text x="44" y="133" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">2 problems · 48 of 50 cards</text>
+<text x="44" y="150" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Construction rules only. Tap for details.</text>
+<circle cx="306" cy="116" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="306" y="120" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="36" y="188" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">LEADER</text>
+<text x="304" y="188" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">1 of 1</text>
+<rect x="32" y="196" width="276" height="70" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<rect x="40" y="202" width="42" height="58" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="40" y1="202" x2="82" y2="260" stroke="#dedede" stroke-width="1"/>
+<line x1="82" y1="202" x2="40" y2="260" stroke="#dedede" stroke-width="1"/>
+<text x="94" y="226" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">Leader card name</text>
+<text x="94" y="244" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Tap to change</text>
+<circle cx="306" cy="198" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="306" y="202" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="36" y="294" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">MAIN DECK</text>
+<text x="304" y="294" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">48 of 50</text>
+<line x1="32" y1="302" x2="308" y2="302" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="324" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Characters</text>
+<text x="304" y="324" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="end">30</text>
+<rect x="32" y="332" width="276" height="40" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="40" y="338" width="20" height="28" rx="3" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="70" y="357" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Card name</text>
+<rect x="262" y="342" width="16" height="20" rx="4" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="270" y="356" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">4</text>
+<text x="290" y="358" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">×4</text>
+<rect x="32" y="378" width="276" height="40" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="40" y="384" width="20" height="28" rx="3" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="70" y="403" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Card name</text>
+<rect x="262" y="388" width="16" height="20" rx="4" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="270" y="402" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">4</text>
+<text x="290" y="404" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">×4</text>
+<text x="36" y="440" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Events</text>
+<text x="304" y="440" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="end">12</text>
+<rect x="32" y="448" width="276" height="40" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<rect x="40" y="454" width="20" height="28" rx="3" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="70" y="473" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Card name</text>
+<rect x="262" y="458" width="16" height="20" rx="4" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="270" y="472" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">4</text>
+<text x="290" y="474" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">×4</text>
+<circle cx="306" cy="374" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="306" y="378" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="36" y="512" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">SIDEBOARD</text>
+<text x="304" y="512" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">0 of 15</text>
+<rect x="32" y="520" width="276" height="44" rx="10" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="170.0" y="547" font-size="12" fill="#767676" font-weight="normal" text-anchor="middle">+ Add sideboard cards</text>
+<circle cx="306" cy="522" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="306" y="526" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<circle cx="354" cy="76" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="80" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="371" y="80" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Validation summary. Where the game</text>
+<text x="371" y="96" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">has no legality data it says so here,</text>
+<text x="371" y="112" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">and the details sheet repeats it.</text>
+<circle cx="354" cy="138" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="142" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="371" y="142" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A pinned board (leader, commander) is</text>
+<text x="371" y="158" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">a slot above the list. Tapping an empty</text>
+<text x="371" y="174" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">slot opens Browse filtered to cards</text>
+<text x="371" y="190" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">that may go there.</text>
+<circle cx="354" cy="216" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="220" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="371" y="220" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The main board. The game module</text>
+<text x="371" y="236" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">decides the sections (type here;</text>
+<text x="371" y="252" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Pokémon keeps Pokémon, Trainer,</text>
+<text x="371" y="268" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Energy and its evolution lines).</text>
+<circle cx="354" cy="294" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="298" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="371" y="298" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A section board (sideboard) follows in</text>
+<text x="371" y="314" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">the same scroll with its own count.</text>
+<text x="371" y="330" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A card moves between boards from its</text>
+<text x="371" y="346" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">long-press menu.</text>
+<circle cx="354" cy="372" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="376" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<text x="371" y="376" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Pokémon has one board, so none of the</text>
+<text x="371" y="392" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">board headers are drawn and the</text>
+<text x="371" y="408" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">builder looks as it does today.</text>
+</svg>

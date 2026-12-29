@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 660" width="680" height="660" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="First run with more than one game available">
+<title>First run with more than one game available</title>
+<rect width="680" height="660" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">First run (Phase 4, when a second game ships)</text>
+<rect x="20" y="40" width="300" height="600" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="148.0" y1="50" x2="192.0" y2="50" stroke="#2b2b2b" stroke-width="3"/>
+<text x="40" y="110" font-size="19" fill="#2b2b2b" font-weight="bold" text-anchor="start">Which games do you play?</text>
+<text x="40" y="132" font-size="12" fill="#767676" font-weight="normal" text-anchor="start">Pick one or more. You can change this</text>
+<text x="40" y="148" font-size="12" fill="#767676" font-weight="normal" text-anchor="start">later in Settings.</text>
+<rect x="36" y="170" width="268" height="56" rx="12" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
+<circle cx="64" cy="198" r="15" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="64" y="203" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="middle">P</text>
+<text x="90" y="203" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Pokémon</text>
+<rect x="270" y="188" width="20" height="20" rx="4" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="280" y="203" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">✓</text>
+<rect x="36" y="236" width="268" height="56" rx="12" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<circle cx="64" cy="264" r="15" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="64" y="269" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="middle">L</text>
+<text x="90" y="269" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Disney Lorcana</text>
+<rect x="270" y="254" width="20" height="20" rx="4" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<rect x="36" y="302" width="268" height="56" rx="12" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<circle cx="64" cy="330" r="15" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="64" y="335" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="middle">M</text>
+<text x="90" y="335" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Magic: The Gathering</text>
+<rect x="270" y="320" width="20" height="20" rx="4" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
+<circle cx="306" cy="178" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="306" y="182" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="40" y="384" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">More games are on the way.</text>
+<circle cx="210" cy="380" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="210" y="384" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<rect x="36" y="512" width="268" height="44" rx="22" fill="#dedede" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="170.0" y="540" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Continue</text>
+<circle cx="298" cy="512" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="298" y="516" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="170.0" y="582" font-size="10" fill="#767676" font-weight="normal" text-anchor="middle">DeckBox is not affiliated with, endorsed or</text>
+<text x="170.0" y="596" font-size="10" fill="#767676" font-weight="normal" text-anchor="middle">sponsored by the publishers of these games.</text>
+<circle cx="298" cy="584" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="298" y="588" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<circle cx="354" cy="76" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="80" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="371" y="80" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Only games this build ships are listed.</text>
+<text x="371" y="96" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Nothing is preselected, and at least</text>
+<text x="371" y="112" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">one must be picked.</text>
+<circle cx="354" cy="138" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="142" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="371" y="142" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Games that have not shipped yet are</text>
+<text x="371" y="158" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">not listed. A game in beta on Scrydex</text>
+<text x="371" y="174" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">carries a Beta label on its row.</text>
+<circle cx="354" cy="200" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="204" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="371" y="204" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Picking one game leads to the app</text>
+<text x="371" y="220" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">with no switcher (see the next</text>
+<text x="371" y="236" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">wireframe). Picking several makes the</text>
+<text x="371" y="252" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">first one picked the current game.</text>
+<circle cx="354" cy="278" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="282" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="371" y="282" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The non-affiliation notice is shown</text>
+<text x="371" y="298" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">wherever game names are listed</text>
+<text x="371" y="314" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">together.</text>
+<circle cx="354" cy="340" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
+<text x="354" y="344" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<text x="371" y="344" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">This screen does not exist while only</text>
+<text x="371" y="360" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Pokémon ships. Someone updating from</text>
+<text x="371" y="376" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">the Pokémon-only release skips it and</text>
+<text x="371" y="392" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">sees a one-time "new games" card.</text>
+</svg>
