@@ -754,7 +754,7 @@ What a platform supports is passed to the presenter as a small `SettingsCapabili
 
 **Strings and tests.** All text comes from Compose resources in the settings `ui` module, following Campfire's file naming. No string contains a price for Scrydex's plans.
 
-Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The list is in [Appendix F](#appendix-f-test-list).
+Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The test list is in [Appendix F](#appendix-f-test-list). The list is in [Appendix F](#appendix-f-test-list).
 
 ## Appendix J: To verify before implementation
 
