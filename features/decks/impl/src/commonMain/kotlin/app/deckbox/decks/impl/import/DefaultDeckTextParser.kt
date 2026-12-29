@@ -5,7 +5,7 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.stack
 import app.deckbox.expansions.ExpansionsRepository
-import app.deckbox.features.cards.public.CardRepository
+import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation

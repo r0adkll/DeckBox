@@ -23,7 +23,7 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
-        api(projects.data.network.public)
+        api(projects.data.network.api)
         implementation(projects.core)
 
         implementation(libs.kotlinx.coroutines.core)
