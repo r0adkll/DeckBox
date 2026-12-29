@@ -6,6 +6,17 @@
 
 Nothing here has been tested against the live Scrydex API, because the project has no Scrydex key yet. Scrydex facts come from its docs, pricing page, FAQ and terms as read on 2026-12-29. Hosting prices were read from the providers' own pricing pages on the same day unless marked otherwise. Items marked *unverified* are listed in [Appendix C](#appendix-c-to-verify).
 
+## Amendment 1 (2026-12-29): for the UI designs
+
+Proposed in a separate PR after acceptance, as `docs/design/README.md` requires, and in force only once the maintainer approves that PR. It follows from the revisions of designs 0004 (pricing UI), 0005 (settings) and 0006 (multi-game UX) and from the maintainer's round 7 decisions. **No route and no wire type changes.**
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Wire types", where canonicalisation lives | A card with no English name is marked `canonicalIncomplete`. | Deck checks must not pass a card they cannot match across languages (design 0001 amendment 1, design 0006). |
+| A2 | Freshness table and "Age label" | In direct mode the windows decide when a refresh is *offered*; nothing stored is refetched automatically. The age label is specified by surface. | Maintainer decision: direct mode never spends a credit automatically on stale data. |
+| A3 | "Direct mode" | A local daily credit limit. Credentials are read per request, never logged, and kept for the run only where no usable credential store exists. The settings screen is specified in design 0005. | Maintainer decisions; design 0005. |
+| A4 | "Client side" | `:data:network:api` gains `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`. A new `:infra:secrets` holds the per-OS `SecretStore`. | One name and one owner for the key (design 0005, issue #431). |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -138,7 +149,7 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 - **Plan capability.** `/v1/config` reports per game whether graded prices and trends are available. When they are not, `gradedPrices` is always absent and the app hides graded valuation instead of showing zero.
 - List routes (expansion cards, search, batch) carry `rawPrices` only. The single-card route and the price routes carry both, when graded data exists.
 
-**Where canonicalisation lives.** The Scrydex mapper produces canonical English values for Japanese cards: `nameEn`, and the game's canonical attribute fields from `translation.en`, falling back to a small Japanese-to-English table for closed vocabularies. A value it cannot resolve is left null and the card is marked `canonicalIncomplete`. The table sits in `:backend:scrydex` because server-side search runs over canonical fields; direct mode uses the same mapper, so both paths agree. Design 0001's game modules consume the result and hold no translation table of their own.
+**Where canonicalisation lives.** The Scrydex mapper produces canonical English values for Japanese cards: `nameEn`, and the game's canonical attribute fields from `translation.en`, falling back to a small Japanese-to-English table for closed vocabularies. A value it cannot resolve is left null and the card is marked `canonicalIncomplete`. That includes `nameEn`: a card with no English name is marked incomplete, so deck checks report it instead of matching it on its native name *(amendment 1, A1)*. The table sits in `:backend:scrydex` because server-side search runs over canonical fields; direct mode uses the same mapper, so both paths agree. Design 0001's game modules consume the result and hold no translation table of their own.
 
 ### App-facing API
 
@@ -177,7 +188,8 @@ Rules:
 | Expansion card pages and card rows (metadata) | 7 days | 30 days | app fetch time |
 
 - **Polling hint.** Each expansion carries `nextPriceRefreshNotBefore`, the earliest time the scheduler could have newer prices. The app does not ask for that expansion's prices again before then, so clients do not poll hourly for an answer that has not changed.
-- **Age label.** Any price whose `pricesFetchedAt` is more than 48 hours old is shown with its date. On Starter that is most long-tail prices, by accepted decision.
+- **Age label.** Any price whose `pricesFetchedAt` is more than 48 hours old is shown with its date. On Starter that is most long-tail prices, by accepted decision. *(Amendment 1, A2:)* on card detail a price always carries its date, emphasised after 48 hours; a deck total says how many of its prices are older and the oldest date (design 0004). When list tiles gain prices, in a later pricing design, a stale one carries a clock icon and the date is on card detail.
+- **In direct mode the windows above decide when a refresh is offered, not when one is sent** *(amendment 1, A2)*. Stored data past its window is shown with its date and a refresh action that states its cost. The app fetches on its own only what it does not have.
 - `pricesFetchedAt` is when the backend fetched, not when Scrydex priced. A price can be up to a day older than shown.
 
 ### Search
@@ -243,8 +255,10 @@ A shared set of query fixtures is run against both: the server test asserts resu
 | Prices batch | The cards-batch request with `include=prices` | 1 per chunk or page |
 
 - `pricesFetchedAt` is the time of the response. `nextPriceRefreshNotBefore` is that time plus 24 hours.
-- The app's databases do the saving: expansion pages are cached 30 days for metadata, prices are refreshed at most daily per expansion, and decks never load card by card (design 0001).
-- The key is stored in the operating system's credential store where one exists. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action.
+- The app's databases do the saving: a stored expansion, search or price is reused however old it is, and decks never load card by card (design 0001).
+- **Nothing stored is refetched automatically** *(amendment 1, A2 and A3)*. Each row above is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost.
+- **A local daily credit limit** *(amendment 1, A3)*. `DirectCatalogApi` counts the credits it spends per day by this table and refuses further requests at a limit the user sets (design 0005). It is a guard, not Scrydex's own figure: Scrydex bills overage unless the user sets a cap in their Scrydex dashboard, and the settings screen says so.
+- **The key** *(amendment 1, A3)* is stored in the operating system's credential store where a usable one exists and is otherwise kept for the current run only, never saved unprotected. `DirectCatalogApi` reads it from `ScrydexCredentialStore` for each request, the client's logging sanitises the `X-Api-Key` and `X-Team-ID` headers, and no error text carries it. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action. Design 0005 specifies all of this.
 - **Desktop does not ship until this mode is complete.** There is no other way for a desktop build to get data.
 
 ### How sync works
@@ -511,9 +525,10 @@ A JVM server in the app's build would otherwise make the server's image build co
 
 | Module | Contents |
 |---|---|
-| `:data:network:api` | `CatalogApi`; every call returns `Result<T>` of wire types. `AttestationTokenProvider`. |
+| `:data:network:api` | `CatalogApi`; every call returns `Result<T>` of wire types. `AttestationTokenProvider`. `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`, so settings UI can use them without linking direct mode *(amendment 1, A4)*. |
 | `:data:network:impl` | `BackendCatalogApi` (Ktor client for `/v1`, App Check header, credentials from the current session) |
-| `:data:network:direct` | `DirectCatalogApi` over `:backend:scrydex`. Linked into desktop and Android debug builds only. |
+| `:data:network:direct` | `DirectCatalogApi` over `:backend:scrydex`, and the implementations of `ScrydexCredentialStore` (desktop, over `:infra:secrets`; debug builds, over developer Gradle properties) and `DirectModeUsage`. Linked into desktop and Android debug builds only. |
+| `:infra:secrets` *(amendment 1, A4)* | `SecretStore`: the operating system's credential store on desktop, with a this-run-only fallback. Desktop only. Specified in design 0005. |
 | `:data:network:test` | `FakeCatalogApi` and JSON fixtures |
 
 The backend URL is a Gradle property written into `BuildConfig`. A build-logic check fails any release build in which a developer Scrydex key property is set.
