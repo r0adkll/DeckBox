@@ -330,7 +330,7 @@ Decided: the app keeps the name DeckBox, with a game-neutral subtitle. The roadm
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR, for the maintainer's approval. None changes a database schema or a wire type.
+Made in the separate amendment PR (#471), for the maintainer's approval. None changes a database schema or a wire type.
 
 | Design | Amendment |
 |---|---|
