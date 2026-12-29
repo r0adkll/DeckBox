@@ -1,118 +1,121 @@
-# Design 0004: Pricing UI
+# Design 0004: Pricing UI for the switch-over
 
 ## Status
 
-**Draft.** Written 2026-12-29 by an agent session for issue #462. Tracking issue: #388. PR: #468.
+**Draft, revision 2 (2026-12-29).** Tracking issue: #462 (parent #388). PR: #468.
 
-- **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Price snapshots"), both accepted.
-- **Blocks:** the Phase 3 switch-over, #440, which has a hard date of 2027-03-01. The part #440 needs is separated out in [Minimum for the switch-over](#minimum-for-the-switch-over) and can be accepted before the rest.
-- **Not verified against Scrydex.** The project has no Scrydex key yet. Every Scrydex fact below comes from designs 0001 and 0002 and `docs/research/scrydex-api.md`. Items marked *(unverified)* are collected in [Appendix F](#appendix-f-to-verify-with-a-live-key).
+- **Scope:** the price UI the Phase 3 switch-over (#440, hard date 2027-03-01) needs, and nothing more. By maintainer decision the rest of the first draft moves to a future Phase 5 pricing design ([Deferred](#deferred-to-the-phase-5-pricing-design)).
+- **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Direct mode"), both accepted.
+- **Revised together with** design 0005 (settings, PR #467) and design 0006 (multi-game UX, PR #466). The one list of what #440 needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
+- **Not verified against Scrydex.** The project has no Scrydex key yet. Items marked *(unverified)* are collected in [Appendix E](#appendix-e-to-verify-with-a-live-key).
+
+## Changes in this revision
+
+This revision answers the independent review on PR #468 and applies the maintainer's round 7 decisions.
+
+**Maintainer decisions applied**
+
+| Decision | Effect here |
+|---|---|
+| Approve the switch-over minimum now; the rest becomes a Phase 5 design | Tile and row prices, sort by price, collection value, graded prices, trends, the refine sheet and the two-pane card detail are removed from this document and listed under Deferred. Four wireframes are removed with them. |
+| Deck and booster pack value use the **cheapest** priced variant, as today | Section 4. The headline rule in design 0001 and the price sort in design 0002 are untouched, and the catalog gains no columns. |
+| Losing Cardmarket euro prices is accepted | Listed with every other loss in [What a user loses](#what-a-user-loses-at-the-switch-over). |
+| Desktop direct mode never spends a credit automatically on stale data; a local daily credit limit exists | Sections 3 and 4, [Appendix B](#appendix-b-states-and-refresh). The cost wording matches design 0005's table. |
+| When tiles gain prices later: a clock icon on tiles, the date on card detail | Recorded under Deferred for the Phase 5 design. Not built now. |
+
+**Review items, by number in the review**
+
+| # | Review item | Resolution |
+|---|---|---|
+| 1 | Rounding contradicts the platform formatters | Formatting never rounds. A price becomes minor units once, in common code, with a stated rule and tests; the formatter prints exactly the currency's decimals (section 6). The tile rounding rule is gone with tile prices. |
+| 2 | Currency decimals do not fit pure functions in `:core` | A small table in `:core` (section 6). How a `Double` becomes minor units is specified. |
+| 3 | Value states contradict the loading rule and have a hole | One rule: show the valuation for whatever is stored; a skeleton only when nothing is stored. The state type carries the valuation and the refresh state separately ([Appendix B](#appendix-b-states-and-refresh)). |
+| 4 | Three hidden tasks | No automatic reload on reconnect, so no connectivity monitor. The cross-database value flow is named as part of #438. Price age comes from the decoded variant, with no join (section 4). |
+| 5 | The parity claim is wrong | Replaced by an explicit list of losses. |
+| 6 to 8 | Collection value performance, flagged graded copies, the headline rule duplicated in the backend sort | Out of scope now. Recorded in [Appendix D](#appendix-d-review-findings-on-the-deferred-parts) so the Phase 5 design starts from them. |
+| 9 | Direct-mode refresh conflicts with the settings draft | Settled by the maintainer: nothing stored is refreshed automatically in direct mode. Both documents say so. |
+
+Responses to the "should consider" items are in [Appendix F](#appendix-f-responses-to-should-consider-items).
 
 ## Context
 
 **What the app shows today.** Prices come from pokemontcg.io in two marketplace-shaped blocks, and the UI mirrors them:
 
-- **Card detail** has two outlined cards, `TcgPlayerPriceCard` and `CardMarketPriceCard`, each with a "Last updated" line and a Buy button. One lists up to five fixed variants in dollars, the other a trend price and three averages in euros.
-- **Deck builder and booster pack builder** show `DeckPrices` and `PackPrices`: a total and a "Purchase @" button per marketplace. The presenters compute the totals from the lowest TCGPlayer market price across variants and the Cardmarket average. A card with no price silently counts as zero.
+- **Card detail** has `TcgPlayerPriceCard` and `CardMarketPriceCard`, each with a "Last updated" line and a Buy button. One lists up to five fixed variants in dollars; the other a trend price and three averages in euros.
+- **Deck builder and booster pack builder** show `DeckPrices` and `PackPrices`: a dollar total and a euro total, each with a "Purchase @" button. The presenters compute them from the lowest TCGPlayer market price across a card's variants and from the Cardmarket average sell price. A card with no price silently counts as zero.
 - **Collection.** `CollectionCard` and the collection editor offer the variants that have a TCGPlayer price. No value is shown.
-- **Grid tiles, search and the expansion screens** show no prices, and search has no sort control.
-- **Formatting** is one `CurrencyFormatter` per platform. As the code reads, Android's uses compact notation with two significant digits, so a $915.43 card would show as about "$920" there and in full on iOS and desktop.
+- **Grid tiles, search and the expansion screens** show no prices.
+- **Formatting** is one `CurrencyFormatter` per platform. On Android API 30 and later it uses compact notation with two significant digits, so $915.43 prints as about "$920"; below API 30 it prints no currency symbol. iOS and desktop print in full.
 
-**What changes underneath.** Designs 0001 and 0002 replace all of that data:
+**What changes underneath** (designs 0001 and 0002):
 
 | Fact | Source |
 |---|---|
 | Prices attach to a variant, whose name is an open string | 0001 section 4 |
-| Raw prices: a row per condition (NM, LP, MP, HP, DM) with `market` and `low`. Graded prices: a row per grading company and grade with `market`, `low`, `mid`, `high`. Any number can be missing | 0002 "Wire types" |
-| A row may carry price trends for 1, 7, 14, 30, 90 and 180 days | research notes |
+| Raw prices are a row per condition (NM, LP, MP, HP, DM) with `market` and `low`. Any number can be missing. Rows may be flagged signed, error or perfect | 0002 "Wire types" |
 | Currency is per price: USD, and JPY for Japanese cards. Nothing is converted | 0001 section 3 |
 | One fetch time per variant, `pricesFetchedAt`. Past 48 hours a price is shown with its date. On Starter, long-tail prices may be about 8 days old | 0002 freshness table, roadmap |
-| Graded prices and trends may be absent on the current plan *(unverified)*; `/v1/config` reports this per game. Lists carry raw prices only | 0002 "Wire types" |
+| Graded prices and trends may be absent on the current plan *(unverified)* | 0002 "Wire types" |
 | No marketplace names or links. No price history served in the first release | roadmap, 0002 |
-| A collection entry is per variant, with optional condition or grade. Totals are a map of currency to amount plus a count of cards without a price | 0001 sections 5.3, 6 |
+| Deck and collection value are computed in the repository, as a map of currency to amount with a count of cards that have no price | 0001 section 6 |
 
-Nothing in the current price UI survives that change, so this document designs its replacement.
+Nothing in the current price UI survives that change. #440 deletes the old price types in the same change that moves the app to Scrydex, so a replacement has to exist before it.
 
 ## Goals and non-goals
 
 **Goals**
 
-1. Say where prices appear, and what each place shows.
-2. Design the card detail price section for raw prices, graded prices, trends, age and every unhappy state.
-3. Fix one rule for the single price shown where space is tight, and one set of rules for deck, booster pack and collection value.
-4. Never show a number that is wrong by construction: no currencies added together, no missing price counted as zero, no stale price without its date.
+1. A price section on card detail for raw prices, with their age and every unhappy state.
+2. A value summary for the deck builder and the booster pack builder.
+3. Collection controls that no longer depend on which prices exist.
+4. Never show a number that is wrong by construction: no currencies added together, no missing price counted as zero, no price without its date.
 5. Work without colour, with a screen reader and at large text sizes.
-6. Name the smallest subset #440 needs.
+6. Name every piece of work this needs, including the ones outside the price UI.
 
 **Non-goals**
 
-- Price history charts, listings, price alerts, population reports and sealed products. [Left for later](#left-for-later) says how the layout leaves room.
-- Currency conversion.
-- What a tier may see (design 0003). Nothing here is gated by tier.
-- Game switching, per-game theming and renaming Pokémon-named widgets (the multi-game UX design).
-- A Settings entry for any of this. Settings has its own design.
-- Changes to wire types or backend routes. This design needs none.
+- Everything under [Deferred](#deferred-to-the-phase-5-pricing-design).
+- Currency conversion, and a display-currency setting.
+- A Settings entry for any of this. The valuation condition is not a setting: design 0001 values at near mint.
+- What a tier may see (design 0003).
+- Changes to wire types, backend routes or the catalog schema. This revision needs none.
 
 ## Proposal
 
-### Summary of recommendations
+### Summary
 
 | Topic | Recommendation |
 |---|---|
-| Card detail | One `PriceCard` replaces both marketplace cards: date, variant selector, near-mint headline with trend, raw table by condition, graded table collapsed below |
-| Headline price | Near-mint raw market price of the first variant that has one. The same rule on tiles, rows, sort and deck totals |
-| Totals | One subtotal per currency, never added together, with a count of unpriced cards and the oldest price date |
-| Graded and trends absent | Hidden, not disabled. The one explanation appears where the user owns a graded copy |
-| Module | A new shared `:ui:pricing` module for composables and formatting; rules as pure functions in `:core` |
+| Card detail | One `PriceCard` replaces both marketplace cards: price date, variant selector, the selected variant's near-mint market price, raw prices by condition |
+| Deck and pack value | `ValueSummary`: one subtotal per currency from each card's cheapest near-mint market price, with counts of unpriced and stale cards |
+| Collection | Variants come from the card's own list; quick add and remove; no values |
+| Formatting | One `formatMoney` over integer minor units, printing in full on every platform |
+| Desktop direct mode | Stored prices are never refreshed automatically; the user asks, and sees the cost first |
+| Code | Rules as pure functions in `:core`; composables and formatting in a new shared `:ui:pricing` module |
 
-### 1. Where prices appear
+### 1. Where prices appear at the switch-over
 
-| Place | Shows | Minimum for #440 |
-|---|---|---|
-| Card detail | `PriceCard` (section 3) | Yes, raw prices only |
-| Deck builder sheet | `ValueSummary` (section 5) | Yes |
-| Booster pack builder sheet | `ValueSummary`, titled "Pack value" | Yes |
-| Collection card and collection editor | Variants from the card, not from prices; value per variant and per entry (section 6) | Variants only, no values |
-| Grid tiles in browse, expansion and search | Headline price under the image (section 4) | No |
-| List rows in deck, pack and collection lists | Headline price for one copy, right-aligned | No |
-| Search and browse | Sort by price, where the data source supports it (section 7) | No |
-| Expansions screen and expansion detail | Collection value (section 6) | No |
+| Place | Shows |
+|---|---|
+| Card detail | `PriceCard` (section 2) |
+| Deck builder sheet | `ValueSummary` titled "Deck value" (section 4) |
+| Booster pack builder sheet | `ValueSummary` titled "Pack value" |
+| Collection card on card detail, collection editor | Variants and counts, no prices (section 5) |
 
-**Not on the deck list or the booster pack list.** A total there needs fresh prices for every deck at once, and the deck list is the screen that must work with no catalog (0001 section 5.2). The value is one tap away.
+Tiles, list rows, search, the expansion screens, the deck list and the booster pack list show no prices, as today.
 
-### 2. The headline price
-
-Where there is room for one number, it is the **headline price**: the near-mint raw market price of the first variant, in Scrydex's order, that has one. Design 0001 already stores it on the card (`headline_price`, `headline_currency`), and design 0002's price sort uses the same definition, so a list sorted by price is visibly in order.
-
-Refinements this design adds:
-
-- **Rows flagged signed, error or perfect are skipped.** They describe unusual copies. What each flag means in practice is *unverified*.
-- **Only `market` counts.** If the near-mint row has no market price the variant has no headline, even when `low` exists.
-- **No fallback to another condition.** A lightly-played price shown without a label would be read as near mint, and a label does not fit on a tile.
-- **No headline means "—"**, never "$0.00".
-
-**One request to design 0001.** `cards` gains `headline_variant` and `headline_fetched_at` next to the two headline columns. The first tells card detail which variant to select; the second lets a list or a total know its age without decoding JSON. The catalog database has no migrations, so this costs nothing but the edit. See [Open questions](#open-questions).
-
-**Trade-off.** "First variant" depends on Scrydex's ordering, which is *unverified*. If a first-edition or special variant comes first for some cards, their headline will look high. The alternative, cheapest variant, is in [Alternatives considered](#alternatives-considered).
-
-### 3. Card detail: the price card
+### 2. Card detail: the price card
 
 ![Card detail on a phone](assets/0004/card-detail-phone.svg)
 
-One outlined card titled "Prices" replaces `TcgPlayerPriceCard` and `CardMarketPriceCard`. It sits where they sit today, below the collection card. From top to bottom:
+One outlined card titled "Prices" replaces `TcgPlayerPriceCard` and `CardMarketPriceCard`, where they sit today, below the collection card. From top to bottom:
 
-1. **Price date.** "As of 21 Dec", from the selected variant's `pricesFetchedAt`, always an absolute date in the device's locale and time zone. Up to 48 hours old it is quiet text. Past 48 hours it becomes an outlined chip with a clock icon. It is never relative ("3 days ago"), so a wrong device clock can mis-style the label but cannot show a wrong date.
-2. **Variant selector.** A horizontally scrolling row of single-select chips, in Scrydex's order. Hidden when the card has one variant. The headline variant starts selected. Selecting a variant also switches the card image when the variant has its own. Labels come from a small table of known variant names, and an unknown name is humanised (`reverseHolofoil` becomes "Reverse Holofoil").
-3. **Headline.** The selected variant's near-mint market price in large type, labelled "Near Mint · Market".
-4. **Trend.** Beside the headline, the 7-day trend of the near-mint row: an arrow, the percentage and the window ("▼ 1.8% · 7 days"). A second line gives 30 and 90 days. The 1, 14 and 180-day windows are not shown: with prices refreshed every few days a 1-day change is mostly noise, and six windows do not fit a phone.
-5. **Raw table.** One row per condition that has data, in the fixed order NM, LP, MP, HP, DM, with full condition names and Market and Low columns. A missing number is "—".
-6. **Graded section.** A collapsed row, "Graded prices", listing the grading companies that have data. Expanded, it shows a chip per company and a row per grade, highest first, with Market and "Low – High". Mid appears at expanded width only. Rows flagged signed, error or perfect sit in a further collapsed group at the bottom.
+1. **Price date.** "Checked 21 Dec", from the selected variant's `pricesFetchedAt`. It is always an absolute date in the device's locale and time zone, never "3 days ago", so a wrong device clock can mis-style the label but cannot show a wrong date. Up to 48 hours old it is quiet text. Past 48 hours it becomes an outlined chip with a clock icon. "Checked" is the honest word: design 0002 says the time is when the backend fetched the price, not when Scrydex set it.
+2. **Variant selector.** A horizontally scrolling row of single-select chips, in the order the card's variants arrive. Hidden when the card has one variant. The first variant that has a near-mint market price starts selected; if none has, the first variant. A known variant name gets a bundled label; an unknown one is split at capitals and title-cased (`reverseHolofoil` becomes "Reverse Holofoil").
+3. **Near-mint price.** The selected variant's near-mint market price in large type, labelled "Near Mint · Market price". If that row or its `market` is missing, a dash.
+4. **Raw table.** One row per condition that has data, in the fixed order NM, LP, MP, HP, DM, with full condition names and Market and Low columns. A missing number is "—". Rows flagged signed, error or perfect are not shown at the switch-over; what they mean in practice is *unverified*.
 
-There is no Buy button and no marketplace name.
-
-**Expanded width.** At an expanded window width, card detail becomes two panes: the card image stays put on the left and everything else scrolls on the right. Inside the price card, raw and graded tables sit side by side and the three trends share the headline's line.
-
-![Card detail at expanded width](assets/0004/card-detail-expanded.svg)
+There is no Buy button, no marketplace name, no trend and no graded section. Selecting a variant does not change the card image at the switch-over.
 
 **States.**
 
@@ -120,421 +123,363 @@ There is no Buy button and no marketplace name.
 
 | State | When | Shows |
 |---|---|---|
-| Loaded | Raw prices are stored for at least one variant | Panels A or C. Shown at once from the catalog, with no spinner over stored prices |
-| Loading | Nothing stored for this card and a fetch is running | Panel B, a skeleton the same height as a typical loaded card |
+| Loaded | Raw prices are stored for at least one variant | Panels A or B, at once from the catalog, with no spinner over stored prices |
+| Loading | Nothing stored for this card and a fetch is running | Panel C, a skeleton the height of a typical loaded card |
 | No price data | Prices were fetched and every variant's list is empty | Panel D |
 | Variant has none | Other variants have prices, the selected one does not | Panel E |
-| Unavailable | Never fetched, and the fetch failed or the device is offline | Panel F. Retry while online; automatic reload when the connection returns |
-| Graded loading | Graded prices are available for the game but not yet fetched for this card | The graded row shows a small progress indicator. If the fetch fails the row is hidden, with no error |
+| Unavailable | Nothing stored, and the fetch failed | Panel F, with Retry |
 
 - **A failed refresh over stored prices is silent.** The stored prices stay, and the date already says how old they are.
-- **Offline, from a deck or the collection,** card detail renders from the card snapshot, which has no prices (0001 section 5.2). The price card shows Unavailable and the rest of the screen works.
-- **No manual refresh.** The backend cannot return anything newer than it has, and on-demand refresh is deferred to design 0003.
+- **Retry, not auto-reload.** The app has no connectivity monitor and this design does not add one. Retry is offered whenever a fetch failed; opening the card again also tries again.
+- **When the catalog row is absent** (the catalog was wiped, or the card was only ever seen in a deck), card detail renders from the card snapshot, which has no prices (0001 section 5.2). The price card then loads or shows Unavailable; the rest of the screen works.
 
-### 4. Tiles and rows
+### 3. Refreshing prices
 
-![Tiles, rows and the sort menu](assets/0004/tiles-and-rows.svg)
+**Backend mode (Android and iOS).** A refresh costs no Scrydex credits (design 0002), so it is automatic: when a card or a deck is opened and its stored prices are past design 0002's freshness window, the app refetches behind the stored values, and not before the expansion's `nextPriceRefreshNotBefore`. There is no refresh button; the backend cannot return anything newer than it has.
 
-- **Tiles** get one line under the image: the headline price. Today's count and collected badges are unchanged.
-- **Rows** in the deck, pack and collection lists show the headline price for one copy, right-aligned. Multiplying by the count is the value summary's job.
-- **A stale price carries a clock glyph**, not its date. On the Starter plan most long-tail prices are stale, and a date on every tile would crowd out the price. The glyph's content description and desktop tooltip give the date, and the date itself is one tap away on card detail. This is a narrower reading of "any price older than 48 hours is shown with its date", so it is an [open question](#open-questions).
-- **Tiles drop the cents from 1,000 upward** ("$1,235"). Everything else shows full precision.
+**Desktop direct mode.** Every request spends the user's own Scrydex credits, so, by maintainer decision:
 
-### 5. Deck and booster pack value
+- **Loading something that is not stored yet happens automatically** and costs what design 0002's direct-mode table says. Opening a card that was never loaded is one credit.
+- **Nothing already stored is refreshed automatically,** however old. A stale price shows its date and a "Refresh prices" button that states the cost (panel G).
+- **A local daily credit limit applies** (owned by design 0005). When it is reached the refresh buttons are disabled and say why (panel H); a fetch of something not stored fails with a "daily limit reached" error that links to Settings.
+
+In direct mode design 0002's 24-hour window therefore means "old enough to offer a refresh", not "refresh now". That is an amendment to design 0002, listed below.
+
+### 4. Deck and booster pack value
 
 ![Value summary states](assets/0004/value-summary.svg)
 
 `ValueSummary` replaces `DeckPrices` and `PackPrices` in the two builder sheets. The "Purchase @" buttons go.
 
-Rules:
+**Rules.**
 
-1. **Each card counts as its headline price times its count.** A deck does not record which variant the user means, so it uses the one rule the user already sees on every tile and row. The lines of a deck add up to its total.
-2. **One subtotal per currency. Subtotals are never added together** and nothing is converted. The currency with the most cards comes first.
-3. **A card with no headline price is unpriced.** It adds nothing, and the summary says how many cards are unpriced. A missing price is never zero.
-4. **Age.** If any price that went into the total is older than 48 hours, the summary shows "Oldest price: 21 Dec".
-5. **All boards count.** Per-board subtotals wait for a game that has more than one board.
-6. **The label is "Near-mint market prices"**, so the number is not read as a purchase quote.
-7. **Money is added in minor units** (cents, whole yen) after rounding each price once, so totals do not drift.
+1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants.
+2. **One subtotal per currency. Subtotals are never added together** and nothing is converted. Order is fixed: USD, then JPY, then any other code alphabetically, so the numbers do not swap places while editing.
+3. **A card with no near-mint market price is unpriced.** It adds nothing, and the summary says how many cards are unpriced. A missing price is never zero.
+4. **"At least" precedes a subtotal** whenever any card is unpriced or not loaded, so a partial sum is not read as the total.
+5. **Age.** If any price in the total is older than 48 hours, the summary says how many and gives the oldest date: "41 prices older than 2 days · oldest 21 Dec". On Starter most totals will carry this line; the count says what the total is made of.
+6. **"Cards" counts copies.** A 60-card deck has 60 cards, in strings and in types.
+7. **All boards count.** Per-board subtotals wait for a game that has more than one board.
+8. **The label is "Cheapest near-mint market prices"**, so the number is not read as a purchase quote.
+9. **Money is added in minor units** (cents, whole yen): each price is converted once (section 6) and multiplied by the count as an integer, so totals do not drift.
 
-The repository computes the value (0001 section 6) and the presenter only maps it into `LoadState`. Editing the deck never waits on it. The states and what triggers a refresh are in [Appendix B](#appendix-b-value-states-and-refresh).
+**Where it is computed.** The repository computes the value (0001 section 6); presenters stop computing totals. The deck's card keys come from the user database and the prices from the catalog database, which cannot be joined in SQL, so the value is a flow that combines the two in Kotlin and decodes each card's variants. For a deck that is at most a few dozen distinct cards. The price's age comes from the same decoded variant's fetch time, so nothing is joined and no column is added. This work is part of #438 (user-data repositories, validation, value) and uses #437's `refresh(keys, withPrices)`; it is not hidden inside the UI tasks.
 
-### 6. Collection value and refinement
+**States** follow one rule: stored prices render at once, and a skeleton appears only when nothing is stored. The table is in [Appendix B](#appendix-b-states-and-refresh).
 
-![Collection value and the refine sheet](assets/0004/collection.svg)
+### 5. Collection card and editor
 
-**Which variants are offered** is now the card's variant list, not "variants that have a price". A card with no price data can still be collected. An entry whose variant Scrydex no longer lists stays visible as an unrecognised variant (0001 section 5.3) and is unpriced.
+- **Which variants are offered** is now the card's variant list, not "variants that have a price". A card with no price data can still be collected.
+- **Quick add and remove per variant,** as today: one tap adds a copy with no condition and no grade.
+- **No values** are shown at the switch-over, and there is no condition or grade editing. Design 0001's entry model allows both later without a migration.
+- **An entry whose variant Scrydex no longer lists** stays visible as an unrecognised variant (0001 section 5.3).
+- Collection events carry a variant name, not the `Card.Variant` enum, which is deleted.
 
-**Value of one entry**, count times:
+### 6. Money: conversion and formatting
 
-| Entry | Price used | If that price is missing |
-|---|---|---|
-| No condition, no grade | Near-mint raw market price of the entry's variant | Unpriced |
-| With a condition | That condition's raw market price for the variant | Unpriced. It does not fall back to near mint, which would overstate it |
-| Graded | That grading company and grade's market price for the variant | Unpriced, and counted separately as graded |
+**Amounts are integers.** `Money(minorUnits: Long, currency: String)` in `:core`. A price arrives as a `Double` and is converted once.
 
-Flagged rows are never used. Totals follow the deck rules. An unrefined entry is labelled "valued as Near Mint", because that is an assumption about the user's card.
-
-**Where the value appears.**
-
-- **Collection card** on card detail and in the collection editor: the total in the header, the value per variant, and, once any copy has a condition or grade, a list of entries with their own values (panel A).
-- **Expansion detail:** beside the existing progress bar (panel D).
-- **Expansions screen:** a "Your collection" summary at the top (panel C). The app has no collection screen today; whether it should is the multi-game UX design's question, and this card can move there.
-
-**Refinement flow** (panel B). The counter on a variant stays the quick add: one tap, an entry with no condition and no grade. "Set condition or grade" opens a sheet that moves some unrefined copies to a condition, or to a grading company and grade. Each choice shows its price. The choices are a bundled list per game, extended by what appears in the card's own prices.
-
-### 7. Sort by price
-
-Search and browse get a sort menu: release date, name, number, and price in both directions. The price options appear only when the data source can sort by price. That is always the case in backend mode. In desktop direct mode it depends on Scrydex *(unverified)*, and until verified the options are absent there. Unpriced cards sort last in both directions (0002 "Search"). A search runs in one language, so a result list is expected to be in one currency *(unverified)*.
-
-### 8. When graded prices or trends are absent
-
-**Recommendation: hide, do not disable.**
-
-- The graded section is shown when the game's capability says graded prices exist, or when graded rows are already stored for the card (which is how direct mode discovers them, per 0002). Otherwise it is not rendered.
-- Trend indicators are shown when the near-mint row carries trends. Otherwise nothing is rendered in their place.
-- **The one explanation.** A user can still record a graded copy when graded prices are absent. That entry's value is "—" with the line "Graded prices aren't available yet", in the collection card and the refine sheet.
-
-**Why not disabled with an explanation.** The limit is the project's Scrydex plan, which the user did not choose and cannot change. A disabled section would advertise missing data on every card. If design 0003 later ties graded prices to a tier, a locked state has a reason to exist then, and the section is already a separate slot.
-
-### 9. Currency and number formatting
-
-- **A price is shown in its own currency**, with that currency's usual decimals: two for USD, none for JPY.
-- **The device locale decides** grouping, the decimal mark, where the symbol goes and how it is disambiguated: a US user sees "$915.43", a Canadian user "US$915.43". The platform formatter does this from the ISO currency code.
-- **Full precision everywhere**, except tiles from 1,000 upward. No compact notation ("$1.2K") below a million.
+- **Decimals per currency** come from a small table in `:core`: USD 2, JPY 0, EUR 2; any other code 2. Common code has no currency API, and a table this size does not need one.
+- **Conversion rule.** `toMinorUnits(value, decimals)` scales the value by 10 to the power of `decimals` and rounds half up, with a relative tolerance of one part in 10¹² so that a value such as 1.005, whose nearest `Double` is slightly below it, rounds to 101 and not 100. Tests pin 0.285, 1.005, 0.005, 1234.5 and a round trip of every cent value from 0 to 1,000,000.
+- **Formatting never rounds.** `formatMoney(money)` prints exactly the currency's number of decimals from the integer amount (`BigDecimal` on Android and desktop, `NSDecimalNumber` on iOS), with the minimum and maximum fraction digits both set and the rounding mode set explicitly to half-even on all three platforms, which then has nothing to do. No value passes through a `Double` on the way to the screen.
+- **The device's formatting locale decides** grouping, the decimal mark, where the symbol goes and how it is disambiguated: a US user sees "$915.43", a Canadian user "US$915.43". This follows the device locale even though the app's strings are English. `formatMoney` reads the platform's default locale and takes an optional language tag for tests; it does not depend on Compose.
+- **Full precision everywhere.** No compact notation.
 - **An unknown currency code** is shown as the number followed by the code. Scrydex says EUR is planned.
 
-One `formatMoney` function replaces the per-platform `CurrencyFormatter`. Examples, dates, percentages and labels are in [Appendix C](#appendix-c-formatting).
+One `expect`/`actual` `formatMoney` in `:ui:pricing` replaces the per-platform `CurrencyFormatter`. Example output is in [Appendix C](#appendix-c-formatting).
 
-### 10. Accessibility
+### 7. Accessibility
 
-- **Colour is never the only signal.** A trend is an arrow shape, a spoken direction and a colour. Stale is a clock icon and a chip outline. Unpriced is a dash and a sentence.
-- **Trend colours** are two extra colour roles harmonised with the theme, the way Campfire adds its success colour. They mark direction, not good or bad: a rising price is good news for an owner and bad news for a buyer.
-- **Each table row is one spoken phrase**: "Near Mint, market 915 dollars 43, low 868 dollars".
-- **Large text.** Above a font scale of about 1.3, a table row stacks: the condition on one line, the labelled values beneath. A tile's price stays on one line.
+- **Colour is never the only signal.** Stale is a clock icon and a chip outline. Unpriced is a dash and a sentence.
+- **A table row is one semantics node.** The screen reader reads the condition and the formatted amounts as the platform reads money ("$915.43"); the design writes no hand-built spoken forms for amounts. Only three things get custom descriptions: a dash ("no price"), the stale chip ("Prices checked 21 December, more than two days ago") and a variant chip's position ("Holofoil, selected, 1 of 3").
+- **Subtotals in different currencies are separate nodes,** each read with its own amount, never as one sum.
+- **Large text.** Above a font scale of about 1.3 a table row stacks: the condition on one line, the labelled values beneath. The variant row keeps scrolling horizontally; the summary's subtotals move below the title.
+- **Contrast.** Text and icons meet 4.5:1 against the card surface in every theme.
+- **Structure.** "Prices" and "Deck value" are headings. Skeletons are announced once as "Loading prices". On desktop every chip and button is reachable by keyboard with a visible focus ring.
 
-Spoken forms, contrast, keyboard use and the large-text layout are in [Appendix D](#appendix-d-accessibility).
+### 8. Loading and errors, in line with the data layer
 
-### 11. Loading and errors, in line with the data layer
-
-- **The catalog database is the source of truth** (0001). Every price surface renders stored prices at once and refreshes behind them.
-- **UI state uses `LoadState`.** Stale is not a load state; it is a property of loaded data, carried as the fetch time.
-- **Three kinds of "no price" stay distinct**, as they are on the wire in 0002: *not loaded* (the list is absent), *none* (the list is empty) and *no market value* (the row exists, the number is missing).
+- **The catalog database is the source of truth** (0001). Every price surface renders stored prices at once and refreshes behind them, where the mode allows (section 3).
+- **Stale is not a load state.** It is a property of loaded data, carried as the fetch time.
+- **Three kinds of "no price" stay distinct**, as on the wire in 0002: *not loaded* (the list is absent), *none* (the list is empty) and *no market value* (the row exists, the number is missing).
 - **Price age comes from `pricesFetchedAt`**, never from when the app fetched. The device clock only decides whether 48 hours have passed.
-- **The app does not poll.** It refreshes when prices pass 0002's freshness window, and in backend mode not before the expansion's `nextPriceRefreshNotBefore`.
+- **The app does not poll.**
 
-### 12. Screens, state types and composables
+### 9. Modules, state and composables
 
-Module names follow the target standard in `CLAUDE.md` (`api`, `impl`, `ui`), which Phase 1 completes before Phase 3. The full module-by-module table and the signatures are in [Appendix A](#appendix-a-types-and-signatures).
+Module names follow the target standard in `CLAUDE.md`. Signatures are in [Appendix A](#appendix-a-types-and-signatures).
 
-- **`:core`** (`app.deckbox.core.pricing`) gets the rules as pure functions and small types: `Money`, `HeadlinePrice`, `Valuation`, `PriceAge`.
-- **`:ui:pricing`**, a new shared UI module, gets the composables (`PriceCard`, `ValueSummary`, `HeadlinePriceText`, `PriceAgeLabel`, `TrendIndicator` and the two tables), `formatMoney` and their strings.
-- **One new Circuit screen:** `CollectionRefineScreen` with its presenter, UI and state, in `:features:collection`. It is a bottom-sheet overlay that returns a result.
-- **Changed UI state:** `CardDetailUiState`, `DeckBuilderUiState`, `BoosterPackBuilderUiState`, `CardCollectionEditorUiState`, `ExpansionsUiState`, `ExpansionDetailUiState` and `BrowseUiState`.
-- **Changed repositories:** the deck, booster pack and collection repositories each gain a value flow. Presenters stop computing totals.
-- **Deleted:** `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit`, `DeckPrices`, `PackPrices`, their state types, `CurrencyFormatter` and `CurrencyType`.
-
-Which variant is selected is presenter state, because it also drives the image. Whether the graded section is open and which grading company is selected are remembered in the composable; they affect nothing else.
-
-**Why a new `:ui:pricing` module.** Four feature UI modules need the same composables and formatter. `:common:compose` could hold them, but pricing brings its own strings and rules, and the target layout has `:ui:*` for shared UI. The tile and row stay in `:common:compose` and take slots, so it does not depend on pricing.
-
-### Minimum for the switch-over
-
-#440 replaces the data layer in one change and has to delete the old price types, so it needs a price UI that compiles against the new model and loses nothing a user has today except buy links. That is:
-
-| # | Piece | Scope |
+| Module | Added | Changed or removed |
 |---|---|---|
-| M1 | `:core` pricing functions | Headline rule, deck and pack totals, `PriceAge`, with tests |
-| M2 | `formatMoney` | USD and JPY, locale-aware, full precision |
-| M3 | `PriceCard`, raw only | Date label with the 48-hour chip, variant selector, near-mint headline, raw table; the Loaded, Loading, No price data, Variant has none and Unavailable states |
-| M4 | `ValueSummary` | Per-currency subtotals, unpriced count, oldest date, loading and unavailable; in both builder sheets |
-| M5 | Collection card and editor | Variants listed from the card; quick add and remove per variant; no values |
-| M6 | Removals | Both marketplace cards, both price composables, every buy and purchase button |
+| `:core` (`app.deckbox.core.pricing`) | `Money`, `CardPrice`, `Valuation`, the currency-decimals table, `toMinorUnits`, `Card.cheapestPrice()`, `CardVariant.nearMintPrice()`, `isStale` | `core/extensions/TcgPlayerPrices.kt` and `CurrencyType` are deleted with the old model |
+| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `PriceDateLabel`, `ValueSummary`, `formatMoney`, condition and variant labels, their strings | Replaces `CurrencyFormatter` in `:common:resources:strings` |
+| `:features:cards:ui` | `CardDetailUiState.prices` and events `SelectVariant`, `RetryPrices`, `RefreshPrices` | `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` deleted. `CollectionCard` lists the card's variants. The buy use of `OpenUrl` goes |
+| `:features:decks:api`, `:impl`, `:ui` | `DeckRepository.observeValue`, `refreshPrices`; `DeckBuilderUiState.value`; events `RetryValue`, `RefreshValue` | `DeckPrices`, `DeckPriceState`, `DeckPrice` deleted. The presenter no longer computes totals |
+| `:features:boosterpacks:api`, `:impl`, `:ui` | The same on the booster pack repository and builder | `PackPrices`, `PackPriceState`, `PackPrice` deleted |
+| `:features:collection:ui` | | `CardCollectionEditorUiState.variants` comes from the card |
 
-**Not needed for #440:** trends, graded prices, tile and row prices, sort by price, collection value, the refine sheet, the two-pane layout and the two `headline_*` columns (M4 can find each headline's fetch time through a join until they exist).
+- **Which variant is selected is presenter state,** saved with the screen.
+- **Why a new `:ui:pricing` module.** Three feature UI modules need the same composables and formatter. `:common:compose` could hold them, but pricing brings its own strings and rules, and the target layout has `:ui:*` for shared UI.
+- **No new Circuit screen.** The refine sheet that needed one is deferred.
 
-M1 to M6 are sections 2, 3 (without items 4 and 6), 5, 9, 11 and the first paragraph of 6. If the rest of this document needs more review, those sections can be accepted alone, and the remaining sections follow in a later revision.
+### What a user loses at the switch-over
 
-### Left for later
+The roadmap's Phase 3 is parity minus buy links and "evolves into". Moving to Scrydex's price data loses more than that, and the maintainer has accepted each of these:
 
-| Later feature | Where it goes | What is reserved now |
-|---|---|---|
-| Price history chart | Inside the price card, between the headline and the raw table | The headline block and the tables are separate children of the card, so a chart is a new child. The 7, 30 and 90-day trend line becomes the chart's range selector |
-| Listings (completed sales) | Their own card directly below the price card | Nothing; card detail is a column of cards |
-| Price alerts | An action in the price card's header, beside the date | The header row already has a trailing area. Needs accounts and push, so it follows design 0003 |
-| Population reports | A column in the graded table | The graded table is a component with its own state |
-| Per-condition and per-grade trends | A column at expanded width | |
-| A display currency | A setting, then a second line under each subtotal | Totals stay per currency in the model |
+| Today | After the switch-over |
+|---|---|
+| Buy button on card detail, "Purchase @" buttons on decks and packs | Removed (decided earlier) |
+| Cardmarket block on card detail: trend price and 1, 7 and 30-day averages, in EUR | Removed. Scrydex has no EUR prices yet (decided in round 7) |
+| EUR total on decks and booster packs | Removed, for the same reason |
+| Marketplace names ("TCGPlayer", "Cardmarket") and a per-marketplace "Last updated" | One price date per variant, no source named |
+| Up to five fixed variants listed at once | A variant selector, one variant at a time |
+| A missing price silently counted as zero in totals | Counted as unpriced and reported. Totals for decks with unpriced cards will read lower than a naive comparison suggests, and say so |
 
-How a history chart would draw gaps, and one thing the backend would need for it, is in [Appendix G](#appendix-g-drawing-gaps-in-price-history).
+What does not change: the deck total still means the cheapest variant of each card.
+
+What is gained: prices by condition, an explicit age on every price, yen prices for Japanese cards, and full-precision amounts on Android.
+
+### Deferred to the Phase 5 pricing design
+
+None of these is built at the switch-over. The roadmap's Phase 5 already asks for a design for graded prices; that design takes all of this.
+
+| Deferred | Note for that design |
+|---|---|
+| Prices on grid tiles and list rows | Decided already for when they arrive: a stale price gets a clock icon on the tile, and the date is on card detail. That narrows design 0002's "shown with its date" and is recorded as an amendment there. |
+| Sort by price | Needs the headline rule and the backend sort to agree (Appendix D) |
+| Whole-collection and per-expansion value | Needs a performance design (Appendix D) |
+| Graded prices, and a graded section on card detail | Depends on what the plan returns (Appendix E) |
+| Trends | The same |
+| Condition and grade on collection entries (the refine sheet) | The entry model exists in design 0001 |
+| Two-pane card detail at expanded width | Layout only |
+| Variant selection switching the card image | Touches the pager and image stack |
+| Price history, listings, alerts, population reports | Roadmap Phase 5 |
+
+The price card is built as separate children (date, selector, headline, table), so a trend line, a graded section or a chart is a new child and not a rewrite.
+
+### Amendments required to accepted designs
+
+Made in the separate amendment PR, for the maintainer's approval. Nothing in this document depends on a change to a schema, a wire type or a route.
+
+| Design | Amendment |
+|---|---|
+| 0001 section 6 | State that deck and booster pack value use each card's cheapest near-mint market price (this document), while `headline_price` stays as defined for grids and sorting. |
+| 0002 "Direct mode", freshness table | In direct mode a stored price past the window is offered for refresh and never refreshed automatically; a local daily credit limit applies (design 0005). |
+| 0002 freshness, "Age label" | On card detail a price always carries its date, as a chip after 48 hours. When list tiles gain prices, a stale one carries a clock icon and the date is on card detail (maintainer decision, round 7). |
 
 ## Alternatives considered
 
-**A. Cheapest variant as the headline and for deck totals.** This is what the app does today for decks, and "what does this deck cost to build" is a fair question. Not chosen because it would disagree with design 0002's price sort and with the stored `headline_price`, so a sorted list would look out of order unless both accepted designs changed. It stays an open question, because it is a product call.
+**A. The first priced variant for deck totals** (the first draft's recommendation). It would make totals agree with the stored headline price and a future price sort. Not chosen, by maintainer decision: it changes what the total means today, and it depends on the order Scrydex returns variants in, which is undocumented. If a first-edition variant came first, deck values would be inflated.
 
-**B. Keep two cards on card detail, one for raw and one for graded.** Close to today's layout. Not chosen because the variant selector and the date apply to both, and two cards would repeat them or leave one card depending on the other.
+**B. Keep two cards on card detail.** Close to today's layout, but there is now one price source, and two cards would repeat the date and the selector.
 
-**C. Every variant listed at once, with no selector.** What `TcgPlayerPriceCard` does. With five conditions per variant and open-ended variant lists this is a very long card on a phone, and it has no natural place for graded rows.
+**C. Every variant listed at once, with no selector.** What `TcgPlayerPriceCard` does. With five conditions per variant and open-ended variant lists this is a very long card on a phone.
 
-**D. Tabs for Raw and Graded.** Hides raw prices behind a tap whenever the user last looked at graded. Raw is what most users need, so it stays visible and graded expands beneath it.
+**D. Automatic refresh in direct mode, capped at once a day** (the first draft). Not chosen, by maintainer decision: the user's credits are spent without an action of theirs.
 
-**E. A date on every tile and row.** The literal reading of the freshness decision. Not chosen because on Starter most prices are stale and the date would be the loudest thing in the grid.
+**E. Automatic reload when the connection returns.** Needs a connectivity monitor on three platforms for a convenience Retry already covers.
 
-**F. No prices on tiles.** Parity with today, and what the minimum ships. Not chosen for the full design because price is what a collector scans a grid for.
+**F. Converting everything to one currency.** Needs exchange rates the project does not have, and a converted total would hide which market a price came from.
 
-**G. Converting everything to one currency.** Needs exchange rates the project does not have, and a converted total would hide which market a price came from.
-
-Three more are argued where they arise: a fallback condition for the headline (section 2), disabling instead of hiding (section 8), and putting the composables in `:common:compose` (section 12).
+**G. Composables in `:common:compose`.** Argued in section 9.
 
 ## Open questions
 
-**For the maintainer**
-
-1. **Deck value: headline variant or cheapest variant?** Recommended: the headline variant, so tiles, rows, sort and totals agree. Choosing cheapest means amending the headline rule in 0001 and the sort in 0002.
-2. **Is a clock glyph on tiles and rows enough to meet "a stale price is shown with its date"?** Recommended: yes, with the date in the glyph's description and on card detail. This narrows an accepted decision, so it needs a decision.
-3. **Hidden or disabled when graded prices and trends are absent?** Recommended: hidden.
-4. **Where does the whole-collection value live?** Recommended: a summary at the top of the expansions screen for now, moved if the multi-game UX design adds a collection screen.
-5. **May design 0001 be amended** to add `headline_variant` and `headline_fetched_at` to the catalog's `cards` table, and to say the headline skips flagged rows? Recommended: yes. Catalog only, no migration.
-6. **Desktop direct mode spends the user's credits.** Recommended: opening a deck refreshes its prices at most once a day (about one credit *(unverified)*); the whole-collection value is recomputed from stored prices and refreshed only when the user asks, with the cost shown first.
-7. **Accept the minimum first?** Recommended: yes, if the full design is not accepted by the time #440's build work starts.
+**For the maintainer:** none. Round 7 answered the questions this document had.
 
 **Settled by testing**
 
-- Everything in [Appendix F](#appendix-f-to-verify-with-a-live-key).
-- Exact formatter output per platform and locale, pinned by tests in M2.
+- Everything in [Appendix E](#appendix-e-to-verify-with-a-live-key).
+- Exact formatter output per platform and locale, pinned by tests.
 - The font scale at which table rows stack, tuned on a small phone.
 
 ## Rollout
 
-Nothing here starts before approval. No source changes come with this document.
+Nothing here starts before approval. No source changes come with this document. The items, their sizes and their dependencies across all three UI designs are in [`switch-over-scope.md`](switch-over-scope.md); the order for this document's part is:
 
-**Order and issues.**
-
-| Step | Issue | Depends on |
-|---|---|---|
-| 1 | M1: pricing functions in `:core` | 0001's domain types existing as unused modules |
-| 2 | M2 and M3 and M4: the `:ui:pricing` module with `formatMoney`, `PriceCard` (raw) and `ValueSummary` | Step 1 |
-| 3 | M5 and M6 inside #440: wire card detail, both builders and the collection card to the new modules; delete the old composables | Steps 1 and 2 |
-| 4 | Trends and graded section | The verification spike saying which of them the plan returns |
-| 5 | Tile and row prices, sort by price | #440 merged; the `headline_*` columns |
-| 6 | Collection value on the collection card and the expansion screens | #440 merged |
-| 7 | Refine sheet | Step 6 |
-| 8 | Two-pane card detail at expanded width | #440 merged |
-
-Steps 1 and 2 are new modules that nothing uses, so they merge ahead of #440 without changing the app, as 0001's rollout does for the data layer. Steps 4 to 8 are independent of each other, except that 7 follows 6.
+| Step | Work | Depends on | Merges |
+|---|---|---|---|
+| 1 | `:core` pricing functions, with tests | The new domain types (#432) | Ahead of #440, unused |
+| 2 | `:ui:pricing`: `formatMoney`, `PriceCard`, `ValueSummary`, with render and semantics tests | Step 1; Compose resources (#404) | Ahead of #440, unused |
+| 3 | `observeValue` and `refreshPrices` on the deck and booster pack repositories | #437, as part of #438 | Ahead of #440, unused |
+| 4 | Wire card detail, both builders and the collection card; delete the old composables, `CurrencyFormatter` and the buy buttons | Steps 1 to 3 | Inside #440 |
 
 **Tests.**
 
-- **`:core`:** the headline rule, deck totals, and each row of the entry table in section 6, including two currencies, unpriced cards, flagged rows, rounding and a graded entry with graded prices absent.
-- **`formatMoney`:** fixed expectations for several locales, both currencies, an unknown code and the tile rule.
-- **Presenters:** circuit-test with fakes for every state in section 3 and Appendix B.
-- **Renders:** `*RenderTest` images of `PriceCard` and `ValueSummary` in every state, light and dark, at font scales 1.0 and 2.0, at phone and expanded widths.
-- **Semantics:** the spoken text in Appendix D.
+- **`:core`:** `toMinorUnits`; `cheapestPrice` with several variants, flagged rows, a missing market value and no prices; totals with two currencies, unpriced cards, not-loaded cards and stale prices.
+- **`formatMoney`:** fixed expectations for several locales, both currencies and an unknown code, on each platform.
+- **Repositories:** the value flow with fakes for both databases, including a deck whose catalog rows are absent.
+- **Presenters:** circuit-test with fakes for every state in section 2 and Appendix B, in backend and direct mode.
+- **Renders:** `*RenderTest` images of `PriceCard` and `ValueSummary` in every state, light and dark, at font scales 1.0 and 2.0.
+- **Semantics:** a table row is one node; the three custom descriptions.
 
-**Backing out.** Steps 4 to 8 are additive UI and each is reverted by reverting its PR. Steps 1 to 3 cannot be backed out apart from #440, because the old price types no longer exist after it. If a rule in section 2 or 5 proves wrong after release, it is a change to pure functions and, for the headline, a catalog content version bump.
+**Backing out.** Steps 1 to 3 are unused modules and are reverted by reverting their PRs. Step 4 cannot be backed out apart from #440, because the old price types no longer exist after it. A wrong rule in section 4 or 6 is a change to pure functions.
 
 ---
 
 ## Appendix A: Types and signatures
 
-**What is added and changed, by module.**
-
-| Module | Added | Changed or removed |
-|---|---|---|
-| `:core` (`app.deckbox.core.pricing`) | `Money`, `HeadlinePrice`, `Valuation`, `PriceAge`, and the pure functions for headline selection, entry pricing and totals | `core/extensions/TcgPlayerPrices.kt` and `CurrencyType` are deleted with the old model |
-| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `GradedPriceTable`, `TrendIndicator`, `PriceAgeLabel`, `HeadlinePriceText`, `ValueSummary`, `formatMoney`, condition and variant labels, its own string resources | Replaces `CurrencyFormatter` in `:common:resources:strings` |
-| `:common:compose` | Two colour roles for trend direction. A `caption` slot on the card tile and a trailing slot on the card list row | No pricing code |
-| `:features:cards:ui` | `CardDetailUiState.prices` and `selectedVariant`; events `SelectVariant`, `RetryPrices`; the two-pane layout at expanded width | `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` deleted. `CollectionCard` takes variant and entry state. Collection events carry a variant name, not the `Card.Variant` enum. The buy use of `OpenUrl` goes |
-| `:features:decks:api`, `:ui` | `DeckRepository.observeValue`, `refreshPrices`. `DeckBuilderUiState.value`; event `RetryValue` | `DeckPrices`, `DeckPriceState`, `DeckPrice` deleted. The presenter no longer computes totals |
-| `:features:boosterpacks:api`, `:ui` | The same pair on the booster pack repository and builder | `PackPrices`, `PackPriceState`, `PackPrice` deleted |
-| `:features:collection:api`, `:ui` | `CollectionRepository.observeValue`. A new screen: `CollectionRefineScreen`, `CollectionRefinePresenter`, `CollectionRefineUi`, `CollectionRefineUiState` (a bottom-sheet overlay that returns a result) | `CardCollectionEditorUiState.variants` becomes variant and entry state |
-| `:features:expansions:ui` | `collectionValue` on `ExpansionsUiState` and `ExpansionDetailUiState` | |
-| `:ui:browse` | `BrowseUiState.sort` and `sortOptions`; event `ChangeSort` | |
-
-**Signatures.** Sketches. Names are settled in implementation review.
+Sketches. Names are settled in implementation review.
 
 ```kotlin
 // :core, app.deckbox.core.pricing
 
 data class Money(val minorUnits: Long, val currency: String)   // ISO 4217 code, as delivered
 
-data class HeadlinePrice(val money: Money, val variant: String, val fetchedAt: Instant)
+fun currencyDecimals(code: String): Int                        // USD 2, JPY 0, EUR 2, else 2
+fun toMinorUnits(value: Double, decimals: Int): Long           // half up, with a relative tolerance
 
-sealed interface PriceAge {
-  val asOf: Instant
-  data class Fresh(override val asOf: Instant) : PriceAge
-  data class Stale(override val asOf: Instant) : PriceAge        // older than 0002's label threshold
-}
+/** A near-mint raw market price and where it came from. */
+data class CardPrice(val money: Money, val variant: String, val fetchedAt: Instant)
+
+fun CardVariant.nearMintPrice(): CardPrice?    // unflagged NM row with a market value
+fun Card.cheapestPrice(): CardPrice?           // lowest nearMintPrice across variants; ties go to the earlier variant
+fun isStale(fetchedAt: Instant, now: Instant): Boolean   // older than design 0002's 48-hour label threshold
 
 data class Valuation(
-  val subtotals: List<Subtotal>,      // one per currency, most cards first
-  val pricedCount: Int,               // copies
-  val unpricedCount: Int,             // copies with fetched prices and no usable one
-  val unpricedGradedCount: Int,       // subset of unpricedCount; collection only
-  val notLoadedCount: Int,            // copies whose prices have never been fetched
+  val subtotals: List<Subtotal>,   // one per currency: USD, JPY, then by code
+  val pricedCards: Int,            // copies
+  val unpricedCards: Int,          // copies whose prices were fetched and hold no near-mint market value
+  val notLoadedCards: Int,         // copies whose prices have never been fetched
+  val stalePrices: Int,            // copies priced from a fetch older than 48 hours
   val oldestPriceAt: Instant?,
 )
-data class Subtotal(val money: Money, val cardCount: Int)
-
-fun Card.headlinePrice(): HeadlinePrice?
-fun CardVariant.rawPrice(condition: String): Price.Raw?                 // unflagged rows only
-fun CardVariant.gradedPrice(company: String, grade: String): Price.Graded?
-fun priceAge(fetchedAt: Instant, now: Instant): PriceAge
+data class Subtotal(val money: Money, val cards: Int)
 ```
 
+If a card's variants were ever priced in more than one currency *(unverified; not expected)*, `cheapestPrice` compares only within the currency of the first priced variant.
+
 ```kotlin
-// Feature api modules
+// :features:decks:api (the booster pack repository gains the same two functions)
 interface DeckRepository {
   fun observeValue(deckId: String): Flow<Valuation>
   suspend fun refreshPrices(deckId: String): Result<Unit>
-}
-// The booster pack repository gains the same two functions.
-interface CollectionRepository {
-  fun observeValue(scope: CollectionScope): Flow<Valuation>   // All, Expansion(key), Card(key)
 }
 ```
 
 ```kotlin
 // :ui:pricing
-@Composable fun PriceCard(state: PriceCardState, onSelectVariant: (String) -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier)
-@Composable fun ValueSummary(title: String, value: LoadState<out Valuation>, onRetry: () -> Unit, modifier: Modifier = Modifier)
-@Composable fun HeadlinePriceText(price: HeadlinePrice?, style: MoneyStyle, modifier: Modifier = Modifier)
-@Composable fun PriceAgeLabel(age: PriceAge, modifier: Modifier = Modifier)
-@Composable fun TrendIndicator(percentChange: Double, windowDays: Int, modifier: Modifier = Modifier)
+@Composable fun PriceCard(state: PriceCardState, onSelectVariant: (String) -> Unit, onRetry: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)
+@Composable fun ValueSummary(title: String, state: ValueState, onRetry: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)
 
-expect fun formatMoney(money: Money, style: MoneyStyle = MoneyStyle.Full, locale: Locale = Locale.current): String
-enum class MoneyStyle { Full, Tile }
+expect fun formatMoney(money: Money, languageTag: String? = null): String   // null: the device's formatting locale
 
 @Immutable data class PriceCardState(
   val variants: ImmutableList<VariantOption>,   // name, label, hasPrices
   val selectedVariant: String,
   val prices: LoadState<out VariantPrices>,     // for the selected variant
-  val graded: GradedState,                      // Hidden, Loading, Loaded(rows by company)
+  val refresh: RefreshOffer,                    // None | Offered(credits) | LimitReached; direct mode only
 )
 @Immutable data class VariantPrices(
-  val age: PriceAge,
-  val headline: Money?,
-  val trends: ImmutableList<Trend>,             // empty when not delivered
-  val raw: ImmutableList<RawRow>,               // condition, market, low
-  val flagged: ImmutableList<FlaggedRow>,
+  val checkedAt: Instant,
+  val stale: Boolean,
+  val nearMint: Money?,
+  val rows: ImmutableList<RawRow>,              // condition, market, low
+)
+
+@Immutable data class ValueState(
+  val valuation: Valuation?,                    // null: nothing stored yet
+  val refresh: RefreshState,                    // Idle | Running | Failed
+  val offer: RefreshOffer,                      // direct mode only
 )
 ```
 
 ```kotlin
-// :features:cards:ui
-data class CardDetailUiState(
-  /* existing fields, minus evolvesTo (0001) */
-  val prices: PriceCardState,
-  val collection: CollectionCardState,           // variants, entries, value
-  val eventSink: (CardDetailUiEvent) -> Unit,
-) : CircuitUiState
-
-// added to CardDetailUiEvent
+// :features:cards:ui, added to CardDetailUiEvent
 data class SelectVariant(val name: String) : CardDetailUiEvent
 data object RetryPrices : CardDetailUiEvent
+data object RefreshPrices : CardDetailUiEvent                                  // direct mode
 data class IncrementCollectionCount(val variant: String) : CardDetailUiEvent   // was Card.Variant
 data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
-data class RefineCollection(val variant: String) : CardDetailUiEvent           // opens CollectionRefineScreen
 ```
 
-## Appendix B: Value states and refresh
+## Appendix B: States and refresh
 
-**What `ValueSummary` shows.**
+**What `ValueSummary` shows.** `valuation` is whatever the stored prices give; `refresh` is the state of the last refresh.
 
-| Stored prices | Refresh | Shows |
-|---|---|---|
-| All cards loaded | Any | The valuation (panels A, B, E) |
-| Some or all not loaded | Running | Loading (panel C) |
-| None loaded | Failed or offline | Unavailable, with Retry when online (panel D) |
-| Some not loaded | Failed or offline | The valuation for what is loaded, plus "Prices not loaded for N cards" and Retry |
+| Stored prices | Refresh | Shows | Panel |
+|---|---|---|---|
+| All cards loaded | Any | The valuation | A, B, C |
+| Some cards not loaded | Running | The valuation for what is stored, "Prices not loaded for N cards", "Loading prices…" | D |
+| Some cards not loaded | Idle | The valuation for what is stored, "Prices not loaded for N cards"; in direct mode the refresh button | H |
+| Some cards not loaded | Failed | The same, with Retry | G |
+| Nothing stored | Running | Skeleton | E |
+| Nothing stored | Failed | "Prices could not be loaded", with Retry | F |
+| Nothing stored | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button | H |
 
-**What triggers a refresh.**
+A deck with 59 of 60 prices stored shows its value while the last one loads. "Idle with cards not loaded" is the normal state in direct mode and in the backend's stored-only mode.
+
+**What triggers a fetch.**
 
 | Surface | Backend mode | Desktop direct mode |
 |---|---|---|
-| Card detail | On open, if the card's prices are past the freshness window; also fetches graded rows when the game has them | The same. One Scrydex request |
-| Deck or booster pack builder | On open, if any card's prices are not loaded or past the window. One `refresh(keys, withPrices)` call (0001 section 8) | The same, at most once a day per deck. About one credit if id batching works *(unverified)* |
-| Whole collection, expansion value | In the background, at most once a day, in batches of 100 | Never automatic. A button states the approximate credit cost first. Otherwise the value uses stored prices and reports how many cards are not loaded |
-| Tiles and rows | Never. They show what the list response stored | The same |
+| Card detail, card not stored | Automatic | Automatic. 1 credit |
+| Card detail, stored prices past the window | Automatic, behind the stored prices | **Never automatic.** "Refresh prices · 1 credit" |
+| Deck or booster pack builder, cards not loaded or past the window | Automatic on open: one `refresh(keys, withPrices)` call (0001 section 8) | **Never automatic.** "Refresh prices · about N credits", where N is one per 100 cards if id batching works *(unverified)*. If it does not, the button gives the cost of the fallback before anything is spent |
+| Everything else | Never; nothing else shows prices | The same |
 
-In backend mode none of these cost Scrydex credits (0002), and the app does not ask for an expansion's prices before `nextPriceRefreshNotBefore`.
-
-**Rounding.** A price is converted to minor units once, with half-up rounding at the currency's number of decimals, and multiplied by the count as an integer. Decimals per currency come from the platform's currency data, with two as the default for an unknown code.
+- In backend mode none of these cost Scrydex credits, and the app does not ask for an expansion's prices before `nextPriceRefreshNotBefore`.
+- In direct mode opening an expansion refreshes that expansion's prices with its card pages, at most once a day, as design 0002's table says; that is a load of the page, not a refresh of a stored price, and it is in design 0005's cost table.
+- The credit figures on the buttons come from the same constants as design 0005's cost table, and both are replaced with measured figures after the spike (#425).
 
 ## Appendix C: Formatting
 
 Typical output of the platform formatters. The exact strings differ slightly between Android, iOS and the JVM and are pinned by tests; they are not requirements.
 
-| Device locale | USD 915.43 | JPY 12800 | USD 1234.5 on a tile |
-|---|---|---|---|
-| en-US | $915.43 | ¥12,800 | $1,235 |
-| en-CA | US$915.43 | JP¥12,800 | US$1,235 |
-| de-DE | 915,43 $ | 12.800 ¥ | 1.235 $ |
-| ja-JP | $915.43 | ¥12,800 | $1,235 |
-
-- **Dates:** the locale's medium date without the year when the date is in the current year ("21 Dec", "Dec 21"), with the year otherwise.
-- **Percentages:** one decimal, locale decimal mark, no plus sign in the visual form because the arrow carries direction.
-- **Missing value:** an em dash, in the muted text colour.
-- **Variant labels:** a bundled table of known names per game, translated with the rest of the strings. An unknown name is split at capitals and title-cased. The set of names per game is *unverified*.
-- **Condition labels:** Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged. An unknown condition code is shown as delivered.
-- **Grades** are shown as delivered ("10", "9.5") after the grading company's name.
-
-## Appendix D: Accessibility
-
-| Element | Visual | Spoken or described as |
+| Device locale | USD 915.43 | JPY 12800 |
 |---|---|---|
-| Trend | Arrow, percentage, window | "Down 1.8 percent over 7 days" |
-| Stale date chip | Clock icon, "As of 21 Dec" | "Prices as of 21 December" |
-| Stale glyph on a tile | Clock icon before the price | "915 dollars 43, as of 21 December" |
-| Raw row | Three columns | "Near Mint, market 915 dollars 43, low 868 dollars" |
-| Graded row | Three or four columns | "PSA 10, market 2,567 dollars 88, low 2,350 dollars, high 2,650 dollars" |
-| Missing value | "—" | "no price" |
-| Variant chip | Chip, check mark when selected | "Holofoil, selected, 1 of 3" |
-| Subtotals | Two large numbers | Each read with its currency name; never read as one sum |
-| Unpriced line | Icon and sentence | The sentence |
+| en-US | $915.43 | ¥12,800 |
+| en-CA | US$915.43 | JP¥12,800 |
+| de-DE | 915,43 $ | 12.800 ¥ |
+| ja-JP | $915.43 | ￥12,800 |
 
-- Text and icons meet 4.5:1 contrast against the card surface in every theme, including the two trend colours.
-- The price card is a heading-level landmark ("Prices"), and the graded row is an expandable control with its state announced.
-- Skeletons are announced once as "Loading prices", not per bar.
-- Layout at large text: rows stack as section 10 describes; the variant row keeps scrolling horizontally; the headline and its trend wrap onto two lines; the value summary's subtotals move below the title.
-- Desktop: every chip, row expander and Retry is reachable by keyboard, with a visible focus ring.
+- **Width.** A `ja-JP` device prints a full-width yen sign and some locales print "JP¥"; the summary's subtotals wrap below each other when two do not fit on a line.
+- **Dates:** the locale's medium date without the year when the date is in the current year ("21 Dec", "Dec 21"), with the year otherwise.
+- **Missing value:** an em dash, in the muted text colour.
+- **Variant labels:** a short bundled table of known names per game. An unknown name is split at capitals and title-cased. The set of names per game is *unverified*, so the table starts small.
+- **Condition labels:** Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged. An unknown condition code is shown as delivered.
 
-## Appendix E: What happens to today's price UI
+## Appendix D: Review findings on the deferred parts
 
-| Today | Becomes |
+Recorded so the Phase 5 pricing design starts from them. None applies to the switch-over.
+
+| Finding | What the later design must settle |
 |---|---|
-| `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` | `PriceCard` in `:ui:pricing` |
-| "Last updated @" line | The price date, a chip after 48 hours |
-| Buy button on card detail | Removed (decided) |
-| `DeckPrices`, `PackPrices` and their state types | `ValueSummary` over `Valuation` |
-| "Purchase @" buttons | Removed (decided) |
-| Totals from lowest TCGPlayer market price and Cardmarket average, computed in presenters | Totals from the headline price, computed in the repository |
-| A missing price counted as zero | Counted as unpriced and reported |
-| A USD row and a EUR row per deck | One subtotal per currency actually present |
-| Collection variants chosen by which prices exist | The card's variant list |
-| `Card.Variant` enum in collection events | Variant name |
-| `CurrencyFormatter`, `CurrencyType` | `formatMoney` over `Money` |
-| Cardmarket trend price and 1, 7, 30-day averages | Price trends, when delivered |
+| **Collection value has no performance design.** Entries are per variant, so a stored headline price does not help: valuing a collection means decoding price JSON for up to 10,000 cards across two databases, re-run whenever the catalog's variant table changes. | Where it runs, key batching against SQLite's bind-variable limit, a cached valuation invalidated by collection edits and price writes, a budget with a test at 10,000 entries; or a denormalised near-mint value per variant row. |
+| **Flagged graded rows and collection entries do not line up.** Scrydex marks, for example, a CGC Pristine 10 only by `is_perfect`. Design 0001's entry identity has no flags, so such a copy cannot be recorded and would be valued as the ordinary grade. | A known limit shown to the user, or an amendment to 0001's entry identity. |
+| **The headline rule is duplicated in the backend sort.** Any refinement (skip flagged rows, market only) must change design 0002's price sort too, or a price-sorted list is visibly out of order. | Amend 0001 and 0002 together, or keep the rule as accepted. |
+| **Variant order is undocumented.** If a first-edition variant comes first for vintage cards, the headline and a price sort are inflated. | Make the variant-order check (Appendix E, item 1) a gate for tile prices and sorting, with a fallback such as a per-game preference list of ordinary variant names. |
+| **`headline_variant` and `headline_fetched_at` columns** were requested by the first draft. | Whether tiles need them; every price write path must then update the `cards` row. |
+| **Stale price on tiles.** | Decided: clock icon on the tile, date on card detail. |
+| **Decrementing and editing refined entries** was unspecified: which entry a minus removes from, and how a refined entry is changed back. | Specify with the refine sheet. |
+| **Price history gaps.** Design 0002 writes a snapshot only when a price changed, so "unchanged" and "not fetched" look the same. | Whether the backend keeps fetch dates, before a chart is designed. |
+| **A total made mostly of stale or unpriced cards.** | Partly addressed here ("at least", the stale count). Revisit for collection value. |
 
-## Appendix F: To verify with a live key
+## Appendix E: To verify with a live key
 
-These extend the lists in designs 0001 and 0002. None blocks the minimum.
+These extend the lists in designs 0001 and 0002. None blocks approval; items 1 to 4 are checked in the spike (#425) and can change strings or tests, not structure.
 
-1. The order of `variants[]`, and whether the first priced variant is the ordinary one for typical cards. This decides how good the headline rule is.
-2. What `is_perfect`, `is_signed` and `is_error` mark in practice, and how often flagged rows occur.
-3. Whether the Starter plan returns graded rows and trends (0002 Appendix C, item 2).
-4. Which conditions, grading companies and grade strings occur (0001, item 13).
-5. The currency of graded prices for Japanese cards (0001, item 4), and whether one language's search results can mix currencies.
-6. Whether `percent_change` is a percentage (the documented example suggests so) and whether trends are relative to the price's own date.
-7. Whether a near-mint row can exist with a `low` and no `market`, and how common that is.
-8. Whether Scrydex can sort by price, for direct mode (0002 Appendix C, item 12).
-9. The credit cost of refreshing one deck's prices in direct mode (0002 Appendix C, item 11).
+1. The order of `variants[]`. It decides only which variant starts selected on card detail, since totals use the cheapest.
+2. What `is_perfect`, `is_signed` and `is_error` mark in practice on raw rows, and how often flagged rows occur.
+3. Whether a near-mint row can have a `low` and no `market`, and how common that is.
+4. Whether all of one card's raw rows share a currency.
+5. The credit cost of refreshing one deck's prices in direct mode (0002 Appendix C).
+6. For the Phase 5 design: whether Starter returns graded rows and trends, which grading companies and grades occur, and whether Scrydex can sort by price.
 
-## Appendix G: Drawing gaps in price history
+## Appendix F: Responses to "should consider" items
 
-Not part of this design. Issue #462 asks how gaps would be drawn if history arrives.
-
-Design 0002 writes a price snapshot only when the price changed, and only on days the price was fetched. A chart must therefore be a step line, holding each value until the next recorded change, with a marker on every real data point and nothing drawn after the last fetch time.
-
-![How a history chart would draw gaps](assets/0004/history-gaps.svg)
-
-**A gap this design cannot close.** From the snapshot table as designed, "the price did not change" and "nobody fetched it" look the same. Shading the periods with no fetch, as the sketch does, needs the backend to keep fetch dates per page or per variant. That is a question for the price-history design, raised here so it is not found late.
+| Item | Response |
+|---|---|
+| Offline wording | Changed. "When the catalog row is absent" (section 2). |
+| Honesty of "As of" | Changed. The label reads "Checked 21 Dec". |
+| Staleness in totals | Changed. A count of stale prices with the oldest date, and "at least" on partial sums (section 4). |
+| Subtotal order | Changed. Fixed order. |
+| Copies or cards | Changed. "Cards", meaning copies, in strings and types. |
+| Decrement and editing after refinement | Deferred with the refine sheet (Appendix D). |
+| Spoken money | Changed. One node per row; the platform reads the amounts (section 7). |
+| `formatMoney` details | Changed. Minor units in, platform default locale, a language tag for tests, no Compose dependency; the yen-sign width is noted (section 6, Appendix C). |
+| Variant order risk | Removed for totals by the cheapest-variant decision. Kept for the deferred headline uses (Appendix D). |
+| Variant image switching | Moved out of scope. |
+| Over-reach | Changed. `PriceAge` is a function, `MoneyStyle` and the trend colour roles are gone, counts are reduced to the four the summary shows. |
+| Wireframes | Redrawn for the reduced scope: three figures, with the partial and direct-mode states added and the offline-with-Retry contradiction removed. They still use a white background. |
+| Android formatter below API 30 | Noted in Context. |
