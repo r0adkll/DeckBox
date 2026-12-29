@@ -94,8 +94,11 @@ _Avoid_: Pop count, census
 ### Infrastructure
 
 **Backend**:
-The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds the Scrydex key, caches Scrydex responses, and is where accounts and entitlements will live. The mobile apps call the backend and never call Scrydex directly.
+The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds the Scrydex key, keeps a scheduled, synced copy of the catalog and current prices, answers the apps from that copy, and is where accounts and entitlements will live. The mobile apps call the backend and never call Scrydex directly.
 _Avoid_: Proxy (it is expected to do more than forward requests), server, API (ambiguous with Scrydex), BFF
+
+**Direct mode**:
+The app reaching Scrydex itself, without the backend, using a Scrydex key the user supplies. It is how desktop gets data, and it returns the same wire types as the backend.
 
 **Catalog database**:
 The local database that caches the catalog. It can be deleted and rebuilt at any time. It is separate from the user database.
@@ -108,7 +111,7 @@ A versioned type in the shared contract module that describes data exchanged bet
 _Avoid_: DTO (ambiguous with the Scrydex client's types), API model
 
 **Price snapshot**:
-The backend's own stored copy of a card's prices for one day. The backend keeps these daily, independent of Scrydex's price history.
+The backend's own stored record of a variant's raw price on a day it fetched that price. The backend collects these as it syncs, independent of Scrydex's price history; they are not yet served to the apps.
 
 **Account**:
 A user's identity on the backend. Not yet designed; today every install is a single anonymous session.

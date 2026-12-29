@@ -43,11 +43,11 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 
 | No. | Title | Status |
 |---|---|---|
-| 0001 | Multi-game card model and schema | In review, PR #389 |
-| 0002 | Scrydex access and backend | In review, PR #390 |
+| [0001](0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29), PR #389 |
+| [0002](0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29), PR #390 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
 
-Planned, not yet started: pricing model and UI; multi-game UX (game switching, per-game filters, deck rules and theming); product scope.
+Planned, not yet started: the Settings rebuild; pricing model and UI; multi-game UX (game switching, per-game filters, deck rules and theming); product scope.
 
 Maintainer decisions that designs must follow are recorded in `docs/roadmap.md`. A design that needs to depart from one says so under Open questions.
 
