@@ -24,9 +24,12 @@ import platform.UIKit.UIViewController
 @ContributesBinding(MergeActivityScope::class)
 @Inject
 class PlatformShareManager(
-  private val uiViewController: UIViewController,
+  // Lazy to break the DI cycle: the view controller's content depends on presenters that depend on this
+  lazyUiViewController: Lazy<UIViewController>,
   private val deckExporter: DeckExporter,
 ) : ShareManager {
+
+  private val uiViewController by lazyUiViewController
 
   override suspend fun share(shareAction: ShareAction) {
     when (shareAction) {
