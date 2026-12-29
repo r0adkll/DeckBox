@@ -19,6 +19,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The query that removes a card from a booster pack deleted from the deck cards table instead.
+
 ### Other Notes & Contributions
 
 

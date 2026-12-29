@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 scripts/ktlint --check     # verify; exits non-zero on violations
 scripts/ktlint --format    # fix in place
 
-# Tests. The existing tests are in :core, plus testDb self-tests in :common:test.
+# Tests. They are in :core, :common:test, :data:db and the decks, boosterpacks, collection and cards impl modules.
 ./gradlew jvmTest
 ./gradlew iosX64Test
 
@@ -115,7 +115,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations**, and the desktop app uses an in-memory database.
-- **There are almost no tests**: nine `@Test` functions in `:core`, and three self-tests for the `testDb { }` helper in `:common:test`. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
+- **There are few tests**: some model tests in `:core`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock and will be rebuilt, after its design is accepted.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
