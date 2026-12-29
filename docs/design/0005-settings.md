@@ -6,7 +6,7 @@
 
 - **Revised together with** design 0004 (pricing UI, PR #468) and design 0006 (multi-game UX, PR #466). The one list of what the switch-over (#440) needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
 - Campfire facts were read from its code on GitHub `main` on 2026-12-29.
-- **Nothing here has been prototyped.** The desktop key storage in particular rests on operating-system behaviour that has to be checked on real machines; every such point is marked *(unverified)* and listed under [To verify](#to-verify-before-implementation).
+- **Nothing here has been prototyped.** The desktop key storage in particular rests on operating-system behaviour that has to be checked on real machines; every such point is marked *(unverified)* and listed in [Appendix J](#appendix-j-to-verify-before-implementation).
 
 ## Changes in this revision
 
@@ -21,7 +21,7 @@ This revision answers the independent review on PR #467 and applies the maintain
 | Desktop is packaged with Compose Multiplatform's own packaging and signing, not Conveyor | Section 5 says what that means for macOS signing, notarisation and the Keychain. |
 | This document owns game and language settings; design 0006 consumes them | One interface, `GameSettings`, in `:features:settings:api`. It gains card text mode and, with the second game, the current game and My games (section 3). Design 0006 drops its own copy. |
 | Direct mode never spends a credit automatically on stale data; a local daily credit limit exists | Section 4. The cost table matches design 0004 and design 0002. |
-| Privacy policy and terms are static pages on `deckboxtcg.app`, needed before public release | Section 7 and Rollout stage C. |
+| Privacy policy and terms are static pages on `deckboxtcg.app`, needed before public release | Section 6, Appendix H and Rollout stage C. |
 | Japanese cards show English text where available, printed name always visible | The card text setting's default (section 3). |
 
 **Review items, by number in the review**
@@ -107,7 +107,7 @@ Low fidelity: structure and wording, not visual design.
 | `:features:settings:impl` | `AppSettings`, the `*SettingsImpl` classes, `UserPrefixedSettings`, the per-platform `ObservableSettings` providers. |
 | `:features:settings:ui` | `SettingsPresenter`, `SettingsUi`, `SettingsUiState`, pane composables, shared row composables, strings. |
 | `:features:settings:test` | Fakes for every interface in `api`. |
-| `:ui:attribution` | The open-source licence list, as in Campfire. Card attribution is a section of the About pane, not this screen (section 7). |
+| `:ui:attribution` | The open-source licence list, as in Campfire. Card attribution is a section of the About pane, not this screen (Appendix H). |
 | `:infra:secrets:{api,impl,test}` | `SecretStore` and its per-OS implementations. JVM only. |
 | `:data:network:api` (design 0002's module) | Gains `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`. Implemented in `:data:network:direct`. This is an amendment to design 0002, listed below. |
 
@@ -227,14 +227,7 @@ class ScrydexCredentials(val teamId: String, val apiKey: String) {
 
 This is the `ScrydexCredentialStore` that issue #431 already names. Its implementations live in `:data:network:direct`: the desktop one over `SecretStore`, and the debug one that reads developer Gradle properties. Builds that do not link `:data:network:direct` bind a `NoScrydexCredentials` object declared beside the interface, in each app graph, so no module depends on an `impl` module to get it.
 
-**Handling the key.**
-
-- **In the UI** the fields are a team id and a password field with a labelled show and hide control. Their text lives in plain `remember` state, not `rememberSaveable`, so it is never written to saved instance state. It reaches the presenter inside `ScrydexEvent.Save(credentials: ScrydexCredentials)`, whose text form is redacted, so event logging cannot print it.
-- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. Only those last four characters and the time and result of the last check are kept outside the secret store. The team id is not shown again either.
-- **On the wire.** `DirectCatalogApi` asks `credentials()` for every request and sets `X-Api-Key` and `X-Team-ID` on that request only, so saving and removing take effect without a restart. The client's `Logging` plugin is configured to sanitise both headers.
-- **First read.** The secret is read on first use, on the IO dispatcher, and then held in memory for the run. Nothing touches the credential store before the first frame; the pane can draw "Key ending in 4f2a" from the stored hint alone.
-- **Errors** are a closed set of reasons. No exception message or response body is carried into UI state or logs.
-- **A test** drives the save, check and request paths with a recognisable fake key and asserts that it appears in no event's text form, no log line and no state object's text form.
+**Handling the key.** The key is entered in a password field, travels in a type whose text form is redacted, and is write-only once saved: the pane then shows only "Key ending in 4f2a". `DirectCatalogApi` reads it per request, off the main thread and never before the first frame; logging sanitises its headers; errors are a closed set of reasons with no raw text. A test asserts the key appears in no event, state or log line. The rules are listed in [Appendix C](#appendix-c-desktop-key-storage).
 
 **Checking a key.** One request to Scrydex's usage endpoint. A success shows the credits used and remaining. Checks happen on save and on request, never in the background; Scrydex's figure lags by 20 to 30 minutes and the pane says so. A failed check never discards the key. What Scrydex returns for a wrong key or a wrong team id is *unverified*: its docs say unauthenticated requests "still proceed" at reduced limits, and give no error format. The set of check results (valid, not accepted, credit cap reached, could not reach Scrydex) is therefore fixed after the spike (#425), not before.
 
@@ -251,39 +244,15 @@ This is the `ScrydexCredentialStore` that issue #431 already names. Its implemen
 - **Never unprotected.** There is no option to save the key in plain preferences (maintainer decision).
 - **Enabled per operating system, after a manual check.** Each implementation is switched on by a build setting only once the checks in Appendix C have been run on that system and recorded on the implementation PR. Until then that system uses the this-run-only store. macOS is specified in full and is the system the gate is measured on; Windows and Linux are specified so they can be verified later. Whether that satisfies the gate is [open question 1](#open-questions).
 
-**Packaging and signing (maintainer decision: Compose's own packaging, not Conveyor).**
+**Packaging and signing** (maintainer decision: Compose Multiplatform's own packaging, not Conveyor). A Keychain item belongs to the program that created it, so the macOS store needs a build signed with a stable Developer ID identity and notarised; the Compose Gradle plugin can do both, and the project has neither configured today. Unsigned and `./gradlew run` builds never use the Keychain. JNA under the hardened runtime is expected to work and is *unverified*.
 
-- The desktop app is built with the Compose Gradle plugin's native distributions (`jpackage` underneath). `desktopApp/build.gradle.kts` configures no signing today.
-- **A Keychain item is tied to the program that created it.** For a build signed with a stable Developer ID identity, updates of the app keep access without a prompt. An unsigned or ad-hoc-signed build is identified by its code hash, so every new build makes macOS ask again *(unverified on this app)*.
-- **So the macOS store needs a signed build.** The Compose plugin can sign and notarise (`nativeDistributions.macOS.signing` and `notarization`), given a Developer ID Application certificate and an Apple developer account. Obtaining those is a maintainer action and is on the switch-over scope list.
-- **Under `./gradlew run`** the calling program is the JDK's `java` binary, so an item written there would belong to the JDK and be readable by any Java program. Development runs therefore never use the Keychain: they use the developer Gradle properties if set, and the this-run-only store otherwise. The Keychain store is enabled only by the release distribution's build setting.
-- **JNA under the hardened runtime.** JNA loads a native library of its own. Campfire ships JNA in a notarised app and had to stop it being extracted unsigned at run time. Compose's packager signs native libraries inside jars and its default entitlements disable library validation, so it is expected to work *(unverified)*; it is the first thing the macOS check covers.
+Key-handling rules, signing, mechanics per system, failure handling and the manual checks are in [Appendix C](#appendix-c-desktop-key-storage).
 
-Mechanics per system, failure handling and the manual checks are in [Appendix C](#appendix-c-desktop-key-storage).
+### 6. Panes that arrive later
 
-### 6. Data and storage
+None of these is needed for the switch-over. **Appearance**, **About** (links, open-source licences) and **Help and diagnostics** (read-only app and data-source facts) can land any time after the shell. **Data and storage** (clear downloaded card data, clear the image cache), card attribution, backend status and the privacy policy and terms links (static pages on `deckboxtcg.app`, by maintainer decision) arrive before public release. Export and delete of user data come later. They are specified in [Appendix H](#appendix-h-panes-that-arrive-after-the-switch-over).
 
-Not needed for the switch-over; this pane arrives before public release (stage C).
-
-| Action | Effect | Confirmation |
-|---|---|---|
-| Clear downloaded card data | Deletes and recreates the catalog database file, the way design 0001 already replaces it on a version change, so the space is really freed. Decks, collections and favorites are untouched, because the user database holds card snapshots. | Yes. **In direct mode the dialog adds that downloading again spends the user's Scrydex credits.** |
-| Clear image cache | Empties the image loader's disk cache. | No |
-| Export my data, delete my data | Stage D. The export format is a contract and is specified with design 0003's sync or in a follow-up to this document. | Delete is two steps; the default button is Cancel. |
-
-The operations belong to the modules that own the data: the catalog database module exposes the clear, the image loader its own. The settings feature calls them and owns no database code.
-
-### 7. About, and Help and diagnostics
-
-**About.**
-
-- Links: source on GitHub, report an issue. Privacy policy and terms are static pages on `deckboxtcg.app` (maintainer decision) and are linked from here before public release. URLs come from an `ApplicationUrls` value in `:core`, as in Campfire.
-- Open-source licences: opens `AttributionScreen`, generated by AboutLibraries.
-- Card attribution: one notice per game in the build, taken from that game's identity in design 0006, plus "Card data and prices from Scrydex". Scrydex's docs recommend attribution to copyright holders and ask for none to Scrydex. The draft wording is in Appendix E and needs the maintainer's review before public release.
-
-**Help and diagnostics** is read-only: the data source (the DeckBox backend and its host, or "Scrydex, with your key"), the app version, version code and build commit, the OS, and the catalog's content version. Backend reachability and "update required" arrive in stage C. "Copy diagnostics" copies those rows as text and never includes the Scrydex key, its hint or the team id.
-
-### 8. The account slot
+### 7. The account slot
 
 Nothing about accounts, tiers, subscriptions or ads is shown, stored or stubbed until design 0003 is accepted. The mock's placeholder account is deleted, not replaced.
 
@@ -291,7 +260,7 @@ Nothing about accounts, tiers, subscriptions or ads is shown, stored or stubbed 
 - **The first position is reserved.** In two-pane layouts the first pane in the list is selected by default, so an account pane becomes the default when it exists, as in Campfire.
 - **The Scrydex connection pane stays separate from the account pane.** How desktop's own key fits with tiers is design 0003's question.
 
-### 9. Screen structure and navigation
+### 8. Screen structure and navigation
 
 ```kotlin
 // :features:settings:api
@@ -314,24 +283,11 @@ data class SettingsScreen(val page: Page = Page.Root) : BaseScreen(name = "Setti
 - **State is loaded per pane.** Cheap values (the settings themselves) are always in the state. Anything that costs I/O, such as storage sizes or the key's usage figures, is collected only while its pane is the one shown.
 - On desktop the screen is also opened from the application menu (Preferences, with the platform's shortcut).
 
-**Shared composables**, internal to `:features:settings:ui` and modelled on Campfire's: `SettingPaneLayout`, `SettingPaneListItem`, `Header`, `SettingListItem`, `SwitchSetting`, `ActionSetting`, `DropdownSetting`, `ThemeModeSetting`, and two new ones: `SecretFieldSetting` and `InfoNotice`.
-
 **The three catalog states** on desktop (figure 3, panels D to F) are one shared composable in `:common:compose`, used by Browse, Expansions and expansion detail: no key, daily limit reached, and the refresh offer above stored data. Design 0004's price card and value summary carry their own refresh buttons.
 
-### 10. Platform differences
+**Platform differences** (dynamic colour on Android only, the Scrydex pane on desktop only, how links open) are passed to the presenter as a small `SettingsCapabilities` value; the table is in [Appendix I](#appendix-i-platform-differences-strings-and-tests).
 
-| | Android | iOS | Desktop |
-|---|---|---|---|
-| Preferences store | Default `SharedPreferences` | `NSUserDefaults` | `java.util.prefs` |
-| Dynamic colour | Shown (always available at minSdk 31) | Hidden | Hidden |
-| Interface language | English only; no per-app language entry until a second translation exists | English only | English only |
-| Scrydex connection | Hidden (debug direct mode uses a Gradle property) | Never present | Shown |
-| Links | Custom tab | In-app Safari view | Default browser |
-| Entry point | In-app | In-app | In-app and the application menu |
-
-What a platform supports is passed to the presenter as a small `SettingsCapabilities` value bound per platform, not decided with `expect`/`actual` inside composables.
-
-### 11. Accessibility
+### 9. Accessibility
 
 - **One focus stop per row.** A switch row is a single `toggleable` node with the switch role. Campfire's `SwitchSetting` makes the row and the switch separately clickable; this is a deliberate small departure.
 - **A setting that cannot change is a plain row,** not a disabled switch ("English cards: always on").
@@ -341,12 +297,6 @@ What a platform supports is passed to the presenter as a small `SettingsCapabili
 - Touch targets are at least 48 dp, and rows grow with large text.
 - On desktop every control is reachable by Tab in reading order (list, then pane), Enter and Space activate, and Escape goes back.
 - Destructive dialogs open with focus on Cancel.
-
-### 12. Strings and tests
-
-All text comes from Compose resources in the settings `ui` module, following Campfire's file naming. No string contains a price for Scrydex's plans.
-
-Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The list is in [Appendix F](#appendix-f-test-list).
 
 ### Amendments required to accepted designs
 
@@ -391,17 +341,6 @@ Made in the separate amendment PR (#471), for the maintainer's approval.
 7. **Attribution wording** (Appendix E): is this the text to ship, and should Scrydex be credited by name even though it does not ask for it?
 
 Answered already and no longer asked: no unprotected save (round 7); legal links on `deckboxtcg.app` (round 7); the valuation condition (design 0001: near mint); reuse of the legacy application id (the roadmap: fresh app, no import).
-
-### To verify before implementation
-
-1. That JNA loads and can call the Security framework from a packaged, signed and notarised Compose Desktop app, and survives the release build's shrinking rules.
-2. That a Keychain item written by the signed app is read back without a prompt after an app update, and what an unsigned build does.
-3. Which CoreFoundation bindings JNA's platform library provides, and which have to be declared by hand.
-4. That `Crypt32Util` is in the JNA platform artifact the build resolves.
-5. Which Linux desktops ship `secret-tool`, what it returns with no keyring running or a locked one, and whether the Compose packager can declare a package dependency for the `.deb`.
-6. Whether the usage endpoint costs a credit, its field names (the docs show two spellings), and how Scrydex answers a wrong key, a wrong team id, and a valid key whose plan lacks a game.
-7. The shape of `/v1/config`'s language list.
-8. The expanded-width breakpoint against whatever window-size API Phase 1 settles on after #402.
 
 ## Rollout
 
@@ -567,6 +506,23 @@ sealed interface SettingsUiEvent : CircuitUiEvent {
 ## Appendix C: Desktop key storage
 
 All of this is *unverified* until the checks below are run on real machines.
+
+**Handling the key**
+
+- **In the UI** the fields are a team id and a password field with a labelled show and hide control. Their text lives in plain `remember` state, not `rememberSaveable`, so it is never written to saved instance state. It reaches the presenter inside `ScrydexEvent.Save(credentials: ScrydexCredentials)`, whose text form is redacted, so event logging cannot print it.
+- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. Only those last four characters and the time and result of the last check are kept outside the secret store. The team id is not shown again either.
+- **On the wire.** `DirectCatalogApi` asks `credentials()` for every request and sets `X-Api-Key` and `X-Team-ID` on that request only, so saving and removing take effect without a restart. The client's `Logging` plugin is configured to sanitise both headers.
+- **First read.** The secret is read on first use, on the IO dispatcher, and then held in memory for the run. Nothing touches the credential store before the first frame; the pane can draw "Key ending in 4f2a" from the stored hint alone.
+- **Errors** are a closed set of reasons. No exception message or response body is carried into UI state or logs.
+- **A test** drives the save, check and request paths with a recognisable fake key and asserts that it appears in no event's text form, no log line and no state object's text form.
+
+**Packaging and signing**
+
+- The desktop app is built with the Compose Gradle plugin's native distributions (`jpackage` underneath). `desktopApp/build.gradle.kts` configures no signing today.
+- **A Keychain item is tied to the program that created it.** For a build signed with a stable Developer ID identity, updates of the app keep access without a prompt. An unsigned or ad-hoc-signed build is identified by its code hash, so every new build makes macOS ask again *(unverified on this app)*.
+- **So the macOS store needs a signed build.** The Compose plugin can sign and notarise (`nativeDistributions.macOS.signing` and `notarization`), given a Developer ID Application certificate and an Apple developer account. Obtaining those is a maintainer action and is on the switch-over scope list.
+- **Under `./gradlew run`** the calling program is the JDK's `java` binary, so an item written there would belong to the JDK and be readable by any Java program. Development runs therefore never use the Keychain: they use the developer Gradle properties if set, and the this-run-only store otherwise. The Keychain store is enabled only by the release distribution's build setting.
+- **JNA under the hardened runtime.** JNA loads a native library of its own. Campfire ships JNA in a notarised app and had to stop it being extracted unsigned at run time. Compose's packager signs native libraries inside jars and its default entitlements disable library validation, so it is expected to work *(unverified)*; it is the first thing the macOS check covers.
 
 **macOS**
 
@@ -756,3 +712,57 @@ Each later game adds its own notice with the game.
 | Disabled switch for English | Changed. A plain row. |
 | Reserved items | Changed. `PriceSettings` and `defaultGame` are gone; data operations belong to the data modules. |
 | Wireframes | Changed. The saved-key state shows only the hint; no-key, this-run-only, not-accepted and the catalog states are drawn. |
+
+## Appendix H: Panes that arrive after the switch-over
+
+**Data and storage**
+
+Arrives before public release (stage C).
+
+| Action | Effect | Confirmation |
+|---|---|---|
+| Clear downloaded card data | Deletes and recreates the catalog database file, the way design 0001 already replaces it on a version change, so the space is really freed. Decks, collections and favorites are untouched, because the user database holds card snapshots. | Yes. **In direct mode the dialog adds that downloading again spends the user's Scrydex credits.** |
+| Clear image cache | Empties the image loader's disk cache. | No |
+| Export my data, delete my data | Stage D. The export format is a contract and is specified with design 0003's sync or in a follow-up to this document. | Delete is two steps; the default button is Cancel. |
+
+The operations belong to the modules that own the data: the catalog database module exposes the clear, the image loader its own. The settings feature calls them and owns no database code.
+
+**About, and Help and diagnostics**
+
+**About.**
+
+- Links: source on GitHub, report an issue. Privacy policy and terms are static pages on `deckboxtcg.app` (maintainer decision) and are linked from here before public release. URLs come from an `ApplicationUrls` value in `:core`, as in Campfire.
+- Open-source licences: opens `AttributionScreen`, generated by AboutLibraries.
+- Card attribution: one notice per game in the build, taken from that game's identity in design 0006, plus "Card data and prices from Scrydex". Scrydex's docs recommend attribution to copyright holders and ask for none to Scrydex. The draft wording is in Appendix E and needs the maintainer's review before public release.
+
+**Help and diagnostics** is read-only: the data source (the DeckBox backend and its host, or "Scrydex, with your key"), the app version, version code and build commit, the OS, and the catalog's content version. Backend reachability and "update required" arrive in stage C. "Copy diagnostics" copies those rows as text and never includes the Scrydex key, its hint or the team id.
+
+## Appendix I: Platform differences, strings and tests
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| Preferences store | Default `SharedPreferences` | `NSUserDefaults` | `java.util.prefs` |
+| Dynamic colour | Shown (always available at minSdk 31) | Hidden | Hidden |
+| Interface language | English only; no per-app language entry until a second translation exists | English only | English only |
+| Scrydex connection | Hidden (debug direct mode uses a Gradle property) | Never present | Shown |
+| Links | Custom tab | In-app Safari view | Default browser |
+| Entry point | In-app | In-app | In-app and the application menu |
+
+What a platform supports is passed to the presenter as a small `SettingsCapabilities` value bound per platform, not decided with `expect`/`actual` inside composables.
+
+**Shared composables.** Internal to `:features:settings:ui` and modelled on Campfire's: `SettingPaneLayout`, `SettingPaneListItem`, `Header`, `SettingListItem`, `SwitchSetting`, `ActionSetting`, `DropdownSetting`, `ThemeModeSetting`, and two new ones: `SecretFieldSetting` and `InfoNotice`.
+
+**Strings and tests.** All text comes from Compose resources in the settings `ui` module, following Campfire's file naming. No string contains a price for Scrydex's plans.
+
+Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The list is in [Appendix F](#appendix-f-test-list).
+
+## Appendix J: To verify before implementation
+
+1. That JNA loads and can call the Security framework from a packaged, signed and notarised Compose Desktop app, and survives the release build's shrinking rules.
+2. That a Keychain item written by the signed app is read back without a prompt after an app update, and what an unsigned build does.
+3. Which CoreFoundation bindings JNA's platform library provides, and which have to be declared by hand.
+4. That `Crypt32Util` is in the JNA platform artifact the build resolves.
+5. Which Linux desktops ship `secret-tool`, what it returns with no keyring running or a locked one, and whether the Compose packager can declare a package dependency for the `.deb`.
+6. Whether the usage endpoint costs a credit, its field names (the docs show two spellings), and how Scrydex answers a wrong key, a wrong team id, and a valid key whose plan lacks a game.
+7. The shape of `/v1/config`'s language list.
+8. The expanded-width breakpoint against whatever window-size API Phase 1 settles on after #402.
