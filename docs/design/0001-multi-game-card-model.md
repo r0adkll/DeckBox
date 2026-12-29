@@ -4,6 +4,29 @@
 - **Tracking issue:** #388
 - **Related:** 0002 Scrydex access and backend (PR #390)
 
+## Amendment 1 (2026-12-29): for the UI designs
+
+**Accepted by the maintainer on 2026-12-29** (PR #471). Proposed in a separate PR after this design was accepted, as `docs/design/README.md` requires. It follows from the revisions of designs 0004 (pricing UI), 0005 (settings) and 0006 (multi-game UX) and from the maintainer's round 6 and round 7 decisions. **No database schema and no wire type changes.**
+
+**Amendments**
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 3, "When a translation is missing", items 3 and 4 | A card with no `nameEn` is marked `canonicalIncomplete` and reported "could not be checked". The duplicate rule no longer falls back to the native name. | The fallback let four English and four Japanese copies of one card validate. Maintainer decision: such cards are reported, not passed. |
+| A2 | Section 6, "Deck and collection value" | Deck and booster pack value use each card's cheapest near-mint raw market price across its variants. `headline_price` is unchanged. | Maintainer decision: totals keep today's meaning (design 0004). |
+| A3 | Section 7, "Game modules add presentation only" | `FilterPresentation` carries a label key, group, order and control hint. Icons resolve in the game's `ui` module. The filter sheet is rebuilt from the search schema at the switch-over. | `:games:api` has no Compose; maintainer decision on the filter sheet (design 0006). |
+| A4 | Section 9 | `Validation` carries structured issues. `GameDefinition` gains presentation data (deck sections, counters, expansion groups, related-card queries, pickers). `DeckBoard` has an id, a kind, limits and a picker id. | Shared UI words shared messages; features need no per-game branches (design 0006). |
+| A5 | Section 10, and "one module per game" wherever it appears | A game is a module group, `:games:<game>:impl` and `:games:<game>:ui`. `:games:public-ui` holds the Compose contract. `:games:api` depends on `:core` and `:backend:contract`. | Maintainer decision, round 6, recorded in the roadmap under "Game modules". |
+
+**Errata** (corrections of text that contradicted the rest of the document; no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Section 9, `GameDefinition` code block | A stray closing brace is removed. |
+| E2 | "Changes in the previous revision", items 1 and 5 | They still described a stored validation summary on decks and filter values observed while ingesting. Revision 3 removed both; the rows now say so. |
+| E3 | Appendix D, "Price row volume" | It said list requests carry prices only on expansion pages. Design 0002 says every list route carries raw prices. |
+| E4 | Appendix D, "Query model gaps" | It cited items in section 7 that moved to design 0002 with the query model. |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -56,11 +79,11 @@ The independent review on this PR asked for seven fixes. Maintainer decisions ta
 
 | Review item | Resolution |
 |---|---|
-| 1. Two databases: cost understated | Two databases stay, by maintainer decision. Stubs are replaced by full **card snapshots** in the user database, so decks validate, group, filter and show legality with the catalog absent. Snapshot lifecycle, a stored validation summary on decks, a versioned disposable catalog file and file-backed desktop drivers are specified (section 5). What still needs the catalog is stated plainly: prices. |
+| 1. Two databases: cost understated | Two databases stay, by maintainer decision. Stubs are replaced by full **card snapshots** in the user database, so decks validate, group, filter and show legality with the catalog absent. Snapshot lifecycle, a versioned disposable catalog file and file-backed desktop drivers are specified (section 5). (That revision also stored a validation summary on decks; revision 3 removed it.). What still needs the catalog is stated plainly: prices. |
 | 2. Foreign keys per platform | Foreign keys are enabled on Android, iOS and desktop for both databases, with a test per driver (section 5.4). |
 | 3. Variants cannot hold variant data | `card_variants` gains an `attributes` JSON column. Expansion browsing reads the expansion's result list, not `cards.expansion_key`, which makes One Piece reprint sets correct. The remaining One Piece limit is named (section 4). |
 | 4. Japanese Pokémon | Designed in full: language in the key and in cache keys, canonical English fields for rules, filters and icons, native text for display, expansion translations, one language per search, per-currency prices, and defined behaviour when a translation is missing (section 3). |
-| 5. Filter options have no upstream | Closed vocabularies are bundled per game; open ones are a bundled seed merged with values observed while ingesting cards. The `evolvesTo` filter is dropped and listed as a loss (section 7). |
+| 5. Filter options have no upstream | Filter options are bundled per game. (That revision also merged in values observed while ingesting cards; revision 3 removed that.) The `evolvesTo` filter is dropped and listed as a loss (section 7). |
 | 6. JSON compatibility undefined | A catalog content version in the file name, decode failure treated as a cache miss, a staleness rule for card rows, and an explicit discriminator (section 2.3). |
 | 7. Dependency inversion | `GameDefinition`, `Rule` and `FilterField` move to a new `:games:api` module (section 10). |
 
@@ -229,7 +252,7 @@ Scrydex returns Japanese Pokémon cards with `name`, `supertype`, `subtypes` and
 1. Design 0002's shared Scrydex mapper produces the canonical values before the app sees the card. It first uses `translation.en`.
 2. For the closed vocabularies (supertype, energy types, the common subtypes), it falls back to a small Japanese-to-English table. The table lives with the mapper in `:backend:scrydex`, because the backend's search runs over canonical values and desktop direct mode uses the same mapper.
 3. If a canonical value is still unknown, it is left null and the card is marked `canonicalIncomplete`. Deck validation reports such a card as "could not be checked" instead of passing or failing it. It still displays, counts and prices normally.
-4. A missing `nameEn` makes the duplicate rule group by native name for that card.
+4. A missing `nameEn` is such a value: the card is marked `canonicalIncomplete` and reported "could not be checked". The duplicate rule never groups by the native name, because that would count an English and a Japanese print of one card separately and let a deck over the copy limit pass *(amendment 1, A1)*.
 
 **Search scope.** A search runs in one language. The query's language becomes the language segment of the backend route (or Scrydex's language-scoped path in direct mode), and it is part of the cached query's key. **The default is English.** Japanese is switched on per game in settings, after which the search screen can switch scope. Mixed-language result lists are not offered in the first release, because sort order differs by language. On the backend, filters run over canonical English values, so an English filter value matches Japanese cards; whether that holds in direct mode must be checked with a live key.
 
@@ -381,6 +404,7 @@ The backend is a Ktor server that may later hold accounts and synced decks. Sync
 - **Age comes from the response body.** Each variant carries `pricesFetchedAt`, the time the backend received the prices from Scrydex (the response time in direct mode). It is stored as `prices_fetched_at`. The app never uses its own clock for price age.
 - **When a price is stale, and when it gets an "as of" label,** are defined in design 0002's freshness table. A stale price is still shown.
 - **Deck and collection value** are computed in the repository from catalog prices for the relevant card keys, as a map of currency to amount, with a count of cards that have no price. After a catalog wipe they are unavailable until a refresh.
+- **Deck and booster pack value use each card's cheapest price:** the lowest near-mint raw market price across the card's variants, as the app totals decks today. This is a different rule from the headline price above, on purpose: the headline serves grids and sorting, the total answers what a deck costs to build. Design 0004 specifies it *(amendment 1, A2)*.
 
 The TCGPlayer and Cardmarket tables and types are deleted. Scrydex does not expose marketplace names or purchase links, so buy links and the purchase buttons on deck and pack builders are removed (decided).
 
@@ -392,7 +416,7 @@ Search stays online. In backend mode the server answers it from its own database
 - **One owner for the filter schema.** Each game's search schema (field ids, kinds, operators) is data in `:backend:contract`. The backend validates against it and direct mode renders from it.
 - **Filter options are bundled.** The values a choice filter offers (rarities, subtypes, types) are lists in the same schema, shipped inside the app. This is the easiest and cheapest option: no endpoint, no table, no request. Scrydex has no rarities or subtypes endpoints, unlike pokemontcg.io.
 - **How bundles stay current.** The backend's sync compares the values it ingests with the bundled lists and alerts the maintainer when one is missing; the list is updated in the next release. Until then a card with the new value displays normally and is only missing from that one filter. There is no observed-values table.
-- **Game modules add presentation only.** `GameDefinition.filterPresentation` maps a field id to its label, icon, grouping and order. The existing `FilterSpec` UI renders a field by kind. A field the app has no presentation for is rendered with a generic control.
+- **Game modules add presentation only.** `GameDefinition.filterPresentation` maps a field id to a label key, a group, an order and a control hint. The label text and any icon resolve in the game's `ui` module, since `:games:api` has no Compose. The filter sheet is rebuilt at the switch-over to draw every field from the schema and this map (design 0006, section 4); today's `FilterSpec` classes do not survive. A field the app has no presentation for is rendered with a generic control *(amendment 1, A3)*.
 - **Pokémon's filters** reproduce today's, except `evolvesTo`: types, supertype, subtypes, rarity, expansion, HP, retreat cost, attack cost and damage, weaknesses, resistances, evolves from. Scrydex has no "evolves to" field, so that filter is dropped.
 - **`SearchFilter`** becomes a set of selected values keyed by field id. Its `matches(card)` function, for filtering already-loaded lists such as a deck's cards, is implemented per field kind against canonical values.
 - **Page size is 100**, down from 250.
@@ -424,7 +448,8 @@ interface GameDefinition {
   val boards: List<DeckBoard>
   val rules: Set<Rule>
   val filterPresentation: Map<String, FilterPresentation>   // by field id from 0002's search schema
-}
+  // amendment 1, A4: plus presentation data, specified in design 0006 (deck sections and counters,
+  // expansion groups, related-card queries, pickers). All plain data; no Compose.
 }
 
 interface Rule {
@@ -434,6 +459,8 @@ interface Rule {
 ```
 
 Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Features ask the definition instead of branching on the game.
+
+**Amendment 1, A4.** `Validation` carries structured issues, not finished sentences: shared cases (`DeckSize`, `CopyLimit`, `Unchecked`) that shared UI words, and `GameSpecific(code, args)` that the game's `ui` module words, each with the cards concerned. `DeckBoard` has an id (stored in `deck_cards.board`), a kind (main, pinned, section), size limits and an optional picker id. The shapes are in design 0006, Appendix A.
 
 - The six existing rules (size, duplicates, basic, ACE SPEC, Radiant, Prism Star) become the Pokémon set, reading canonical values from `CardAttributes.Pokemon`.
 - **Legality** is `Map<String, Legality>` on the card, keyed by format name. Scrydex's documented fields include no legalities for any game. For Pokémon the field probably exists, since `legalities.standard:banned` is a documented query *(unverified)*; if it does not, Standard can be approximated from `regulation_mark`.
@@ -445,8 +472,10 @@ Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Featu
 | Module | Contents |
 |---|---|
 | `:core` | `Game`, `CardKey`, `Card`, `CardAttributes`, `CardVariant`, `Price`, `Expansion`, `Deck`, `DeckContents`, `Legality`, `Validation` |
-| `:games:api` | `GameDefinition`, `GameCapabilities`, `Rule`, `FilterPresentation`, `DeckFormat`, `DeckBoard`. Depends only on `:core`. |
-| `:games:pokemon` (later `:games:lorcana`, ...) | that game's definition, rules and filter presentation. Depends on `:games:api`. |
+| `:games:api` | `GameDefinition`, `GameCapabilities`, `Rule`, `FilterPresentation`, `DeckFormat`, `DeckBoard`, `ValidationIssue` and the presentation data types. No Compose. Depends on `:core` and `:backend:contract` (for `CardQuery` and `Clause`) *(amendment 1, A5)*. |
+| `:games:pokemon:impl` (later `:games:lorcana:impl`, ...) | that game's definition, rules, filter presentation and presentation data. No Compose. Depends on `:games:api`. |
+| `:games:public-ui` | the Compose contract a game implements (`GameUi`), specified in design 0006. Depends on `:games:api` and `:common:compose`. |
+| `:games:pokemon:ui` | that game's symbols, attributes block and strings. Depends on `:games:public-ui` and its own `impl`. |
 | `:backend:contract` (design 0002) | wire types, `CardQuery`, each game's search schema with bundled option lists |
 | `:data:network:api`, `:impl`, `:direct`, `:test` (design 0002) | `CatalogApi` and its backend, direct-mode and fake implementations |
 | `:data:db:catalog` | the catalog database, adapters, DAOs, drivers (`AppScope`) |
@@ -456,7 +485,7 @@ Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Featu
 
 This removes the inversion the review found: `:core` no longer refers to `Rule`, and no feature `api` module is needed by `:core`.
 
-Only `:games:pokemon` is created in Phase 3. Other game modules arrive with their games.
+Only the `:games:pokemon` group is created in Phase 3. Other games' groups arrive with their games. A game is a group of two modules, as a feature is a group, by maintainer decision *(amendment 1, A5)*; where this document says "one module per game" or `:games:pokemon`, read the group.
 
 **Two ways to reach the data, one interface.** Mobile builds call the backend. Desktop calls Scrydex directly with a key the user enters, and does not ship until that mode is complete. Both sit behind `CatalogApi` and return the same wire types, because direct mode uses the same mapper the backend does (design 0002). The app's mappers therefore have one input shape. There are four shapes in all (Scrydex DTO, wire type, database row, domain) and the app owns the last two and the mapping into them.
 
@@ -800,11 +829,11 @@ CREATE TABLE booster_pack_cards (
 | Item | Response |
 |---|---|
 | Collection key and granularity | Changed. `collection_entries` has a UUID id and optional condition and grade, by maintainer decision; unrecognised variants are kept (section 5.3). |
-| Price row volume | Changed. Prices are JSON per variant with a denormalised headline price; list requests carry prices only on expansion pages, per 0002 (section 6). |
+| Price row volume | Changed. Prices are JSON per variant with a denormalised headline price; every list route carries raw prices and no graded prices, per 0002 (section 6). |
 | Upsert needs a dialect | Changed. A 3.24+ dialect is required and every upsert has a full round-trip test (section 5.4). |
 | Expansion upsert from card payloads | Changed. Partial summaries insert only when the row is missing (section 8). |
 | Scope: six game modules, boards | Kept, by maintainer decision (module per game, boards now). Only `:games:pokemon` is created in Phase 3, and `GameCapabilities` holds only flags that something reads. |
-| Query model gaps | Changed. Exclusive bounds, a defined `TextMatch`, the `attacks.*` fix; nested `orderBy` and string ranges are on the verify list (section 7). |
+| Query model gaps | Changed. The query model moved to design 0002 (`CardQuery` in `:backend:contract`), which owns its semantics and its verify list; hand-built query strings, with the `attack.*` field-name bug, are gone (section 7). |
 | Evolution by search | Changed. Grouping uses `evolves_from` within the deck only; "evolves into" is dropped by maintainer decision (section 9). |
 | Rollout problems | Changed. New packages, unused modules first, one switch-over, the 2027-03-01 date, deletion of the old database file (Rollout). |
 | Losses not listed | Changed. Listed in Appendix C. |

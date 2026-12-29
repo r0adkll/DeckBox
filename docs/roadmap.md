@@ -12,7 +12,7 @@ This file is authoritative for the workstream's decisions. The tracking issue, [
 
 ## Decisions
 
-Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the accepted doc is authoritative for the detail. Designs [0001](design/0001-multi-game-card-model.md) (multi-game card model and schema) and [0002](design/0002-scrydex-access-and-proxy.md) (Scrydex access and backend) were accepted on 2026-12-29.
+Made by the maintainer on 2026-12-29, except where a row says "delegated": the maintainer handed those to the coordinator, who decided them the same day (round 8). Where a design doc covers a topic, the accepted doc is authoritative for the detail. Designs [0001](design/0001-multi-game-card-model.md) (multi-game card model and schema) and [0002](design/0002-scrydex-access-and-proxy.md) (Scrydex access and backend) were accepted on 2026-12-29.
 
 ### Workstream
 
@@ -23,6 +23,8 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Exempt from design review | Mechanical Campfire-parity work, plain bug fixes, and changes already recorded in these tables. The Settings rebuild is not exempt: it is user-facing UI and needs a design. |
 | Merging | The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests. |
 | Order of work | Modernize first, with the design track in parallel. |
+| Switch-over date | 2027-03-01 is a target for merging the Phase 3 switch-over (#440), not a hard deadline. The app is unreleased, so the only consequence of missing it is that development builds on `modern` show no card data until the switch-over lands. Scope is not cut and review is not skipped to meet it. (Delegated.) |
+| Switch-over decision dates | On 2027-02-01 (the generic filter sheet is merged, unused) and 2027-02-08 (a signed build reads its own Keychain item back) the coordinator reports status and asks the maintainer. The fallbacks in the switch-over scope do not apply automatically. (Delegated.) |
 | Commits | No co-author trailers or generated-with lines. |
 | Renovate backlog | The 17 stale Renovate PRs were closed; the toolchain upgrade supersedes them. Renovate has been paused (#392, PR #420) until #415 re-enables it. |
 
@@ -39,6 +41,16 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Text on Japanese cards | English text is shown where available, with the printed name always visible. |
 | Mobile distribution | Google Play and the App Store only. |
 | Desktop release | Desktop does not ship until direct mode (a Scrydex key supplied by the user) is complete. |
+| Desktop key storage | Storing the user's Scrydex key in the operating system's credential store is a gate for the Phase 3 switch-over. The key is never saved unprotected: with no usable credential store it is kept for the current run only. The gate is satisfied by the macOS Keychain store working in a signed, notarised build and checked by hand. The Windows and Linux stores are not a gate: each is enabled once it has been checked by hand on that system, and until then that system keeps the key for the current run only. (What satisfies the gate: delegated.) |
+| Desktop test machines | Windows and Linux test machines are available for those checks. |
+| Desktop with no key | The app opens normally. Decks and collection work; catalog screens show a "Connect Scrydex" state that links to the settings pane. There is no blocking first-run gate. (Delegated.) |
+| Desktop spend | Direct mode never spends a Scrydex credit automatically on data it already has: stale data shows its age with an explicit refresh. Loading something not yet stored still costs a credit. A local daily credit limit, adjustable by the user, applies, and the app tells users that Scrydex bills overage and to set Scrydex's own cap. |
+| Desktop packaging | Compose Multiplatform's own native packaging and signing (jpackage through the Compose Gradle plugin), not Conveyor. |
+| Desktop signing | An Apple Developer ID certificate and notarisation credentials are available. Setting them up is a maintainer action, preceded by a deliverable: a step-by-step setup wizard, an interactive script that walks through creating and exporting the certificate, storing the notarisation credentials, the Gradle signing configuration and the CI secrets. |
+| Device backups | On Android and iOS, backups include the app preferences and the user database, and exclude the catalog database and the image cache. The anonymous session id is backed up with the preferences, so a restored app opens its restored user database. (Delegated.) |
+| Export and delete of user data | A one-way export file and a delete-everything action ship before the first public release. Import is left to design 0003. (Delegated.) |
+| Attribution | The app credits Scrydex by name as the source of card data and prices, in addition to the card copyright holders. The wording is drafted in design 0005, and the maintainer must read and approve it before public release. (Delegated.) |
+| Privacy policy and terms | Static pages on `deckboxtcg.app`. Needed before the public release, not for the switch-over. |
 | Public release | The official public mobile release waits for Scrydex's written confirmation of its terms. Private and tester builds may use the backend meanwhile. |
 | Deck validation without legality data | Where a game has no legality data, the app validates construction rules only (deck size, copy limits, required card types) and the UI says so. Decided for Magic. Scrydex's documented card fields include no legality data for any game; whether Pokémon cards carry it is still to be verified. |
 | Deck boards | In the schema from the start. |
@@ -49,9 +61,13 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Deck legality | Validation and legality are computed on demand from card snapshots, not stored. |
 | "Evolves into" | Dropped entirely. Scrydex documents no `evolves_to` field, only `evolves_from`. |
 | Price freshness | At launch, prices for long-tail cards may be up to about 8 days old. The UI shows the date on any price fetched more than 48 hours ago. |
+| Pricing UI at the switch-over | Cut to the minimum, design 0004: pricing rules, money formatting, a price card with raw prices only, a value summary in the deck and booster pack builders, and removal of the marketplace cards and buy buttons. Prices on tiles and rows, sort by price, collection value, graded prices, trends and condition or grade on collection entries move to a Phase 5 pricing design. |
+| Deck and booster pack value | Each card counts at its cheapest priced variant (near-mint raw market price), as today. The headline price in design 0001 and the price sort in design 0002 are unchanged. |
+| Cardmarket euro prices | Their loss is accepted: no EUR prices, trend, averages or EUR deck total until Scrydex provides them. |
+| Stale prices on tiles | When tiles gain prices (Phase 5), a stale price shows a clock icon on the tile and its date on card detail. |
 | Graded prices and trends | Optional throughout. They may be absent on the Starter plan; where they are, the app hides graded valuation instead of showing zero. |
 | Marketplace buy links | Dropped. Scrydex documents no marketplace URLs. |
-| Pokémon artwork | Pokémon character art, Poké Ball loaders and bundled real card-back images are removed before the first public release, replaced by a neutral card back, with an attribution screen added. |
+| Pokémon artwork | Pokémon character art, Poké Ball loaders and bundled real card-back images are removed before the first public release, replaced by a neutral card back. Card attribution is added as a section of the About pane in settings, crediting the card copyright holders and Scrydex by name; it is not a separate screen. |
 | Game symbols | Today's energy symbols stay. Each new game's symbols are decided in its Phase 4 review. |
 | Beta games | Listed in the game list with a Beta label. |
 | App name and store listing | The app keeps the name DeckBox, with a game-neutral subtitle. Supported games are listed in the store description, not the title. The icon is revisited before public release. |
@@ -65,7 +81,7 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Backend | A Kotlin Ktor server at `api.deckboxtcg.app`, not a serverless proxy. Chosen so it can later support accounts and server-side deck storage and sync. |
 | Scrydex plan | Starter ($29/month) now. Moving to Growth is an explicit later decision, when multi-game is ready. |
 | Abuse protection | Firebase App Check now. Accounts may become required later. |
-| Backend sequencing | The contract module, the Scrydex module and direct mode are built first, which protects the 2027-03-01 cutoff. The backend is built in parallel once the contract exists, and is not gated on Scrydex's reply about its terms. Of the Phase 3 work, only the public mobile release waits for that reply; monetization and serving price snapshots also wait on Scrydex's answers. |
+| Backend sequencing | The contract module, the Scrydex module and direct mode are built first, so the 2027-03-01 target does not depend on the backend. The backend is built in parallel once the contract exists, and is not gated on Scrydex's reply about its terms. Of the Phase 3 work, only the public mobile release waits for that reply; monetization and serving price snapshots also wait on Scrydex's answers. |
 | First backend version | Minimal: a scheduled sync from Scrydex, one credit ledger with adjustable limits, read routes (expansions, cards, batch, search, prices), App Check verification, an entitlement name on every request (always `anonymous`), daily price snapshots that are collected and not yet served, and a small authenticated admin web page (usage, limits, kill switch, sync control). Deferred to design 0003 or later: on-demand price refresh, tiers and per-tier allowances, demand-weighted refresh order, budget partitions, a public status page, a price-history route and user routes. |
 | Credit limits | Adjustable at runtime from the admin page. Spend is capped at the current Scrydex plan unless the maintainer explicitly sets an overage allowance (default 0), which can never exceed Scrydex's own overage cap. |
 | Scrydex overage cap | Set to its minimum in Scrydex's dashboard. It is the outer hard stop behind the ledger. |
@@ -76,6 +92,8 @@ Made by the maintainer on 2026-12-29. Where a design doc covers a topic, the acc
 | Desktop | Direct mode: desktop calls Scrydex with a key supplied by the user, not the backend. |
 | Databases | Two: a disposable catalog database, and a protected user database that keeps a snapshot of every card the user has touched. |
 | Game modules | One module group per game, laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`. The exact names are settled when design 0006 is accepted. |
+| Game and language settings | Owned by design 0005 (settings), as one interface in the settings feature's `api` module. Design 0006 (multi-game UX) consumes it. |
+| Switch-over scope | One shared list of the UI and settings work required at the switch-over (#440), with sizes, risks and cut order, is kept in `docs/design/switch-over-scope.md`, accepted with design 0006. |
 | Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
 | Cut-over to the new model | Phase 3 builds the new data layer as unused modules, then switches every feature over in one change. It is a hard cut-over with no data carried across, since the app is a re-release. |
 
@@ -130,9 +148,9 @@ Runs alongside Phase 1 and produces documents, not code.
 | [0001](design/0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29) |
 | [0002](design/0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29) |
 | 0003 (provisional) | Accounts, entitlements and monetization | To draft |
-| 0004 | Pricing model and UI | Draft, PR #468 |
-| 0005 | Settings rebuild | Draft, PR #467 |
-| 0006 | Multi-game UX: game switching, per-game filters, deck rules and theming | Draft, PR #466 |
+| [0004](design/0004-pricing-ui.md) | Pricing UI for the switch-over | Accepted (2026-12-29) as the switch-over minimum; the rest awaits a Phase 5 pricing design |
+| [0005](design/0005-settings.md) | Settings rebuild | Accepted (2026-12-29) |
+| [0006](design/0006-multi-game-ux.md) | Multi-game UX: game switching, per-game filters, deck rules and theming | Accepted (2026-12-29) |
 | Planned | Product scope: sealed products, listings, card scanning | To draft |
 
 Live verification against Scrydex needs an account and key, which the maintainer is setting up. The maintainer is also putting the questions listed under "Scrydex's terms" in design 0002 to Scrydex, and asking for the answer in writing. The items to verify with a key are listed in both designs and at the end of `docs/research/scrydex-api.md`.
@@ -148,8 +166,8 @@ Live verification against Scrydex needs an account and key, which the maintainer
 - One change that switches every feature to the new modules and removes the old ones.
 - English and Japanese Pokémon cards, with English as the default.
 - Feature parity with the Pokémon app as it stood at the end of Phase 1, minus marketplace buy links and "evolves into".
-- Target: the switch-over is merged before March 1, 2027.
-- Before the first public release: Pokémon character art, Poké Ball loaders and bundled real card-back images are removed, and the icon is revisited.
+- Target, not a hard deadline: the switch-over is merged before March 1, 2027.
+- Before the first public release: Pokémon character art, Poké Ball loaders and bundled real card-back images are removed, the icon is revisited, export and delete of user data ship, and the maintainer approves the attribution wording.
 - The official public mobile release waits for Scrydex's written confirmation. Private and tester builds may use the backend before then. Desktop ships when direct mode is complete.
 
 ### Phase 4: More games
@@ -158,7 +176,7 @@ Lorcana and Magic: The Gathering first, since they are generally available on Sc
 
 ### Phase 5: Expanded features
 
-Price history, graded prices and population reports, sealed products, listings, card scanning through Scrydex's vision endpoint, and release automation. Each needs its own design doc.
+A pricing design for what design 0004 deferred (prices on tiles and rows, sort by price, collection value, graded prices, trends, condition and grade on collection entries). Price history, graded prices and population reports, sealed products, listings, card scanning through Scrydex's vision endpoint, and release automation. Each needs its own design doc.
 
 ### Phase 6: Accounts and monetization
 
