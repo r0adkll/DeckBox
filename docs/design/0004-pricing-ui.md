@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft.** Written 2026-12-29 by an agent session for issue #462. Tracking issue: #388. PR: to be linked once opened.
+**Draft.** Written 2026-12-29 by an agent session for issue #462. Tracking issue: #388. PR: #468.
 
 - **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Price snapshots"), both accepted.
 - **Blocks:** the Phase 3 switch-over, #440, which has a hard date of 2027-03-01. The part #440 needs is separated out in [Minimum for the switch-over](#minimum-for-the-switch-over) and can be accepted before the rest.

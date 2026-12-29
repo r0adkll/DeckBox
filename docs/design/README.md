@@ -46,7 +46,7 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 | 0001 | Multi-game card model and schema | In review, PR #389 |
 | 0002 | Scrydex access and backend | In review, PR #390 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
-| 0004 | Pricing UI | In review |
+| 0004 | Pricing UI | In review, PR #468 |
 
 Planned, not yet started: multi-game UX (game switching, per-game filters, deck rules and theming); product scope.
 
