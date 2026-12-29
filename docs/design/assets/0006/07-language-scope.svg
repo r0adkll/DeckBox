@@ -21,90 +21,58 @@
 <rect x="34" y="162" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="34" y1="162" x2="96" y2="249" stroke="#dedede" stroke-width="1"/>
 <line x1="96" y1="162" x2="34" y2="249" stroke="#dedede" stroke-width="1"/>
-<rect x="72" y="166" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="82" y="176" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="104" y="162" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="104" y1="162" x2="166" y2="249" stroke="#dedede" stroke-width="1"/>
 <line x1="166" y1="162" x2="104" y2="249" stroke="#dedede" stroke-width="1"/>
-<rect x="142" y="166" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="152" y="176" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="174" y="162" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="174" y1="162" x2="236" y2="249" stroke="#dedede" stroke-width="1"/>
 <line x1="236" y1="162" x2="174" y2="249" stroke="#dedede" stroke-width="1"/>
-<rect x="212" y="166" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="222" y="176" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="244" y="162" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="244" y1="162" x2="306" y2="249" stroke="#dedede" stroke-width="1"/>
 <line x1="306" y1="162" x2="244" y2="249" stroke="#dedede" stroke-width="1"/>
-<rect x="282" y="166" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="292" y="176" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="34" y="258" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="34" y1="258" x2="96" y2="345" stroke="#dedede" stroke-width="1"/>
 <line x1="96" y1="258" x2="34" y2="345" stroke="#dedede" stroke-width="1"/>
-<rect x="72" y="262" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="82" y="272" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="104" y="258" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="104" y1="258" x2="166" y2="345" stroke="#dedede" stroke-width="1"/>
 <line x1="166" y1="258" x2="104" y2="345" stroke="#dedede" stroke-width="1"/>
-<rect x="142" y="262" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="152" y="272" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="174" y="258" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="174" y1="258" x2="236" y2="345" stroke="#dedede" stroke-width="1"/>
 <line x1="236" y1="258" x2="174" y2="345" stroke="#dedede" stroke-width="1"/>
-<rect x="212" y="262" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="222" y="272" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="244" y="258" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="244" y1="258" x2="306" y2="345" stroke="#dedede" stroke-width="1"/>
 <line x1="306" y1="258" x2="244" y2="345" stroke="#dedede" stroke-width="1"/>
-<rect x="282" y="262" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="292" y="272" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="34" y="354" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="34" y1="354" x2="96" y2="441" stroke="#dedede" stroke-width="1"/>
 <line x1="96" y1="354" x2="34" y2="441" stroke="#dedede" stroke-width="1"/>
-<rect x="72" y="358" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="82" y="368" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="104" y="354" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="104" y1="354" x2="166" y2="441" stroke="#dedede" stroke-width="1"/>
 <line x1="166" y1="354" x2="104" y2="441" stroke="#dedede" stroke-width="1"/>
-<rect x="142" y="358" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="152" y="368" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="174" y="354" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="174" y1="354" x2="236" y2="441" stroke="#dedede" stroke-width="1"/>
 <line x1="236" y1="354" x2="174" y2="441" stroke="#dedede" stroke-width="1"/>
-<rect x="212" y="358" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="222" y="368" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="244" y="354" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="244" y1="354" x2="306" y2="441" stroke="#dedede" stroke-width="1"/>
 <line x1="306" y1="354" x2="244" y2="441" stroke="#dedede" stroke-width="1"/>
-<rect x="282" y="358" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="292" y="368" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="34" y="450" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="34" y1="450" x2="96" y2="537" stroke="#dedede" stroke-width="1"/>
 <line x1="96" y1="450" x2="34" y2="537" stroke="#dedede" stroke-width="1"/>
-<rect x="72" y="454" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="82" y="464" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="104" y="450" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="104" y1="450" x2="166" y2="537" stroke="#dedede" stroke-width="1"/>
 <line x1="166" y1="450" x2="104" y2="537" stroke="#dedede" stroke-width="1"/>
-<rect x="142" y="454" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="152" y="464" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="174" y="450" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="174" y1="450" x2="236" y2="537" stroke="#dedede" stroke-width="1"/>
 <line x1="236" y1="450" x2="174" y2="537" stroke="#dedede" stroke-width="1"/>
-<rect x="212" y="454" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="222" y="464" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <rect x="244" y="450" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
 <line x1="244" y1="450" x2="306" y2="537" stroke="#dedede" stroke-width="1"/>
 <line x1="306" y1="450" x2="244" y2="537" stroke="#dedede" stroke-width="1"/>
-<rect x="282" y="454" width="20" height="13" rx="3" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
-<text x="292" y="464" font-size="8" fill="#2b2b2b" font-weight="bold" text-anchor="middle">JA</text>
 <circle cx="100" cy="164" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="100" y="168" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
 <line x1="20" y1="618" x2="320" y2="618" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="35.5" y="626" width="44" height="22" rx="11" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
 <text x="57.5" y="663" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Decks</text>
 <rect x="110.5" y="626" width="44" height="22" rx="11" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="132.5" y="663" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Packs</text>
+<text x="132.5" y="663" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Booster packs</text>
 <rect x="185.5" y="626" width="44" height="22" rx="11" fill="none" stroke="#9a9a9a" stroke-width="1.2"/>
 <text x="207.5" y="663" font-size="10" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Expansions</text>
 <rect x="260.5" y="626" width="44" height="22" rx="11" fill="#dedede" stroke="#2b2b2b" stroke-width="1.2"/>
@@ -124,9 +92,9 @@
 <circle cx="631" cy="324" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="631" y="328" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
 <rect x="361" y="358" width="170" height="28" rx="14" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
-<rect x="361" y="358" width="85" height="28" rx="14" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
-<text x="403" y="377" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Printed</text>
-<text x="488" y="377" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">English</text>
+<rect x="446" y="358" width="85" height="28" rx="14" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<text x="403" y="377" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Printed</text>
+<text x="488" y="377" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">English</text>
 <circle cx="543" cy="362" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="543" y="366" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
 <rect x="357" y="398" width="276" height="108" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
@@ -147,7 +115,7 @@
 <rect x="357" y="518" width="276" height="64" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.2"/>
 <text x="369" y="540" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Prices</text>
 <text x="369" y="562" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Near mint  ¥2,480</text>
-<text x="621" y="562" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">as of 3 days ago</text>
+<text x="621" y="562" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="end">Checked 21 Dec</text>
 <circle cx="631" cy="520" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="631" y="524" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">7</text>
 <circle cx="679" cy="72" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
@@ -157,23 +125,23 @@
 <text x="696" y="108" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Settings. One search runs in one language.</text>
 <circle cx="679" cy="134" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
 <text x="679" y="138" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
-<text x="696" y="138" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Filters survive a change of scope. They</text>
-<text x="696" y="154" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">use English values in both languages.</text>
+<text x="696" y="138" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Filters survive a change of scope, except</text>
+<text x="696" y="154" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">the expansion filter, which is cleared.</text>
 <circle cx="679" cy="180" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
 <text x="679" y="184" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
-<text x="696" y="184" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Cards that are not English carry a language</text>
-<text x="696" y="200" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">badge wherever tiles from both languages</text>
-<text x="696" y="216" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">can meet: decks, favorites, collection.</text>
+<text x="696" y="184" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">No language badge here: every tile is in the</text>
+<text x="696" y="200" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">chosen language. Badges appear only where</text>
+<text x="696" y="216" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">languages mix: decks, favorites, booster packs.</text>
 <circle cx="679" cy="242" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
 <text x="679" y="246" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
-<text x="696" y="246" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The name is shown as printed, with the</text>
+<text x="696" y="246" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The printed name is always shown, with the</text>
 <text x="696" y="262" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">English name beside it where Scrydex</text>
 <text x="696" y="278" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">provides one.</text>
 <circle cx="679" cy="304" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
 <text x="679" y="308" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
-<text x="696" y="308" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Printed or English text. Drawn only when</text>
-<text x="696" y="324" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">the card has a translation. The choice is</text>
-<text x="696" y="340" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">remembered.</text>
+<text x="696" y="308" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">English text by default, per field where a</text>
+<text x="696" y="324" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">translation exists. Drawn only when the card</text>
+<text x="696" y="340" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">has one. The choice is a setting (0005).</text>
 <circle cx="679" cy="366" r="9" fill="#1565c0" stroke="#1565c0" stroke-width="1.2"/>
 <text x="679" y="370" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">6</text>
 <text x="696" y="370" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The game module supplies this block.</text>

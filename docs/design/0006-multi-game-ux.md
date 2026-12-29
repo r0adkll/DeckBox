@@ -1,41 +1,75 @@
 # Design 0006: Multi-game UX
 
-- **Status:** Draft (2026-12-29). PR #466
-- **Tracking issue:** #464 (parent #388)
-- **Related:** 0001 Multi-game card model and schema (accepted), 0002 Scrydex access and backend (accepted), #462 pricing UI, #463 settings rebuild, #440 Phase 3 switch-over
+## Status
+
+**Draft, revision 2 (2026-12-29).** Tracking issue: #464 (parent #388). PR: #466.
+
+- **Builds on:** design 0001 (card model) and design 0002 (Scrydex access and backend), both accepted.
+- **Revised together with** design 0004 (pricing UI, PR #468) and design 0005 (settings, PR #467).
+- **The one list of what the Phase 3 switch-over (#440) needs** across all three is [`switch-over-scope.md`](switch-over-scope.md), added with this revision.
+- Facts about Scrydex come from `docs/research/scrydex-api.md`, written from the public docs without a live key. Anything marked *(unverified)* is flagged there as inferred, inconsistent or absent.
+
+## Changes in this revision
+
+This revision answers the independent review on PR #466 and applies the maintainer's round 6 and round 7 decisions.
+
+**Maintainer decisions applied**
+
+| Decision | Effect here |
+|---|---|
+| Games are a module group per game, as Campfire groups a feature: `:games:<game>:impl` and `:games:<game>:ui` | Section 3. The "rules might run on the backend" argument is dropped; the split follows the project's own module convention. |
+| The filter sheet is rebuilt from the search schema **for the switch-over** | Designed in section 4 and listed as an early, explicit task in the scope document, against the reviewer's advice to defer it. The risk is stated there. |
+| Japanese and English prints are the same card for deck checks; a card that cannot be matched is "could not be checked" | Section 2. A missing English name now makes the card unchecked, which closes the false pass the review found. |
+| Japanese cards show English text where available, printed name always visible | Section 2. The wireframe that showed "Printed" selected is corrected. |
+| Pokémon character art, Poké Ball loaders and the bundled card-back images are removed before the first public release; today's energy symbols stay; each later game's symbols are decided in its own review | Section 5. |
+| Beta games are listed with a Beta label. The app keeps the name DeckBox with a game-neutral subtitle | Sections 5 and 6. |
+| Design 0005 owns game and language settings | This document's `GameSettings` and its `:features:mygames` data layer are gone. Section 2 names what it reads. |
+
+**Review items, by number in the review**
+
+| # | Review item | Resolution |
+|---|---|---|
+| 1 | Module cycle; `:backend:contract` missing | Data types sit in `:games:api`, below both the shared widgets and the game modules. The Compose contract is a separate small module. The table names every edge (section 3). |
+| 2 | The switch-over list was incomplete | Replaced by [`switch-over-scope.md`](switch-over-scope.md), which includes the filter sheet, deck tags from computed validation, the picker, the settings interface and the Japanese tip. The fallback keeps structured validation. |
+| 3 | Favorites has no key | Its own `FavoritesScreen(game)` (section 2). |
+| 4 | "Filters survive a change of scope" is false for the expansion filter | It is cleared with a notice, and expansion options load per scope (section 4). |
+| 5 | Two sources of truth for the current game; first root key unspecified | The root key is the source of truth. A factory builds the first stack; restoration rules are stated (section 7). |
+| 6 | Language edges | Each is specified in section 2: Japanese switched off again, the copy-limit false pass, the text default, partial translations, deck text export. |
+| 7 | No accessibility section | Section 8. |
+
+Responses to the "should consider" items and the conflicts table are in [Appendix E](#appendix-e-responses-to-the-review).
 
 ## Summary
 
-1. **One current game scopes the app.** The four root tabs stay as they are and show one game at a time. A switcher button appears in the root chrome only when the user has more than one game in "My games". With one game there is no switcher, so the first release looks like today's app.
-2. **The game travels in screen keys, not in ambient state.** Root screens take a `Game`; card and expansion screens take the keys from design 0001. Adding a second game then adds a switcher and nothing else.
-3. **Language is a scope on catalog screens, not a mode of the app.** Browse and Expansions get an English/Japanese switch once Japanese is switched on for the game. Decks and collections mix languages freely.
-4. **Shared chrome owns every screen. A game supplies leaves through one interface, `GameUi`:** symbols, the attributes block on card detail, deck sections, validation messages, expansion grouping and copy.
-5. **The app's identity is neutral.** Pokémon art leaves shared UI. A game gets one accent colour and a project-drawn glyph, used only where a game is named.
+1. **One current game scopes the app.** The four root tabs show one game at a time. A switcher appears only when the user has more than one game, so the first release looks like today's app.
+2. **The game travels in screen keys.** Root screens take a `Game`; card and expansion screens take design 0001's keys.
+3. **Language is a scope on catalog screens, not a mode of the app.** Browse and Expansions get an English/Japanese switch once Japanese is on. Decks, booster packs and favorites mix languages.
+4. **Shared screens own everything; a game supplies data and a few leaves.** Rules, filters, deck sections and grouping are plain data from the game's `impl` module. Its `ui` module supplies only symbols, the attributes block on card detail, and strings.
+5. **Filters are built from the game's search schema,** not written per game.
+6. **The app's identity is neutral.** A game gets one accent colour and a project-drawn glyph, used only where a game is named.
 
 ## Context
 
-DeckBox's UI assumes Pokémon as thoroughly as its data model does. What exists today, from reading the code on `modern`:
+DeckBox's UI assumes Pokémon as thoroughly as its data model does. From the code on `modern`:
 
 | Area | Today |
 |---|---|
-| Root (`shared/.../root/Home.kt`) | Four tabs: Decks, Booster packs, Expansions, Browse. A bottom bar at compact width or compact height, otherwise a rail. A second back stack shows detail screens beside the main one when the rail is in use; `ExpansionDetailScreen` is the only screen that asks for it. |
+| Root (`shared/.../root/Home.kt`) | Four tabs: Decks, Booster packs, Expansions, Browse. A bottom bar at compact width or height, otherwise a rail. A second back stack shows detail screens beside the main one; `ExpansionDetailScreen` is the only screen that asks for it. |
+| First back stack | Built as `listOf(DecksScreen())` in three platform entry points, above the root. |
 | Screen keys (`common/screens/Screens.kt`) | No key carries a game. `BrowseScreen` takes a `SuperType`; card and expansion screens take bare ids. |
-| Loaders and empty states (`common/compose/widgets`) | `PokeballLoadingIndicator`, `SpinningPokeballLoadingIndicator`, and empty views drawn with Snorlax, Psyduck, the three Kanto starters, a Pokémon egg and a Pokédex. They are used by every feature. |
-| Card back | `PokemonCardBack` shows one of three bundled bitmaps of the real card back (English, Japanese, legacy). |
-| Card detail (`features/cards/ui`) | `InfoCard` draws HP, type icons, weaknesses, resistances and retreat cost. Related cards are "similar", "evolves from" and "evolves to". Price cards are TCGPlayer and Cardmarket. |
-| Deck builder (`common/compose/widgets/builder`) | `CardUiModel` groups by `SuperType`, draws evolution lines, and has tips named Pokémon, Trainer and Energy. `DeckBuilderUiEvent.AddCards` takes a `SuperType`. |
-| Filters (`ui/filter`) | `FilterUiState` hard-codes the three supertypes; `TypePicker` draws energy types. |
+| Favorites | A pseudo-expansion, `Expansion.FAVORITES`, handled inside the expansion detail and card pager presenters. |
+| Filters (`ui/filter`) | `FilterUiState` hard-codes the three supertypes, subtypes and rarities. Five concept-specific specs: type, attribute, rarity, expansions, slider. |
+| Deck builder (`common/compose/widgets/builder`) | `CardUiModel` groups by `SuperType`, draws evolution lines, and has tips named Pokémon, Trainer and Energy. `AddCards` takes a `SuperType`. |
 | Deck list | `TagSlice` reads `legalities.standard`, `.expanded` and `.unlimited`. |
-| Expansions | Grouped by `series`. |
-| Icons | Project-owned Pokémon vectors in `DeckBoxIcons`, plus 74 distinct icons from the material-icons library across 71 files. Campfire bans that library; #416 tracks the replacement. |
-| Copy | "Browse all Pokemon cards", "Pokemon Card Placeholder", and deck headers Pokémon, Trainer, Energy. |
-| Deep links | None. The Android manifest declares only the launcher intent. |
+| Deck export | `TextConverter` and `ImageConverter` group by `SuperType`. |
+| Card detail | `InfoCard` draws HP, type icons, weaknesses, resistances and retreat cost. |
+| Collection | No collection list screen exists: only the per-card editor and progress bars on expansions. |
+| Art | Poké Ball loaders, empty views drawn with seven Pokémon characters and props, and three bundled bitmaps of the real card back. |
+| Icons | Project-owned Pokémon vectors, plus the material-icons library in 71 files (#416 replaces it). |
 
-Design 0001 gives the UI what it needs to stop assuming: `Game`, keys that include game and language, `GameDefinition` with capabilities, formats, boards and rules, and canonical English values beside native text for Japanese cards. It left the presentation to this document.
+Design 0001 gives the UI what it needs to stop assuming: `Game`, keys with game and language, `GameDefinition`, and canonical English values beside native text. It left presentation to this document.
 
-Campfire's root (`app/common/.../root/ui/LoggedIn.kt` on `main`) is the model for the chrome: a main back stack keyed on the user session, a second back stack for the supporting pane, an adaptive layout with slots for a bottom bar, a rail and a wide rail, and an account switcher that lives in the navigation chrome. The game switcher here follows that pattern.
-
-Facts about Scrydex come from `docs/research/scrydex-api.md`, which was written from the public docs without a live key. Anything marked *(unverified)* below is flagged there as inferred, inconsistent or absent.
+**Campfire's root** (`LoggedIn.kt`) is the model for the chrome: an adaptive layout, a second back stack for the supporting pane, and an account switcher in the navigation chrome that hides when there is one account. Campfire keeps its scope ambient (root screens are objects; the session keys the composition). This design departs from that for the game, and section 7 says why.
 
 ## Goals and non-goals
 
@@ -43,30 +77,31 @@ Facts about Scrydex come from `docs/research/scrydex-api.md`, which was written 
 
 1. A user who plays one game never sees multi-game machinery.
 2. Adding the second game needs no change to navigation, screen keys or saved state.
-3. No feature module branches on the game. Per-game presentation plugs in through one interface, in a module that only the app depends on.
+3. No feature module branches on the game.
 4. Shared UI carries no publisher's artwork, and the app never implies endorsement.
-5. A feature that a game cannot support is hidden or annotated, never shown broken.
-6. The part needed for the Phase 3 switch-over (#440, before 2027-03-01) is small and named.
+5. A feature a game cannot support is hidden or annotated, never shown broken.
+6. What the switch-over needs is named, sized and separate from what waits.
 
 **Non-goals**
 
-- Price presentation: #462. This document only says where the price block sits.
-- The layout of Settings: #463. This document lists the settings it needs.
-- Each game's own rules, formats, filters and board list: that game's review in Phase 4.
-- A redesign of the root tabs, of the collection feature, or of the deck builder beyond boards.
+- Price presentation: design 0004.
+- The layout of Settings and the settings themselves: design 0005.
+- Each game's own rules, formats, filters, boards and symbols: that game's review in Phase 4.
+- A collection list screen, and collection value across games. "Collection" here means the per-card editor and expansion progress.
 - Accounts, tiers and ads: design 0003.
-- Branding decisions. They are listed as questions.
+- Deep links. None exist, and a link to a deck cannot be stable until sync or sharing is designed.
 
 ## Proposal
 
 ### 1. Choosing and switching the game
 
-**Recommendation: one current game, app-wide, chosen from "My games".**
+**One current game, app-wide, chosen from "My games".**
 
-- **My games** is the set of games the user has said they play. It is stored per user session.
-- **The current game** is one of them. It decides what the four root tabs list and what "New deck" and "New booster pack" create.
-- **The switcher** is a button showing the current game's glyph and name. It is drawn only when My games holds more than one game. On phones it sits at the start of the top bar of each root screen and opens a bottom sheet. With a rail it is the rail's header and opens a dropdown. Both list My games with a deck and collection count read from the user database, and end with "Add or remove games".
-- **Switching** resets the main back stack to the same tab for the new game and clears the supporting pane. `MainDetailNavigator.resetRoot` already does exactly this when the tab changes.
+- **My games** is the set of games the user plays; **the current game** is one of them. Both are settings in design 0005's `GameSettings`.
+- **The switcher** is a button with the current game's glyph and name, drawn only when My games holds more than one game. It lists My games, each with a count of decks and of owned cards (two count queries on the user database), marks Beta games, and ends with "Add or remove games".
+- **Where it sits.** With a rail it is the rail's header and opens a dropdown. On phones it sits at the start of the top bar and opens a bottom sheet. Each root screen owns its top bar today and Browse's is a full-width search field, so the switcher comes from a shared app-bar module (`:ui:appbar`, the way Campfire places its library switcher), not from a screen embedded four times. On compact Browse and Expansions it takes the leading slot and the language switch stays on its own row beneath.
+- **Switching** calls `resetRoot` to the same tab for the new game with Circuit's `saveState` and `restoreState`, so each game keeps its own back stack, scroll position and query per tab. The supporting pane is cleared.
+- **A screen that shows one thing is scoped by that thing.** A deck, card or expansion renders with its own game, whatever the current game is, and opening it does not change the current game.
 
 ![Home with one game](assets/0006/02-home-one-game.svg)
 
@@ -74,381 +109,457 @@ Facts about Scrydex come from `docs/research/scrydex-api.md`, which was written 
 
 ![Game switcher](assets/0006/04-game-switcher.svg)
 
-**The three models compared.**
+All of this is Phase 4. In Phase 3 the game is the constant `Game.Pokemon` and nothing above is drawn.
 
-| | (a) Current game scopes the app | (b) All games mixed, filter per screen | (c) Game tabs in each section |
-|---|---|---|---|
-| One-game user (most users) | Nothing extra on screen | Nothing extra if filters hide at one game; otherwise a filter on every screen | Nothing extra if the strip hides at one game |
-| Several games | One switch changes everything; two taps | Decks of all games in one list; each screen keeps its own game | One tap, always visible |
-| Decks and collections belong to one game | Natural: lists hold one game | Lists mix things that cannot be combined; "New deck" must ask for a game every time | Natural |
-| Search and Expansions | One game per request, as the API works | A mixed search is one request per game, and sort order across games is undefined. An expansion list across six games is thousands of rows | One game per request |
-| State to keep consistent | One value | One per screen; Browse can be on Magic while Decks shows Pokémon | One per section, unless synced, in which case it is (a) drawn as a strip |
-| Cost on screen | One button in existing chrome | A filter row on four screens | A tab row on four screens, and six games do not fit a phone |
-| While only Pokémon ships | Invisible | Invisible | Invisible |
+**Why this model.** The alternatives are every game mixed with a filter on each screen, or game tabs inside each section. Mixing serves one real want, seeing every deck at once, and pays for it everywhere else: search and expansion lists are one request per game, and a list of decks from games that cannot be combined needs "New deck" to ask for a game every time. Tabs per section, kept in sync, are this model with a more expensive control. The comparison table is in [Appendix C](#appendix-c-the-three-models-compared).
 
-(b) serves one real want, seeing every deck at once, and pays for it on every other screen. (c) with synced tabs is (a) with a more expensive control. (a) is also what Campfire does for accounts and libraries.
+**What it costs.** A player of several games cannot see all decks in one list, and switching takes two taps. A cross-game deck list could be added later as a view inside Decks.
 
-**What (a) costs.** A player of several games cannot see all decks in one list, and switching takes two taps. A cross-game deck list could be added later as a view inside Decks without undoing anything here; it is not proposed now.
-
-**Screens that show one thing are scoped by that thing, not by the current game.** A deck, card or expansion opened from a link, a search result or the back stack renders with its own game's `GameUi`, whatever the current game is. Opening it does not change the current game.
-
-**First run.**
-
-- **While only Pokémon ships** there is no first-run screen. My games is `{Pokémon}` and the app opens on Decks.
-- **Once a second game ships**, a new install shows "Which games do you play?": the games in the build, none preselected, at least one required. The same screen is "Add or remove games" later.
-- **A user updating from the Pokémon-only release** keeps `{Pokémon}`, skips the screen, and sees a one-time card on Decks saying other games are available.
-- **Removing a game** from My games hides it. Its decks and collection stay in the user database and return when it is added again.
+**First run.** While only Pokémon ships there is no first-run screen. Once a second game ships, a new install asks "Which games do you play?", with at least one required; the first one picked becomes the current game. A user updating from the Pokémon-only release keeps Pokémon and sees a one-time card on Decks. Removing a game hides it; its decks and collection stay in the user database.
 
 ![First run](assets/0006/01-first-run.svg)
 
 ### 2. Languages
 
-Decided already: English is the default, Japanese is switched on per game, a search runs in one language, and decks and collections may mix languages (design 0001, section 3).
-
-- **Switching Japanese on** is a per-game setting under the game's entry in Settings. Until then nothing about language is drawn. Browse shows a one-time tip that Japanese cards exist.
-- **Language scope** is a two-segment switch, "English | 日本語", on Browse and on Expansions. It is drawn only when the game has more than one language switched on. The last scope used is remembered per game. It applies in deck-edit mode too, so a deck can take cards from both.
-- **Filters survive a change of scope**, because filters run over canonical English values. That holds on the backend; in desktop direct mode it is *(unverified)* (design 0001, section 3).
-- **A language badge** ("JA") is drawn on a card tile whenever the list can hold more than one language: decks, booster packs, favorites, collection, and search results in the non-default scope.
-- **Names.** A Japanese card shows its printed name with the English name beside it where Scrydex provides one. Sorting and grouping use the English name, falling back to the printed one.
-- **Card text.** Card detail has a "Printed | English" switch for attack, ability and rules text. It is drawn only when the card carries a translation, and the choice is remembered. The default follows the app's own language, which today means English where available. Scrydex describes translation coverage as work in progress, so some cards will show printed text only.
-- **Icons do not change with language.** Type and cost symbols resolve from canonical values.
-- **Prices keep their currency.** Japanese raw prices are in yen. A deck that mixes languages shows a subtotal per currency; #462 owns that layout.
-- **A card the canonical mapper could not complete** (`canonicalIncomplete`) is listed in deck validation as "could not be checked", separate from errors.
-
-On the backend a Japanese-scope search matches either the printed or the English name, so "charizard" finds リザードン (design 0002). In desktop direct mode Scrydex matches the printed name only unless a translation field proves queryable *(unverified)*; the maintainer has accepted small differences there.
+Decided already: English is the default, Japanese is switched on per game, a search runs in one language, and decks may mix languages (design 0001).
 
 ![Language scope and Japanese card text](assets/0006/07-language-scope.svg)
 
-### 3. Shared chrome and what a game supplies
+![Expansions with a second language, and a card with no translation](assets/0006/10-expansions-language.svg)
 
-**The rule.** A game module never contributes a screen, a presenter or navigation. It supplies data, pure functions and leaf composables, and shared chrome decides where they go.
+**What follows the setting, and what follows the data.**
 
-```kotlin
-// :games:ui:api (sketch)
-interface GameUi {
-  val game: Game
-  val identity: GameIdentity        // name, glyph, accent colour, legal notice
-  val symbols: GameSymbols          // cost and type iconography
-  val cards: CardPresentation       // subtitle, attributes block, related-card queries
-  val decks: DeckPresentation       // sections, counters, board labels, validation messages
-  val expansions: ExpansionPresentation   // grouping
-  val text: GameText                // filter labels, nouns, empty-state copy
-}
-```
+| Follows the *setting* (Japanese switched on for the game) | Follows the *data* (the card or list at hand) |
+|---|---|
+| The "English \| 日本語" scope switch on Browse, Expansions and the deck builder's card picker | The language badge on a tile |
+| The Japanese expansion list | The Printed/English text switch on a Japanese card |
+| The "Japanese cards exist" tip | A Japanese card's link to its expansion, which always opens |
 
-Each game contributes one `GameUi` into a `Map<Game, GameUi>` in `AppScope`. The root provides the map as a composition local, and a screen's UI wraps its content in `GameScope(state.game)`, so leaves such as a symbol resolve the right game without parameter drilling. Member signatures are in Appendix A.
+So switching Japanese off again removes the scope switch and resets the scope to English, and every Japanese card already in a deck, booster pack or favorites still shows its badge, its text switch and its prices.
 
-| Surface | Shared chrome owns | The game supplies |
-|---|---|---|
-| Card tile | Image, count, collection bar, language badge, placeholder, 63:88 shape | Nothing in the first version |
-| Card detail | Image and holo effect, name, expansion, number, rarity, variants, prices (#462), collection, the related-cards rows | `cards.subtitle`, the `cards.Attributes` block, `cards.related` as titled queries ("evolves from") |
-| Filter sheet | Sheet, sections and a control per field kind, from design 0002's search schema and `GameDefinition.filterPresentation` | Labels (`text`) and option icons (`symbols`) |
-| Deck builder | List, counts, add and remove, the board frames, the validation sheet | `decks.sections`, `decks.counters`, board labels, `decks.message` |
-| Expansion list | The three card styles, search, favorites row | `expansions.group` |
-| Empty states, loaders | Layout and neutral art | Copy only |
-| Card back | One neutral placeholder | Nothing |
+**Scope.**
 
-**Symbols.** `GameSymbols` turns a token (`Fire`, `{B}`, `amber`) into a composable and splits cost strings such as `{2}{B}` into text and tokens. A token the game does not know is drawn by a shared `GenericSymbol`: a disc with a short label. A game with no icon set at all still renders, and every symbol carries its token name for screen readers.
+- The scope switch is drawn only when the game has more than one language on. The last scope is one setting per game, shared by Browse, Expansions and the card picker: changing it in one changes the others.
+- The scope is read from settings by the presenter, not carried in the screen key. That is the ambient pattern this design rejects for the game (section 7). It is accepted here because a restored screen in the "wrong" language is still a correct screen, and the alternative puts a language in four more keys for a preference.
 
-**Boards.** `GameDefinition.boards` lists a game's boards. Each has one of three kinds, and the builder draws them in one scroll:
+**Badges.** A language badge ("JA") is drawn on a card that is not English, only in lists that can mix languages: decks, booster packs and favorites. A search or an expansion in one scope draws none, because the switch already says which language is shown.
 
-- **Main:** the deck's list, sectioned by the game.
-- **Pinned** (a leader or commander): a slot above the list. Tapping an empty slot opens Browse filtered to cards that may go there. This replaces `BrowseScreen(superType = ...)`.
-- **Section** (a sideboard): a headed section below the main board with its own count.
+**Favorites** becomes its own screen, `FavoritesScreen(game)`, opened from the Favorites row on Expansions. It lists the game's favorites in every language, with badges and no scope switch. The pseudo-expansion goes; the card pager takes its source as a sealed type (an expansion, a search, favorites, a deck).
 
-A card moves between boards from its long-press menu. A game with only a main board, which is Pokémon, draws no board headers and looks as the builder does today. Tabs per board were considered and rejected: a one-card leader board does not deserve a tab, and a sideboard is checked against the main deck, so they belong on one screen.
+**Names.** A Japanese card shows its printed name, always, with the English name beside it where Scrydex provides one. Sorting and grouping use the English name and fall back to the printed one.
 
-![Deck list with boards](assets/0006/05-deck-boards.svg)
+**Card text** (maintainer decision).
 
-**Validation messages.** A rule returns issues as a code with arguments and card keys. `decks.message` turns an issue into a sentence. Rules stay free of UI strings and can be tested, and later run on the backend, without Compose.
+- The default is English where available. A "Printed | English" switch on card detail changes it; the choice is design 0005's card text setting.
+- **Translation is per field.** In English mode each attack, ability and rule shows its translation if it has one and its printed text if not. The switch is drawn when at least one field has a translation. A card with none shows printed text and a line saying no translation is available.
+- Symbols do not change with language: they resolve from canonical values.
 
-**Modules.**
+**Deck checks** (maintainer decision).
+
+![A deck that mixes languages, and cards that could not be checked](assets/0006/09-mixed-language-deck.svg)
+
+- **English and Japanese prints of a card count as the same card** for the copy limit, matched on the English name. Language is irrelevant to format legality: a Japanese print is checked exactly as its English print is.
+- **A card that cannot be matched is "could not be checked".** That covers a card the canonical mapper could not complete, and a card with no English name. Such a card is never passed silently and never counted as a separate card. This closes a false pass in design 0001, where a missing English name fell back to the printed name and four English plus four Japanese copies would validate; it needs the amendment listed below.
+- The summary never says a deck is valid while any card is unchecked, and the unchecked cards are listed with what the user should check by hand.
+
+**Deck text export and import.**
+
+- Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id and number, and the export sheet warns that other tools may not read those lines.
+- Import reads English lists only, as today.
+- `TextConverter` and `ImageConverter` are rewritten against deck sections at the switch-over, since `SuperType` is deleted.
+
+**Search.** On the backend a Japanese-scope search matches the printed or the English name (design 0002). In desktop direct mode it matches the printed name only unless a translation field proves queryable *(unverified)*; the maintainer has accepted small differences there.
+
+**The tip.** Browse shows a one-time tip that Japanese cards can be switched on. It is small, and it is the first thing to cut from the switch-over.
+
+### 3. Shared screens and what a game supplies
+
+**The rule.** A game never contributes a screen, a presenter or navigation. It supplies data, pure functions and a few leaf composables, and shared screens decide where they go.
+
+**Modules** (maintainer decision: a group per game).
 
 | Module | Contents | Depends on |
 |---|---|---|
-| `:games:api` (0001) | `GameDefinition`, capabilities, rules, boards, filter presentation data. No Compose. | `:core` |
-| `:games:pokemon` (0001) | Pokémon's definition and rules. No Compose. | `:games:api` |
-| `:games:ui:api` (new) | `GameUi` and its member interfaces, `GameScope`, `LocalGameUi` | `:games:api`, `:common:compose` |
-| `:games:ui:pokemon` (new) | Pokémon's `GameUi`: energy symbols and type colours (moved from `:common:compose`), the attributes block, evolution lines, strings | `:games:ui:api` |
-| `:features:mygames:{api,impl,ui}` (new) | `GameSettings`, the switcher, the My games screen | `:games:ui:api` from `ui` |
-| `:ui:attribution` (new, as in Campfire) | The attribution screen | `:games:ui:api` |
+| `:games:api` | `GameDefinition`, capabilities, rules, boards, filter presentation, and the plain data that describes a deck or a card to shared UI: `DeckSection`, `DeckItem`, `DeckTip`, `TextPart`, `ValidationIssue`. No Compose. | `:core`, `:backend:contract` |
+| `:games:pokemon:impl` | Pokémon's definition: rules, formats, filter presentation, deck sections and counters, expansion grouping, related-card queries. No Compose. | `:games:api` |
+| `:games:public-ui` | The Compose contract: `GameUi`, `GameScope`, `LocalGameUi`. Named as `:features:decks:public-ui` is. | `:games:api`, `:common:compose` |
+| `:games:pokemon:ui` | Pokémon's `GameUi`: energy symbols and type colours, the attributes block, strings. | `:games:public-ui`, `:games:pokemon:impl` |
+| `:games:test` | A fake second game, for tests of shared screens. | `:games:public-ui` |
 
-Feature `ui` modules depend on `:games:ui:api` and never on a game's module. This puts each game in two modules, logic and UI, where the roadmap records "one module per game". The split keeps rules free of Compose so the backend can run them when decks are stored server-side. It is open question 1.
+- **No cycle.** `:common:compose` depends on `:games:api` for the data types its builder widgets draw, and on nothing above it. Where a widget needs a game's symbol it takes a slot, which the feature UI fills from `LocalGameUi`. `GenericSymbol`, the fallback, lives in `:common:compose`.
+- **Feature `ui` modules** depend on `:games:api` and `:games:public-ui`, never on a game. Only the app modules depend on `:games:<game>:impl` and `:ui`.
+- **`:games:api` depends on `:backend:contract`** because a related-cards row and a picker are queries (`CardQuery`, `Clause`). Design 0001 says it depends only on `:core`; that is an amendment.
 
-**What this asks of designs 0001 and 0002.** These refine types that 0001 names without giving a shape:
+**What the game's `impl` supplies, as data.** All of it is testable without Compose, and labels are keys that the game's `ui` module resolves.
 
-1. `FilterPresentation` carries group, order and a control hint. Labels and icons resolve in the game's UI module, since `:games:api` has no Compose.
-2. `DeckBoard` has an id, a kind (main, pinned, section), size limits and optional clauses for the picker. A format may narrow the list of boards.
-3. `Validation` carries structured issues, not finished sentences.
-4. `GameCapabilities` gains the flags in section 5. Each is read by something named there.
+| Supplied | Used by |
+|---|---|
+| Deck sections for a board: id, label key, symbol token, items (single cards or groups such as an evolution line), an optional tip | The deck and booster pack builders, deck export |
+| Deck counters | The builder header |
+| Expansion groups | The expansion list |
+| Related-card rows: a label key and a query | Card detail |
+| Pickers: an id and the clauses it stands for ("basic Energy", "evolves from this card") | The card picker |
+| Filter presentation: group, order, control hint and label key per search field | The filter sheet (section 4) |
+| Validation issues, structured | The deck check |
 
-None changes a schema or a wire type.
+**What the game's `ui` supplies.**
 
-### 4. Theming, art and attribution
+```kotlin
+// :games:public-ui. Provisional until a second game's review gives a second data point.
+interface GameUi {
+  val game: Game
+  val identity: GameIdentity                                   // name, glyph, accent, notice
+  @Composable fun Symbol(token: String, modifier: Modifier)    // falls back to GenericSymbol
+  fun knows(token: String): Boolean
+  @Composable fun Attributes(card: Card, textMode: CardTextMode, modifier: Modifier)
+  @Composable fun label(key: String): String                   // section, filter, tip and counter labels
+  @Composable fun message(issue: ValidationIssue.GameSpecific): String
+}
+```
 
-- **Neutral identity.** The app keeps one colour scheme (today's blue seed, or dynamic colour on Android) in every game.
-- **One accent per game.** `identity.accent` colours the game's glyph, the selected row in the switcher and the card-back placeholder. It never re-themes a screen. A full scheme per game was rejected: it imitates the publisher's brand, fights dynamic colour, and multiplies every screenshot and test by six.
-- **A glyph, not a logo.** `identity.glyph` is a project-drawn mark. Publishers' logos and wordmarks are not used. Game names appear as plain text.
-- **Pokémon art leaves shared UI.** The Poké Ball loaders become one neutral loader. Empty states get neutral, project-owned illustrations. `PokemonCard`, `PokemonCardGrid` and `PokemonList` become `CardTile`, `CardGrid` and `CardList`. Energy symbols and type colours move to `:games:ui:pokemon`.
-- **Card back.** The three bundled bitmaps of the real card back are replaced by one drawn placeholder. They are reproductions of a copyrighted design, and each further game would need its own.
-- **Character art.** Recommended: remove it from the app, not move it into the Pokémon module. It is open question 2.
-- **Icons.** All shared icons come from `DeckBoxIcons`. The material-icons library goes under #416; this design adds the glyphs, a switcher chevron and a language badge to that set.
-- **Attribution.** A screen under Settings lists, for each game in the build, the copyright holder's notice and a statement that DeckBox is not affiliated with, endorsed or sponsored by them, plus a line crediting Scrydex for data. The short non-affiliation line also appears on the My games screen. Scrydex's docs recommend attributing images to their copyright holders. No requirement to credit Scrydex was found in them; the credit is a courtesy.
-- **Symbols are a judgement call.** Energy, mana and ink symbols are the publishers' marks used as game notation. `GenericSymbol` is the fallback that needs no one's artwork. Which games ship drawn likenesses is open question 3, and the answer may differ once the app carries ads or subscriptions.
+Each game contributes one `GameUi` into a map in `AppScope`. The root provides the map as a composition local, and a screen wraps its content in `GameScope(state.game)`. The interface is designed from one implementation; it is frozen at what Pokémon uses and marked provisional.
 
-### 5. Games with gaps
+| Surface | Shared screen owns | The game supplies |
+|---|---|---|
+| Card tile | Image, count, collection bar, language badge, placeholder | Nothing |
+| Card detail | Image, name, expansion, number, rarity, variants, prices (0004), collection, related rows | The `Attributes` block; related rows as data |
+| Filter sheet | Everything | Presentation data, labels, symbols |
+| Deck builder | List, counts, add and remove, board frames, the check sheet | Sections, counters, tips as data; labels |
+| Expansion list | Card styles, search, favorites row | Groups as data |
+| Empty states, loaders, card back | Layout and neutral art | Nothing |
 
-**The rule.** Hide what cannot work. Annotate what works in part. Never show a control that leads to an empty or wrong result. Root tabs never appear or disappear per game; a gap is explained inside the tab.
+**The card picker.** Today the builder opens Browse with a `SuperType`. That type is deleted, so the picker is Phase 3 work. Browse takes a picker id, `BrowseScreen(game, deckId, packId, board, pickerId)`, and the presenter resolves the id to clauses through the game definition. A screen key holds only ids, so it stays saveable. The fixed clauses show as a locked chip above the user's own filters.
 
-Three cases show the range; the full table is Appendix D.
+**Validation.** `Rule.check` returns structured issues, not sentences:
 
-- **Magic has no legality data** (decided in the roadmap). Validation checks construction rules, and the summary strip and details sheet say "Construction rules only". Format tags on deck cards and the legality filter are hidden.
-- **Riftbound's documented card is thin:** type, domain, artist and rules. Nothing is flagged. Card detail shows the image, header and rules text, and the sections that have no data are simply absent.
-- **One Piece and Riftbound are in beta on Scrydex,** whose terms allow beta features to be withdrawn. They carry a "Beta" label wherever games are listed. If one is withdrawn, its tabs say the catalog is unavailable, and its decks still open from their snapshots.
+- shared cases that shared UI words itself (`DeckSize`, `CopyLimit`, `Unchecked`), so no game re-implements "too many copies";
+- `GameSpecific(code, args)` for the rest, worded by the game's `ui`;
+- each with the cards it concerns.
 
-### 6. Adaptive layout, deep links and restoring state
+**Deck tags.** The deck list's Standard/Expanded/Unlimited tags come from the computed check against the game's formats, replacing the three legality fields `TagSlice` reads today.
 
-- **Layout is unchanged in shape.** Compact width or height: bottom bar, switcher in the top bar. Otherwise: rail with the switcher as its header, and the supporting pane for detail screens. Desktop is the rail layout. Moving to Campfire's adaptive scaffold is Phase 1 work and does not change this design.
+**Boards** (Phase 4). A game's boards have one of three kinds, drawn in one scroll: the main list; a pinned slot above it (a leader or commander), which opens the picker; and a headed section below (a sideboard). A card moves between boards from its menu (section 8). Pokémon has one board and draws no board headers.
+
+![Deck list with boards](assets/0006/05-deck-boards.svg)
+
+**Capabilities.** Design 0001's `GameCapabilities` stays as accepted, including price capability from the backend. Flags for beta status, a missing expansion list, expansion progress and deck text formats are added by the Phase 4 review of the first game that needs each. Nothing in Phase 3 reads them.
+
+### 4. The filter sheet
+
+The maintainer decided the generic filter sheet is built for the switch-over. Today's sheet is five hand-written Pokémon specs over hard-coded state, so this is a rewrite of `:ui:filter`.
+
+![The filter sheet](assets/0006/08-filter-sheet.svg)
+
+**Inputs.**
+
+- **The search schema** (design 0002's `SearchSchema`, bundled per game): each field's id, kind, operators, whether it is numeric, and its options.
+- **The game's `FilterPresentation`:** for each field id, a group, an order, a control hint and a label key.
+
+**Controls,** chosen from the field's kind and the hint:
+
+| Control | For | Notes |
+|---|---|---|
+| Chips | A choice with few options | Single or multiple, from the operators the field allows |
+| Searchable list | A choice with many options (rarity, subtype) | Opens from a row that shows the count selected |
+| Symbol grid | A choice the presentation marks as symbols (type) | Symbols from the game's `ui`, each with a text name |
+| Range | A numeric field (HP) | A slider with two number fields; bounds from the schema |
+| Text | A text field (artist) | Contains-match |
+| Expansion picker | The expansion field | A searchable list of the current scope's expansions |
+
+**State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck. `FilterUiState` carries the built field list, not per-concept members.
+
+**Rules.**
+
+- **Changing language scope keeps every selection except the expansion,** which is cleared with a short notice ("Expansion filter cleared: expansions differ by language"). Japanese expansions have different ids. Expansion options are loaded per scope. Today's "visible expansion format" option goes the same way.
+- **Option labels are the schema's English values** in the first release. Per-option string resources would be hundreds per game.
+- **A field the schema has and the presentation lacks** is still shown, last, under "More", and a test fails so it gets a proper place.
+- In desktop direct mode a filter on a canonical value is *(unverified)* for Japanese scope (design 0001, section 3).
+
+**Tests.** Every schema field has presentation and a label. Every control kind renders and round-trips its selection. The clause builder is tested against the same fixtures as design 0002's query translation, so the sheet cannot produce a query the backend rejects.
+
+**Sequencing.** It depends only on the contract (#426) and `:games:api` (#433), so it can be built and tested as an unused module ahead of #440 and swapped in there. Size and risk are in the scope document.
+
+### 5. Theming, art and attribution
+
+These are maintainer decisions and facts about the code. This document draws no legal conclusions.
+
+- **Neutral identity.** One colour scheme (today's blue seed, or dynamic colour on Android) in every game.
+- **One accent per game,** chosen by the project for contrast and not taken from a publisher's palette. It colours the glyph, the selected switcher row and the card-back placeholder. It never re-themes a screen.
+- **A glyph, not a logo.** A project-drawn mark per game. Game names appear as plain text.
+- **Removed before the first public release** (decided): the seven Pokémon character and prop illustrations, the two Poké Ball loaders, and the three bundled bitmaps of the real card back. They are replaced by a neutral loader, neutral empty-state art and one drawn card-back placeholder.
+- **Kept** (decided): today's project-drawn energy symbols, which move to `:games:pokemon:ui`.
+- **Each later game's symbols** are decided in that game's Phase 4 review. `GenericSymbol`, a disc with a short label, renders any token a game has no drawing for.
+- **Beta games** (One Piece and Riftbound on Scrydex today) are listed like any other with a "Beta" label (decided).
+- **Attribution** is a section of design 0005's About pane: each game's notice from `GameIdentity.notice`, and a credit to Scrydex. The open-source licence list is a separate screen there. Both are required before the first public release, not at the switch-over.
+- **Renames.** `PokemonCard`, `PokemonCardGrid` and `PokemonList` become `CardTile`, `CardGrid` and `CardList`.
+
+### 6. Name and store listing
+
+Decided: the app keeps the name DeckBox, with a game-neutral subtitle. The roadmap already records that it is a fresh app. The listing's description, screenshots and launcher icon are the maintainer's to review for Pokémon-only wording and imagery before a second game ships; this design changes nothing about them.
+
+### 7. Navigation, layout and restoring state
+
+- **Layout is unchanged in shape.** Compact width or height: bottom bar. Otherwise: rail, and the supporting pane for detail screens.
 
 ![Root at expanded width](assets/0006/06-root-expanded.svg)
 
-- **Keys carry the scope.** `DecksScreen(game)`, `BoosterPackScreen(game)`, `ExpansionsScreen(game)` and `BrowseScreen(game, ...)`. Card and expansion screens take `CardKey` and `ExpansionKey`, which contain game and language. A deck screen takes the deck id, and the deck knows its game.
-- **One reader of the current game.** Only the root reads the current-game setting, to build the tabs. Presenters take the game from their screen. A saved back stack therefore restores correctly by construction, and presenter tests need no ambient state.
-- **Restoring after process death.** The saved back stack is restored as it is. If its root game is no longer in My games, the root resets to Decks for the current game.
-- **Deep links.** None exist today and none are needed for Phase 3. The shape is reserved so links are stable when they arrive: `deckbox://{game}/{language}/cards/{id}`, `deckbox://{game}/{language}/expansions/{id}`, `deckbox://decks/{id}`. A link opens its target on top of the current stack without changing the current game. A link to a game outside My games still opens, with an offer to add the game.
+- **Keys carry the game.** `DecksScreen(game)`, `BoosterPackScreen(game)`, `ExpansionsScreen(game)`, `BrowseScreen(game, ...)`, `FavoritesScreen(game)`. Card and expansion screens take `CardKey` and `ExpansionKey`. A deck screen takes the deck id; the deck knows its game.
+- **This departs from Campfire,** whose root screens are objects and whose scope is ambient. Cards, expansions and decks carry a game through their keys regardless; the real decision is only the root keys, the pickers and the importer, about thirty construction sites. The benefit: presenters need no ambient state in tests, a restored stack is correct by construction, and `saveState`/`restoreState` can keep a stack per game because the root key differs per game.
+- **One source of truth: the root key's game.** The tab row is built from it, not from the setting.
+  - *First launch of a process.* A factory in the shared app module builds the first stack, replacing the three hand-written `listOf(DecksScreen())`. In Phase 3 it returns `DecksScreen(Game.Pokemon)`. In Phase 4 it reads the current game synchronously from settings, which design 0005's store allows.
+  - *A restored stack wins.* If its root game differs from the stored current game, the setting is updated to match.
+  - *The restored game is unavailable* (no longer in My games, in the build or in the backend's config): the root resets to Decks for the stored current game, or the first of My games, with a notice.
+  - *Switching* writes the setting and resets the root together.
 
-### 7. Naming, store listing and onboarding
+### 8. Accessibility
 
-Not decided here. What stops being true once a second game ships:
+- **Moving a card between boards** never depends on long-press. Each card row has an overflow button with "Move to…"; long-press on touch and right-click on desktop open the same menu.
+- **Japanese text is tagged as Japanese** (a locale on the text span) wherever a printed name or printed card text is shown, so screen readers pronounce it and the right glyphs are chosen. English names beside it are not tagged.
+- **Descriptions.** The language badge reads "Japanese". The switcher button reads "Current game: Pokémon. Switch game". A Beta label reads "Beta" as part of its row. Every symbol has a text name; in the filter's symbol grid the name is the option's label.
+- **The scope switch and the text switch** are single-choice groups: each segment has the selected state and a text label, and the group has a name ("Card language", "Card text").
+- **The accent is never the only signal.** The selected switcher row also has a selection mark; a selected segment also has weight. The accent's contrast against its background is checked by a test for each game in light, dark and a set of dynamic-colour schemes, with a neutral fallback where it fails.
+- **Unchecked cards** are marked with an outline and words, not colour.
+- **Large text.** On compact width the switcher shows the glyph alone above a font scale of about 1.3, keeping its description. Two-segment switches grow to full width and then stack. Filter chips wrap.
+- **The filter sheet** is fully operable by keyboard on desktop; a range is also two number fields.
 
-- The in-app name "DeckBox" and the id `app.deckbox.android` are already neutral. The store title, subtitle, description, screenshots and launcher icon are the maintainer's to review for Pokémon-only wording and imagery.
-- Store rules on using other companies' names and artwork in listings differ between the stores and are stricter than what an app may show inside.
-- Onboarding now has one question to ask, in section 1. Whether the Pokémon-only release needs any onboarding is unchanged by this design.
+### What the switch-over needs
 
-The questions are 5 to 7 under Open questions.
+[`switch-over-scope.md`](switch-over-scope.md) is the single list, shared with designs 0004 and 0005: each item with its owner, module, dependencies and size, what is not required, and what to cut if the date is at risk. This document does not restate it.
 
-### 8. What Phase 3 needs, and what waits
+**Before the first public release:** the art removals and replacements in section 5, and the attribution section. **With the second game (Phase 4):** My games, the switcher and first run, glyphs and accents, board frames, the capability flags, `:games:test`'s fake game in shared-screen tests.
 
-Issue #440 excludes a game switcher and anything Pokémon in two languages does not need.
+### Amendments required to accepted designs
 
-**At the switch-over (#440, before 2027-03-01)**
+Made in the separate amendment PR, for the maintainer's approval. None changes a database schema or a wire type.
 
-1. Screen keys carry `Game`, `CardKey` and `ExpansionKey`; presenters take the game from the screen.
-2. A setting that switches Japanese on, and the language scope switch on Browse and Expansions.
-3. Printed and English names, the Printed/English text switch, and the language badge.
-4. The "could not be checked" group in deck validation.
-5. `:games:ui:api` and `:games:ui:pokemon`, with only the members Phase 3 reads: symbols, the attributes block, related queries, deck sections and counters, validation messages, expansion grouping and filter labels. The switch-over rewrites each of those composables against the new `Card` anyway; this decides which module the rewrite lands in.
-6. The two strings that say "Pokémon" where they mean "card".
-
-**If the date is at risk,** item 5 is the one to drop. The Pokémon composables stay where they are and read `CardAttributes.Pokemon` directly, and extracting them becomes the first task of Phase 4. Items 1 to 4 stay: 1 is cheap now and touches saved state and every presenter test later, and 2 to 4 are what Japanese cards need.
-
-**Before the first public release** (which also waits on Scrydex's answer about its terms)
-
-- The attribution screen and notices.
-- The card-back placeholder in place of the bundled bitmaps.
-- The answers to open questions 2 and 5.
-
-**With the second game (Phase 4)**
-
-- My games, the switcher, first run and the "new games" card.
-- Glyphs and accents.
-- Board frames in the builder.
-- Capability notes other than language.
-- The neutral loader and empty-state art, if not done sooner.
-- `GenericSymbol`.
+| Design | Amendment |
+|---|---|
+| 0001 section 3, item 4 | A card with no English name is marked incomplete and is reported "could not be checked"; the duplicate rule does not fall back to the printed name. |
+| 0002 "Query translation" (mapper) | The mapper sets the incomplete flag when the English name is missing. |
+| 0001 section 9 | `Validation` carries structured issues (`DeckSize`, `CopyLimit`, `Unchecked`, `GameSpecific`). `FilterPresentation` carries a label key, group, order and control hint; icons resolve in the game's `ui`. `DeckBoard` has an id, a kind, limits and a picker id. `GameDefinition` gains the presentation data in section 3. |
+| 0001 section 10, roadmap "Game modules" | `:games:pokemon` becomes `:games:pokemon:impl` and `:games:pokemon:ui`; `:games:public-ui` is added; `:games:api` depends on `:core` and `:backend:contract`. |
 
 ## Alternatives considered
 
-**Mixed games with per-screen filters, and per-section game tabs.** Compared in section 1.
+**Mixed games with per-screen filters; per-section game tabs.** Section 1 and Appendix C.
 
-**A full colour scheme per game.** Rejected in section 4.
+**The current game as ambient state,** as Campfire does. Fewer constructor parameters. Not chosen, for the reasons in section 7.
 
-**Game modules contribute whole screens** (a Pokémon card detail, a Magic card detail). It gives each game complete freedom. Rejected: pricing, collection, navigation and adaptive behaviour would be written six times and drift, and a game with thin data would need a full screen to show almost nothing.
+**One module per game holding rules and UI.** The roadmap's original wording. Superseded by the maintainer's decision to group modules per game as features are grouped.
 
-**Everything driven by data, with no composables from game modules.** The game would describe its card as rows of label, value and icon tokens. It suits Riftbound and fails Pokémon's attacks and Magic's faces without growing into a layout language. Rejected for the attributes block. Kept where it fits: filters, deck sections, expansion groups and validation messages are data.
+**Game modules contribute whole screens.** Complete freedom per game. Not chosen: pricing, collection, navigation and adaptive behaviour would be written once per game and drift.
 
-**One Compose module per game holding rules and UI.** It matches "one module per game" literally and saves a module per game. Not recommended: rules would depend on Compose and could not run on the backend.
+**Everything as data, with no composables from a game.** Suits a game with thin data and fails Pokémon's attacks and Magic's card faces without growing into a layout language. Not chosen for the attributes block; chosen for everything else, which is why the `ui` module is small.
 
-**Per-board tabs in the deck builder.** Rejected in section 3.
+**Keep today's five filter specs, re-pointed at the new query,** and build the generic sheet in Phase 4. Smaller for the switch-over. The reviewer advised it; the maintainer chose the generic sheet now. It remains the fallback if the date is at risk (scope document).
 
-**The current game as ambient state read by presenters.** Fewer constructor parameters. Rejected: a restored back stack could disagree with the setting, and every presenter test would need to set the state up.
+**A full colour scheme per game.** Not chosen: it fights dynamic colour and multiplies every screenshot and test by the number of games.
+
+**Per-board tabs in the deck builder.** Not chosen: a one-card leader board does not deserve a tab, and a sideboard is checked against the main deck.
 
 ## Open questions
 
-**For the maintainer**
+**For the maintainer:** none specific to this document. Rounds 6 and 7 answered its questions. The questions that affect the switch-over as a whole are in the scope document and design 0005.
 
-1. **Two modules per game.** May a game be `:games:<game>` for rules and `:games:ui:<game>` for presentation, where the roadmap says one module per game? Recommended: yes.
-2. **Pokémon character art.** Remove Snorlax, Psyduck, the starters, the egg, the Pokédex and the Poké Ball loaders from the app, or keep them inside the Pokémon module? Recommended: remove, and commission or draw neutral art.
-3. **Game symbols.** Ship project-drawn energy, mana and ink symbols inside each game's UI module, or neutral tokens? Recommended: likenesses only for a game whose publisher's fan-content terms the maintainer has read, neutral tokens otherwise. This needs a second look when ads and subscriptions arrive.
-4. **Default text on Japanese cards.** English where available, or as printed? Recommended: English where available, with the printed name always shown.
-5. **Name and listing.** Does "DeckBox" stay the store name, with what subtitle? Is this a new listing or an update to the existing one? Do game names appear in the listing's title or only its description? Does the launcher icon need to change?
-6. **Timing of neutral art.** Must the neutral loader and empty states be in the first public release, or may the Pokémon-only release keep today's art? Recommended: the card back and attribution are required for that release; the rest may wait for Phase 4.
-7. **A website for links.** Should `deckboxtcg.app` serve app links, or do custom-scheme links suffice until sharing is designed?
-8. **Beta games.** Listed like any other with a Beta label, or behind an opt-in? Recommended: listed with the label.
-
-**To verify with a live key.** No new items. This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, and on design 0002's direct-mode checks for Japanese names.
+**To verify with a live key.** No new items. This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, on design 0002's direct-mode checks for Japanese names, and on how complete Scrydex's translations are per field, which decides how often the fallback in section 2 shows.
 
 ## Rollout
 
-Nothing here starts before approval.
+Nothing here starts before approval. Sizes, dependencies and order for the switch-over are in [`switch-over-scope.md`](switch-over-scope.md).
 
-1. **Phase 3, with the new modules (app behaviour unchanged):** add `:games:ui:api` and `:games:ui:pokemon` next to P3-10 (#433). Test the pure functions: deck sections, expansion grouping, message formatting, symbol parsing.
-2. **Phase 3, in the switch-over (#440):** items 1 to 6 of section 8. Presenter tests cover language scope and the text switch. A test asserts that every shipped game has a `GameUi` and that every field in its search schema has a label.
-3. **Before the first public release:** `:ui:attribution`, the card-back placeholder, and the store listing review.
-4. **Phase 4, before the second game's module:** `:features:mygames`, glyphs and accents, board frames, capability notes, neutral art. Each is its own issue. They can be built and tested against Pokémon and a fake second game in `:games:ui:test`.
-5. **Each later game** adds its two modules and goes through its own review. Needing a change to shared chrome for a game means this design missed something, and the fix is a PR against this document.
+1. **Phase 3, ahead of #440, unused:** `:games:api` additions and `:games:pokemon:impl` data (with #433); `:games:public-ui` and `:games:pokemon:ui`; the rebuilt `:ui:filter`. Each is tested on its own.
+2. **Phase 3, in #440:** the key changes and the root factory, the swap to the new filter sheet, the picker, language scope and text, Favorites, deck checks and tags, the export converters.
+3. **Before the first public release:** art removals, the card-back placeholder, attribution.
+4. **Phase 4, before the second game:** My games, the switcher, first run, glyphs and accents, board frames. Built and tested against Pokémon and the fake game.
+5. **Each later game** adds its module group and goes through its own review. Needing a change to shared screens for a game means this design missed something, and the fix is a PR against this document.
 
-**Backing out.** Items in step 4 sit behind "My games holds more than one game", so shipping a build with one game switches all of it off. The fallback for step 1 is in section 8.
+**Backing out.** Step 1 is unused modules. Step 2 is part of #440 and is backed out with it. Step 4 sits behind "My games holds more than one game".
 
-## Appendix A: `GameUi` members
+---
 
-Sketches. Names and parameters are for implementation review.
+## Appendix A: Type sketches
+
+Names and parameters are for implementation review.
 
 ```kotlin
-@Immutable data class GameIdentity(
-  val name: StringResource,        // "Pokémon", "Disney Lorcana"
-  val glyph: ImageVector,          // project-drawn; not the publisher's logo
-  val accent: Color,
-  val notice: StringResource,      // copyright holder and non-affiliation line
-)
-
-interface GameSymbols {
-  @Composable fun Symbol(token: String, modifier: Modifier)
-  fun knows(token: String): Boolean
-  fun parse(text: String): List<TextPart>     // TextPart.Plain | TextPart.Symbol(token)
-}
-
-interface CardPresentation {
-  fun subtitle(card: Card): String?                                    // Lorcana version, Magic type line
-  @Composable fun Attributes(card: Card, textMode: CardTextMode, modifier: Modifier)
-  fun related(card: Card): List<RelatedCards>                          // title + CardQuery
-}
-
-interface DeckPresentation {
-  fun sections(board: DeckBoard, cards: List<Stacked<Card>>): List<DeckSection>
-  fun counters(contents: DeckContents): List<DeckCounter>              // today's Pokémon / Trainer / Energy counts
-  fun boardLabel(board: DeckBoard): StringResource
-  @Composable fun message(issue: ValidationIssue): String
-}
+// :games:api (no Compose)
 
 data class DeckSection(
   val id: String,
-  val title: StringResource,
+  val labelKey: String,
   val symbol: String?,                       // token for the header icon
-  val items: List<DeckItem>,                 // DeckItem.Single | DeckItem.Group (an evolution line)
-  val tip: DeckTip?,                         // "add basic Energy", with an optional picker query
+  val items: List<DeckItem>,
+  val tip: DeckTip?,
 )
+sealed interface DeckItem {
+  data class Single(val card: Stacked<Card>) : DeckItem
+  data class Group(val cards: List<Stacked<Card>>) : DeckItem     // an evolution line
+}
+data class DeckTip(val labelKey: String, val pickerId: String?)
+data class DeckCounter(val labelKey: String, val symbol: String?, val count: Int)
+data class ExpansionGroup(val title: String, val expansions: List<Expansion>)
+data class RelatedCards(val labelKey: String, val query: CardQuery)
+data class Picker(val id: String, val labelKey: String, val clauses: List<Clause>)
 
-interface ExpansionPresentation {
-  fun group(expansions: List<Expansion>): List<ExpansionGroup>         // title + expansions
+sealed interface TextPart {                  // rules text split into text and symbol tokens
+  data class Plain(val text: String) : TextPart
+  data class Symbol(val token: String) : TextPart
 }
 
-interface GameText {
-  fun filterLabel(fieldId: String): StringResource?
-  fun optionLabel(fieldId: String, value: String): StringResource?    // null: show the value
-  val cards: PluralStringResource
-  val browseHint: StringResource             // "Search Pokémon cards"
+sealed interface ValidationIssue {
+  val cards: List<CardKey>
+  data class DeckSize(val actual: Int, val min: Int?, val max: Int?, override val cards: List<CardKey> = emptyList()) : ValidationIssue
+  data class CopyLimit(val name: String, val actual: Int, val limit: Int, override val cards: List<CardKey>) : ValidationIssue
+  data class Unchecked(val reason: UncheckedReason, override val cards: List<CardKey>) : ValidationIssue   // NoEnglishName, Incomplete
+  data class GameSpecific(val code: String, val args: List<String>, override val cards: List<CardKey>) : ValidationIssue
 }
-```
 
-Additions this asks of `:games:api`:
+data class FieldPresentation(val fieldId: String, val group: String, val order: Int, val control: ControlHint, val labelKey: String)
+enum class ControlHint { Auto, Chips, List, Symbols, Range, Text, Expansion }
 
-```kotlin
-data class DeckBoard(
+data class DeckBoard(                        // Phase 4 beyond Main
   val id: String,                            // stored in deck_cards.board
   val kind: Kind,                            // Main, Pinned, Section
   val min: Int?, val max: Int?,
-  val picker: List<Clause> = emptyList(),    // narrows Browse when filling this board
+  val pickerId: String? = null,
 ) { enum class Kind { Main, Pinned, Section } }
 
-data class ValidationIssue(
-  val code: String,                          // "deck.size", "pokemon.basic.missing"
-  val severity: Severity,                    // Error, Unchecked
-  val args: List<String>,
-  val cards: List<CardKey>,
-)
+// added to GameDefinition
+fun sections(board: DeckBoard, cards: List<Stacked<Card>>): List<DeckSection>
+fun counters(contents: DeckContents): List<DeckCounter>
+fun groupExpansions(expansions: List<Expansion>): List<ExpansionGroup>
+fun related(card: Card): List<RelatedCards>
+fun parseText(text: String): List<TextPart>
+val pickers: List<Picker>
+```
 
-data class GameCapabilities(
-  val languages: List<String>,
-  val hasLegalityData: Boolean,
-  val hasExpansionList: Boolean,
-  val hasExpansionProgress: Boolean,
-  val maturity: Maturity,                    // Stable, Beta
-  val deckTextFormats: List<String>,
-  // graded prices and trends come from the backend's config, as in 0001
+```kotlin
+// :games:public-ui
+@Immutable data class GameIdentity(
+  val name: StringResource,
+  val glyph: ImageVector,                    // project-drawn; not a publisher's logo
+  val accent: Color,
+  val notice: StringResource,                // shown in design 0005's About pane
 )
 ```
 
-## Appendix B: screens, state and composables
+`CardTextMode` is declared in `:core`, so a game's `ui` module can take it without depending on the settings feature.
 
-Names follow the target convention (`XScreen`, `XPresenter`, `XUi`, `XUiState`). Screen keys live in feature `api` modules once Phase 1 moves them; until then they stay in `:common:screens`.
+```kotlin
+// :ui:filter
+data class SearchFilter(val selections: Map<String, FieldSelection> = emptyMap())
+sealed interface FieldSelection {
+  data class Values(val values: Set<String>) : FieldSelection
+  data class Range(val min: Double?, val max: Double?) : FieldSelection
+  data class Text(val text: String) : FieldSelection
+}
+fun SearchFilter.toClauses(schema: SearchSchema): List<Clause>
+fun SearchFilter.matches(card: Card, schema: SearchSchema): Boolean
+```
+
+## Appendix B: Screens, state and composables
+
+Screen keys live in feature `api` modules once Phase 1 moves them.
 
 **New**
 
-| Screen | Module | Notes | Phase |
-|---|---|---|---|
-| `GameSwitcherScreen` | `:features:mygames` | Embedded with `CircuitContent` in root top bars and the rail header. State: `current`, `visible`. Draws nothing when My games holds one game. | 4 |
-| `GamePickerScreen` | `:features:mygames` | Overlay: bottom sheet or dropdown. Result: a `Game`, or "manage". | 4 |
-| `MyGamesScreen(firstRun)` | `:features:mygames` | First run and "Add or remove games". | 4 |
-| `AttributionScreen` | `:ui:attribution` | | Before release |
+| Screen | Module | Phase |
+|---|---|---|
+| `FavoritesScreen(game)` | `:features:cards` | 3 |
+| Switcher (a composable slot in `:ui:appbar`), `GamePickerScreen` overlay | `:ui:appbar`, `:features:mygames:ui` | 4 |
+| `MyGamesScreen(firstRun)` | `:features:mygames:ui` | 4 |
 
-`GameSettings` in `:features:mygames:api`, bound in `UserScope`: `currentGame`, `myGames`, `languages(game)`, `searchLanguage(game)` and `cardTextMode`, each with an `observeX()` flow as Campfire's settings have. Phase 3 needs `languages`, `searchLanguage` and `cardTextMode` only, so the interface arrives then and the screens later.
+`:features:mygames` has screens only. Its data is design 0005's `GameSettings`.
 
-**Changed**
+**Changed at the switch-over**
 
 | Screen | Key | State and events |
 |---|---|---|
-| Decks | `DecksScreen(game)` | Adds `game`. Deck tags come from computed validation and the game's formats, replacing three fixed legality fields. |
-| Deck builder | `DeckBuilderScreen(id)` | `boards: ImmutableList<BoardUiModel>` replaces the flat `cards`. `AddCards(board, picker)` replaces `AddCards(superType)`. Adds `MoveCard(key, from, to)`. Validation gains a note and an "unchecked" group. `DeckPriceState` follows #462. |
+| Decks | `DecksScreen(game)` | Deck tags from the computed check and the game's formats. |
+| Deck builder | `DeckBuilderScreen(id)` | Sections from the game; `AddCards(board, pickerId)` replaces `AddCards(superType)`; the check gains an unchecked group. Value follows design 0004. `MoveCard` and several boards are Phase 4. |
 | Deck picker, booster pack picker | add `game` | List only that game's decks or packs. |
-| Booster packs, builder | `BoosterPackScreen(game)` | As decks, with a single board. |
-| Expansions | `ExpansionsScreen(game)` | Adds `languageScope: LanguageScope?` and `ChangeLanguage`. Groups come from `expansions.group`. |
-| Expansion detail | `ExpansionDetailScreen(key: ExpansionKey)` | Progress hidden by capability. |
-| Browse | `BrowseScreen(game, deckId, packId, picker)` | Adds `languageScope` and `ChangeLanguage`. `picker` clauses replace `superType`. |
-| Filter | (embedded) | `FilterUiState.fields` built from the search schema and `filterPresentation`. `subtypes`, `rarities` and the fixed supertype set go. |
-| Card detail, pager | `CardDetailScreen(key: CardKey, ...)` | Adds `textMode`, `canSwitchText` and `SwitchText`. "Evolves into" goes. Related rows come from `cards.related`. |
-| Collection editor | `CardCollectionEditorScreen(key: CardKey)` | Variants are the card's own list (0001). |
-| Deck text importer | add `game` | Shown only when the game has a text format. |
-| Settings | per #463 | Needs entries for games, languages per game and card text. |
+| Booster packs, builder | `BoosterPackScreen(game)` | As decks, one board. |
+| Expansions | `ExpansionsScreen(game)` | `languageScope: LanguageScope?`, `ChangeLanguage`. Groups from the game. |
+| Expansion detail | `ExpansionDetailScreen(key: ExpansionKey)` | No Favorites handling. |
+| Browse | `BrowseScreen(game, deckId, packId, board, pickerId)` | `languageScope`, `ChangeLanguage`, the locked picker chip. |
+| Filter | embedded | Section 4. |
+| Card detail, pager | `CardDetailScreen(key: CardKey, source)` | `textMode`, `canSwitchText`, `SwitchText`. "Evolves into" goes. Related rows from the game. |
+| Collection editor | `CardCollectionEditorScreen(key: CardKey)` | Variants from the card (design 0004). |
+| Deck text importer | add `game` | English only. |
 
 **Shared composables in `:common:compose`**
 
-| Today | Becomes |
-|---|---|
-| `PokemonCard`, `PokemonCardGrid`, `PokemonList` | `CardTile`, `CardGrid`, `CardList` |
-| `PokemonCardBack` and three bitmaps | `CardBackPlaceholder` |
-| `PokeballLoadingIndicator`, `SpinningPokeballLoadingIndicator` | `LoadingIndicator` |
-| `DefaultEmptyView`, `SearchEmptyView` with character art | The same, with neutral art |
-| `PokemonEvolution`, `icons/types/*`, `TiledTypeIcons`, `PokemonTypeColor` | Move to `:games:ui:pokemon` |
-| `CardUiModel` (`SectionHeader(superType)`, `EvolutionLine`, `Tip.Pokemon` ...) | `SectionHeader(section)`, `Group`, `Single`, `Tip(DeckTip)`; `sizeOf(superType)` goes |
-| (none) | `GenericSymbol`, `LanguageBadge`, `LanguageScopeSwitch`, `CapabilityNote` |
+| Today | Becomes | When |
+|---|---|---|
+| `PokemonCard`, `PokemonCardGrid`, `PokemonList` | `CardTile`, `CardGrid`, `CardList` | Switch-over |
+| `CardUiModel` (`SectionHeader(superType)`, `EvolutionLine`, `Tip.Pokemon`…) | `SectionHeader(section)`, `Group`, `Single`, `Tip(DeckTip)`, with a symbol slot | Switch-over |
+| `PokemonEvolution`, `icons/types/*`, `TiledTypeIcons`, `PokemonTypeColor` | Move to `:games:pokemon:ui` | Switch-over |
+| (none) | `LanguageBadge`, `LanguageScopeSwitch`, `GenericSymbol` | Switch-over |
+| `PokemonCardBack` and three bitmaps | `CardBackPlaceholder` | Before public release |
+| Poké Ball loaders; empty views with character art | `LoadingIndicator`; the same views with neutral art | Before public release |
 
-## Appendix C: how each game might use the extension points
+## Appendix C: The three models compared
 
-Illustrative, from general knowledge of the games and from the fields the research note lists. Each game's own review decides, and nothing here was checked against live data.
-
-| Game | Symbols | Deck sections | Boards | Expansion grouping |
-|---|---|---|---|---|
-| Pokémon | Energy types | Pokémon (with evolution lines), Trainer, Energy | Main | Series |
-| Lorcana | Ink types | Card type | Main | Flat, newest first; Main and Promo |
-| Magic | Mana symbols in costs and rules text | Card type | Main, sideboard; a commander slot in formats that have one | Year, with the expansion type as a filter |
-| One Piece | Colours | Card type | Leader slot, main | Expansion type |
-| Gundam | Colours | Card type | Main, and a second deck if its review finds one in the data | From card summaries *(unverified)* |
-| Riftbound | Domains | Type | Decided in its review; the documented data is thin | Flat |
-
-## Appendix D: games with gaps
-
-"Flag" is the `GameCapabilities` member the UI reads.
-
-| Gap | Source | What the UI does | Flag |
+| | (a) Current game scopes the app | (b) All games mixed, filter per screen | (c) Game tabs in each section |
 |---|---|---|---|
-| Magic has no legality data | Not found in Scrydex's docs; decided in the roadmap | Validation checks construction rules. The summary strip and the details sheet say "Construction rules only". Format tags on deck cards and the legality filter are hidden. | `hasLegalityData` |
-| Pokémon legality may be missing | *(unverified)*: queryable but not in the field list | If absent, Standard is derived from the regulation mark (0001) and the details sheet says so. | `hasLegalityData` |
-| Riftbound's documented card has only type, domain, artist and rules | Research note | Card detail shows the image, header and rules text. Filters are whatever its schema lists. Deck sections group by type. Cost symbols are not drawn. | None: less data, same code |
-| One Piece and Riftbound are in beta; Scrydex's terms allow beta features to be withdrawn | Research note | A "Beta" label wherever the game is listed. If the backend's config stops listing the game, its tabs show "catalog unavailable"; decks still open from snapshots. | `maturity`, `/v1/config` |
-| Gundam has no documented expansions endpoint | *(unverified)*: the docs page is a 404 | Expansions are built from card summaries if that works (0001). If not, the tab explains and offers Browse. | `hasExpansionList` |
-| One Piece reprint sets | 0001, section 4 | Browsing a reprint set works. Collection progress per expansion is hidden until One Piece's review settles how to count it. | `hasExpansionProgress` |
-| Graded prices are "coming soon" for Magic, Gundam and Riftbound and "in beta" for One Piece | Research note | A graded collection entry shows no price (0001). | From `/v1/config` |
-| Only Pokémon has a second language | Language scoping for other games is not documented | No language switch for other games. | `languages` |
-| A game has no deck text format | Each game's review | The import and export entries are hidden. | `deckTextFormats` |
-| Expansion has no logo or symbol (Lorcana has no symbol) | Research note | The expansion card falls back to the expansion's code as text. | None |
+| One-game user | Nothing extra on screen | Nothing extra if filters hide at one game | Nothing extra if the strip hides at one game |
+| Several games | One switch changes everything; two taps | Decks of all games in one list; each screen keeps its own game | One tap, always visible |
+| Decks belong to one game | Natural | "New deck" must ask for a game every time | Natural |
+| Search and Expansions | One game per request, as the API works | One request per game; sort order across games is undefined | One game per request |
+| State to keep consistent | One value | One per screen | One per section, unless synced, in which case it is (a) drawn as a strip |
+| Cost on screen | One button | A filter row on four screens | A tab row on four screens; six games do not fit a phone |
+
+## Appendix D: Games with gaps (Phase 4)
+
+**The rule.** Hide what cannot work. Annotate what works in part. Never show a control that leads to an empty or wrong result. Root tabs never appear or disappear per game.
+
+Illustrative, from the research note; each game's review decides, and nothing here was checked against live data. The flag named is added by that review.
+
+| Gap | What the UI does | Flag |
+|---|---|---|
+| Magic has no legality data (decided in the roadmap) | The check covers construction rules and says "Construction rules only". Format tags and the legality filter are hidden. | Legality data |
+| Pokémon legality may be missing *(unverified)* | Known only at runtime, so it is not a bundled flag: if absent, Standard is derived from the regulation mark (0001) and the check sheet says so. | None |
+| Riftbound's documented card is thin | Card detail shows the image, header and rules text. Sections with no data are absent. | None |
+| One Piece and Riftbound are in beta on Scrydex, whose terms allow withdrawal | A "Beta" label wherever games are listed. If the backend's config stops listing a game, its tabs say the catalog is unavailable and its decks still open from snapshots. Desktop direct mode has no config and learns of a withdrawal only from failed requests. | Maturity, `/v1/config` |
+| Gundam has no documented expansions endpoint *(unverified)* | Expansions are built from card summaries if that works. If not, the tab explains and offers Browse. | Expansion list |
+| One Piece reprint sets | Progress per expansion is hidden until its review settles how to count it. | Expansion progress |
+| Only Pokémon has a second language | No language switch for other games. | `languages` (exists) |
+| A game has no deck text format | Import and export entries are hidden. | Deck text formats |
+| An expansion has no logo or symbol | The expansion card falls back to its code as text. | None |
+
+How each game might use the extension points (symbols, sections, boards, grouping) is left to its review; the first draft's speculative table is removed.
+
+## Appendix E: Responses to the review
+
+**Should consider**
+
+| Item | Response |
+|---|---|
+| Game in keys departs from Campfire | Said, and argued on the root keys alone (section 7). |
+| Language scope is ambient while game is not | Said, with the reason, and that the setting is shared by three screens (section 2). |
+| Switching resets state | Changed: `saveState` and `restoreState` keep a stack per game. |
+| Where the switcher sits | Changed: a shared `:ui:appbar` slot, as Campfire does; the compact Browse arrangement is stated. Its wireframe is left for the Phase 4 implementation review. |
+| `GameUi` designed from one implementation | Changed: frozen at what Pokémon uses, marked provisional; shared validation cases are typed; option labels are English values; labels are keys, so no resource class crosses modules. |
+| Members with no Compose | Changed: they are data on the game's `impl`; the `ui` module is symbols, the attributes block and strings. |
+| Static `hasLegalityData`, `maturity` | Changed: removed from Phase 3; Pokémon's legality is a runtime fact; direct mode's lack of config is noted. |
+| Badge rule is noisy | Changed: mixed lists only. |
+| Deep links | Dropped. |
+| Collection | Clarified: no collection screen; counts are queries. |
+| "As in Campfire" for attribution | Changed: card notices are a section of design 0005's About pane; licences are a separate screen. |
+| Intellectual property wording | Changed: decisions and facts only. Accent colours are the project's own. Today's energy symbols are named in the decisions. |
+| Glossary | Changed: "Booster packs" in every wireframe. |
+
+**Conflicts with accepted designs**
+
+| Conflict | Response |
+|---|---|
+| Two modules per game | Decided by the maintainer; amendment listed. |
+| `Clause` in `:games:api` | `:games:api` depends on `:backend:contract`; amendment listed. |
+| Labels and icons out of `filterPresentation` | A label key stays in it; icons resolve in the game's `ui`; amendment listed. |
+| `GameCapabilities` changes | Withdrawn for Phase 3. |
+| `Validation` changes shape | Amendment listed. |
+| No amending PR scheduled | One is opened with this revision. |
+| Missing `nameEn` outside the incomplete flag | Amendment listed. |
+| New listing or an update | Removed; the roadmap already says fresh app. |
+
+**Wireframe states the review found missing:** a mixed-language deck with badges and the unchecked group (figure 09), a card with printed text only and Expansions with the language switch (figure 10), the filter sheet (figure 08). The card picker's locked chip and "catalog unavailable" are described in text and not drawn. All figures still use a white background.

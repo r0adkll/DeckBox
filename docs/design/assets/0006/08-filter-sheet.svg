@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" width="1000" height="720" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="The filter sheet, built from the game's search schema (Phase 3, Pokémon)">
+<title>The filter sheet, built from the game's search schema (Phase 3, Pokémon)</title>
+<rect width="1000" height="720" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">The filter sheet, built from the game's search schema (Phase 3, Pokémon)</text>
+<rect x="20" y="40" width="300" height="660" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="148.0" y1="50" x2="192.0" y2="50" stroke="#2b2b2b" stroke-width="3"/>
+<text x="40" y="80" font-size="16" fill="#2b2b2b" font-weight="bold" text-anchor="start">Filters</text>
+<text x="300" y="80" font-size="11.5" fill="#1565c0" font-weight="normal" text-anchor="end">Clear all</text>
+<line x1="20" y1="94" x2="320" y2="94" stroke="#9a9a9a" stroke-width="1"/>
+<text x="36" y="116" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">CARD</text>
+<text x="36" y="140" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Card type</text>
+<rect x="36" y="150" width="80" height="26" rx="13.0" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<text x="76.0" y="167.0" font-size="11" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Pokémon</text>
+<rect x="124" y="150" width="80" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="164.0" y="167.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Trainer</text>
+<rect x="212" y="150" width="80" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="252.0" y="167.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Energy</text>
+<text x="36" y="202" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Type</text>
+<circle cx="50" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="84" cy="226" r="13" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.2"/>
+<circle cx="118" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="152" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="186" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="220" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="254" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<circle cx="288" cy="226" r="13" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="36" y="264" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Stage</text>
+<rect x="36" y="274" width="60" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="66.0" y="291.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Basic</text>
+<rect x="104" y="274" width="68" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="138.0" y="291.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Stage 1</text>
+<rect x="180" y="274" width="68" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="214.0" y="291.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">Stage 2</text>
+<rect x="256" y="274" width="60" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="286.0" y="291.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">VMAX</text>
+<text x="36" y="328" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">HP</text>
+<text x="304" y="328" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">60 to 340</text>
+<line x1="40" y1="348" x2="300" y2="348" stroke="#9a9a9a" stroke-width="3"/>
+<line x1="80" y1="348" x2="300" y2="348" stroke="#1565c0" stroke-width="3"/>
+<circle cx="80" cy="348" r="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.2"/>
+<circle cx="300" cy="348" r="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.2"/>
+<line x1="36" y1="372" x2="304" y2="372" stroke="#dedede" stroke-width="1"/>
+<text x="36" y="396" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">EXPANSION AND PRINT</text>
+<text x="36" y="420" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Expansion</text>
+<text x="304" y="420" font-size="11.5" fill="#767676" font-weight="normal" text-anchor="end">Any ›</text>
+<text x="36" y="450" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Rarity</text>
+<text x="304" y="450" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="end">2 selected ›</text>
+<text x="36" y="480" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Artist</text>
+<rect x="36" y="490" width="268" height="28" rx="6" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="46" y="509" font-size="11.5" fill="#767676" font-weight="normal" text-anchor="start">Contains…</text>
+<line x1="36" y1="536" x2="304" y2="536" stroke="#dedede" stroke-width="1"/>
+<text x="36" y="560" font-size="10.5" fill="#767676" font-weight="bold" text-anchor="start">RULES</text>
+<text x="36" y="584" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">Regulation mark</text>
+<rect x="36" y="594" width="44" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="58.0" y="611.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">G</text>
+<rect x="88" y="594" width="44" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="110.0" y="611.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">H</text>
+<rect x="140" y="594" width="44" height="26" rx="13.0" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="162.0" y="611.0" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="middle">I</text>
+<rect x="36" y="652" width="268" height="30" rx="8" fill="#1565c0" stroke="#1565c0" stroke-width="1.4"/>
+<text x="170.0" y="671.0" font-size="12" fill="#ffffff" font-weight="bold" text-anchor="middle">Show results</text>
+<circle cx="332" cy="136" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="140" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<circle cx="332" cy="226" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="230" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<circle cx="332" cy="328" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="332" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<circle cx="332" cy="420" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="424" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<circle cx="332" cy="450" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="454" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<circle cx="332" cy="480" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="332" y="484" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">6</text>
+<circle cx="380" cy="80" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="84" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="397" y="84" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Choice (few options): chips. Options come from the</text>
+<text x="397" y="100" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">bundled search schema, in the game's order. Labels</text>
+<text x="397" y="116" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">are the schema's English values in the first release.</text>
+<circle cx="380" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="397" y="158" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Symbol grid: a choice field the game marks as having</text>
+<text x="397" y="174" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">symbols. The symbols come from the game's UI module.</text>
+<text x="397" y="190" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Each has a text name for screen readers.</text>
+<circle cx="380" cy="228" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="232" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="397" y="232" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Range: a numeric field. The bounds come from the</text>
+<text x="397" y="248" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">schema. The handles are also reachable as two</text>
+<text x="397" y="264" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">number fields.</text>
+<circle cx="380" cy="302" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="306" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="397" y="306" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion picker: opens a searchable list of the</text>
+<text x="397" y="322" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">expansions in the current language scope. Cleared,</text>
+<text x="397" y="338" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">with a notice, when the scope changes.</text>
+<circle cx="380" cy="376" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="380" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">5</text>
+<text x="397" y="380" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Choice (many options): opens a searchable</text>
+<text x="397" y="396" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">multi-select list instead of chips.</text>
+<circle cx="380" cy="434" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="380" y="438" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">6</text>
+<text x="397" y="438" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Text: a contains-match on one field.</text>
+<text x="380" y="500" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Groups, order and the control for each field come from</text>
+<text x="380" y="517" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">the game's FilterPresentation. A field the schema has</text>
+<text x="380" y="534" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">and the presentation lacks is listed last under "More",</text>
+<text x="380" y="551" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">and a test fails so it gets a proper place.</text>
+<text x="380" y="568" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start"></text>
+<text x="380" y="585" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">In the deck builder's card picker the fixed clauses</text>
+<text x="380" y="602" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">of the pick (for example "evolves from Charmander")</text>
+<text x="380" y="619" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">are shown as a locked chip above the sheet's own fields.</text>
+</svg>
