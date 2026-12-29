@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 ./gradlew spotlessCheck
 ./gradlew -p gradle/build-logic spotlessCheck
 
-# Tests. All existing tests are in :core.
+# Tests. The existing tests are in :core, plus a testDb self-test in :common:test.
 ./gradlew jvmTest
 ./gradlew iosX64Test
 
@@ -92,6 +92,7 @@ Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 :shared                         umbrella module and iOS framework; root UI and DI
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose,resources:strings,settings}
+:common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
 :data:network:{public,impl}     pokemontcg.io client
 :data:db                        SQLDelight schema, adapters, mappers
 :features:{name}:{public,impl,ui}
@@ -111,7 +112,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is a design doc (`docs/design/0001-*`).
 - **The database has no migrations**, and the desktop app uses an in-memory database.
-- **There are almost no tests**: nine `@Test` functions, all in `:core`.
+- **There are almost no tests**: nine `@Test` functions in `:core`, and one self-test for the `testDb { }` helper in `:common:test`. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are being parked.** Do not invest in them. `:ui:settings` is a mock and will be rebuilt.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 

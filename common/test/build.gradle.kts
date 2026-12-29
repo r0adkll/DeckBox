@@ -1,0 +1,41 @@
+plugins {
+  id("app.deckbox.android.library")
+  id("app.deckbox.multiplatform")
+}
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api(projects.core)
+        api(projects.data.db)
+        api(libs.assertk)
+        api(libs.kotlinx.coroutines.test)
+      }
+    }
+
+    commonTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+      }
+    }
+
+    androidMain {
+      dependencies {
+        implementation(libs.sqldelight.sqlite)
+      }
+    }
+
+    iosMain {
+      dependencies {
+        implementation(libs.sqldelight.native)
+      }
+    }
+
+    jvmMain {
+      dependencies {
+        implementation(libs.sqldelight.sqlite)
+      }
+    }
+  }
+}

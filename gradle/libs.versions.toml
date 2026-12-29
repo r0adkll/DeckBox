@@ -64,6 +64,7 @@ circuit-foundation = { module = "com.slack.circuit:circuit-foundation", version.
 circuit-overlay = { module = "com.slack.circuit:circuit-overlay", version.ref = "circuit" }
 circuit-runtime = { module = "com.slack.circuit:circuit-runtime", version.ref = "circuit" }
 circuit-retained = { module = "com.slack.circuit:circuit-retained", version.ref = "circuit" }
+circuit-test = { module = "com.slack.circuit:circuit-test", version.ref = "circuit" }
 circuitx-gesturenav = { module = "com.slack.circuit:circuitx-gesture-navigation", version.ref = "circuit" }
 
 #Lyricist
@@ -108,6 +109,7 @@ ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-auth = { module = "io.ktor:ktor-client-auth", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-client-contentnegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
@@ -128,8 +130,8 @@ uuid = "com.benasher44:uuid:0.8.4"
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso-core" }
-turbine = "app.cash.turbine:turbine:1.2.1"
-strikt-core = "io.strikt:strikt-core:0.35.1"
+turbine = "app.cash.turbine:turbine:1.1.0"
+assertk = "com.willowtreeapps.assertk:assertk:0.28.1"
 
 # Build logic dependencies
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
@@ -140,3 +142,6 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3",
 androidx-core = { group = "androidx.core", name = "core", version.ref = "core" }
 
 [bundles]
+test-common = ["kotlin-test", "assertk"]
+test-impl = ["turbine", "kotlinx-coroutines-test"]
+test-ui = ["turbine", "circuit-test", "kotlinx-coroutines-test"]

@@ -1,8 +1,10 @@
 package app.deckbox.core.model
 
+import assertk.Assert
+import assertk.assertions.isEqualTo
+import assertk.assertions.prop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import strikt.api.Assertion
 
 fun card(
   id: String,
@@ -50,17 +52,4 @@ fun card(
   cardMarket = null,
 )
 
-fun Assertion.Builder<Evolution.Node>.hasName(name: String): Assertion.Builder<Evolution.Node> =
-  assert("has name %s", name) {
-    when (it.name) {
-      name -> pass(
-        actual = it.name,
-        description = "name is %s",
-      )
-
-      else -> fail(
-        actual = it.name,
-        description = "name is %s",
-      )
-    }
-  }
+fun Assert<Evolution.Node>.hasName(name: String) = prop(Evolution.Node::name).isEqualTo(name)

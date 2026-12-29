@@ -34,6 +34,7 @@ include(
   ":common:compose",
   ":common:resources:strings",
   ":common:settings",
+  ":common:test",
 )
 include(
   ":data:network:api",

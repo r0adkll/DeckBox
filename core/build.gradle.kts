@@ -21,13 +21,7 @@ kotlin {
 
     commonTest {
       dependencies {
-        implementation(libs.kotlin.test)
-      }
-    }
-
-    jvmTest {
-      dependencies {
-        implementation(libs.strikt.core)
+        implementation(libs.bundles.test.common)
       }
     }
   }
