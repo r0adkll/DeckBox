@@ -1,6 +1,6 @@
 # Design 0001: Multi-game card model and schema
 
-- **Status:** Draft, revision 3 (aligned with design 0002 revision 3), awaiting maintainer approval
+- **Status:** Accepted (2026-12-29). Revision 3, aligned with design 0002 revision 3.
 - **Tracking issue:** #388
 - **Related:** 0002 Scrydex access and backend (PR #390)
 
