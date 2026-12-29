@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft, revision 3, awaiting maintainer approval.** Tracking issue: #388. First written 2026-12-29; revised the same day after two independent reviews, four rounds of maintainer decisions and the maintainer's review comment on this PR.
+**Accepted (2026-12-29).** Revision 3. Tracking issue: #388. First written 2026-12-29; revised the same day after two independent reviews, four rounds of maintainer decisions and the maintainer's review comment on this PR.
 
 Nothing here has been tested against the live Scrydex API, because the project has no Scrydex key yet. Scrydex facts come from its docs, pricing page, FAQ and terms as read on 2026-12-29. Hosting prices were read from the providers' own pricing pages on the same day unless marked otherwise. Items marked *unverified* are listed in [Appendix C](#appendix-c-to-verify).
 
@@ -12,7 +12,9 @@ Maintainer decisions applied:
 
 | Decision | Effect here |
 |---|---|
-| The server is built in parallel now; the risk that Scrydex's answer forces rework is accepted | Rollout no longer blocks the server build on Scrydex's reply. Direct mode is still built first. Public release before Scrydex's answer is an open item, not a gate. |
+| The server is built in parallel now; the risk that Scrydex's answer forces rework is accepted | Rollout no longer blocks the server build on Scrydex's reply. Direct mode is still built first. |
+| The official public release waits for Scrydex's written confirmation | Private and tester builds may use the backend meanwhile. See [Rollout](#rollout). |
+| Fly.io is the hosting choice for release; until then the maintainer self-hosts the server for testing | See [Self-hosted testing](#self-hosted-testing). |
 | First server version cut to the minimum | Removed from v1: the on-demand refresh route, the tiers table, demand weighting, budget partitions and the public status page. See [Deferred](#deferred). |
 | Spend stays capped at the current plan, with adjustable limits and overage limits | The budget, reserve, daily ceiling and overage allowance are runtime settings, changed from the admin page, under Scrydex's own overage cap. See [Credit ledger](#credit-ledger). |
 | Alerts go to the maintainer by Discord or email, and acting on them must be fast through a server admin web page | A minimal [admin page](#admin-page) is in v1. |
@@ -481,6 +483,17 @@ The server is one always-on JVM process with an internal scheduler, plus a datab
 - **Hetzner is the runner-up** and is the cheapest by a wide margin once the database is large. It is not recommended first because every operational task becomes the maintainer's.
 - **SQLite on a volume** is cheaper still, but accounts and user data are the stated reason for this backend, the search design uses Postgres features, and a later migration would cost more than $4 a month saves.
 
+#### Self-hosted testing
+
+Until the move to Fly.io before public release, the maintainer runs the server on their own machine or home server.
+
+- **One image plus Postgres.** The server runs from a single container image, with Postgres beside it, through Docker Compose. The same image is what Fly.io will run.
+- **Reached through a Cloudflare Tunnel** on a non-production hostname, suggested `api-dev.deckboxtcg.app`. The host opens no public port. Test builds are built against that hostname.
+- **The admin page stays behind Cloudflare Access,** on its own non-production hostname, with the same server-side check.
+- **A separate non-production configuration:** its own database, App Check in monitor-only mode or with debug tokens, and alert destinations of its own.
+- **The same credit ledger and Scrydex overage cap are in force,** because the test deployment uses the real key and spends real credits. Only one deployment runs the scheduler against a given key at a time; when Fly.io takes over, the self-hosted scheduler is paused first.
+- **Backups are the maintainer's** in this phase: a nightly dump is enough, since the catalog can be rebuilt and snapshots are not yet relied on.
+
 **Cloudflare** provides DNS and TLS for `api.deckboxtcg.app` and `admin.deckboxtcg.app`, rate-limit rules, Access for the admin page and the origin lock-down. Edge caching stays off, so no response is served without App Check verification.
 
 **The old Ktor template** on `origin/dh/ktor-template` is not reused: it is 2023 generator output with sample schemas and a kotlin-inject component that Phase 1 removes.
@@ -565,11 +578,13 @@ Every row of the review's cross-document table, with the single place it is now 
 
 ## Open questions
 
-For the maintainer:
+No design questions remain open. Two were resolved by the maintainer on 2026-12-29 and are recorded under [Changes in this revision](#changes-in-this-revision): the official public release waits for Scrydex's written confirmation, and hosting is Fly.io for release with a self-hosted server for testing until then.
 
-1. **Public release before Scrydex answers.** The server is being built regardless. Should a public build that points at the backend be released before Scrydex has answered questions 1 and 2 in writing? *Recommendation:* wait for the written answer before a public release; private and tester builds can use the backend meanwhile.
-2. **Hosting.** Is Fly.io at about $11 a month, with the 5 GB exit described, the choice? Or is Hetzner's lower long-run cost worth the operational work?
-3. **Scrydex.** The nine questions under [Scrydex's terms](#scrydexs-terms) need sending, the key obtaining, and the overage cap setting.
+**Actions for the maintainer** (not design questions):
+
+1. Obtain a Scrydex account, team id and key.
+2. Set the overage cap in Scrydex's dashboard to its minimum.
+3. Send the nine questions under [Scrydex's terms](#scrydexs-terms) and ask for the answer in writing.
 
 Technical, settled in the spike: everything in Appendix C.
 
@@ -580,9 +595,9 @@ Design 0001's Phase 3 builds the app's new data layer as unused modules and then
 1. **Key, cap and questions.** The maintainer obtains a key, sets the overage cap and sends the questions.
 2. **Verification spike.** A script works through Appendix C in well under 100 credits and records real responses as the first fixtures. Both designs are updated with the results.
 3. **Contract, Scrydex module and direct mode first.** `:backend:contract`, `:backend:scrydex` and `DirectCatalogApi`. This alone gives the app Scrydex data on desktop and in debug builds, and protects the cutoff. Needs Phase 1 at #407.
-4. **Server, in parallel with step 3 once the contract exists.** Sync, ledger, admin page, read routes, snapshots, App Check in monitor-only mode. Deployed with the admin page behind Access; backfill run.
+4. **Server, in parallel with step 3 once the contract exists.** Sync, ledger, admin page, read routes, snapshots, App Check in monitor-only mode. **Self-hosted test deployment first** (see [Self-hosted testing](#self-hosted-testing)), with the admin page behind Access and the backfill run there. **Moved to Fly.io before public release.**
 5. **Switch-over.** The app's features move to the new data layer in one change. Mobile binds the backend.
-6. **Public mobile release.** Subject to open question 1. Desktop ships when direct mode is complete.
+6. **Public mobile release.** Waits for Scrydex's written confirmation (decided). Private and tester builds may use the backend before then. Desktop ships when direct mode is complete.
 7. **More games.** Each adds a mapper, a search schema and a backfill. The plan is revisited before Magic.
 8. **Later.** Price-history route, sold listings, image identification; accounts, entitlements and monetization under design 0003.
 
