@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1124 500" width="1124" height="500" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Deck and booster pack value summary: one currency, mixed currencies, loading, unavailable">
+<title>Deck and booster pack value summary: one currency, mixed currencies, loading, unavailable</title>
+<rect width="1124" height="500" fill="#ffffff"/>
+<text x="24" y="30" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">A. One currency, all priced, fresh</text>
+<text x="24" y="46" font-size="11" text-anchor="start" fill="#767676">Everything in this figure is in the switch-over minimum.</text>
+<rect x="24" y="56" width="340" height="92" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="40" y="90" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Deck value</text>
+<text x="40" y="110" font-size="11" text-anchor="start" fill="#767676">Near-mint market prices</text>
+<text x="348" y="100" font-size="20" text-anchor="end" fill="#2b2b2b" font-weight="700">$142.10</text>
+<text x="40" y="134" font-size="11" text-anchor="start" fill="#767676">60 of 60 cards priced</text>
+<text x="392" y="30" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">B. Two currencies, some unpriced, stale</text>
+<text x="392" y="46" font-size="11" text-anchor="start" fill="#767676">Subtotals are never added together.</text>
+<rect x="392" y="56" width="340" height="172" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="408" y="90" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Deck value</text>
+<text x="408" y="110" font-size="11" text-anchor="start" fill="#767676">Near-mint market prices</text>
+<text x="716" y="92" font-size="20" text-anchor="end" fill="#2b2b2b" font-weight="700">$128.40</text>
+<text x="716" y="118" font-size="20" text-anchor="end" fill="#2b2b2b" font-weight="700">¥3,200</text>
+<line x1="408" y1="136" x2="716" y2="136" stroke="#d0d0d0" stroke-width="1"/>
+<text x="408" y="160" font-size="11" text-anchor="start" fill="#2b2b2b">51 cards in USD · 4 cards in JPY</text>
+<rect x="408" y="170" width="14" height="14" rx="7" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="415" y="181" font-size="10" text-anchor="middle" fill="#2b2b2b" font-weight="700">!</text>
+<text x="428" y="182" font-size="11" text-anchor="start" fill="#2b2b2b">5 of 60 cards have no price</text>
+<circle cx="415" cy="204" r="5" fill="none" stroke="#2b2b2b" stroke-width="1.2"/>
+<polyline points="415,201 415,204 418,204" fill="none" stroke="#2b2b2b" stroke-width="1.2"/>
+<text x="428" y="208" font-size="11" text-anchor="start" fill="#2b2b2b">Oldest price: 21 Dec</text>
+<text x="760" y="30" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">C. Loading</text>
+<text x="760" y="46" font-size="11" text-anchor="start" fill="#767676">The rest of the sheet is usable meanwhile.</text>
+<rect x="760" y="56" width="340" height="92" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="776" y="90" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Deck value</text>
+<text x="776" y="110" font-size="11" text-anchor="start" fill="#767676">Near-mint market prices</text>
+<rect x="988" y="82" width="96" height="22" rx="5" fill="#d9d9d9" stroke="none" stroke-width="1"/>
+<rect x="776" y="126" width="130" height="8" rx="5" fill="#d9d9d9" stroke="none" stroke-width="1"/>
+<text x="24" y="304" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">D. Unavailable</text>
+<text x="24" y="320" font-size="11" text-anchor="start" fill="#767676">No stored prices: catalog cleared, offline, or an error.</text>
+<rect x="24" y="330" width="340" height="100" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="40" y="364" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Deck value</text>
+<text x="40" y="384" font-size="11" text-anchor="start" fill="#767676">Prices unavailable. They load when</text>
+<text x="40" y="400" font-size="11" text-anchor="start" fill="#767676">you're back online.</text>
+<rect x="272" y="364" width="76" height="32" rx="16" fill="#ffffff" stroke="#2b2b2b" stroke-width="1"/>
+<text x="310.0" y="384.0" font-size="12" text-anchor="middle" fill="#2b2b2b" font-weight="700">Retry</text>
+<text x="392" y="304" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">E. Nothing priced</text>
+<text x="392" y="320" font-size="11" text-anchor="start" fill="#767676">Prices were fetched, and no card in the deck has one.</text>
+<rect x="392" y="330" width="340" height="100" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="408" y="364" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Deck value</text>
+<text x="716" y="374" font-size="20" text-anchor="end" fill="#767676" font-weight="700">—</text>
+<rect x="408" y="392" width="14" height="14" rx="7" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="415" y="403" font-size="10" text-anchor="middle" fill="#2b2b2b" font-weight="700">!</text>
+<text x="428" y="404" font-size="11" text-anchor="start" fill="#2b2b2b">60 of 60 cards have no price</text>
+<text x="760" y="304" font-size="13" text-anchor="start" fill="#2b2b2b" font-weight="700">F. Booster pack builder</text>
+<text x="760" y="320" font-size="11" text-anchor="start" fill="#767676">Same component, different title.</text>
+<rect x="760" y="330" width="340" height="100" rx="12" fill="none" stroke="#2b2b2b" stroke-width="1"/>
+<text x="776" y="364" font-size="14" text-anchor="start" fill="#2b2b2b" font-weight="700">Pack value</text>
+<text x="776" y="384" font-size="11" text-anchor="start" fill="#767676">Near-mint market prices</text>
+<text x="1084" y="374" font-size="20" text-anchor="end" fill="#2b2b2b" font-weight="700">$18.75</text>
+<text x="776" y="408" font-size="11" text-anchor="start" fill="#767676">11 of 11 cards priced</text>
+<text x="24" y="470" font-size="12" text-anchor="start" fill="#2b2b2b">Removed: the “Purchase @ TCGPlayer” and “Purchase @ Cardmarket” buttons, and the per-marketplace rows.</text>
+</svg>
