@@ -15,7 +15,6 @@ import com.r0adkll.kotlininject.merge.generators.ContributesToGenerator
 import com.r0adkll.kotlininject.merge.generators.GeneratedSpec
 import com.r0adkll.kotlininject.merge.generators.Generator
 import com.r0adkll.kotlininject.merge.generators.MergeComponentGenerator
-import com.squareup.kotlinpoet.ksp.originatingKSFiles
 import com.squareup.kotlinpoet.ksp.writeTo
 
 class MergeSymbolProcessor(
