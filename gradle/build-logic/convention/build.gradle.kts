@@ -1,10 +1,8 @@
 // Copyright 2023, Drew Heavner and the Deckbox project contributors
 // SPDX-License-Identifier: Apache-2.0
 
-
 plugins {
   `kotlin-dsl`
-  alias(libs.plugins.spotless)
 }
 
 java {
@@ -13,25 +11,10 @@ java {
   }
 }
 
-spotless {
-  kotlin {
-    target("src/**/*.kt")
-    ktlint(libs.versions.ktlint.get())
-    licenseHeaderFile(rootProject.file("../../spotless/dh-copyright.txt"))
-  }
-
-  kotlinGradle {
-    target("*.kts")
-    ktlint(libs.versions.ktlint.get())
-    licenseHeaderFile(rootProject.file("../../spotless/dh-copyright.txt"), "(^(?![\\/ ]\\**).*$)")
-  }
-}
-
 dependencies {
   compileOnly(libs.android.gradlePlugin)
   compileOnly(libs.composeMultiplatform.gradlePlugin)
   compileOnly(libs.kotlin.gradlePlugin)
-  compileOnly(libs.spotless.gradlePlugin)
 }
 
 gradlePlugin {

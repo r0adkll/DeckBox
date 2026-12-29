@@ -8,9 +8,9 @@ import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
-import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
+import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.sqldelight.Cards
 import app.deckbox.sqldelight.RemoteKey
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
@@ -30,7 +30,7 @@ class DatabaseCardPagingSourceFactory(
   }
 }
 
-@Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST","USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
+@Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
 @Inject
 class DatabaseCardPagingSource(
   @Assisted private val query: CardQuery,
@@ -49,7 +49,7 @@ class DatabaseCardPagingSource(
         val remoteKey = database.remoteKeyQueries
           .getForQueryAndKey(
             query = query.key,
-            key = loadKey
+            key = loadKey,
           )
           .executeAsOneOrNull()
 
@@ -73,7 +73,7 @@ class DatabaseCardPagingSource(
         } ?: cardDao.fetchByRemoteKey(
           query = query.key,
           key = loadKey,
-          onQuery = { currentQuery = it }
+          onQuery = { currentQuery = it },
         ).sortedByDescending { it.number.toIntOrNull() }
 
         // If RemoteKey is null, then we need to wait on the mediator to load

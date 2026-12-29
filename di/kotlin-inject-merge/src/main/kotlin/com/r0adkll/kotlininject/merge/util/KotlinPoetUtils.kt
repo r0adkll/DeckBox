@@ -25,7 +25,7 @@ fun TypeSpec.Companion.buildClass(
 fun PropertySpec.Companion.buildProperty(
   name: String,
   type: ClassName,
-  builder: PropertySpec.Builder.() -> Unit
+  builder: PropertySpec.Builder.() -> Unit,
 ): PropertySpec = builder(name, type)
   .apply(builder)
   .build()

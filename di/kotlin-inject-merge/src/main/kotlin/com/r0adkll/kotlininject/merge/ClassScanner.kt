@@ -9,8 +9,8 @@ import com.r0adkll.kotlininject.merge.GeneratedProperty.ReferenceProperty
 import com.r0adkll.kotlininject.merge.GeneratedProperty.ScopeProperty
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
 import com.r0adkll.kotlininject.merge.annotations.ContributesMultibinding
-import com.r0adkll.kotlininject.merge.annotations.ContributesTo
 import com.r0adkll.kotlininject.merge.annotations.ContributesSubcomponent
+import com.r0adkll.kotlininject.merge.annotations.ContributesTo
 import com.r0adkll.kotlininject.merge.util.ksp.findActualType
 import com.squareup.kotlinpoet.ClassName
 import java.lang.IllegalStateException
@@ -37,7 +37,7 @@ class ClassScanner(
   fun findContributedClasses(
     annotation: KClass<*>,
     scope: ClassName,
-  ) : Sequence<KSClassDeclaration> {
+  ): Sequence<KSClassDeclaration> {
     val packageName = when (annotation) {
       ContributesBinding::class -> HINT_BINDING_PACKAGE
       ContributesMultibinding::class -> HINT_MULTIBINDING_PACKAGE

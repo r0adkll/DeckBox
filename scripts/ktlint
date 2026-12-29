@@ -1,0 +1,85 @@
+#!/bin/sh
+# Runs ktlint against the DeckBox codebase.
+# Downloads the pinned ktlint release on first use and caches it under
+# ${XDG_CACHE_HOME:-~/.cache}/deckbox.
+#
+# Usage:
+#   scripts/ktlint             # check only (exits non-zero on violations)
+#   scripts/ktlint --check     # check only
+#   scripts/ktlint --format    # apply fixes in place
+
+set -e
+
+KTLINT_VERSION="0.49.1"
+KTLINT_SHA256="2b3f6f674a944d25bb8d283c3539947bbe86074793012909a55de4b771f74bcc"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/deckbox"
+KTLINT_BIN="$CACHE_DIR/ktlint-$KTLINT_VERSION"
+KTLINT_URL="https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint"
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Exits non-zero unless the file matches KTLINT_SHA256, deleting it first.
+verify_checksum() {
+  if command -v shasum >/dev/null 2>&1; then
+    sum="$(shasum -a 256 "$1")" || exit 1
+  else
+    sum="$(sha256sum "$1")" || exit 1
+  fi
+  sum="${sum%% *}"
+  if [ "$sum" != "$KTLINT_SHA256" ]; then
+    rm -f "$1"
+    echo "error: checksum mismatch for $1, file deleted" >&2
+    echo "  expected: $KTLINT_SHA256" >&2
+    echo "  actual:   $sum" >&2
+    exit 1
+  fi
+}
+
+if [ -f "$KTLINT_BIN" ]; then
+  verify_checksum "$KTLINT_BIN"
+else
+  mkdir -p "$CACHE_DIR"
+  # Download beside the target and rename, so no process sees a partial file.
+  KTLINT_TMP="$KTLINT_BIN.$$"
+  trap 'rm -f "$KTLINT_TMP"' EXIT
+  trap 'exit 1' HUP INT TERM
+  echo "Downloading ktlint $KTLINT_VERSION..."
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$KTLINT_TMP" "$KTLINT_URL"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$KTLINT_TMP" "$KTLINT_URL"
+  else
+    echo "error: curl or wget is required to install ktlint" >&2
+    exit 1
+  fi
+  verify_checksum "$KTLINT_TMP"
+  chmod +x "$KTLINT_TMP"
+  mv -f "$KTLINT_TMP" "$KTLINT_BIN"
+fi
+
+MODE=""
+case "${1:-}" in
+  ""|--check) ;;
+  --format|-F) MODE="-F" ;;
+  -h|--help)
+    sed -n '2,10p' "$0"
+    exit 0
+    ;;
+  *)
+    echo "usage: $0 [--check|--format]" >&2
+    exit 2
+    ;;
+esac
+
+cd "$REPO_ROOT"
+
+# Globs:
+#   - Kotlin sources under any module's src/ tree
+#   - All Kotlin Gradle scripts (root + subprojects + included build)
+# Exclusions keep thirdparty modules and impl PagingSource files out.
+exec "$KTLINT_BIN" $MODE \
+  "**/src/**/*.kt" \
+  "**/*.kts" \
+  "!**/thirdparty/**" \
+  "!**/src/**/impl/**/*PagingSource.kt"

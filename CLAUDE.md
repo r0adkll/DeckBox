@@ -45,11 +45,9 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 ### Commands
 
 ```bash
-# Formatting (Spotless + ktlint). CI runs both checks.
-./gradlew spotlessApply
-./gradlew -p gradle/build-logic spotlessApply
-./gradlew spotlessCheck
-./gradlew -p gradle/build-logic spotlessCheck
+# Formatting (ktlint 0.49.1, downloaded and cached by the script). CI runs the check.
+scripts/ktlint --check     # verify; exits non-zero on violations
+scripts/ktlint --format    # fix in place
 
 # Tests. The existing tests are in :core, plus testDb self-tests in :common:test.
 ./gradlew jvmTest
@@ -63,8 +61,10 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 Known problems with these commands:
 
 - The `ios-test` CI job currently executes no tests: its test-results upload finds no files. It only proves that the iOS targets compile, so a green `ios-test` says nothing about behaviour until Phase 1 fixes it.
-- Do not run `./gradlew bootstrap` or install `scripts/pre-push` until Phase 1 replaces it (#400): the hook uses a bare `git stash`/`git stash pop`, which is unsafe with shared worktrees.
-- `scripts/spotlessApply` and `scripts/pre-push` pass `-P gradle/build-logic` (capital P) where `-p` is meant. Prefer the Gradle commands above.
+- `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
+- `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
+- The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
+- Licence headers are not enforced by any tool. Keep the existing header on files that have one, and do not add or rewrite headers in bulk.
 - Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`.
 - Warnings are errors for every Kotlin compile task (`build.gradle.kts`), so dependency bumps tend to break the build.
 
@@ -83,7 +83,7 @@ Known problems with these commands:
 | Database | SQLDelight 2.0.2, Store5 |
 | Images | qdsfdhvh image-loader 1.8.3 |
 | Strings | Lyricist 1.7.0 |
-| Formatting | Spotless 6.25.0 with ktlint 0.49.1 |
+| Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 
 Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 
@@ -182,7 +182,7 @@ Build these only through their implementation issues, in the order each doc's Ro
 
 ### Quality
 
-- ktlint through `scripts/ktlint` (no Spotless), two-space indent, 120 columns, trailing commas.
+- ktlint through `scripts/ktlint` (no Spotless), two-space indent, 120 columns, trailing commas. This part is already in place; the rules live in `.editorconfig`, which matches Campfire's.
 - Tests use kotlin-test, assertk, Turbine, Burst and circuit-test, with fakes from `:test` modules and an in-memory database helper.
 - Kover with a 50% line minimum.
 - Danger checks for a changelog entry and guards migrations.
