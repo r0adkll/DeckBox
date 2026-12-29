@@ -21,7 +21,7 @@ This is the one list of user-interface and settings work that must exist when th
 |---|---|---|---|---|---|---|
 | F1 | Settings data layer: `AppSettings`, the per-user store, theme and display settings moved, `:common:settings` deleted | 0005 | `:features:settings:{api,impl,test}` | #407, #410 | M | Ahead |
 | F2 | Settings shell: `SettingsScreen` with pages, the pane list, one- and two-pane layout; the mock deleted | 0005 | `:features:settings:ui` | F1, #404, #413 | M | Ahead |
-| F3 | `:games:api` presentation data and structured `ValidationIssue`; Pokémon's sections, counters, groups, related queries, pickers and filter presentation | 0006 | `:games:api`, `:games:pokemon:impl` | #433, #426, the amendment PR | M | Ahead |
+| F3 | `:games:api` presentation data and structured `ValidationIssue`; Pokémon's sections, counters, groups, related queries, pickers and filter presentation | 0006 | `:games:api`, `:games:pokemon:impl` | #433, #426, the amendment PR (#471) | M | Ahead |
 | F4 | `GameUi` contract and Pokémon's implementation: symbols, attributes block, labels | 0006 | `:games:public-ui`, `:games:pokemon:ui` | F3, #404 | M | Ahead |
 
 ### Navigation and catalog screens
