@@ -45,12 +45,6 @@ kotlin {
         api(projects.features.boosterpacks.impl)
         api(projects.features.boosterpacks.ui)
 
-        api(projects.features.playtest.impl)
-        api(projects.features.playtest.ui)
-
-        api(projects.features.tournament.impl)
-        api(projects.features.tournament.ui)
-
         api(projects.features.sharing.impl)
 
         // UI Modules

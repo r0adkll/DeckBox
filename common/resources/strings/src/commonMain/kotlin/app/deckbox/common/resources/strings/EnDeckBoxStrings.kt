@@ -39,14 +39,12 @@ val EnDeckBoxStrings = DeckBoxStrings(
   decksTabContentDescription = "List of saved decks",
   deckDefaultNoName = "A deck has no name",
   deckLastUpdated = { timestamp -> "Last updated $timestamp" },
-  deckActionTestButton = "Experiment",
   deckActionDuplicateButton = "Duplicate",
   deckActionDuplicateButtonContentDescription = "Duplicate deck",
   deckActionDeleteButton = "Delete",
   deckActionDeleteButtonContentDescription = "Delete deck",
   fabActionNewDeckButton = "New deck",
   addSuggestedEnergyCards = { count, name -> "Add $count $name cards to the deck" },
-  importTournaments = "Tournaments",
   importText = "Text",
   importTextTitle = "Import Text",
 
@@ -95,8 +93,6 @@ val EnDeckBoxStrings = DeckBoxStrings(
   greaterThan = { "Greater than $it" },
   greaterThanEqual = { "Greater than or equal to $it" },
 
-  tournamentsTitle = "Tournaments",
-  tournamentsErrorMessage = "Unable to load the list of recent tournaments",
   fabActionImport = "Import deck",
 
   settings = "Settings",

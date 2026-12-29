@@ -19,14 +19,12 @@ data class DeckBoxStrings(
   val decksTabContentDescription: String,
   val deckDefaultNoName: String,
   val deckLastUpdated: (timestamp: String) -> String,
-  val deckActionTestButton: String,
   val deckActionDuplicateButton: String,
   val deckActionDuplicateButtonContentDescription: String,
   val deckActionDeleteButton: String,
   val deckActionDeleteButtonContentDescription: String,
   val fabActionNewDeckButton: String,
   val addSuggestedEnergyCards: (count: Int, name: String) -> String,
-  val importTournaments: String,
   val importText: String,
   val importTextTitle: String,
 
@@ -82,9 +80,7 @@ data class DeckBoxStrings(
   val greaterThan: (Int) -> String,
   val greaterThanEqual: (Int) -> String,
 
-  // Tournaments
-  val tournamentsTitle: String,
-  val tournamentsErrorMessage: String,
+  // Import
   val fabActionImport: String,
 
   // Settings

@@ -4,7 +4,6 @@ import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck as DeckModel
 import app.deckbox.core.model.ExpansionId
-import app.deckbox.core.model.Format
 import app.deckbox.core.model.SuperType
 import com.slack.circuit.runtime.screen.Screen
 
@@ -33,16 +32,6 @@ data class DeckBuilderScreen(
   val id: String,
 ) : DeckBoxScreen(name = "DeckBuilder()") {
   override val arguments get() = mapOf("id" to id)
-
-  @CommonIgnoredOnParcel
-  override val presentation = Presentation(hideBottomNav = true)
-}
-
-@CommonParcelize
-data class PlayTestScreen(
-  val deckId: String,
-) : DeckBoxScreen(name = "PlayTest()") {
-  override val arguments get() = mapOf("deckId" to deckId)
 
   @CommonIgnoredOnParcel
   override val presentation = Presentation(hideBottomNav = true)
@@ -192,46 +181,6 @@ class CardDetailPagerScreen(
 }
 
 sealed class ImportScreen(name: String) : DeckBoxScreen(name)
-
-@CommonParcelize
-class TournamentsScreen : ImportScreen(name = "Tournaments()") {
-
-  @CommonIgnoredOnParcel
-  override val presentation: Presentation = Presentation(hideBottomNav = true)
-}
-
-@CommonParcelize
-class TournamentScreen(
-  val tournamentId: String,
-  val tournamentName: String,
-  val tournamentFormat: Format,
-) : ImportScreen(name = "Tournament()") {
-
-  override val arguments: Map<String, *>
-    get() = mapOf(
-      "tournamentId" to tournamentId,
-      "tournamentName" to tournamentName,
-      "tournamentFormat" to tournamentFormat,
-    )
-
-  @CommonIgnoredOnParcel
-  override val presentation: Presentation = Presentation(hideBottomNav = true)
-}
-
-@CommonParcelize
-class DeckListScreen(
-  val deckListId: String,
-  val archetypeName: String,
-) : ImportScreen(name = "DeckList()") {
-  override val arguments: Map<String, *>
-    get() = mapOf(
-      "deckListId" to deckListId,
-      "archetypeName" to archetypeName,
-    )
-
-  @CommonIgnoredOnParcel
-  override val presentation: Presentation = Presentation(hideBottomNav = true)
-}
 
 @CommonParcelize
 class DeckTextImporterScreen : ImportScreen(name = "DeckTextImporter()") {
