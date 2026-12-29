@@ -2,6 +2,8 @@
 
 Surveyed 2026-12-29 on branch `modern` at commit `e7274cad`, before the modernization began. This is a snapshot: it describes the starting point and will not be kept in step with the code. Since it was taken, #418 has moved the JVM toolchain to 17 and kotlin-inject to 0.7.2, which fixed the desktop CI failure described below.
 
+**Note, 2026-12-29.** Two later changes make paths in this snapshot differ from the code. #420 removed the tournaments and playtest features. #421 renamed the `public` modules to `api` and moved the source directories with literal dots in their names to ordinary package paths. The snapshot below is left as it was taken.
+
 **How to read this.** No builds were run and nothing was changed. Read-only `gh` queries were used for CI, PRs and issues. Markings:
 
 - **[V]**: read in source or CI output.
