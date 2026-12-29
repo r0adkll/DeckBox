@@ -1,0 +1,77 @@
+# Design docs
+
+Every design change to DeckBox is written up, reviewed and approved here before anyone implements it.
+
+## What needs a design doc
+
+A change needs one if it does any of these:
+
+- changes the domain model, the database schema or the shape of data crossing a module boundary;
+- adds or changes an external dependency the app talks to (an API, a backend, a paid service);
+- introduces an architecture or convention that Campfire does not already use;
+- changes user-facing behaviour, navigation or visual design;
+- adds, removes or parks a feature.
+
+**Exempt:** mechanical work that brings existing code to Campfire parity without changing behaviour. Examples: version bumps, replacing kotlin-inject with Metro, renaming `public` modules to `api`, moving to ktlint, adding tests for existing behaviour, fixing a bug so the code does what it was already meant to do.
+
+If you are unsure whether a change is exempt, treat it as a design change and ask on the tracking issue (#388).
+
+## Process
+
+1. **Draft.** Copy the template below to `docs/design/NNNN-short-title.md`, using the next free number. Open a pull request against `modern` containing only the design doc (and mockups, for UI designs). Label it `design-review` and `modernization`.
+2. **Agent critique.** An agent that did not write the doc reviews it cold and posts its critique as a comment on the PR. It should check the proposal against the research in `docs/research/`, look for unstated assumptions and missing alternatives, and say what it would change.
+3. **Revise.** The author answers each point, either by changing the doc or by explaining why not.
+4. **Approval.** The maintainer reviews and approves. Only the maintainer's approval counts; an agent's approval does not.
+5. **Merge.** Merging the PR sets the status to Accepted. Implementation issues may then be filed and labelled `ready-for-agent`.
+
+No implementation of a design starts before step 5. Throwaway prototypes that inform a design are fine, as long as they are not merged.
+
+## After acceptance
+
+- If implementation shows the design is wrong, stop and open a PR that amends the doc. Do not quietly diverge from it.
+- A design that replaces an earlier one sets the earlier doc's status to "Superseded by NNNN".
+
+## Index
+
+| No. | Title | Status |
+|---|---|---|
+| 0001 | Multi-game card model and schema | Being drafted in a separate PR |
+| 0002 | Scrydex access and proxy backend | Being drafted in a separate PR |
+
+Planned, not yet started: pricing model and UI; multi-game UX (game switching, per-game filters, deck rules and theming); product scope.
+
+## Template
+
+```markdown
+# NNNN: Title
+
+## Status
+
+Draft | In review | Accepted | Superseded by NNNN
+
+Author, date, and a link to the PR.
+
+## Context
+
+What exists today and why it needs to change. Link to the relevant research in `docs/research/` instead of repeating it. State which facts are verified and which are assumed.
+
+## Goals and non-goals
+
+What this design must achieve, and what it deliberately leaves out.
+
+## Proposal
+
+The design, specific enough to implement from: types, schema, module placement, API shapes, and for UI designs, mockups. Use the vocabulary in `CONTEXT.md`.
+
+## Alternatives considered
+
+Each serious alternative, and why it was not chosen.
+
+## Open questions
+
+Anything the reviewer needs to decide, and anything that can only be settled by testing. Empty when the doc is accepted.
+
+## Rollout
+
+The order of implementation, how it is split into issues, what is tested, and how to back out.
+```
