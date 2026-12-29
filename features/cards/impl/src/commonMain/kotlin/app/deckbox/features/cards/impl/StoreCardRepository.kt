@@ -6,11 +6,11 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
+import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.model.appendOrList
+import app.deckbox.features.cards.api.model.buildQuery
 import app.deckbox.features.cards.impl.db.CardDao
-import app.deckbox.features.cards.public.CardRepository
-import app.deckbox.features.cards.public.model.CardQuery
-import app.deckbox.features.cards.public.model.appendOrList
-import app.deckbox.features.cards.public.model.buildQuery
 import app.deckbox.network.PokemonTcgApi
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
 import kotlinx.coroutines.ExperimentalCoroutinesApi

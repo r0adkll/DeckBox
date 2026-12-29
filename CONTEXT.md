@@ -94,8 +94,11 @@ _Avoid_: Pop count, census
 ### Infrastructure
 
 **Backend**:
-The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds the Scrydex key, caches Scrydex responses, and is where accounts and entitlements will live. The mobile apps call the backend and never call Scrydex directly.
+The DeckBox server, a Kotlin Ktor application at `api.deckboxtcg.app`. It holds the Scrydex key, keeps a scheduled, synced copy of the catalog and current prices, answers the apps from that copy, and is where accounts and entitlements will live. The mobile apps call the backend and never call Scrydex directly.
 _Avoid_: Proxy (it is expected to do more than forward requests), server, API (ambiguous with Scrydex), BFF
+
+**Direct mode**:
+The app reaching Scrydex itself, without the backend, and returning the same wire types as the backend. It exists on desktop, with a Scrydex key the user supplies, and in Android debug builds, with a developer key from Gradle properties. It is never in release mobile builds and never on iOS.
 
 **Catalog database**:
 The local database that caches the catalog. It can be deleted and rebuilt at any time. It is separate from the user database.
@@ -105,10 +108,10 @@ The local database that holds decks, collections, favorites and other data the u
 
 **Wire type**:
 A versioned type in the shared contract module that describes data exchanged between the backend and the apps. Distinct from the domain model and from Scrydex's own JSON.
-_Avoid_: DTO (ambiguous with the Scrydex client's types), API model
+_Avoid_: DTO in prose (ambiguous with the Scrydex client's types), API model. The `Dto` suffix on wire type names in code, such as `CardDto`, is kept.
 
 **Price snapshot**:
-The backend's own stored copy of a card's prices for one day. The backend keeps these daily, independent of Scrydex's price history.
+The backend's own stored record of a variant's raw price for one condition, written on a day the fetched price had changed. The backend collects these as it syncs, independent of Scrydex's price history; they are not yet served to the apps.
 
 **Account**:
 A user's identity on the backend. Not yet designed; today every install is a single anonymous session.

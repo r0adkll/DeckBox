@@ -14,7 +14,7 @@ kotlin {
         implementation(projects.core)
         implementation(projects.data.db)
 
-        api(projects.features.collection.public)
+        api(projects.features.collection.api)
 
         implementation(libs.store)
         implementation(libs.kotlinx.atomicfu)

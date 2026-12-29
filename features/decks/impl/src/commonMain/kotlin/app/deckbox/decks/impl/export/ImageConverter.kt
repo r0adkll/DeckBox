@@ -20,7 +20,7 @@ import app.deckbox.core.model.Evolution
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.ImageExportConfig
-import app.deckbox.features.cards.public.CardRepository
+import app.deckbox.features.cards.api.CardRepository
 import com.seiko.imageloader.ImageLoader
 import com.seiko.imageloader.model.ImageAction
 import com.seiko.imageloader.model.ImageRequest

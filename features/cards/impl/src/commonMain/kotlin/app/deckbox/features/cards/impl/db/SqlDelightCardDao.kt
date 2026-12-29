@@ -16,7 +16,7 @@ import app.deckbox.core.model.map
 import app.deckbox.db.mapping.toEntity
 import app.deckbox.db.mapping.toModel
 import app.deckbox.db.mapping.toStackedEntity
-import app.deckbox.features.cards.public.model.CardQuery
+import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.network.PagedResponse
 import app.deckbox.sqldelight.Cards
 import app.deckbox.sqldelight.Favorites

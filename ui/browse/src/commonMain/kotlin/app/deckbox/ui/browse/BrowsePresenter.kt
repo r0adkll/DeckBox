@@ -15,10 +15,10 @@ import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.settings.PokemonGridStyle
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
-import app.deckbox.features.cards.public.CardRepository
-import app.deckbox.features.cards.public.model.CardQuery
-import app.deckbox.features.cards.public.paging.CardPagingSourceFactory
-import app.deckbox.features.cards.public.paging.CardRemoteMediatorFactory
+import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
+import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.ui.filter.BrowseFilterPresenter
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
