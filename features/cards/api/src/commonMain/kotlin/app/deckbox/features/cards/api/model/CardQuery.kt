@@ -120,11 +120,11 @@ fun StringBuilder.appendRange(
 ) {
   if (rangeValue.isEmpty) return
   val value = when (rangeValue.modifier) {
-    RangeValue.Modifier.LT -> append("{* TO ${rangeValue.value}}")
-    RangeValue.Modifier.LTE -> append("[* TO ${rangeValue.value}]")
-    RangeValue.Modifier.GT -> append("{${rangeValue.value} TO *}")
-    RangeValue.Modifier.GTE -> append("[${rangeValue.value} TO *]")
-    RangeValue.Modifier.NONE -> append(rangeValue.value)
+    RangeValue.Modifier.LT -> "{* TO ${rangeValue.value}}"
+    RangeValue.Modifier.LTE -> "[* TO ${rangeValue.value}]"
+    RangeValue.Modifier.GT -> "{${rangeValue.value} TO *}"
+    RangeValue.Modifier.GTE -> "[${rangeValue.value} TO *]"
+    RangeValue.Modifier.NONE -> rangeValue.value.toString()
   }
   append("$field:$value")
   append(SPACE)

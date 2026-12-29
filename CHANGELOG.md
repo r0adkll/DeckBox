@@ -19,6 +19,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- HP, retreat cost, attack cost and attack damage filters no longer corrupt the card search query
+
 ### Other Notes & Contributions
 
 
