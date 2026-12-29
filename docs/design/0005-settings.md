@@ -303,7 +303,7 @@ data class SettingsScreen(val page: Page = Page.Root) : BaseScreen(name = "Setti
 - **State is loaded per pane.** Cheap values (the settings themselves) are always in the state. Anything that costs I/O, such as storage sizes or the key's usage figures, is collected only while its pane is the one shown.
 - On desktop the screen is also opened from the application menu (Preferences, with the platform's shortcut).
 
-**The three catalog states** on desktop (figure 3, panels D to F) are one shared composable in `:common:compose`, used by Browse, Expansions and expansion detail: no key, daily limit reached, and the refresh offer above stored data. Design 0004's price card and value summary carry their own refresh buttons.
+**The three catalog states** on desktop (figure 3, panels D to F) are one shared composable in `:common:compose`, used by Browse, Expansions and expansion detail: no key, daily limit reached, and the refresh offer above stored data. Design 0004's price card and value summary carry their own refresh buttons, and use the no-key state where no prices are stored.
 
 **Platform differences** (dynamic colour on Android only, the Scrydex pane on desktop only, how links open) are passed to the presenter as a small `SettingsCapabilities` value; the table is in [Appendix I](#appendix-i-platform-differences-strings-and-tests).
 
@@ -771,7 +771,7 @@ What a platform supports is passed to the presenter as a small `SettingsCapabili
 
 **Strings and tests.** All text comes from Compose resources in the settings `ui` module, following Campfire's file naming. No string contains a price for Scrydex's plans.
 
-Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The test list is in [Appendix F](#appendix-f-test-list). The list is in [Appendix F](#appendix-f-test-list).
+Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test) with hand-written fakes: one per interface in `:features:settings:test`, `FakeSecretStore` in `:infra:secrets:test`, `FakeScrydexCredentialStore` and `FakeDirectModeUsage` in `:data:network:test`. The three OS credential stores are checked by hand per OS, because CI runners have no usable keyring. The test list is in [Appendix F](#appendix-f-test-list).
 
 ## Appendix J: To verify before implementation
 
