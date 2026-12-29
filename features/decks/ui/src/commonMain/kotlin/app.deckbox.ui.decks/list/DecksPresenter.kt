@@ -9,9 +9,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.common.screens.DecksScreen
-import app.deckbox.common.screens.PlayTestScreen
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.common.screens.TournamentsScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.MergeActivityScope
@@ -98,10 +96,6 @@ class DecksPresenter(
           is DeckCardEvent.Export -> coroutineScope.launch {
             shareDeck(event.deck, event.event.option)
           }
-
-          DeckCardEvent.Test -> {
-            navigator.goTo(PlayTestScreen(event.deck.id))
-          }
         }
 
         DecksUiEvent.CreateNewDeck -> navigator.goTo(
@@ -113,7 +107,6 @@ class DecksPresenter(
         is DecksUiEvent.ChangeSortOrder -> deckBoxSettings.deckSortOrder = event.sortOrder
 
         DecksUiEvent.ImportDeck -> navigator.goTo(DeckTextImporterScreen())
-        DecksUiEvent.ImportTournamentDeck -> navigator.goTo(TournamentsScreen())
       }
     }
   }

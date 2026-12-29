@@ -56,11 +56,6 @@ include(
   ":features:boosterpacks:ui",
 )
 include(
-  ":features:playtest:public",
-  ":features:playtest:impl",
-  ":features:playtest:ui",
-)
-include(
   ":features:decks:public",
   ":features:decks:public-ui",
   ":features:decks:impl",
@@ -70,11 +65,6 @@ include(
   ":features:collection:public",
   ":features:collection:impl",
   ":features:collection:ui",
-)
-include(
-  ":features:tournament:public",
-  ":features:tournament:impl",
-  ":features:tournament:ui",
 )
 include(
   ":features:sharing:public",

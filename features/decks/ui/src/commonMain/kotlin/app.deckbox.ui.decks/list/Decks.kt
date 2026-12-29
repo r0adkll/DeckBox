@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,14 +82,12 @@ internal fun Decks(
               offset = DpOffset(0.dp, (-56).dp),
               onOptionClick = { option ->
                 when (option) {
-                  DeckImportOptions.Tournaments -> eventSink(DecksUiEvent.ImportTournamentDeck)
                   DeckImportOptions.Text -> eventSink(DecksUiEvent.ImportDeck)
                 }
               },
               optionIcon = { option ->
                 Icon(
                   when (option) {
-                    DeckImportOptions.Tournaments -> Icons.Rounded.Lan
                     DeckImportOptions.Text -> Icons.Rounded.TextFields
                   },
                   contentDescription = option.text(),
@@ -155,7 +152,7 @@ internal fun Decks(
     } else if (state.decks.isEmpty()) {
       WelcomeTips(
         onNewDeckClick = { eventSink(DecksUiEvent.CreateNewDeck) },
-        onImportDeckClick = { eventSink(DecksUiEvent.ImportTournamentDeck) },
+        onImportDeckClick = { eventSink(DecksUiEvent.ImportDeck) },
         modifier = Modifier.padding(paddingValues),
       )
     }

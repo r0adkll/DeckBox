@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.Pokedex
+import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.compose.icons.rounded.NewDeck
 import app.deckbox.common.compose.widgets.OutlinedIconButton
 import app.deckbox.common.compose.widgets.SizedIcon
@@ -121,12 +121,12 @@ internal fun WelcomeCard(
       border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
       icon = {
         SizedIcon(
-          Icons.Rounded.Lan,
+          Icons.Rounded.Import,
           tint = MaterialTheme.colorScheme.primary,
           contentDescription = null,
         )
       },
-      label = { Text("Import tournament deck") },
+      label = { Text("Import a deck") },
       modifier = Modifier
         .fillMaxWidth()
         .padding(
