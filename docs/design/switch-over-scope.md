@@ -1,15 +1,15 @@
 # Switch-over scope: UI and settings
 
-**Draft (2026-12-29).** Arrives with design 0006 (PR #466) and is approved with it.
+**Accepted (2026-12-29),** with design 0006 (PR #466).
 
 This is the one list of user-interface and settings work that must exist when the Phase 3 switch-over (#440) merges. It draws on designs 0004 (pricing UI), 0005 (settings) and 0006 (multi-game UX), and on the accepted designs 0001 and 0002. Each of those documents points here and does not keep a list of its own.
 
-- **The date.** The target is to merge #440 before **2027-03-01**, when pokemontcg.io stops serving. That is about nine weeks from this draft.
+- **The date.** The target is to merge #440 before **2027-03-01**, when pokemontcg.io stops serving. That is about nine weeks from acceptance.
   - **It is a target, not a hard deadline.** The app is unreleased, so the only consequence of missing it is that development builds on `modern` show no card data until the switch-over lands.
   - **Scope is not cut and review is not skipped to meet it.** The cut order below is kept as the plan if the maintainer later decides to protect the date.
 - **What #440 must achieve:** desktop works with a key the user supplies; Android and iOS work against the self-hosted test backend; Pokémon in English and Japanese; no other game, no game switcher, no price history.
 - **This list covers UI and settings only.** The data layer, backend and Phase 1 work are tracked in #422, #423 and #417 and appear here only as dependencies.
-- **Nothing here has been built or prototyped,** and none of the three designs is approved yet. Sizes are estimates made from reading the code.
+- **Nothing here has been built or prototyped.** The three designs were accepted on 2026-12-29. Sizes are estimates made from reading the code.
 
 **Sizes.** S: up to two days. M: up to a week. L: one to three weeks. Each includes tests and review.
 
@@ -67,7 +67,7 @@ Decisions of 2026-12-29 (round 8). They replace the four questions this document
 | P1 | Pricing rules: `Money`, minor-unit conversion, cheapest price, `Valuation` | 0004 | `:core` | #432 | S | Ahead |
 | P2 | `formatMoney` on three platforms; `PriceCard` and `ValueSummary` with every state | 0004 | `:ui:pricing` | P1, #404 | M | Ahead |
 | P3 | `observeValue` and `refreshPrices` on the deck and booster pack repositories | 0004 | decks and booster packs `impl` | #437; part of #438 | M | Ahead |
-| P4 | Wire card detail, both builders and the collection card; delete the marketplace cards, buy buttons and `CurrencyFormatter` | 0004 | cards, decks, booster packs, collection `ui` | P1 to P3, N1 | M | In #440 |
+| P4 | Wire card detail, both builders and the collection card; delete the marketplace cards, buy buttons and `CurrencyFormatter` | 0004 | cards, decks, booster packs, collection `ui` | P1 to P3, N1, D5 (the no-key state) | M | In #440 |
 
 ### Desktop direct mode
 
@@ -145,7 +145,7 @@ By default nothing here is cut: if the work is late, the target moves. This is t
 
 Missing the target costs development builds their card data until #440 lands, and nothing else.
 
-1. **Nothing is approved yet.** Three designs and an amendment PR await the maintainer, and no implementation may start before approval. Review takes the time it needs; if it runs long, the target moves.
+1. **Nothing is built yet.** The designs are accepted, and every item still needs implementation and review. Review takes the time it needs; if it runs long, the target moves.
 2. **Phase 1 prerequisites are not done.** F1 and F2 need Metro and `UserScope` (#407), Compose resources (#404) and the app split (#410). They gate the settings pane that both Japanese and the desktop key depend on.
 3. **The filter sheet (N2),** for the reasons above.
 4. **Desktop signing and the Keychain (D2, D6),** for the reasons above.

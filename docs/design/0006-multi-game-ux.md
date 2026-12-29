@@ -2,7 +2,7 @@
 
 ## Status
 
-**Draft, revision 2 (2026-12-29).** Tracking issue: #464 (parent #388). PR: #466.
+**Accepted (2026-12-29).** Revision 2. Tracking issue: #464 (parent #388). PR: #466.
 
 - **Builds on:** design 0001 (card model) and design 0002 (Scrydex access and backend), both accepted.
 - **Revised together with** design 0004 (pricing UI, PR #468) and design 0005 (settings, PR #467).
@@ -315,7 +315,7 @@ Decided: the app keeps the name DeckBox, with a game-neutral subtitle. The roadm
 
 ### Amendments required to accepted designs
 
-Made in the separate amendment PR (#471), for the maintainer's approval. None changes a database schema or a wire type.
+Made in the separate amendment PR (#471), accepted by the maintainer on 2026-12-29. None changes a database schema or a wire type.
 
 | Design | Amendment |
 |---|---|
