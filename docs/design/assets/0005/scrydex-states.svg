@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Scrydex key states, and what catalog screens show on desktop">
+<title>Scrydex key states, and what catalog screens show on desktop</title>
+<rect width="1120" height="640" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Scrydex key states, and what catalog screens show on desktop</text>
+<rect x="20" y="60" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">A. No key</text>
+<text x="34" y="88" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Enter your Scrydex team ID and API key to</text>
+<text x="34" y="104" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">browse cards and prices.</text>
+<text x="34" y="138" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Team ID</text>
+<rect x="34" y="144" width="312" height="28" rx="6" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="34" y="190" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">API key</text>
+<rect x="34" y="196" width="240" height="28" rx="6" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="46" y="215" font-size="12" fill="#767676" font-weight="normal" text-anchor="start">••••••••••••</text>
+<text x="286" y="215" font-size="11" fill="#1565c0" font-weight="normal" text-anchor="start">Show</text>
+<rect x="34" y="240" width="130" height="30" rx="8" fill="#1565c0" stroke="#1565c0" stroke-width="1.4"/>
+<text x="99.0" y="259.0" font-size="12" fill="#ffffff" font-weight="bold" text-anchor="middle">Save and check</text>
+<rect x="386" y="60" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="386" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">B. No credential store: kept for this run only</text>
+<text x="400" y="90" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">✓ Key ending in 4f2a works</text>
+<rect x="400" y="104" width="312" height="78" rx="8" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="412" y="124" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">This computer has no credential store</text>
+<text x="412" y="140" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">DeckBox can use. Your key is kept until you</text>
+<text x="412" y="156" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">quit and will be asked for again.</text>
+<rect x="400" y="196" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="455.0" y="215.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Replace key</text>
+<rect x="522" y="196" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="577.0" y="215.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Remove key</text>
+<text x="400" y="250" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">The key is never written to disk unprotected.</text>
+<rect x="752" y="60" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="752" y="52" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">C. Key not accepted</text>
+<text x="766" y="90" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="start">✕ Scrydex did not accept this key</text>
+<text x="766" y="112" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Check the team ID and API key and try</text>
+<text x="766" y="128" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">again. The key you saved is still stored.</text>
+<rect x="766" y="152" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="821.0" y="171.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Replace key</text>
+<rect x="888" y="152" width="110" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="943.0" y="171.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Remove key</text>
+<text x="766" y="210" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Other states use the same layout: checking,</text>
+<text x="766" y="226" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">credit cap reached, could not reach Scrydex</text>
+<text x="766" y="242" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">(saved, not checked).</text>
+<rect x="20" y="340" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="20" y="332" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">D. Catalog screen with no key (desktop)</text>
+<text x="190" y="420" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Connect Scrydex to browse cards</text>
+<text x="64" y="442" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">The desktop app uses your own Scrydex key.</text>
+<text x="64" y="458" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Your decks and collection work without one.</text>
+<rect x="120" y="484" width="140" height="30" rx="8" fill="#1565c0" stroke="#1565c0" stroke-width="1.4"/>
+<text x="190.0" y="503.0" font-size="12" fill="#ffffff" font-weight="bold" text-anchor="middle">Open settings</text>
+<rect x="386" y="340" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="386" y="332" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">E. Catalog screen, daily limit reached</text>
+<text x="556" y="420" font-size="13" fill="#2b2b2b" font-weight="bold" text-anchor="middle">Today's credit limit is reached</text>
+<text x="422" y="442" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Cards already downloaded are still shown.</text>
+<text x="422" y="458" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Raise the limit in Settings, or wait until tomorrow.</text>
+<rect x="486" y="484" width="140" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="556.0" y="503.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Open settings</text>
+<rect x="752" y="340" width="340" height="230" rx="10" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.4"/>
+<text x="752" y="332" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="start">F. Stored data past its freshness window</text>
+<rect x="766" y="360" width="312" height="34" rx="8" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="778" y="381" font-size="11.5" fill="#2b2b2b" font-weight="normal" text-anchor="start">Downloaded 21 Dec</text>
+<rect x="928" y="362" width="144" height="30" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="1.4"/>
+<text x="1000.0" y="381.0" font-size="12" fill="#1565c0" font-weight="bold" text-anchor="middle">Refresh · 3 credits</text>
+<rect x="772" y="410" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="772" y1="410" x2="834" y2="497" stroke="#dedede" stroke-width="1"/>
+<line x1="834" y1="410" x2="772" y2="497" stroke="#dedede" stroke-width="1"/>
+<rect x="848" y="410" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="848" y1="410" x2="910" y2="497" stroke="#dedede" stroke-width="1"/>
+<line x1="910" y1="410" x2="848" y2="497" stroke="#dedede" stroke-width="1"/>
+<rect x="924" y="410" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="924" y1="410" x2="986" y2="497" stroke="#dedede" stroke-width="1"/>
+<line x1="986" y1="410" x2="924" y2="497" stroke="#dedede" stroke-width="1"/>
+<rect x="1000" y="410" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="1000" y1="410" x2="1062" y2="497" stroke="#dedede" stroke-width="1"/>
+<line x1="1062" y1="410" x2="1000" y2="497" stroke="#dedede" stroke-width="1"/>
+<text x="766" y="524" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">Shown above a stored expansion, search or</text>
+<text x="766" y="540" font-size="11" fill="#767676" font-weight="normal" text-anchor="start">expansion list. Nothing refreshes by itself.</text>
+<text x="20" y="600" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">D replaces the content of Browse, Expansions and expansion detail when there is no key. There is no blocking first-run screen.</text>
+<text x="20" y="620" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">E and F exist only in desktop direct mode. On Android and iOS the backend serves the catalog and none of these appear.</text>
+</svg>
