@@ -13,7 +13,7 @@ import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.MergeActivityScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
-import app.deckbox.features.cards.public.CardRepository
+import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Close
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement

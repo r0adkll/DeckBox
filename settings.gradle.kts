@@ -36,38 +36,38 @@ include(
   ":common:settings",
 )
 include(
-  ":data:network:public",
+  ":data:network:api",
   ":data:network:impl",
   ":data:db",
 )
 include(
-  ":features:expansions:public",
+  ":features:expansions:api",
   ":features:expansions:impl",
   ":features:expansions:ui",
 )
 include(
-  ":features:cards:public",
+  ":features:cards:api",
   ":features:cards:impl",
   ":features:cards:ui",
 )
 include(
-  ":features:boosterpacks:public",
+  ":features:boosterpacks:api",
   ":features:boosterpacks:impl",
   ":features:boosterpacks:ui",
 )
 include(
-  ":features:decks:public",
+  ":features:decks:api",
   ":features:decks:public-ui",
   ":features:decks:impl",
   ":features:decks:ui",
 )
 include(
-  ":features:collection:public",
+  ":features:collection:api",
   ":features:collection:impl",
   ":features:collection:ui",
 )
 include(
-  ":features:sharing:public",
+  ":features:sharing:api",
   ":features:sharing:impl",
 )
 include(

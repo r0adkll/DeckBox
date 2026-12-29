@@ -14,8 +14,8 @@ kotlin {
         implementation(projects.core)
         implementation(projects.data.db)
 
-        api(projects.features.cards.public)
-        api(projects.features.boosterpacks.public)
+        api(projects.features.cards.api)
+        api(projects.features.boosterpacks.api)
 
         implementation(libs.store)
         implementation(libs.kotlinx.atomicfu)

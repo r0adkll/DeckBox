@@ -5,9 +5,9 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
-import app.deckbox.features.cards.public.CardRepository
-import app.deckbox.features.cards.public.model.CardQuery
-import app.deckbox.features.cards.public.usecase.BasicEnergyUseCase
+import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
 import me.tatarka.inject.annotations.Inject
 

@@ -4,9 +4,9 @@ import app.cash.paging.ExperimentalPagingApi
 import app.cash.paging.Pager
 import app.cash.paging.PagingConfig
 import app.deckbox.core.model.Card
-import app.deckbox.features.cards.public.model.MAX_PAGE_SIZE
-import app.deckbox.features.cards.public.paging.CardPagingSource
-import app.deckbox.features.cards.public.paging.CardRemoteMediator
+import app.deckbox.features.cards.api.model.MAX_PAGE_SIZE
+import app.deckbox.features.cards.api.paging.CardPagingSource
+import app.deckbox.features.cards.api.paging.CardRemoteMediator
 
 /**
  * Extracting this so we don't have to stare at ide errors when editing presenter

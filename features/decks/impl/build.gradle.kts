@@ -16,9 +16,9 @@ kotlin {
         implementation(projects.common.settings)
         implementation(projects.data.db)
 
-        api(projects.features.decks.public)
-        api(projects.features.cards.public)
-        api(projects.features.expansions.public)
+        api(projects.features.decks.api)
+        api(projects.features.cards.api)
+        api(projects.features.expansions.api)
 
         implementation(compose.runtime)
         implementation(compose.ui)

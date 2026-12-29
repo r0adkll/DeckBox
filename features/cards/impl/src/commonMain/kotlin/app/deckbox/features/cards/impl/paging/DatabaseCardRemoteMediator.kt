@@ -10,10 +10,10 @@ import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.LogPriority.ERROR
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
+import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.paging.CardRemoteMediator
+import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
 import app.deckbox.features.cards.impl.db.CardDao
-import app.deckbox.features.cards.public.model.CardQuery
-import app.deckbox.features.cards.public.paging.CardRemoteMediator
-import app.deckbox.features.cards.public.paging.CardRemoteMediatorFactory
 import app.deckbox.network.PokemonTcgApi
 import app.deckbox.sqldelight.RemoteKeyCardJoin
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
