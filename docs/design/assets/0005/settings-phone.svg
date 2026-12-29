@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 720" width="780" height="720" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Settings on a phone: root list and the Games and languages pane</title>
+<desc id="d">Low-fidelity wireframe. Left: the settings root list with a reserved, unrendered account slot above five panes. Right: the Games and languages pane with a switch for Japanese Pokémon cards.</desc>
+<rect x="0" y="0" width="780" height="720" fill="#fff" stroke="none" stroke-width="1" rx="0"/>
+<text x="20" y="30" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >A. Settings root (compact width)</text>
+<rect x="20" y="50" width="350" height="650" fill="#fafafa" stroke="#333" stroke-width="2" rx="24"/>
+<text x="40" y="94" font-size="20" fill="#222" font-weight="normal" text-anchor="start" >←</text>
+<text x="76" y="94" font-size="20" fill="#222" font-weight="bold" text-anchor="start" >Settings</text>
+<line x1="20" y1="114" x2="370" y2="114" stroke="#ccc"/>
+<rect x="32" y="126" width="326" height="56" fill="none" stroke="#a33" stroke-width="1" rx="8" stroke-dasharray="6 4"/>
+<text x="44" y="150" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">Account slot: reserved for design 0003.</text>
+<text x="44" y="168" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">Nothing is drawn here in the first release.</text>
+<rect x="36" y="208" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="76" y="218" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >Games and languages</text>
+<text x="76" y="236" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Pokémon: English</text>
+<text x="346" y="228" font-size="20" fill="#777" font-weight="normal" text-anchor="end" >›</text>
+<line x1="36" y1="256" x2="354" y2="256" stroke="#ccc"/>
+<rect x="36" y="272" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="76" y="282" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >Appearance</text>
+<text x="76" y="300" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >System theme, small card grid</text>
+<text x="346" y="292" font-size="20" fill="#777" font-weight="normal" text-anchor="end" >›</text>
+<line x1="36" y1="320" x2="354" y2="320" stroke="#ccc"/>
+<rect x="36" y="336" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="76" y="346" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >Data and storage</text>
+<text x="76" y="364" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Catalog cache 84 MB</text>
+<text x="346" y="356" font-size="20" fill="#777" font-weight="normal" text-anchor="end" >›</text>
+<line x1="36" y1="384" x2="354" y2="384" stroke="#ccc"/>
+<rect x="36" y="400" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="76" y="410" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >About</text>
+<text x="76" y="428" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Licences, card attribution, links</text>
+<text x="346" y="420" font-size="20" fill="#777" font-weight="normal" text-anchor="end" >›</text>
+<line x1="36" y1="448" x2="354" y2="448" stroke="#ccc"/>
+<rect x="36" y="464" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="76" y="474" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >Help and diagnostics</text>
+<text x="76" y="492" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Backend reachable</text>
+<text x="346" y="484" font-size="20" fill="#777" font-weight="normal" text-anchor="end" >›</text>
+<line x1="36" y1="512" x2="354" y2="512" stroke="#ccc"/>
+<text x="195.0" y="672" font-size="12" fill="#777" font-weight="normal" text-anchor="middle" >DeckBox 1.0.0 (100)</text>
+<text x="410" y="30" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >B. Games and languages pane</text>
+<rect x="410" y="50" width="350" height="650" fill="#fafafa" stroke="#333" stroke-width="2" rx="24"/>
+<text x="430" y="94" font-size="20" fill="#222" font-weight="normal" text-anchor="start" >←</text>
+<text x="466" y="94" font-size="20" fill="#222" font-weight="bold" text-anchor="start" >Games and languages</text>
+<line x1="410" y1="114" x2="760" y2="114" stroke="#ccc"/>
+<rect x="422" y="126" width="326" height="56" fill="none" stroke="#a33" stroke-width="1" rx="8" stroke-dasharray="6 4"/>
+<text x="434" y="150" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">Default game: hidden until a second</text>
+<text x="434" y="168" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">game ships (Phase 4).</text>
+<text x="426" y="208" font-size="12" fill="#555" font-weight="bold" text-anchor="start" >POKÉMON</text>
+<rect x="426" y="232" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="466" y="242" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >English cards</text>
+<text x="466" y="260" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Always on</text>
+<rect x="700" y="234" width="40" height="20" rx="10" fill="#aaa" stroke="#555"/><circle cx="730" cy="244" r="7" fill="#fff"/>
+<line x1="426" y1="280" x2="744" y2="280" stroke="#ccc"/>
+<rect x="426" y="296" width="24" height="24" rx="4" fill="#ddd" stroke="#999"/>
+<text x="466" y="306" font-size="14" fill="#222" font-weight="bold" text-anchor="start" >Japanese cards</text>
+<text x="466" y="324" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >Adds Japanese expansions and a</text>
+<text x="466" y="340" font-size="12" fill="#555" font-weight="normal" text-anchor="start" >language switch in search.</text>
+<rect x="700" y="298" width="40" height="20" rx="10" fill="#fff" stroke="#555"/><circle cx="710" cy="308" r="7" fill="#555"/>
+<line x1="426" y1="360" x2="744" y2="360" stroke="#ccc"/>
+<rect x="426" y="378" width="318" height="92" fill="#f0f0f0" stroke="#bbb" stroke-width="1" rx="8"/>
+<text x="438" y="402" font-size="12" fill="#222" font-weight="normal" text-anchor="start" >Search runs in one language at a time.</text>
+<text x="438" y="420" font-size="12" fill="#222" font-weight="normal" text-anchor="start" >English is the default. Japanese cards</text>
+<text x="438" y="438" font-size="12" fill="#222" font-weight="normal" text-anchor="start" >are priced in yen; DeckBox does not</text>
+<text x="438" y="456" font-size="12" fill="#222" font-weight="normal" text-anchor="start" >convert currencies.</text>
+<rect x="422" y="494" width="326" height="56" fill="none" stroke="#a33" stroke-width="1" rx="8" stroke-dasharray="6 4"/>
+<text x="434" y="518" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">Other games get a section here when they</text>
+<text x="434" y="536" font-size="11" fill="#a33" font-weight="normal" text-anchor="start" font-style="italic">ship, listing the languages each one offers.</text>
+</svg>
