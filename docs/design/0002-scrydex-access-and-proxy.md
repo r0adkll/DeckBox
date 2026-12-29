@@ -17,6 +17,12 @@ Proposed in a separate PR after acceptance, as `docs/design/README.md` requires,
 | A3 | "Direct mode" | A local daily credit limit. Credentials are read per request, never logged, and kept for the run only where no usable credential store exists. The settings screen is specified in design 0005. | Maintainer decisions; design 0005. |
 | A4 | "Client side" | `:data:network:api` gains `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`. A new `:infra:secrets` holds the per-OS `SecretStore`. | One name and one owner for the key (design 0005, issue #431). |
 
+**Erratum** (no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | "Rollout", first sentence | It said the switch-over happens before 2027-03-01. Design 0001 and the roadmap make that date a target. |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -605,7 +611,7 @@ Technical, settled in the spike: everything in Appendix C.
 
 ## Rollout
 
-Design 0001's Phase 3 builds the app's new data layer as unused modules and then switches every feature over in one change, before 2027-03-01.
+Design 0001's Phase 3 builds the app's new data layer as unused modules and then switches every feature over in one change, with 2027-03-01 as the target.
 
 1. **Key, cap and questions.** The maintainer obtains a key, sets the overage cap and sends the questions.
 2. **Verification spike.** A script works through Appendix C in well under 100 credits and records real responses as the first fixtures. Both designs are updated with the results.
