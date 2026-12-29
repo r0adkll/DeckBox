@@ -478,7 +478,7 @@ interface DisplaySettings {                    // UserScope: a var and an observ
   // deckSortOrder, boosterPackSortOrder, imageExportConfig
 }
 
-enum class CardTextMode { English, Printed }
+// CardTextMode { English, Printed } is declared in :core, so a game's ui module can take it (design 0006)
 
 sealed interface DataSource {
   data class Backend(val host: String) : DataSource
