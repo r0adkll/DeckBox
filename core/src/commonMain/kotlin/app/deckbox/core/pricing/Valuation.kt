@@ -1,6 +1,7 @@
 package app.deckbox.core.pricing
 
 import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.model.Stacked
 import kotlinx.datetime.Instant
 
@@ -12,7 +13,8 @@ import kotlinx.datetime.Instant
  * @property subtotals one per currency: USD, JPY, then by code. Never added together.
  * @property pricedCards copies that [subtotals] include
  * @property unpricedCards copies whose prices were fetched and hold no near-mint market value
- * @property notLoadedCards copies with no price, and with prices that were never fetched
+ * @property notLoadedCards copies with no price, and either a variant whose prices were never fetched or
+ * [CardAttributes.Unreadable] attributes and no variants
  * @property stalePrices copies priced from a fetch that [isStale]
  * @property oldestPriceAt the earliest fetch among the priced copies, stale or not; null when there are none
  */
@@ -71,7 +73,8 @@ fun Iterable<Stacked<Card>>.valuation(now: Instant): Valuation {
 private class PricedCopies(val price: CardPrice, val count: Int)
 
 /** Whether a card that has no [cheapestPrice] counts as not loaded rather than unpriced. Design 0004, Appendix A. */
-private fun Card.isNotLoaded(): Boolean = variants.any { it.rawPrices == null }
+private fun Card.isNotLoaded(): Boolean =
+  variants.any { it.rawPrices == null } || (attributes == CardAttributes.Unreadable && variants.isEmpty())
 
 private fun currencyRank(code: String): Int = when (code) {
   "USD" -> 0

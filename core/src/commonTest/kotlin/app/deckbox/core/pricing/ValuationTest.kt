@@ -45,17 +45,16 @@ class ValuationTest {
       Triple("never fetched", card(neverFetched("a"), neverFetched("b")), notLoaded),
       Triple("none and never fetched", card(fetched("a"), neverFetched("b")), notLoaded),
       Triple("no market and never fetched", card(fetched("a", raw(null)), neverFetched("b")), notLoaded),
-      Triple(
-        "only graded prices fetched",
-        card(neverFetched("a").copy(gradedPrices = listOf(graded(500.0)))),
-        notLoaded,
-      ),
       Triple("fetched and empty", card(fetched("a"), fetched("b")), unpriced),
       Triple("no market value", card(fetched("a", raw(null, low = 1.0))), unpriced),
       Triple("no near-mint row", card(fetched("a", raw(4.0, "LP"))), unpriced),
       Triple("only flagged", card(fetched("a", raw(4.0).copy(isSigned = true))), unpriced),
       Triple("graded and no raw", card(fetched("a").copy(gradedPrices = listOf(graded(500.0)))), unpriced),
       Triple("no variants", card(), unpriced),
+      Triple("unreadable with no variants", unreadableCard(), notLoaded),
+      Triple("unreadable and priced", unreadableCard(fetched("a", price)), priced),
+      Triple("unreadable and never fetched", unreadableCard(neverFetched("a")), notLoaded),
+      Triple("unreadable, fetched and empty", unreadableCard(fetched("a")), unpriced),
     )
     for ((name, card, expected) in cases) {
       assertThat(listOf(card.stack(3)).valuation(now), name).isEqualTo(expected)
@@ -72,13 +71,15 @@ class ValuationTest {
       pricedCard(10.0, at = older).stack(2),
       card(neverFetched("a")).stack(7),
       card(fetched("a")).stack(11),
+      unreadableCard().stack(13),
+      card().stack(17),
     )
     assertThat(deck.valuation(now)).isEqualTo(
       Valuation(
         subtotals = listOf(Subtotal(Money(2_500, "USD"), 6), Subtotal(Money(900, "JPY"), 3)),
         pricedCards = 9,
-        unpricedCards = 11,
-        notLoadedCards = 7,
+        unpricedCards = 28,
+        notLoadedCards = 20,
         stalePrices = 5,
         oldestPriceAt = older,
       ),

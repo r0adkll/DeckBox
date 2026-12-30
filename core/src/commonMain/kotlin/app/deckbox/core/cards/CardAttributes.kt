@@ -10,9 +10,6 @@ import kotlinx.serialization.Serializable
  * [CardAttributes], not as a subclass, or the discriminator is left out.
  *
  * A property added to a subclass later must have a default, so that stored rows still decode.
- *
- * GAP: there is no value for a card whose attributes cannot be read, such as a game this version does not know or a
- * snapshot that no longer decodes. Amendment 2 of the design leaves that open.
  */
 @Serializable
 sealed interface CardAttributes {
@@ -89,12 +86,26 @@ sealed interface CardAttributes {
       val value: String?,
     )
   }
+
+  /**
+   * This build cannot read the card's game-specific part: it lacks the game's attributes type, or a stored snapshot
+   * does not decode. The rest of the card is whatever could be read. Design 0001, sections 2.1, 2.3 and 5.2
+   * (amendment 3, A1).
+   *
+   * A card rebuilt from such a snapshot has no variants. Deck checks report a card with these attributes as "could
+   * not be checked" and still count it towards the deck's size (section 9). It is never written to a snapshot
+   * (section 5.2); the repositories see to that, since this type does serialise.
+   */
+  @Serializable
+  @SerialName("unreadable")
+  data object Unreadable : CardAttributes
 }
 
 /**
  * The canonical values of a Pokémon card as printed. Design 0001, section 3 and Appendix A.
  *
- * The mapper gives each list the length and order of its canonical list; this type does not check it.
+ * The mapper gives each list the length and order of its canonical list; this type does not check it. A reader ignores
+ * a list of any other length, empty included, and shows the canonical values (amendment 3, E3).
  *
  * @property attackCosts one list per attack
  * @property rarity the canonical value is [Card.rarity]

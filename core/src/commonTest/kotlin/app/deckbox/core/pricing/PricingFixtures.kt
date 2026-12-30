@@ -1,6 +1,7 @@
 package app.deckbox.core.pricing
 
 import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardVariant
 import app.deckbox.core.cards.JapaneseCard
 import app.deckbox.core.cards.Price
@@ -27,6 +28,9 @@ internal fun graded(market: Double) =
   Price.Graded(company = "PSA", grade = "10", market = market, low = null, mid = null, high = null, currency = "USD")
 
 internal fun card(vararg variants: CardVariant): Card = JapaneseCard.copy(variants = variants.toList())
+
+internal fun unreadableCard(vararg variants: CardVariant): Card =
+  card(*variants).copy(attributes = CardAttributes.Unreadable)
 
 /** A card with one variant and one near-mint price. */
 internal fun pricedCard(market: Double, currency: String = "USD", at: Instant = FetchedAt): Card =

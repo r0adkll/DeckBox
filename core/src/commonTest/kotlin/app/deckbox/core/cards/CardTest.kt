@@ -5,6 +5,7 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import kotlin.test.Test
 import kotlinx.datetime.Instant
 
@@ -12,6 +13,7 @@ class CardTest {
 
   private val variant = CardVariant(name = "normal", images = emptyList(), attributes = VariantAttributes())
   private val fetchedAt = Instant.fromEpochSeconds(1)
+  private val graded = Price.Graded("PSA", "10", market = 9.0, low = null, mid = null, high = null, currency = "USD")
 
   @Test
   fun `a card reads its game and language from its key`() {
@@ -43,6 +45,20 @@ class CardTest {
   fun `raw prices and their fetch time are set together`() {
     assertFailure { variant.copy(rawPrices = emptyList()) }.isInstanceOf<IllegalArgumentException>()
     assertFailure { variant.copy(pricesFetchedAt = fetchedAt) }.isInstanceOf<IllegalArgumentException>()
+  }
+
+  @Test
+  fun `graded prices are never set without raw prices`() {
+    assertFailure { variant.copy(gradedPrices = emptyList()) }.isInstanceOf<IllegalArgumentException>()
+    assertFailure { variant.copy(gradedPrices = listOf(graded)) }.isInstanceOf<IllegalArgumentException>()
+  }
+
+  @Test
+  fun `raw prices do not require graded prices`() {
+    val fetched = variant.copy(rawPrices = emptyList(), pricesFetchedAt = fetchedAt)
+    assertThat(fetched.gradedPrices).isNull()
+    assertThat(fetched.copy(gradedPrices = emptyList()).gradedPrices).isEqualTo(emptyList())
+    assertThat(fetched.copy(gradedPrices = listOf(graded)).gradedPrices).isEqualTo(listOf(graded))
   }
 
   @Test
