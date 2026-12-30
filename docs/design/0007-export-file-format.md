@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed (2026-12-30), awaiting maintainer approval.** Tracking issue: #502 (parent #388). PR: #533.
+**Accepted (2026-12-30).** Tracking issue: #502 (parent #388). PR: #533. The maintainer answered this document's five questions and approved it in round 13; the answers are under [Open questions](#open-questions).
 
 Design 0005 requires an export and a delete action before the first public release and leaves the export format to a follow-up. This is that follow-up. It is a document of its own because the format is a contract that outlives the settings pane.
 
@@ -33,7 +33,7 @@ Design 0005 requires an export and a delete action before the first public relea
 ### 1. The file
 
 - **One JSON document,** UTF-8 without a byte order mark. Text is written as it is, so `リザードンex` is readable in the file. It is indented for people; whitespace is not part of the format.
-- **Name:** `deckbox-export-2026-12-30.json`, with the device's local date in ASCII digits. It has no user name, device name or id. If the name is taken, the save dialog renames the file or asks.
+- **Name:** `deckbox-export-2026-12-30.json`, with the device's local date in ASCII digits. It has no user name, device name or id. If the name is taken, the save dialog renames the file or asks. A shared file has the same name.
 - **MIME type:** `application/json`.
 - **Not encrypted.** It holds no secrets, but it does hold whatever the user typed into deck names, descriptions and tags.
 
@@ -206,9 +206,9 @@ Every row carries the card's key and four readable values. The **key identifies 
 
 - They are not the user's data, and DeckBox records no price paid.
 - They are in the catalog database, which can be cleared at any time, so two exports of one collection would differ by what happened to be downloaded. Fetching them for the export would spend a desktop user's credits, and nothing stored is refreshed without being asked (design 0005, section 4).
-- A file of prices is a copy of Scrydex's data that leaves the app. Its terms forbid redistribution without authorization (design 0002, "Scrydex's terms"), and #424 has no answer yet. Leaving prices out means the export does not depend on that answer. A price could be added later as an optional field.
+- A file of prices is a copy of Scrydex's data that leaves the app. Its terms forbid redistribution without authorization (design 0002, "Scrydex's terms"), and #424 has no answer yet. Leaving prices out means the export does not depend on that answer. A price could be added later as an optional field; the Phase 5 pricing design looks at that again (round 13).
 
-**What still touches Scrydex's terms.** The key, names, number and expansion name are Scrydex's data about cards the user chose. This is far less than a snapshot, and a list of cards without names is of little use to a person. The nine questions in design 0002 do not ask about it (question 5 covers data cached on devices), so a question is proposed below. If the answer is no, the four values are written as `null`; readers already accept that, so the version does not change.
+**What still touches Scrydex's terms.** The key, names, number and expansion name are Scrydex's data about cards the user chose. This is far less than a snapshot, and a list of cards without names is of little use to a person. The nine questions in design 0002 do not ask about it (question 5 covers data cached on devices), so it is put to Scrydex as a tenth (maintainer decision, round 13; #424). The export is built without waiting for the answer. If the answer is no, the four values are written as `null`; readers already accept that, so the version does not change.
 
 ### 5. Deleted rows
 
@@ -234,9 +234,11 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 
 **How this is kept true.** The exporter fills the types in section 2 from named queries and settings interfaces. It never copies a table or walks the preferences store. Two tests guard it: one fills every store with recognisable secrets and asserts that none is in the file; the other lists the per-user settings and the user database's columns, and fails when a new one is neither exported nor named as left out.
 
-### 7. Saving, and what can go wrong
+### 7. Saving and sharing, and what can go wrong
 
-**The user chooses where the file goes,** with the system's save dialog on every platform. It reaches local folders and the user's cloud storage, and needs no permission.
+**Android and iOS offer Save and Share; desktop offers Save** (maintainer decision, round 13). On mobile, tapping the row asks which one. On desktop it goes straight to saving. Both start from the same finished file.
+
+**Save** uses the system's save dialog on every platform. It reaches local folders and the user's cloud storage, and needs no permission.
 
 | Platform | Dialog | Then |
 |---|---|---|
@@ -244,14 +246,27 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 | iOS | `UIDocumentPickerViewController(forExporting:asCopy:)`, as a copy | The system copies the finished file |
 | Desktop | `java.awt.FileDialog` in save mode | The app writes `<name>.part` beside the target, then renames it over the target, so a file being replaced survives a failure |
 
+**Share** hands the finished file to the system's share sheet.
+
+| Platform | Sheet | What is handed over |
+|---|---|---|
+| Android | `ACTION_SEND` in the system chooser, type `application/json` | A `content://` address from the app's existing `FileProvider`, in `EXTRA_STREAM` and in the intent's `ClipData`, with read permission only. The provider's path list gains `exports/`, beside `deck_exports/` |
+| iOS | `UIActivityViewController` | The address of the file in the cache directory. On iPad the sheet needs an anchor, which is the row |
+
+- **The receiving app may read the file after the sheet has closed,** for example a mail app that uploads later. A shared file therefore stays in the cache for a day.
+- **The app learns little about the result.** Android does not say whether anything was sent. iOS says whether an action completed, was cancelled or failed *(unverified)*. So DeckBox never says that a file was shared, and reports only a failure it was told about.
+- **If no app can take the file,** the system's sheet says so.
+
 **Order of work**
 
 1. Read all rows in one database transaction, so that decks and cards agree, then the settings. Close the transaction before writing.
-2. Write the file to an `exports` folder in the app's cache directory, streaming it so that a large collection is not held as one string.
-3. Only when that file is complete, open the save dialog and copy it.
-4. Delete the cache copy when the dialog finishes. Copies left by a crash are deleted at an app start once they are a day old. The cache directory is not part of device backups.
+2. Write the file into a new folder with a random name under `exports` in the app's cache directory, streaming it so that a large collection is not held as one string. The folder of its own means that a second export on the same day does not change a file that another app is still reading.
+3. Only when that file is complete, open the save dialog or the share sheet.
+4. Clean up. After Save, the cache copy is deleted when the dialog finishes. After Share, it is deleted at once if iOS reports a cancel, and otherwise kept. Whatever is left is deleted at an app start once it is a day old. The cache directory is not part of device backups.
 
-**Android may end the app while the dialog is open.** The path of the finished file is therefore kept in saved state, and the copy goes ahead when the result arrives. If the finished file is gone by then, that counts as a failed write. The day's wait in step 4 keeps the clean-up from deleting a file that is still needed.
+**Android may end the app while the dialog or sheet is open.** For Save, the path of the finished file is kept in saved state, and the copy goes ahead when the result arrives. If the finished file is gone by then, that counts as a failed write. For Share there is nothing left to do. The day's wait in step 4 keeps the clean-up from deleting a file that is still needed.
+
+**An export is running** from the tap until the save dialog's copy has finished, or until the share sheet has closed: the app is in front again on Android, or the sheet's completion handler has run on iOS. *Delete my data* is disabled until then, and an export cannot start during a delete (section 8). A delete started afterwards removes a shared file at once, even within its day. An app that has not read it by then gets nothing, which is what a user who asked for deletion should expect.
 
 **The export is whole or it is not there,** with one named exception. If reading or writing fails, the user gets no file. The exception is a deck's `tags`, the only exported column stored as JSON. If one does not decode, refusing would lock a user out of all their data because of one bad value. It is written as `[]` and listed in `unreadable`:
 
@@ -265,17 +280,22 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 
 | State | Text |
 |---|---|
-| Row | **Export my data.** Saves a readable file with your decks, booster packs, collection, favorites and settings. DeckBox cannot import this file yet. |
-| Working | Preparing your export... (the row and *Delete my data* are disabled until the save dialog has finished; leaving the pane cancels, rotating does not) |
+| Row | **Export my data.** A readable file with your decks, booster packs, collection, favorites and settings. DeckBox cannot import this file yet. |
+| Choice, Android and iOS | **Export my data.** The file is not encrypted. Anyone you share it with can read it. *Save* · *Share* · *Cancel* |
+| Working | Preparing your export... (the row and *Delete my data* are disabled while an export runs; leaving the pane while the file is prepared cancels, rotating does not) |
 | Saved | Your data was exported. |
 | Saved, `unreadable` not empty | Your data was exported, except for {n} values that could not be read. The file lists them. |
-| Dialog cancelled | Nothing |
-| Reading failed | Your data could not be read, so no file was saved. *Try again* |
-| No space, or writing failed | The file could not be saved. Check that there is enough space, or choose another place. *Try again* |
+| Shared, or the sheet closed | Nothing |
+| The same, `unreadable` not empty | The export leaves out {n} values that could not be read. The file lists them. |
+| Save dialog cancelled | Nothing |
+| Reading failed | Your data could not be read, so no file was made. *Try again* |
+| Writing the cache file failed | The export could not be prepared. Check that this device has enough free space. *Try again* |
+| Saving to the chosen place failed | The file could not be saved. Check that there is enough space, or choose another place. *Try again* |
+| Sharing failed, or the sheet could not be opened | The file could not be shared. *Try again* |
 | Writing failed and the partial file is still there (Android) | The file could not be saved. An incomplete file may be left where you chose to save it. Delete it and try again. |
 
 - **A failed copy on Android** leaves a document behind. The app deletes it if it was empty when the user chose it, that is, new. It never deletes a file that already had content, because that may be an earlier export; its old content may be lost. Some storage providers also refuse the delete. The last row covers all three.
-- **iOS** reports that a place was picked or the dialog was cancelled, and not whether the system's own copy failed *(unverified)*. There "Saved" means handed over to the system, and the write errors cover only the cache file.
+- **iOS** reports that a place was picked or the dialog was cancelled, and not whether the system's own copy failed *(unverified)*. There "Saved" means handed over to the system, and only the failure to write the cache file is reported.
 - **A `.part` file** can stay in the user's folder if desktop DeckBox is killed while copying. It is not cleaned up, because the app does not record where the user saves.
 - **A cut-off file is not valid JSON,** so no reader can take it for a complete one.
 
@@ -292,7 +312,7 @@ Design 0005 says delete "removes everything the user has stored" in two steps wi
 | 1 | All rows in the user database, soft-deleted ones and card snapshots included, and unsaved drafts | `:data:db:user` and the repositories (below) |
 | 2 | On desktop, the Scrydex key, its hint and its last check, also when it is only held for this run | `ScrydexCredentialStore.remove()` |
 | 3 | The catalog database, which holds past searches, and the image cache | Design 0005's two clear actions, after catalog requests are cancelled |
-| 4 | Files in the cache folders `exports` and `deck_exports` (shared deck images) | The export and sharing modules |
+| 4 | Files in the cache folders `exports` (exports, shared ones included) and `deck_exports` (shared deck images) | The export and sharing modules |
 | 5 | Every per-user setting, and theme, dynamic colour and the daily credit limit | `reset()` on the settings (below) |
 
 The key goes before the catalog and the credit limit, so that direct mode cannot download again or spend credits at the default limit.
@@ -343,7 +363,7 @@ The key goes before the catalog and the credit limit, so that direct mode cannot
 | State | Text |
 |---|---|
 | Row | **Delete my data.** Removes your decks, booster packs, collection, favorites and settings from this device. |
-| Confirmation 1 | **Delete your data?** This removes your decks, booster packs, collection, favorites and settings, and all downloaded card data. It does not reach files you exported, images you saved or shared, or backups made by your device. *Export first* · *Cancel* · *Continue* |
+| Confirmation 1 | **Delete your data?** This removes your decks, booster packs, collection, favorites and settings, and all downloaded card data. It does not reach files you exported or shared, images you saved or shared, or backups made by your device. *Export first* · *Cancel* · *Continue* |
 | Confirmation 1, added on desktop | Your saved Scrydex key is removed too. Downloading card data again uses your Scrydex credits. |
 | Confirmation 2 | **This cannot be undone.** *Cancel* · *Delete everything* |
 | Working | Deleting your data... |
@@ -376,21 +396,18 @@ Nothing found would need a new format version.
 
 ### 10. Where the code goes
 
-A new feature group, `:features:userdata:{api,impl,test}`. `api` has `UserDataExporter` and `UserDataEraser`, bound in `UserScope`, and `EraseState`. The app module's root observes that state (section 8). `impl` has the file types, the mapping from the user database and settings, and the save dialog per platform. It coordinates and owns no storage: the export queries and the emptying of the user database belong to `:data:db:user`, and the rest to the owners in section 8. The pane stays in `:features:settings:ui` and calls `api`. Design 0005 has the settings feature call the owning modules directly; one coordinator is added here because both actions span several of them.
+A new feature group, `:features:userdata:{api,impl,test}`. `api` has `UserDataExporter` and `UserDataEraser`, bound in `UserScope`, and `EraseState`. The app module's root observes that state (section 8). `impl` has the file types, the mapping from the user database and settings, and the save dialog per platform. Sharing goes through `ShareManager` in `:features:sharing`, which gains an action for a file: its path, name and MIME type. Its desktop implementation is never asked for one. The pane learns whether to offer Share from `SettingsCapabilities`, as for other platform differences (design 0005, Appendix I). `impl` coordinates and owns no storage: the export queries and the emptying of the user database belong to `:data:db:user`, and the rest to the owners in section 8. The pane stays in `:features:settings:ui` and calls `api`. Design 0005 has the settings feature call the owning modules directly; one coordinator is added here because both actions span several of them.
 
-### Amendments required to accepted documents
+### Amendments to accepted documents
 
-Made when this document is accepted.
+Made with this document's acceptance, in the same PR.
 
-| Document | Change |
+| Document | Amendment |
 |---|---|
-| 0001, section 5, the table's "Wipe" row | The user database is wiped never, "except when the user asks to delete their data (0007, section 8)" |
-| 0001, sections 5.2 and 5.5 | The start-up purge and snapshot clean-up run after a pending erase is handled. Section 5.5 also points here: 0003 must define account-wide delete before sync ships |
-| 0001, section 5.4 and Appendix B | The `pending_erase` table in the user database; `secure_delete` on each of its connections; a truncating checkpoint at app start; one writer that can be drained. #435 has not been built, so this needs no migration |
-| 0002, "Client side" | `NoDirectModeUsage` in `:data:network:api` |
-| 0005, sections 2 and 4, Appendix B | `reset()` on the settings interfaces and on `DirectModeUsage`; the per-user store clears its whole prefix and notifies observers; `NoDirectModeUsage` |
-| 0005, Appendix H | "Export my data, delete my data" points here for the format, the save dialog, the wording and what delete removes. The coordinator module is named. The catalog clear closes and reopens its driver |
-| `CONTEXT.md`, "User database" | "It is never deleted" gains the same exception |
+| 0001 | Amendment 5: the one exception to "never wiped", the `pending_erase` table, connection settings and the single writer, the start-up order, and what 0003 has to define |
+| 0002 | Amendment 5: `NoDirectModeUsage`, and a tenth question to Scrydex |
+| 0005 | Amendment 2: `reset()`, the no-op binding, the Share capability, the catalog clear's driver, and pointers to this document |
+| `CONTEXT.md`, "User database" | The same exception |
 
 ## Alternatives considered
 
@@ -406,7 +423,7 @@ Made when this document is accepted.
 
 **F. Reusing the domain types.** Less code. Not chosen: see section 2. A `Card` would also bring its whole snapshot.
 
-**G. The share sheet instead of a save dialog.** The app already shares decks this way. Not chosen as the only way: on Android the app does not learn whether a file was saved, desktop has no share sheet, and it invites sending personal data to another app by mistake. A saved file can be shared from the system's file manager.
+**G. Only the share sheet, or only the save dialog.** With only the sheet, Android never learns whether a file was saved, and desktop has no sheet. This document first proposed only the save dialog, because Share is a second path to build and test and makes it easier to send personal data by mistake. The maintainer chose both on mobile (round 13); the choice dialog carries the warning.
 
 **H. Failing the export on any unreadable value,** or **leaving it out in silence.** The first keeps people from their data, the second makes the file lie.
 
@@ -416,18 +433,21 @@ Made when this document is accepted.
 
 ## Open questions
 
-### Questions for the maintainer
+**For the maintainer:** none. Decided on 2026-12-30 (round 13):
 
-1. **Saving only, or a Share action too?** Save uses the system's dialog on all platforms (section 7). Adding Share on Android and iOS makes sending the file quicker, at the cost of a second path to build and test. *Recommendation: save only.*
-2. **Should the file hold only per-user settings?** Theme and dynamic colour are app-wide, so they are left out (section 2). *Recommendation: yes, leave them out.*
-3. **Are no prices in the export acceptable?** Users who want a valuation will not get one from the file (section 4). *Recommendation: yes, no prices; revisit with the Phase 5 pricing design.*
-4. **Should Scrydex be asked about names in the file?** The question to add to #424: "May a user export a file listing their own cards with your card id, name, number and expansion name?" *Recommendation: ask it, and build the export without waiting. The public mobile release already waits for Scrydex.*
-5. **Does delete remove the list in section 8?** The parts that go beyond decks and settings are the desktop Scrydex key and the downloaded catalog. *Recommendation: remove both. "Delete my data" that leaves a paid key or past searches behind would surprise people more than entering the key again.*
+| # | Question | Decision |
+|---|---|---|
+| 1 | Save only, or Share too? | Save and Share on Android and iOS; Save on desktop (section 7) |
+| 2 | Which settings go in the file? | Per-user settings only. Theme and dynamic colour stay out (section 2) |
+| 3 | Prices in the file? | None. Looked at again with the Phase 5 pricing design (section 4) |
+| 4 | Ask Scrydex about card names in the file? | Ask, and build without waiting. A "no" turns the names, number and expansion name into `null`, with no version change (section 4) |
+| 5 | What does "Delete my data" remove? | Everything listed in section 8, including the downloaded catalog, the image cache and the desktop Scrydex key |
 
 ### To check during implementation
 
 - That each platform's save dialog suggests the file name, handles a name that is taken and reports cancel as section 7 assumes, including `FileDialog` on Linux *(unverified)*.
 - That Android's cloud storage providers allow the app to delete a document it just created *(unverified)*.
+- Sharing *(unverified)*: that receiving apps on Android read a `FileProvider` address of type `application/json` and still can after the chooser closes; what iOS's completion handler reports for cancel, success and failure; the iPad anchor.
 - That iOS and Android behave as section 7 says when the app is ended or a copy fails *(unverified)*.
 - What `secure_delete`, `VACUUM` and the checkpoint leave in the `.db`, `-wal` and `-journal` files on the Android, iOS and desktop drivers, and which journal mode iOS uses *(unverified)*. The test quoted in section 8 did not use the app's drivers.
 - The variants, Japanese card ids and Japanese numbers in the example. They follow Scrydex's documented patterns and have not been checked with a live key.
@@ -436,7 +456,7 @@ Made when this document is accepted.
 
 Stage C of design 0005: after the switch-over (#440), before the first public release. It needs the user database (#435), the settings modules and the Data and storage pane.
 
-1. **Export:** the types, the mapping and the tests, then the save dialogs and the pane's row.
+1. **Export:** the types, the mapping and the tests, then the save dialogs, sharing on Android and iOS, and the pane's row.
 2. **Delete:** `reset()` on the settings interfaces, the eraser with its marker, the root's erase screen, then the confirmations. The `pending_erase` table and the single writer are part of the user database and its repositories (#435, #438).
 
 **Tests**
@@ -449,6 +469,7 @@ Stage C of design 0005: after the switch-over (#440), before the first public re
 - 100,000 entries export without holding the file in memory as one string.
 - A failed read, a failed write and a cancelled dialog each show the right state and leave no file behind, or say that one is left.
 - On Android, the copy completes after the app was ended behind the save dialog, and replacing a longer file leaves valid JSON.
+- Sharing: the sheet opens only for a complete file; the file is still there after the sheet closes, gone after a day and gone after a delete; two exports on one day do not touch each other's file; the address given out on Android allows reading only. Desktop offers no Share.
 - An export, a delete and a second export give the empty file. Neither action can start while the other runs.
 - Delete, all steps: every store in section 8 is empty, what is kept is kept, and a per-user key this build does not know is gone.
 - Delete, interruption: ending the app after the transaction and after each later step, then starting it again, finishes the later steps. Rows added while no marker exists are never deleted at a start. A second interrupted resume runs nothing and shows the failure text. The start-up purge does not run before the marker is handled.
@@ -456,6 +477,6 @@ Stage C of design 0005: after the switch-over (#440), before the first public re
 - Delete, writers: a write queued before is gone and a write during is refused. Drafts are gone. A catalog request in flight does not refill the catalog.
 - Delete, files: after it, a known text from a deck name is in none of the `.db`, `-wal` and `-journal` files, on each of the three drivers.
 - Delete, root: the main and detail back stacks are new, and the erase finishes though the settings pane is gone.
-- By hand on each platform: save to a local folder and to cloud storage, cancel, and run out of space.
+- By hand on each platform: save to a local folder and to cloud storage, cancel, and run out of space. On Android and iOS: share to a mail app and a messaging app, and cancel.
 
 **Backing out.** Before the first public release the format can change freely. After it, version 1 stays readable for good; a mistake is fixed with version 2. The export row can be removed without touching stored data.

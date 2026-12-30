@@ -17,6 +17,17 @@
 | A1 | Section 3, Appendix A | One per-user boolean, `japaneseTipDone`, on `GameSettings`. |
 | A2 | Appendix E | The tip's wording. |
 
+## Amendment 2 (2026-12-30): export and delete
+
+**Accepted by the maintainer on 2026-12-30** (PR #533, round 13). Design 0007 is the follow-up that Appendix H asked for. It specifies the export file and what "Delete my data" removes.
+
+| # | Where | Change |
+|---|---|---|
+| A1 | Section 2, Appendix B | Every settings interface has a `reset()` that removes its stored keys and emits the defaults. The per-user store removes everything under its prefix. |
+| A2 | Section 4 | `DirectModeUsage` has a `reset()`, and builds without direct mode bind `NoDirectModeUsage`. |
+| A3 | Appendix B | `SettingsCapabilities` gains `shareExport`. |
+| A4 | Appendix H | Export and delete point to design 0007. Clearing the catalog closes and reopens its driver. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -157,6 +168,7 @@ Low fidelity: structure and wording, not visual design.
   - *The session id is backed up with the preferences* and is never excluded on its own. The user database's file name and the per-user keys both contain it, so a restored app that finds the id opens the restored `user-<sessionId>.db` with its settings. A new id is created only when none is stored, so a restore never replaces it.
   - *Two devices restored from one backup share an id.* That is harmless in the first release: the id only names local storage and is not sent to the backend. Design 0003 must not assume it is unique to a device.
   - The platform rules that do this are settled in implementation. A backup and restore is checked by hand on each platform before public release: decks, collection and per-user settings are present, and the catalog loads again.
+- **Reset** *(amendment 2, A1)*. "Delete my data" (design 0007, section 8) resets both stores. The per-user store removes every key under `user:<sessionId>:`, including keys this build does not know. App-wide settings remove their own keys by name, so the session id stays. Observers then receive the defaults.
 - **Key length.** Desktop's `java.util.prefs` rejects keys over 80 characters. The prefix with a UUID is 42, so per-user keys stay at 38 or fewer, enforced by a test as in Campfire.
 
 **No migration code and no clean-up step.** The app is a fresh re-release and `modern` is unreleased. `pref_theme` and `pref_dynamic_colors` keep their keys and values. The other seven existing preferences move under the per-user prefix with the same types and defaults; their old unprefixed values are simply never read again. The first draft's version-marker clean-up is dropped: it could have deleted the session id, and nothing released needs it.
@@ -221,10 +233,12 @@ Shown only in direct mode. Release mobile builds never show it; iOS never links 
 interface DirectModeUsage {
   var dailyCreditLimit: Int?                       // default 150; null means no limit
   fun observe(): StateFlow<DirectUsage>            // spentToday, limit
+  fun reset()                                      // amendment 2, A2: limit back to the default; keeps today's count
 }
 ```
 
 - The default is 150 a day, which is roughly Scrydex's smallest plan spread over a month. The user can change it or remove it.
+- Builds that do not link `:data:network:direct` bind a `NoDirectModeUsage` object that does nothing, declared beside the interface *(amendment 2, A2)*.
 - The count is kept locally, per calendar day in the device's time zone. It is an estimate of Scrydex's own figure, and the pane says so.
 - When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane, and refresh buttons are disabled. Everything already downloaded stays usable.
 - The key check counts against it.
@@ -432,7 +446,7 @@ Card languages are stored as a comma-joined list of lower-case language codes. T
 Sketches. Names are settled in implementation review. `GameSettings`, `DirectModeUsage` and `ScrydexCredentialStore` are in the main text.
 
 ```kotlin
-// :features:settings:api
+// :features:settings:api. Each interface, GameSettings included, also has fun reset() (amendment 2, A1)
 interface ThemeSettings {                      // AppScope
   var themeMode: ThemeMode                     // System | Light | Dark
   fun observeThemeMode(): StateFlow<ThemeMode>
@@ -456,6 +470,7 @@ data class SettingsCapabilities(
   val dynamicColor: Boolean,
   val dataSource: DataSource,
   val keyEntry: Boolean,                       // true on desktop only
+  val shareExport: Boolean,                    // amendment 2, A3: true on Android and iOS
 )
 ```
 
@@ -758,11 +773,11 @@ Arrives before public release (stage C).
 
 | Action | Effect | Confirmation |
 |---|---|---|
-| Clear downloaded card data | Deletes and recreates the catalog database file, the way design 0001 already replaces it on a version change, so the space is really freed. Decks, collections and favorites are untouched, because the user database holds card snapshots. | Yes. **In direct mode the dialog adds that downloading again spends the user's Scrydex credits.** |
+| Clear downloaded card data | Deletes and recreates the catalog database file, the way design 0001 already replaces it on a version change, so the space is really freed. Decks, collections and favorites are untouched, because the user database holds card snapshots. The catalog module closes its driver before it deletes the file and opens a new one after; Windows refuses to delete an open file *(amendment 2, A4)*. | Yes. **In direct mode the dialog adds that downloading again spends the user's Scrydex credits.** |
 | Clear image cache | Empties the image loader's disk cache. | No |
-| Export my data, delete my data | Export writes a one-way file; delete removes everything the user has stored. Both ship before the first public release (stage C). The export format is a contract and is specified in a follow-up to this document before it is built. Import is left to design 0003. | Delete is two steps; the default button is Cancel. |
+| Export my data, delete my data | Export writes a one-way file; delete removes everything the user has stored. Both ship before the first public release (stage C). The export format, saving and sharing the file, what delete removes and all wording are specified in [design 0007](0007-export-file-format.md) *(amendment 2, A4)*. Import is left to design 0003. | Delete is two steps; the default button is Cancel. |
 
-The operations belong to the modules that own the data: the catalog database module exposes the clear, the image loader its own. The settings feature calls them and owns no database code.
+The operations belong to the modules that own the data: the catalog database module exposes the clear, the image loader its own. The settings feature calls them and owns no database code. Export and delete span several modules, so it calls them through `:features:userdata:api` (design 0007, section 10) *(amendment 2, A4)*.
 
 **About, and Help and diagnostics**
 
@@ -783,6 +798,7 @@ The operations belong to the modules that own the data: the catalog database mod
 | Interface language | English only; no per-app language entry until a second translation exists | English only | English only |
 | Scrydex connection | Hidden (debug direct mode uses a Gradle property) | Never present | Shown |
 | Links | Custom tab | In-app Safari view | Default browser |
+| Export my data *(amendment 2, A3)* | Save or share | Save or share | Save |
 | Entry point | In-app | In-app | In-app and the application menu |
 
 What a platform supports is passed to the presenter as a small `SettingsCapabilities` value bound per platform, not decided with `expect`/`actual` inside composables.

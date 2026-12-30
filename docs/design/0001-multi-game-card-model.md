@@ -88,6 +88,18 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | A1 | Section 7 | A `CardQuery` has a sort direction, and the search schema holds the bounds of range fields. | Design 0002 amendment 4, A1 and A3. |
 | A2 | Section 8, "Result pages" | The canonical form of a search holds the resolved sort direction. | Without it, two directions of one sort would share a stored page. |
 
+## Amendment 5 (2026-12-30): deleting the user's data
+
+**Accepted by the maintainer on 2026-12-30** (PR #533, round 13). Design 0007 specifies "Delete my data", which this design did not foresee. **One table is added to the user database,** which is not built yet (#435), so no migration is needed. The text below is corrected in place and marked "amendment 5".
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 5, "Wipe" | The user database is emptied when the user asks to delete their data, and at no other time. | The table said "never". |
+| A2 | Section 5.4, Appendix B | A `pending_erase` table. | It marks a delete whose rows are gone and whose later steps are not finished. It has to be in the same transaction as the rows. |
+| A3 | Section 5.4 | One writer for the user database, `secure_delete` on every connection, and a truncating checkpoint at app start. | A write must not land during a delete, and deleted text must not stay in the files. |
+| A4 | Sections 5.2 and 5.5 | The start-up purge and the snapshot clean-up run after a pending erase is handled. | Both run at app start. |
+| A5 | Section 5.5 | Design 0003 must define account-wide delete before sync ships. | With sync, hard deletes wait for acknowledgement, and other devices hold copies. |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -373,7 +385,7 @@ The three price properties match the wire type and the columns below one for one
 | Source | Scrydex; can always be refetched | the user; cannot be recreated |
 | DI scope | `AppScope` | `UserScope` |
 | On change | new file, old file deleted | numbered migrations, verified, guarded by Danger |
-| Wipe | safe at any time | never |
+| Wipe | safe at any time | never, except when the user asks to delete their data (design 0007, section 8) *(amendment 5, A1)* |
 
 No foreign key crosses the boundary, so nothing done to the catalog can reach user data.
 
@@ -415,7 +427,7 @@ CREATE TABLE user_cards (
   - **Kept:** the row is not changed or deleted for failing to decode. Only a fresh copy that this build can read replaces it, whatever its `snapshot_version`. Decks, counts and favorites are in other tables and are not touched.
   - **Repaired:** from the catalog row if that is readable, and otherwise by a bulk refresh, tried at most once per app start. In direct mode that refresh is never automatic, because it spends credits: the next fetch the user causes that returns the card repairs it.
 - **`Unreadable` is never written to a snapshot** *(amendment 3, A1)*. A refresh that returns it leaves the stored row alone. Adding such a card to user data fails with an error if it has no `user_cards` row yet. The app offers only games it has a module for, so this should not come up in normal use.
-- **Garbage-collected, not cascaded.** User tables reference `user_cards` with `ON DELETE RESTRICT`. A maintenance query deletes snapshots that no deck card, collection entry, favorite or pack card references. It runs after rows are purged (section 5.5) and at most once per app start.
+- **Garbage-collected, not cascaded.** User tables reference `user_cards` with `ON DELETE RESTRICT`. A maintenance query deletes snapshots that no deck card, collection entry, favorite or pack card references. It runs after rows are purged (section 5.5) and at most once per app start, and never before a pending erase is handled *(amendment 5, A4)*.
 - **Size.** A snapshot is a few kilobytes. A user with 10,000 distinct cards stores tens of megabytes at the outside; typical use is far below that.
 
 What each feature needs when the catalog is empty or wiped:
@@ -463,13 +475,17 @@ A collection entry is keyed on the upstream variant name, which has no published
 4. **Foreign keys are enabled on all three platforms, for both databases.** Today only the Android driver enables them; the native and JDBC drivers leave them off by default. Each driver sets `foreign_keys = ON` at connection time, and a test on each driver (Android host, JVM, iOS simulator) deletes a parent and asserts its children are gone and that deleting a referenced snapshot is refused.
 5. **Desktop gets file-backed drivers** for both databases, in the OS application-data directory, with the user database's schema version tracked through `user_version` as Campfire's desktop driver does. Phase 1 task #412 already replaces the in-memory desktop driver.
 
+6. **One writer for the user database** *(amendment 5, A3)*. All writes go through it, so that a delete can wait for the queued ones and refuse later ones. No repository writes from a scope of its own outside it.
+7. **Deleted text does not stay in the files** *(amendment 5, A3)*. Every connection to the user database sets `secure_delete` when it opens, and each app start runs `PRAGMA wal_checkpoint(TRUNCATE)` before the first query. Design 0007, section 8 has the full sequence and what is still to be verified on each driver.
+8. **`pending_erase`** *(amendment 5, A2)* holds at most one row, written in the transaction that empties the database. It is read before anything else uses the database. Only design 0007's `UserDataEraser` writes or clears it.
+
 #### 5.5 Shaped for later sync
 
 The backend is a Ktor server that may later hold accounts and synced decks. Sync is not designed here, but the user tables are shaped so it needs no restructuring:
 
 - **Stable client-generated ids.** Every user row that can be synced has a UUID `id`. No autoincrement ids.
 - **Timestamps.** `created_at` and `updated_at` on every user row.
-- **Soft deletes.** `deleted_at` on decks, deck cards, collection entries, favorites and packs. Queries filter on `deleted_at IS NULL`. Without sync, a purge step hard-deletes soft-deleted rows at app start; with sync it would wait for acknowledgement.
+- **Soft deletes.** `deleted_at` on decks, deck cards, collection entries, favorites and packs. Queries filter on `deleted_at IS NULL`. Without sync, a purge step hard-deletes soft-deleted rows at app start; with sync it would wait for acknowledgement. The purge runs only after a pending erase is handled *(amendment 5, A4)*. "Delete my data" (design 0007, section 8) covers an install without an account; design 0003 must define account-wide delete before sync ships *(amendment 5, A5)*.
 - **Re-adding revives.** Deck cards, pack cards, favorites and collection entries have unique constraints, and a soft-deleted row still occupies its slot. Adding a card that has a soft-deleted row therefore updates that row (clears `deleted_at`, sets the count, bumps `updated_at`) and never inserts a second one. Every add is written as an upsert on the unique key, and a test covers delete-then-add for each table.
 - **Card references are upstream keys**, which are the same on every device.
 - **One file per session**, through `UserScope`.
@@ -941,6 +957,12 @@ CREATE TABLE booster_pack_cards (
   updated_at INTEGER NOT NULL,
   deleted_at INTEGER,
   UNIQUE (booster_pack_id, card_key)
+);
+
+-- Amendment 5, A2. At most one row: the rows above are deleted, and the later steps of "Delete my data" are not done.
+CREATE TABLE pending_erase (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  resumed INTEGER AS Boolean NOT NULL DEFAULT 0   -- set before the steps are repeated at an app start
 );
 ```
 

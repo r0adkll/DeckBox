@@ -110,7 +110,7 @@ The app reaching Scrydex itself, without the backend, and returning the same wir
 The local database that caches the catalog. It can be deleted and rebuilt at any time. It is separate from the user database.
 
 **User database**:
-The local database that holds decks, collections, favorites and other data the user created. It is never deleted, and every schema change needs a migration.
+The local database that holds decks, collections, favorites and other data the user created. It is never deleted or emptied, except when the user asks to delete their data, and every schema change needs a migration.
 
 **Wire type**:
 A versioned type in the shared contract module that describes data exchanged between the backend and the apps. Distinct from the domain model and from Scrydex's own JSON.

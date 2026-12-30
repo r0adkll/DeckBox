@@ -48,7 +48,7 @@ Made by the maintainer on 2026-12-29, except where a row says "delegated": the m
 | Desktop packaging | Compose Multiplatform's own native packaging and signing (jpackage through the Compose Gradle plugin), not Conveyor. |
 | Desktop signing | An Apple Developer ID certificate and notarisation credentials are available. Setting them up is a maintainer action, preceded by a deliverable: a step-by-step setup wizard, an interactive script that walks through creating and exporting the certificate, storing the notarisation credentials, the Gradle signing configuration and the CI secrets. |
 | Device backups | On Android and iOS, backups include the app preferences and the user database, and exclude the catalog database and the image cache. The anonymous session id is backed up with the preferences, so a restored app opens its restored user database. (Delegated.) |
-| Export and delete of user data | A one-way export file and a delete-everything action ship before the first public release. Import is left to design 0003. (Delegated.) |
+| Export and delete of user data | A one-way export file and a delete-everything action ship before the first public release. Import is left to design 0003. (Delegated.) The file has per-user settings and no prices. It can be saved on every platform, and also shared on Android and iOS. Delete also removes the downloaded catalog, the image cache and the desktop Scrydex key. (Maintainer, round 13; design 0007.) |
 | Attribution | The app credits Scrydex by name as the source of card data and prices, in addition to the card copyright holders. The wording is drafted in design 0005, and the maintainer must read and approve it before public release. (Delegated.) |
 | Privacy policy and terms | Static pages on `deckboxtcg.app`. Needed before the public release, not for the switch-over. |
 | Public release | The official public mobile release waits for Scrydex's written confirmation of its terms. Private and tester builds may use the backend meanwhile. |
@@ -151,6 +151,7 @@ Runs alongside Phase 1 and produces documents, not code.
 | [0004](design/0004-pricing-ui.md) | Pricing UI for the switch-over | Accepted (2026-12-29) as the switch-over minimum; the rest awaits a Phase 5 pricing design |
 | [0005](design/0005-settings.md) | Settings rebuild | Accepted (2026-12-29) |
 | [0006](design/0006-multi-game-ux.md) | Multi-game UX: game switching, per-game filters, deck rules and theming | Accepted (2026-12-29) |
+| [0007](design/0007-export-file-format.md) | Export file format, and what "Delete my data" removes | Accepted (2026-12-30) |
 | Planned | Product scope: sealed products, listings, card scanning | To draft |
 
 Live verification against Scrydex needs an account and key, which the maintainer is setting up. The maintainer is also putting the questions listed under "Scrydex's terms" in design 0002 to Scrydex, and asking for the answer in writing. The items to verify with a key are listed in both designs and at the end of `docs/research/scrydex-api.md`.
