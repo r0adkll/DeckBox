@@ -12,12 +12,13 @@ import coil3.network.ktor2.KtorNetworkFetcherFactory
 import coil3.util.Logger
 import com.r0adkll.kotlininject.merge.annotations.ContributesMultibinding
 import me.tatarka.inject.annotations.Inject
-import okio.FileSystem
 
 /** Configures the singleton [ImageLoader] that every image in the app is loaded with. */
 @ContributesMultibinding(MergeAppScope::class)
 @Inject
-class CoilAppInitializer : AppInitializer {
+class CoilAppInitializer(
+  private val cacheDirectory: ImageCacheDirectory,
+) : AppInitializer {
 
   override fun onInitialize() {
     SingletonImageLoader.setSafe { context ->
@@ -30,8 +31,7 @@ class CoilAppInitializer : AppInitializer {
         }
         .diskCache {
           DiskCache.Builder()
-            // The app's own cache directory on Android and its sandbox on iOS.
-            .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "deckbox_image_cache")
+            .directory(cacheDirectory.path)
             .maxSizeBytes(DISK_CACHE_BYTES)
             .build()
         }

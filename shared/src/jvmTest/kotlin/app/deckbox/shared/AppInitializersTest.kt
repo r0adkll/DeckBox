@@ -7,24 +7,30 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import okio.Path.Companion.toOkioPath
 
 class AppInitializersTest {
+
+  private val directory = Files.createTempDirectory("deckbox-initializers-test").toFile()
 
   @OptIn(DelicateCoilApi::class)
   @AfterTest
   fun tearDown() {
     SingletonImageLoader.reset()
+    directory.deleteRecursively()
   }
 
   @Test
   fun initializeConfiguresTheSingletonImageLoader() {
-    // Never opened: the initializers do not use the database.
-    initializeDesktopApp(databaseFile = File("unused.db"))
+    val images = File(directory, "images")
+    initializeDesktopApp(databaseFile = File(directory, "deckbox.db"), imageCacheDirectory = images)
 
-    val imageLoader = SingletonImageLoader.get(PlatformContext.INSTANCE)
+    val diskCache = SingletonImageLoader.get(PlatformContext.INSTANCE).diskCache
 
-    assertThat(imageLoader.diskCache?.maxSize).isEqualTo(CoilAppInitializer.DISK_CACHE_BYTES)
+    assertThat(diskCache?.directory).isEqualTo(images.toOkioPath())
+    assertThat(diskCache?.maxSize).isEqualTo(CoilAppInitializer.DISK_CACHE_BYTES)
   }
 }

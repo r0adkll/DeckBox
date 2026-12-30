@@ -50,6 +50,12 @@ kotlin {
       dependsOn(jvmCommon)
     }
 
+    jvmTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+      }
+    }
+
     val androidMain by getting {
       dependsOn(jvmCommon)
 

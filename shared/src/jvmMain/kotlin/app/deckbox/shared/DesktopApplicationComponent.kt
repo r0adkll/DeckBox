@@ -4,6 +4,7 @@
 package app.deckbox.shared
 
 import androidx.compose.ui.unit.Density
+import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
@@ -19,6 +20,7 @@ import me.tatarka.inject.annotations.Provides
 @MergeComponent(MergeAppScope::class)
 abstract class DesktopApplicationComponent(
   @get:Provides val databaseFile: DesktopDatabaseFile,
+  @get:Provides val imageCacheDirectory: ImageCacheDirectory,
 ) : SharedAppComponent {
 
   @AppScope

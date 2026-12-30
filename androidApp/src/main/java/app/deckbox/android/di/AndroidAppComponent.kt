@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.deckbox.android.BuildConfig
 import app.deckbox.android.DeckBoxApplication
+import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
@@ -13,6 +14,7 @@ import coil3.PlatformContext
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import kotlininject.merge.app.deckbox.android.di.MergedAndroidAppComponent
 import me.tatarka.inject.annotations.Provides
+import okio.Path.Companion.toOkioPath
 
 @AppScope
 @MergeComponent(MergeAppScope::class)
@@ -37,6 +39,10 @@ abstract class AndroidAppComponent(
 
   @Provides
   fun providePlatformContext(application: Application): PlatformContext = application
+
+  @Provides
+  fun provideImageCacheDirectory(application: Application): ImageCacheDirectory =
+    ImageCacheDirectory(application.cacheDir.resolve("images").toOkioPath())
 
   companion object
 }
