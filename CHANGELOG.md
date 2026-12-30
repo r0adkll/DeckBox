@@ -20,6 +20,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Upgraded to Kotlin 2.2 with K2, Compose Multiplatform 1.7, AGP 8.13 and JDK 21
 - Strings are now Compose Multiplatform resources, one file per module. No text changed.
 - Images are loaded with Coil 3, and the image cache on disk is limited to 250 MB
+- Upgraded to Ktor 3 and OkHttp 5
 
 ### Deprecated
 
