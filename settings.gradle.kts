@@ -50,17 +50,20 @@ include(
   ":features:cards:api",
   ":features:cards:impl",
   ":features:cards:ui",
+  ":features:cards:test",
 )
 include(
   ":features:boosterpacks:api",
   ":features:boosterpacks:impl",
   ":features:boosterpacks:ui",
+  ":features:boosterpacks:test",
 )
 include(
   ":features:decks:api",
   ":features:decks:public-ui",
   ":features:decks:impl",
   ":features:decks:ui",
+  ":features:decks:test",
 )
 include(
   ":features:collection:api",
@@ -70,6 +73,7 @@ include(
 include(
   ":features:sharing:api",
   ":features:sharing:impl",
+  ":features:sharing:test",
 )
 include(
   ":ui:browse",

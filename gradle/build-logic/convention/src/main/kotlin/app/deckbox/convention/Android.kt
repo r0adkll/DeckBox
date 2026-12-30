@@ -30,6 +30,11 @@ fun Project.configureAndroid(computeNamespace: Boolean = true) {
       // https://developer.android.com/studio/write/java8-support
       isCoreLibraryDesugaringEnabled = true
     }
+
+    testOptions {
+      // The Compose runtime calls android.os.Trace, which is not implemented in local unit tests
+      unitTests.isReturnDefaultValues = true
+    }
   }
 
   dependencies {

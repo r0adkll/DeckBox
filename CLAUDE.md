@@ -113,6 +113,7 @@ Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
 Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`).
 
 - `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
+- `decks`, `boosterpacks`, `cards` and `sharing` also have a `test` module with hand-written fakes of their `api` interfaces. Only test source sets may depend on `test` modules.
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
