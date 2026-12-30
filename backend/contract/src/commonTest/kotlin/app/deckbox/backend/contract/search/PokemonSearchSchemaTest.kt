@@ -44,7 +44,7 @@ class PokemonSearchSchemaTest {
       FieldKind.Choice to setOf(choice),
       FieldKind.MultiChoice to setOf(choice),
       FieldKind.Range to setOf(setOf(Operator.Range, Operator.Not)),
-      FieldKind.Text to setOf(setOf(Operator.Equals, Operator.Not)),
+      FieldKind.Text to setOf(setOf(Operator.Equals, Operator.Contains, Operator.Not)),
     )
   }
 
@@ -53,6 +53,26 @@ class PokemonSearchSchemaTest {
     assertThat(PokemonSearchSchema.fields.filter { it.numeric }.map { it.id })
       .containsExactlyInAnyOrder("hp", "retreatCost", "attackCost", "attackDamage")
     assertThat(PokemonSearchSchema.fields.all { it.numeric == (it.kind == FieldKind.Range) }).isTrue()
+  }
+
+  @Test
+  fun `only evolvesFrom allows a contains match`() {
+    assertThat(PokemonSearchSchema.fields.filter { Operator.Contains in it.operators }.map { it.id })
+      .containsExactly("evolvesFrom")
+  }
+
+  @Test
+  fun `only the ranges have bounds with these values`() {
+    val bounds = PokemonSearchSchema.fields
+      .filter { it.min != null || it.max != null }
+      .associate { it.id to (it.min to it.max) }
+
+    assertThat(bounds).containsOnly(
+      "hp" to (0.0 to 400.0),
+      "retreatCost" to (0.0 to 4.0),
+      "attackCost" to (0.0 to 6.0),
+      "attackDamage" to (0.0 to 300.0),
+    )
   }
 
   @Test
