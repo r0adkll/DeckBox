@@ -2,10 +2,11 @@ package app.deckbox.network.api
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 internal class CardResponse(
-  @SerialName("data") val cards: List<CardModel>,
+  @SerialName("data") val cards: List<JsonElement>,
   val page: Int,
   val pageSize: Int,
   val count: Int,
@@ -14,7 +15,7 @@ internal class CardResponse(
 
 @Serializable
 internal class CardSetResponse(
-  @SerialName("data") val sets: List<CardSetModel>,
+  @SerialName("data") val sets: List<JsonElement>,
   val page: Int,
   val pageSize: Int,
   val count: Int,
@@ -60,12 +61,12 @@ internal class CardSetModel(
   val id: String,
   val name: String,
   val series: String,
-  val printedTotal: Int,
+  val printedTotal: Int? = null,
   val total: Int,
-  val legalities: LegalitiesModel,
+  val legalities: LegalitiesModel? = null,
   val ptcgoCode: String? = null,
   val releaseDate: String,
-  val updatedAt: String,
+  val updatedAt: String? = null,
   val images: CardSetImagesModel,
 )
 

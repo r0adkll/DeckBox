@@ -15,6 +15,11 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import me.tatarka.inject.annotations.Provides
 
+internal val ApiJson = Json {
+  isLenient = true
+  ignoreUnknownKeys = true
+}
+
 @ContributesTo(MergeAppScope::class)
 interface HttpClientModule {
 
@@ -23,12 +28,7 @@ interface HttpClientModule {
   fun provideHttpClient(): HttpClient {
     return HttpClient {
       install(ContentNegotiation) {
-        json(
-          Json {
-            isLenient = true
-            ignoreUnknownKeys = true
-          },
-        )
+        json(ApiJson)
       }
 
       install(HttpCache)

@@ -151,4 +151,101 @@ internal object Fixtures {
 
   /** The object inside [SET_ENVELOPE] on its own, which the API does not send */
   const val SET_BARE = OBSIDIAN_FLAMES
+
+  // The objects below are excerpts recorded from the live API on 2026-12-30.
+
+  /** `updatedAt` has a three digit month */
+  const val LIVE_SET_MALFORMED_UPDATED_AT = """
+    {
+      "id": "me3",
+      "name": "Perfect Order",
+      "series": "Mega Evolution",
+      "printedTotal": 88,
+      "total": 124,
+      "legalities": { "unlimited": "Legal", "standard": "Legal", "expanded": "Legal" },
+      "ptcgoCode": "POR",
+      "releaseDate": "2026/03/27",
+      "updatedAt": "2026/003/26 15:00:00",
+      "images": {
+        "symbol": "https://images.scrydex.com/pokemon/me3-symbol/symbol",
+        "logo": "https://images.scrydex.com/pokemon/me3-logo/logo"
+      }
+    }
+  """
+
+  /** No `printedTotal` */
+  const val LIVE_SET_NO_PRINTED_TOTAL = """
+    {
+      "id": "me55c",
+      "name": "30th Celebration: Classic Collection",
+      "series": "Mega Evolution",
+      "total": 30,
+      "legalities": { "unlimited": "Legal", "standard": "Legal", "expanded": "Legal" },
+      "ptcgoCode": "30C",
+      "releaseDate": "2026/09/16",
+      "updatedAt": "2026/09/14 15:00:00",
+      "images": {
+        "symbol": "https://images.scrydex.com/pokemon/me55c-symbol/symbol",
+        "logo": "https://images.scrydex.com/pokemon/me55c-logo/logo"
+      }
+    }
+  """
+
+  /** The embedded `set` has no `legalities` and no `updatedAt` */
+  const val LIVE_CARD_SPARSE_SET = """
+    {
+      "id": "me6-1",
+      "name": "Heracross",
+      "supertype": "Pokémon",
+      "subtypes": ["Basic"],
+      "hp": "130",
+      "types": ["Grass"],
+      "attacks": [
+        {
+          "name": "Spike Draw",
+          "cost": ["Grass"],
+          "convertedEnergyCost": 1,
+          "damage": "20",
+          "text": "Draw 2 cards."
+        }
+      ],
+      "weaknesses": [{ "type": "Fire", "value": "×2" }],
+      "retreatCost": ["Colorless", "Colorless", "Colorless"],
+      "convertedRetreatCost": 3,
+      "set": {
+        "id": "me6",
+        "name": "Delta Reign",
+        "series": "Mega Evolution",
+        "printedTotal": 103,
+        "total": 141,
+        "releaseDate": "2026/11/06",
+        "images": {
+          "symbol": "https://images.pokemontcg.io/me6/symbol.png",
+          "logo": "https://images.pokemontcg.io/me6/logo.png"
+        }
+      },
+      "number": "1",
+      "artist": "Satoshi Ito",
+      "rarity": "Common",
+      "nationalPokedexNumbers": [214],
+      "legalities": { "standard": "Legal", "unlimited": "Legal", "expanded": "Legal" },
+      "regulationMark": "J",
+      "images": {
+        "small": "https://images.scrydex.com/pokemon/me6-1/small",
+        "large": "https://images.scrydex.com/pokemon/me6-1/large"
+      },
+      "tcgplayer": { "url": "https://prices.pokemontcg.io/tcgplayer/me6-1" }
+    }
+  """
+
+  /** `GET /sets` with the given objects */
+  fun sets(vararg sets: String): String = page(sets)
+
+  /** `GET /cards` with the given objects */
+  fun cards(vararg cards: String): String = page(cards)
+
+  private fun page(items: Array<out String>): String {
+    val size = items.size
+    return """{ "data": [${items.joinToString()}], "page": 1, "pageSize": 250, "count": $size, "totalCount": $size }"""
+  }
 }

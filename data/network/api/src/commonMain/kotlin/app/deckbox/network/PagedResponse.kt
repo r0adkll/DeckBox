@@ -8,6 +8,7 @@ data class PagedResponse<Data>(
   val totalCount: Int,
 ) {
 
+  /** Not derived from [count], which can be short of a full page when unreadable items are skipped. */
   val hasMore: Boolean
-    get() = ((page - 1) * pageSize + count) < totalCount
+    get() = page * pageSize < totalCount
 }

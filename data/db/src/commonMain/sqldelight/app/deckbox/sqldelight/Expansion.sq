@@ -23,6 +23,13 @@ insert:
 INSERT OR IGNORE INTO expansions
 VALUES ?;
 
+fillMissingLegalities:
+UPDATE expansions
+SET legalitiesUnlimited = :legalitiesUnlimited,
+  legalitiesStandard = :legalitiesStandard,
+  legalitiesExpanded = :legalitiesExpanded
+WHERE id = :id AND legalitiesUnlimited IS NULL AND legalitiesStandard IS NULL AND legalitiesExpanded IS NULL;
+
 getAll:
 SELECT * FROM expansions;
 

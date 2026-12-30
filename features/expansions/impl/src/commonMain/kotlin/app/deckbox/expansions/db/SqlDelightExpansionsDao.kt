@@ -58,6 +58,15 @@ class SqlDelightExpansionsDao(
     database.transaction {
       expansions.forEach { expansion ->
         database.expansionQueries.insert(expansion.toEntity())
+        // The row may already exist from a card, whose embedded expansion can lack legalities
+        expansion.legalities?.let {
+          database.expansionQueries.fillMissingLegalities(
+            legalitiesUnlimited = it.unlimited,
+            legalitiesStandard = it.standard,
+            legalitiesExpanded = it.expanded,
+            id = expansion.id,
+          )
+        }
       }
     }
   }

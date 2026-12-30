@@ -11,6 +11,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFailure
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
@@ -161,6 +162,81 @@ class KtorPokemonTcgApiTest {
 
     assertThat(api.getCards()).isFailure()
     assertThat(api.getExpansions()).isFailure()
+  }
+
+  //endregion
+
+  //region Tolerating incomplete live data
+
+  @Test
+  fun getExpansions_malformedUpdatedAtFallsBackToTheReleaseDate() = runTest {
+    val expansion = api(Fixtures.sets(Fixtures.LIVE_SET_MALFORMED_UPDATED_AT)).getExpansions().getOrThrow().single()
+
+    assertThat(expansion.updatedAt).isEqualTo(LocalDateTime(2026, 3, 27, 0, 0))
+  }
+
+  @Test
+  fun getExpansions_missingUpdatedAtFallsBackToTheReleaseDate() = runTest {
+    val set = Fixtures.LIVE_SET_NO_PRINTED_TOTAL.replace("\"updatedAt\": \"2026/09/14 15:00:00\",", "")
+
+    val expansion = api(Fixtures.sets(set)).getExpansions().getOrThrow().single()
+
+    assertThat(expansion.updatedAt).isEqualTo(LocalDateTime(2026, 9, 16, 0, 0))
+  }
+
+  @Test
+  fun getExpansions_missingPrintedTotalFallsBackToTotal() = runTest {
+    val expansion = api(Fixtures.sets(Fixtures.LIVE_SET_NO_PRINTED_TOTAL)).getExpansions().getOrThrow().single()
+
+    assertThat(expansion.printedTotal).isEqualTo(30)
+  }
+
+  @Test
+  fun getCards_acceptsASetWithoutLegalitiesOrUpdatedAt() = runTest {
+    val card = api(Fixtures.cards(Fixtures.LIVE_CARD_SPARSE_SET)).getCards().getOrThrow().data.single()
+
+    assertThat(card.expansion.legalities).isNull()
+    assertThat(card.expansion.updatedAt).isEqualTo(LocalDateTime(2026, 11, 6, 0, 0))
+    assertThat(card.legalities).isEqualTo(Legalities(Legality.LEGAL, Legality.LEGAL, Legality.LEGAL))
+  }
+
+  @Test
+  fun getCards_acceptsACardWithoutLegalities() = runTest {
+    val body = Fixtures.cards(Fixtures.LIVE_CARD_SPARSE_SET.replace("\"legalities\":", "\"ignored\":"))
+
+    assertThat(api(body).getCards().getOrThrow().data.single().legalities).isNull()
+  }
+
+  @Test
+  fun getCards_malformedCardMarketDateFallsBackToToday() = runTest {
+    val body = Fixtures.CARDS.replace("2023/09/02", "2023/009/02")
+
+    val before = today()
+    val card = api(body).getCards().getOrThrow().data.first()
+
+    assertThat(assertNotNullAndGet(card.cardMarket).updatedAt).isBetween(before, today())
+  }
+
+  @Test
+  fun getExpansions_skipsItemsThatCannotBeRead() = runTest {
+    val undecodable = """{ "id": "broken" }"""
+    val unmappable = Fixtures.LIVE_SET_NO_PRINTED_TOTAL.replace("2026/09/16", "soon")
+    val body = Fixtures.sets(undecodable, unmappable, Fixtures.LIVE_SET_MALFORMED_UPDATED_AT)
+
+    val expansions = api(body).getExpansions().getOrThrow()
+
+    assertThat(expansions.map { it.id }).containsExactly("me3")
+  }
+
+  @Test
+  fun getCards_skipsItemsThatCannotBeRead() = runTest {
+    val body = Fixtures.cards("""{ "id": "broken" }""", "null", Fixtures.LIVE_CARD_SPARSE_SET)
+
+    val response = api(body).getCards().getOrThrow()
+
+    assertThat(response.data.map { it.id }).containsExactly("me6-1")
+    assertThat(response.count).isEqualTo(1)
+    assertThat(response.hasMore).isFalse()
   }
 
   //endregion
