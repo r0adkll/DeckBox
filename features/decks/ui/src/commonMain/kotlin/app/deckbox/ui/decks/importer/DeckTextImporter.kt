@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -40,18 +41,16 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.core.di.MergeActivityScope
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.ExperimentalSoftwareKeyboardApi
-import com.moriatsushi.insetsx.imePadding
-import com.moriatsushi.insetsx.systemBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
 private const val LimitlessTcgUrl = "https://limitlesstcg.com"
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSoftwareKeyboardApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(MergeActivityScope::class, DeckTextImporterScreen::class)
 @Composable
 fun DeckTextImporter(
@@ -64,7 +63,7 @@ fun DeckTextImporter(
 
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-    contentWindowInsets = WindowInsets.systemBars,
+    contentWindowInsets = WindowInsets.deckBoxSystemBars,
     topBar = {
       DeckBoxAppBar(
         title = LocalStrings.current.importTextTitle,

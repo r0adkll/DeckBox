@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -38,7 +39,6 @@ import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchCleared
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchUpdated
 import app.deckbox.ui.expansions.list.composables.ExpansionsContent
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.statusBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
 @CircuitInject(MergeActivityScope::class, ExpansionsScreen::class)

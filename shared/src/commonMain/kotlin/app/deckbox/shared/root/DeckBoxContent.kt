@@ -2,21 +2,20 @@ package app.deckbox.shared.root
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.deckbox.common.compose.LocalWindowSizeClass
+import app.deckbox.common.compose.currentWindowSizeClass
+import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.extensions.shouldUseDarkColors
 import app.deckbox.common.compose.extensions.shouldUseDynamicColors
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import cafe.adriel.lyricist.ProvideStrings
-import com.moriatsushi.insetsx.statusBars
-import com.moriatsushi.insetsx.systemBars
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -34,7 +33,6 @@ typealias DeckBoxContentWithInsets = @Composable (
   modifier: Modifier,
 ) -> Unit
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Inject
 @Composable
 fun DeckBoxContentWithInsets(
@@ -52,7 +50,7 @@ fun DeckBoxContentWithInsets(
 
   ProvideStrings {
     CompositionLocalProvider(
-      LocalWindowSizeClass provides calculateWindowSizeClass(),
+      LocalWindowSizeClass provides currentWindowSizeClass(),
       LocalRetainedStateRegistry provides continuityRetainedStateRegistry(),
     ) {
       CircuitCompositionLocals(circuit) {
@@ -95,7 +93,7 @@ fun DeckBoxContent(
     circuit = circuit,
     settings = settings,
     onOpenUrl = onOpenUrl,
-    windowInsets = WindowInsets.systemBars.exclude(WindowInsets.statusBars),
+    windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
     modifier = modifier,
   )
 }

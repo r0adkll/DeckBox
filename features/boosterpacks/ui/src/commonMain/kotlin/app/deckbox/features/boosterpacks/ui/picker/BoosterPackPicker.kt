@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,7 +42,6 @@ import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.NewP
 import app.deckbox.features.boosterpacks.ui.picker.composables.BoosterPackPickerItem
 import app.deckbox.features.boosterpacks.ui.picker.composables.NewBoosterPackItem
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.navigationBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
 private val MinSheetHeight = 300.dp

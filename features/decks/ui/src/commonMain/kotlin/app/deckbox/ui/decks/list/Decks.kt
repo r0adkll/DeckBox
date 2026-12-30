@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.extensions.plus
 import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.compose.icons.rounded.NewDeck
@@ -50,8 +52,6 @@ import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.ui.decks.list.composables.FilterBar
 import app.deckbox.ui.decks.list.composables.WelcomeTips
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.navigationBars
-import com.moriatsushi.insetsx.systemBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.import_deck_menu_header
@@ -129,7 +129,7 @@ internal fun Decks(
         )
       }
     },
-    contentWindowInsets = WindowInsets.systemBars.exclude(WindowInsets.navigationBars),
+    contentWindowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.navigationBars),
   ) { paddingValues ->
     DeckList(
       decks = state.decks,
