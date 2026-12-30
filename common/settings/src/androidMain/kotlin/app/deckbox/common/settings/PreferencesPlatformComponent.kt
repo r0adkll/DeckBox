@@ -6,17 +6,18 @@ import androidx.preference.PreferenceManager
 import app.deckbox.core.di.AppScope
 import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.SharedPreferencesSettings
-import me.tatarka.inject.annotations.Provides
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 actual interface PreferencesPlatformComponent {
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideSettings(delegate: AppSharedPreferences): ObservableSettings {
     return SharedPreferencesSettings(delegate)
   }
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideAppPreferences(
     context: Application,

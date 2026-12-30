@@ -17,7 +17,7 @@ class UiConventionPlugin : Plugin<Project> {
       apply("app.deckbox.android.library")
       apply("app.deckbox.multiplatform")
       apply("app.deckbox.compose")
-      libs.findPlugin("ksp").ifPresent { apply(it.get().pluginId) }
+      apply("app.deckbox.di")
     }
 
     extensions.configure<KotlinMultiplatformExtension> {
@@ -42,7 +42,5 @@ class UiConventionPlugin : Plugin<Project> {
         libs.findBundle("test-ui").ifPresent { implementation(it) }
       }
     }
-
-    addKspDependencyForCommon(project(":di:kotlin-inject-merge"))
   }
 }

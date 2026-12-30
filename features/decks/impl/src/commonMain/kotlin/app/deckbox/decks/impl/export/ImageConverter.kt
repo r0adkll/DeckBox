@@ -25,13 +25,13 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.asPainter
 import coil3.request.ImageRequest
+import dev.zacsweers.metro.Inject
 import kotlin.math.ceil
 import kotlin.math.min
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 class ImageConverter(

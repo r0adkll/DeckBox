@@ -8,22 +8,18 @@ import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
 import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
-import com.r0adkll.kotlininject.merge.annotations.MergeComponent
+import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import java.util.prefs.Preferences
-import me.tatarka.inject.annotations.Provides
 
-@AppScope
-@MergeComponent(MergeAppScope::class)
-abstract class DesktopApplicationComponent(
-  @get:Provides val databaseFile: DesktopDatabaseFile,
-  @get:Provides val imageCacheDirectory: ImageCacheDirectory,
-) : SharedAppComponent {
+@DependencyGraph(AppScope::class)
+interface DesktopApplicationComponent : SharedAppComponent {
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideApplicationId(): ApplicationInfo = ApplicationInfo(
     packageName = "app.deckbox",
@@ -33,7 +29,7 @@ abstract class DesktopApplicationComponent(
     versionCode = 1,
   )
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun providePreferences(): Preferences = Preferences.userRoot().node("app.deckbox")
 
@@ -64,5 +60,11 @@ abstract class DesktopApplicationComponent(
 //        .writeTimeout(20, TimeUnit.SECONDS)
 //        .build()
 
-  companion object
+  @DependencyGraph.Factory
+  fun interface Factory {
+    fun create(
+      @Provides databaseFile: DesktopDatabaseFile,
+      @Provides imageCacheDirectory: ImageCacheDirectory,
+    ): DesktopApplicationComponent
+  }
 }

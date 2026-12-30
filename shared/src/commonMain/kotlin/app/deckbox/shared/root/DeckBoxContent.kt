@@ -19,27 +19,64 @@ import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
 import com.slack.circuit.runtime.Navigator
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.Inject
 
-typealias DeckBoxContentWithInsets = @Composable (
+/** The app's root content, drawn inside the given window insets (desktop windows). */
+@Inject
+class DeckBoxContentWithInsets(
+  private val circuit: Circuit,
+  private val settings: DeckBoxSettings,
+) {
+  @Composable
+  operator fun invoke(
+    backstack: SaveableBackStack,
+    navigator: Navigator,
+    onOpenUrl: (String) -> Unit,
+    windowInsets: WindowInsets,
+    modifier: Modifier = Modifier,
+  ) = DeckBoxRoot(
+    backstack = backstack,
+    navigator = navigator,
+    circuit = circuit,
+    settings = settings,
+    onOpenUrl = onOpenUrl,
+    windowInsets = windowInsets,
+    modifier = modifier,
+  )
+}
+
+/** The app's root content, inset by the system bars (Android and iOS). */
+@Inject
+class DeckBoxContent(
+  private val circuit: Circuit,
+  private val settings: DeckBoxSettings,
+) {
+  @Composable
+  operator fun invoke(
+    backstack: SaveableBackStack,
+    navigator: Navigator,
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+  ) = DeckBoxRoot(
+    backstack = backstack,
+    navigator = navigator,
+    circuit = circuit,
+    settings = settings,
+    onOpenUrl = onOpenUrl,
+    windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
+    modifier = modifier,
+  )
+}
+
+@Composable
+private fun DeckBoxRoot(
   backstack: SaveableBackStack,
   navigator: Navigator,
   onOpenUrl: (String) -> Unit,
   windowInsets: WindowInsets,
-  modifier: Modifier,
-) -> Unit
-
-@Inject
-@Composable
-fun DeckBoxContentWithInsets(
-  @Assisted backstack: SaveableBackStack,
-  @Assisted navigator: Navigator,
-  @Assisted onOpenUrl: (String) -> Unit,
-  @Assisted windowInsets: WindowInsets,
   circuit: Circuit,
   settings: DeckBoxSettings,
-  @Assisted modifier: Modifier = Modifier,
+  modifier: Modifier = Modifier,
 ) {
   val urlNavigator: Navigator = remember(navigator) {
     OpenUrlNavigator(navigator, onOpenUrl)
@@ -62,32 +99,4 @@ fun DeckBoxContentWithInsets(
       }
     }
   }
-}
-
-typealias DeckBoxContent = @Composable (
-  backstack: SaveableBackStack,
-  navigator: Navigator,
-  onOpenUrl: (String) -> Unit,
-  modifier: Modifier,
-) -> Unit
-
-@Inject
-@Composable
-fun DeckBoxContent(
-  @Assisted backstack: SaveableBackStack,
-  @Assisted navigator: Navigator,
-  @Assisted onOpenUrl: (String) -> Unit,
-  circuit: Circuit,
-  settings: DeckBoxSettings,
-  @Assisted modifier: Modifier = Modifier,
-) {
-  DeckBoxContentWithInsets(
-    backstack = backstack,
-    navigator = navigator,
-    circuit = circuit,
-    settings = settings,
-    onOpenUrl = onOpenUrl,
-    windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
-    modifier = modifier,
-  )
 }

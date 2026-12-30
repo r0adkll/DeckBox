@@ -12,19 +12,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.content.FileProvider
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.model.ShareAction
 import app.deckbox.features.decks.api.export.DeckExporter
 import app.deckbox.sharing.api.ShareManager
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
-@ContributesBinding(MergeActivityScope::class)
+@ContributesBinding(UiScope::class)
 @Inject
 class PlatformShareManager(
   private val activity: Activity,

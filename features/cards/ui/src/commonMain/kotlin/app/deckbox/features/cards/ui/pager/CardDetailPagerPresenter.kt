@@ -7,26 +7,25 @@ import androidx.compose.runtime.remember
 import app.deckbox.common.screens.CardDetailPagerScreen
 import app.deckbox.common.screens.CardDetailPagerScreen.PagedCards
 import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.util.sortCards
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.ExpansionCardRepository
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
-@CircuitInject(MergeActivityScope::class, CardDetailPagerScreen::class)
+@CircuitInject(CardDetailPagerScreen::class, UiScope::class)
 @Inject
 class CardDetailPagerPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: CardDetailPagerScreen,
+  private val navigator: Navigator,
+  private val screen: CardDetailPagerScreen,
   private val cardRepository: CardRepository,
   private val expansionRepository: ExpansionsRepository,
   private val expansionCardRepository: ExpansionCardRepository,

@@ -12,7 +12,7 @@ import app.deckbox.common.screens.DecksScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.settings.DeckCardConfig
@@ -24,21 +24,20 @@ import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.sharing.api.ShareManager
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
-@CircuitInject(MergeActivityScope::class, DecksScreen::class)
+@CircuitInject(DecksScreen::class, UiScope::class)
 @Inject
 class DecksPresenter(
-  @Assisted private val navigator: Navigator,
+  private val navigator: Navigator,
   private val deckRepository: DeckRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
   private val deckCardConfigurator: DeckCardConfigurator,

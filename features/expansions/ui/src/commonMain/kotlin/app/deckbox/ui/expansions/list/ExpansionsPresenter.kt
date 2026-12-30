@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import app.deckbox.common.screens.ExpansionDetailScreen
 import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.common.settings.DeckBoxSettings
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.collected
@@ -20,18 +20,17 @@ import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.ui.expansions.list.extensions.collectExpansionCardStyle
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@CircuitInject(MergeActivityScope::class, ExpansionsScreen::class)
+@CircuitInject(ExpansionsScreen::class, UiScope::class)
 class ExpansionsPresenter(
-  @Assisted private val navigator: Navigator,
+  private val navigator: Navigator,
   private val expansionsRepository: ExpansionsRepository,
   private val cardRepository: CardRepository,
   private val collectionRepository: CollectionRepository,

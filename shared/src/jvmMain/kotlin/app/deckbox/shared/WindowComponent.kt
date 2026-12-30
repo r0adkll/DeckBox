@@ -3,22 +3,22 @@
 
 package app.deckbox.shared
 
-import app.deckbox.core.di.ActivityScope
-import app.deckbox.core.di.MergeActivityScope
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UiScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.shared.di.UiComponent
 import app.deckbox.shared.root.DeckBoxContentWithInsets
-import com.r0adkll.kotlininject.merge.annotations.ContributesSubcomponent
 import com.slack.circuit.foundation.Circuit
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.GraphExtension
 
-@ActivityScope
-@ContributesSubcomponent(
-  scope = MergeActivityScope::class,
-  parentScope = MergeAppScope::class,
-)
-abstract class WindowComponent : UiComponent {
-  abstract val deckBoxContent: DeckBoxContentWithInsets
-  abstract val circuit: Circuit
+@GraphExtension(UiScope::class)
+interface WindowComponent : UiComponent {
+  val deckBoxContent: DeckBoxContentWithInsets
+  val circuit: Circuit
 
-  companion object
+  @ContributesTo(UserScope::class)
+  @GraphExtension.Factory
+  interface Factory {
+    fun create(): WindowComponent
+  }
 }

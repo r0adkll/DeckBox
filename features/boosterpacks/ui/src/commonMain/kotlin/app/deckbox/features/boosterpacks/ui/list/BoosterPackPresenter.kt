@@ -10,23 +10,22 @@ import app.deckbox.common.screens.BoosterPackScreen
 import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.settings.DeckBoxSettings
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.SortOption
 import app.deckbox.core.settings.orderBoosterPacksBy
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
-@CircuitInject(MergeActivityScope::class, BoosterPackScreen::class)
+@CircuitInject(BoosterPackScreen::class, UiScope::class)
 @Inject
 class BoosterPackPresenter(
-  @Assisted private val navigator: Navigator,
+  private val navigator: Navigator,
   private val boosterPackRepository: BoosterPackRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
   private val settings: DeckBoxSettings,
@@ -40,7 +39,10 @@ class BoosterPackPresenter(
           val sorted = packs.sortedBy { it.updatedAt }
           BoosterPackLoadState.Loaded(sorted)
         }
-        .catch { BoosterPackLoadState.Error }
+        .catch {
+          @Suppress("UNUSED_EXPRESSION")
+          BoosterPackLoadState.Error
+        }
     }.collectAsState(BoosterPackLoadState.Loading)
 
     val packSortOrder by remember {

@@ -5,7 +5,6 @@ import androidx.paging.PagingState
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.features.cards.api.model.CardQuery
@@ -13,25 +12,28 @@ import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.sqldelight.Cards
 import app.deckbox.sqldelight.RemoteKey
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@AppScope
-@ContributesBinding(MergeAppScope::class)
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class DatabaseCardPagingSourceFactory(
-  private val sourceFactory: (CardQuery) -> DatabaseCardPagingSource,
+  private val sourceFactory: DatabaseCardPagingSource.Factory,
 ) : CardPagingSourceFactory {
 
   override fun create(query: CardQuery): PagingSource<Int, Card> {
-    return sourceFactory(query)
+    return sourceFactory.create(query)
   }
 }
 
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
-@Inject
+@AssistedInject
 class DatabaseCardPagingSource(
   @Assisted private val query: CardQuery,
   private val database: DeckBoxDatabase,
@@ -114,6 +116,11 @@ class DatabaseCardPagingSource(
 
   private val RemoteKey.itemsAfter: Int
     get() = totalCount - (itemsBefore + count)
+
+  @AssistedFactory
+  fun interface Factory {
+    fun create(query: CardQuery): DatabaseCardPagingSource
+  }
 }
 
 internal const val DefaultPageKey = 1

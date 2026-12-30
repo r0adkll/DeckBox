@@ -1,19 +1,19 @@
 package app.deckbox.sharing
 
 import androidx.compose.ui.graphics.asSkiaBitmap
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.model.ShareAction
 import app.deckbox.features.decks.api.export.DeckExporter
 import app.deckbox.sharing.api.ShareManager
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.allocArrayOf
 import kotlinx.cinterop.memScoped
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.skia.Image
 import platform.Foundation.NSData
 import platform.Foundation.create
@@ -21,7 +21,7 @@ import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
 
-@ContributesBinding(MergeActivityScope::class)
+@ContributesBinding(UiScope::class)
 @Inject
 class PlatformShareManager(
   // Lazy to break the DI cycle: the view controller's content depends on presenters that depend on this

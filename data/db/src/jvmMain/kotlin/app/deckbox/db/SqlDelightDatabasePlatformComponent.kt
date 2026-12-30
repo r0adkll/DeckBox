@@ -3,11 +3,12 @@ package app.deckbox.db
 import app.cash.sqldelight.db.SqlDriver
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.di.AppScope
-import me.tatarka.inject.annotations.Provides
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 actual interface SqlDelightDatabasePlatformComponent {
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideJvmSqlDriver(databaseFile: DesktopDatabaseFile): SqlDriver =
     openDesktopDatabase(databaseFile.file, DeckBoxDatabase.Schema)

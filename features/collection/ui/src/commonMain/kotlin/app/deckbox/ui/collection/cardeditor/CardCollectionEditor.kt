@@ -21,12 +21,12 @@ import app.deckbox.common.compose.widgets.PokemonCard
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.CardCollectionEditorScreen
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.collection.ui.generated.resources.Res
 import deckbox.features.collection.ui.generated.resources.tcg_player_first_edition_holofoil
 import deckbox.features.collection.ui.generated.resources.tcg_player_first_edition_normal
@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
 
-@CircuitInject(MergeActivityScope::class, CardCollectionEditorScreen::class)
+@CircuitInject(CardCollectionEditorScreen::class, UiScope::class)
 @Composable
 fun CardCollectionEditor(
   state: CardCollectionEditorUiState,

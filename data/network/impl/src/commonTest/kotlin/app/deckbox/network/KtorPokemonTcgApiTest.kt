@@ -53,7 +53,7 @@ class KtorPokemonTcgApiTest {
   fun getCards_sendsFiltersAsQueryParameters() = runTest {
     val filters = mapOf("q" to "name:\"charizard ex\" set.id:sv3", "page" to "2", "pageSize" to "2")
 
-    api(Fixtures.CARDS).getCards(filters).getOrThrow()
+    val _ = api(Fixtures.CARDS).getCards(filters).getOrThrow()
 
     val request = requests.single()
     assertThat(request.method).isEqualTo(HttpMethod.Get)
@@ -63,14 +63,14 @@ class KtorPokemonTcgApiTest {
 
   @Test
   fun getCards_withoutFilters_sendsNoQuery() = runTest {
-    api(Fixtures.CARDS).getCards().getOrThrow()
+    val _ = api(Fixtures.CARDS).getCards().getOrThrow()
 
     assertThat(requests.single().url.toString()).isEqualTo("https://api.pokemontcg.io/v2/cards")
   }
 
   @Test
   fun getExpansions_requestsAllSets() = runTest {
-    api(Fixtures.SETS).getExpansions().getOrThrow()
+    val _ = api(Fixtures.SETS).getExpansions().getOrThrow()
 
     val request = requests.single()
     assertThat(request.method).isEqualTo(HttpMethod.Get)
@@ -79,8 +79,8 @@ class KtorPokemonTcgApiTest {
 
   @Test
   fun everyRequestCarriesTheApiKeyHeader() = runTest {
-    api(Fixtures.CARDS).getCards().getOrThrow()
-    api(Fixtures.SETS).getExpansions().getOrThrow()
+    val _ = api(Fixtures.CARDS).getCards().getOrThrow()
+    val _ = api(Fixtures.SETS).getExpansions().getOrThrow()
 
     assertThat(requests.map { it.headers.getAll("X-Api-Key") })
       .containsExactly(listOf(API_KEY), listOf(API_KEY))
@@ -88,7 +88,7 @@ class KtorPokemonTcgApiTest {
 
   @Test
   fun blankApiKeyIsStillSentAsAnEmptyHeader() = runTest {
-    api(Fixtures.CARDS, apiKey = "").getCards().getOrThrow()
+    val _ = api(Fixtures.CARDS, apiKey = "").getCards().getOrThrow()
 
     assertThat(requests.single().headers.getAll("X-Api-Key")).isEqualTo(listOf(""))
   }

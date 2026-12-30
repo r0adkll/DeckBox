@@ -1,11 +1,9 @@
-import app.deckbox.convention.addKspDependencyForCommon
-
 plugins {
   id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
+  id("app.deckbox.di")
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.buildConfig)
-  alias(libs.plugins.ksp)
 }
 
 buildConfig {
@@ -66,5 +64,3 @@ kotlin {
     }
   }
 }
-
-addKspDependencyForCommon(projects.di.kotlinInjectMerge)

@@ -9,7 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.settings.DeckBoxSettings
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.Stacked
@@ -21,11 +21,12 @@ import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.ui.filter.BrowseFilterPresenter
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,14 +34,12 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
-@CircuitInject(MergeActivityScope::class, BrowseScreen::class)
+@CircuitInject(BrowseScreen::class, UiScope::class)
 @Inject
 class BrowsePresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: BrowseScreen,
+  private val navigator: Navigator,
+  private val screen: BrowseScreen,
   private val cardRepository: CardRepository,
   private val cardPagingSourceFactory: CardPagingSourceFactory,
   private val cardRemoteMediatorFactory: CardRemoteMediatorFactory,

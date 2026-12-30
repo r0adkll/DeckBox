@@ -18,8 +18,7 @@
   * [SQLDelight][sql-delight]
   * [Store5][store]
 * Dependency Injection
-  * [kotlin-inject][kinject]
-  * [kotlin-inject-merge](di/README.md)
+  * [Metro][metro]
 
 _This re-write is largely inspired and based on [chrisbanes/tivi](https://github.com/chrisbanes/tivi) and it served as the launching point for this code base to get up and running on KMP/Compose_
 
@@ -36,7 +35,7 @@ DeckBox is powered by [pokemontcg.io](https://pokemontcg.io)
 [ktor]: https://ktor.io/docs/welcome.html
 [sql-delight]: https://cashapp.github.io/sqldelight/2.0.0/multiplatform_sqlite/
 [store]: https://github.com/MobileNativeFoundation/Store
-[kinject]: https://github.com/evant/kotlin-inject
+[metro]: https://zacsweers.github.io/metro/
 
 ## Contributing
 

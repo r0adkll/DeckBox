@@ -11,20 +11,20 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import app.deckbox.common.compose.imageloading.desktopImageCacheDirectory
 import app.deckbox.common.screens.DecksScreen
+import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.logging.bark
 import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
+import dev.zacsweers.metro.createGraphFactory
 import java.awt.Desktop
 import java.net.URI
-import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationComponent
 
-@Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
 fun main() = application {
   val applicationComponent = remember {
-    DesktopApplicationComponent.createMergedDesktopApplicationComponent(
+    createGraphFactory<DesktopApplicationComponent.Factory>().create(
       DesktopDatabaseFile.default(),
       desktopImageCacheDirectory(),
     ).also { it.initializers.initialize() }
@@ -35,7 +35,7 @@ fun main() = application {
     onCloseRequest = ::exitApplication,
   ) {
     val component: WindowComponent = remember(applicationComponent) {
-      applicationComponent.createWindowComponent() as WindowComponent
+      ComponentHolder.component<WindowComponent.Factory>().create()
     }
 
     val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })

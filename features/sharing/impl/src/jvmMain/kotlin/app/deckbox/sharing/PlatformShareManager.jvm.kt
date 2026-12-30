@@ -1,14 +1,15 @@
 package app.deckbox.sharing
 
 import androidx.compose.ui.graphics.toAwtImage
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.model.ShareAction
 import app.deckbox.features.decks.api.export.DeckExporter
 import app.deckbox.sharing.api.ShareManager
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import java.awt.Image
 import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
@@ -16,12 +17,11 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
-import me.tatarka.inject.annotations.Inject
 
 /**
  * Desktop has no share sheet, so sharing puts the export on the system clipboard.
  */
-@ContributesBinding(MergeActivityScope::class)
+@ContributesBinding(UiScope::class)
 @Inject
 class PlatformShareManager(
   private val deckExporter: DeckExporter,

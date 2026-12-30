@@ -13,7 +13,7 @@ import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.core.model.SearchFilter
@@ -24,7 +24,7 @@ import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.OrderByReleaseDate
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
@@ -33,6 +33,7 @@ import deckbox.features.cards.ui.generated.resources.Res
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack_no_name
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
@@ -40,18 +41,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.stringResource
 
 private const val DefaultIncrementAmount = 1
 private const val DefaultDecrementAmount = -1
 
-@CircuitInject(MergeActivityScope::class, CardDetailScreen::class)
+@CircuitInject(CardDetailScreen::class, UiScope::class)
 @Inject
 class CardDetailPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: CardDetailScreen,
+  private val navigator: Navigator,
+  private val screen: CardDetailScreen,
   private val repository: CardRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
   private val boosterPackRepository: BoosterPackRepository,

@@ -44,16 +44,16 @@ import androidx.compose.ui.unit.lerp
 import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.common.screens.CardDetailPagerScreen
 import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import coil3.compose.rememberAsyncImagePainter
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.foundation.CircuitContent
 import com.slack.circuit.runtime.Navigator
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
-@CircuitInject(MergeActivityScope::class, CardDetailPagerScreen::class)
+@CircuitInject(CardDetailPagerScreen::class, UiScope::class)
 @Composable
 fun CardDetailPager(
   state: CardDetailPagerUiState,

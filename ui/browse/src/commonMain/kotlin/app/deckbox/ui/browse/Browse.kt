@@ -39,18 +39,18 @@ import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.common.compose.widgets.SearchEmptyView
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.ui.filter.CardFilter
 import app.deckbox.ui.filter.FilterState
 import app.deckbox.ui.filter.FilterUiEvent
 import app.deckbox.ui.filter.SearchBarWithFilter
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.ui.browse.generated.resources.Res
 import deckbox.ui.browse.generated.resources.browse_search_hint
 import org.jetbrains.compose.resources.stringResource
 
-@CircuitInject(MergeActivityScope::class, BrowseScreen::class)
+@CircuitInject(BrowseScreen::class, UiScope::class)
 @Composable
 internal fun Browse(
   state: BrowseUiState,

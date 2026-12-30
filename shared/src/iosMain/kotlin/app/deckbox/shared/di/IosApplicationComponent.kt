@@ -7,11 +7,12 @@ import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
 import coil3.PlatformContext
-import com.r0adkll.kotlininject.merge.annotations.MergeComponent
+import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.createGraph
 import kotlin.experimental.ExperimentalNativeApi
-import me.tatarka.inject.annotations.Provides
 import okio.Path.Companion.toPath
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCachesDirectory
@@ -19,12 +20,11 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 
-@AppScope
-@MergeComponent(MergeAppScope::class)
-abstract class IosApplicationComponent() : SharedAppComponent {
+@DependencyGraph(AppScope::class)
+interface IosApplicationComponent : SharedAppComponent {
 
   @OptIn(ExperimentalNativeApi::class)
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideApplicationId(): ApplicationInfo = ApplicationInfo(
     packageName = NSBundle.mainBundle.bundleIdentifier ?: "app.deckbox",
@@ -52,6 +52,7 @@ abstract class IosApplicationComponent() : SharedAppComponent {
     val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
     return ImageCacheDirectory(caches.toPath() / "images")
   }
-
-  companion object
 }
+
+/** Creates the application graph; called from Swift (`iOSApp.swift`). */
+fun createIosApplicationComponent(): IosApplicationComponent = createGraph<IosApplicationComponent>()

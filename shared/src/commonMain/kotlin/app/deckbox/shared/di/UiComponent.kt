@@ -3,16 +3,17 @@
 
 package app.deckbox.shared.di
 
-import app.deckbox.core.di.ActivityScope
+import app.deckbox.core.di.UiScope
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.runtime.presenter.Presenter
 import com.slack.circuit.runtime.ui.Ui
-import me.tatarka.inject.annotations.Provides
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 interface UiComponent {
 
   @Provides
-  @ActivityScope
+  @SingleIn(UiScope::class)
   fun provideCircuit(
     uiFactories: Set<Ui.Factory>,
     presenterFactories: Set<Presenter.Factory>,

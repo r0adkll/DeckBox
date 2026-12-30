@@ -25,7 +25,7 @@ import app.deckbox.common.compose.widgets.builder.CardBuilder
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
 import app.deckbox.core.model.SuperType
@@ -37,14 +37,14 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.In
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.builder.composables.BoosterPackBottomSheet
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-@CircuitInject(MergeActivityScope::class, BoosterPackBuilderScreen::class)
+@CircuitInject(BoosterPackBuilderScreen::class, UiScope::class)
 @Composable
 fun BoosterPackBuilder(
   state: BoosterPackBuilderUiState,

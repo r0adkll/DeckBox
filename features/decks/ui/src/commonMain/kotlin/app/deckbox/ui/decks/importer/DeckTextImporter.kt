@@ -44,8 +44,8 @@ import androidx.compose.ui.zIndex
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.screens.DeckTextImporterScreen
-import app.deckbox.core.di.MergeActivityScope
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import app.deckbox.core.di.UiScope
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.fab_action_import
 import deckbox.features.decks.ui.generated.resources.import_text_title
@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val LimitlessTcgUrl = "https://limitlesstcg.com"
 
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, DeckTextImporterScreen::class)
+@CircuitInject(DeckTextImporterScreen::class, UiScope::class)
 @Composable
 fun DeckTextImporter(
   state: DeckTextImporterUiState,

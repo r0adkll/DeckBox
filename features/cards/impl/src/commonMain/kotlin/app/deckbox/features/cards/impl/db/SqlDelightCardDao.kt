@@ -7,7 +7,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrDefault
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.LogPriority.ERROR
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
@@ -23,16 +23,16 @@ import app.deckbox.sqldelight.Favorites
 import app.deckbox.sqldelight.GetCardsForBoosterPack
 import app.deckbox.sqldelight.GetCardsForDeck
 import app.deckbox.sqldelight.RemoteKeyCardJoin
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 class SqlDelightCardDao(
   private val database: DeckBoxDatabase,
   private val dispatcherProvider: DispatcherProvider,

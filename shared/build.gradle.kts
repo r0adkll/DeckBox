@@ -1,4 +1,3 @@
-import app.deckbox.convention.addKspDependencyForAllTargets
 import org.jetbrains.kotlin.gradle.plugin.mpp.Framework
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
@@ -6,7 +5,7 @@ plugins {
   id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
   id("app.deckbox.compose")
-  alias(libs.plugins.ksp)
+  id("app.deckbox.di")
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
@@ -83,10 +82,6 @@ kotlin {
   }
 }
 
-ksp {
-  arg("me.tatarka.inject.generateCompanionExtensions", "true")
-}
-
 android {
   sourceSets {
     named("main") {
@@ -94,6 +89,3 @@ android {
     }
   }
 }
-
-addKspDependencyForAllTargets(libs.kotlininject.ksp)
-addKspDependencyForAllTargets(projects.di.kotlinInjectMerge)

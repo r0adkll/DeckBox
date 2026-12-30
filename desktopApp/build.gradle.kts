@@ -3,6 +3,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 plugins {
   id("app.deckbox.kotlin.jvm")
   id("app.deckbox.compose")
+  id("app.deckbox.di")
 }
 
 dependencies {

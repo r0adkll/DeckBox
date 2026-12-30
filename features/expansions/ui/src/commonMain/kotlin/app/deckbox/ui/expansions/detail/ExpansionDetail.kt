@@ -63,13 +63,13 @@ import app.deckbox.common.compose.widgets.PokemonCardGrid
 import app.deckbox.common.screens.CardCollectionEditorScreen
 import app.deckbox.common.screens.ExpansionDetailScreen
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
 import app.deckbox.ui.expansions.detail.composables.ExpansionDetailFilter
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.expansions.ui.generated.resources.Res
 import deckbox.features.expansions.ui.generated.resources.collection_count_of_total
@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, ExpansionDetailScreen::class)
+@CircuitInject(ExpansionDetailScreen::class, UiScope::class)
 @Composable
 internal fun ExpansionDetail(
   state: ExpansionDetailUiState,

@@ -1,11 +1,10 @@
-import app.deckbox.convention.addKspDependencyForCommon
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
   id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
   id("app.deckbox.compose")
-  alias(libs.plugins.ksp)
+  id("app.deckbox.di")
 }
 
 kotlin {
@@ -72,5 +71,3 @@ tasks.withType<KotlinCompilationTask<*>>().configureEach {
     allWarningsAsErrors = false
   }
 }
-
-addKspDependencyForCommon(projects.di.kotlinInjectMerge)

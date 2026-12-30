@@ -70,7 +70,7 @@ import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.cards.ui.CardDetailUiEvent.AddToBoosterPack
 import app.deckbox.features.cards.ui.CardDetailUiEvent.AddToDeck
@@ -90,7 +90,7 @@ import app.deckbox.features.cards.ui.composables.TcgPlayerPriceCard
 import app.deckbox.features.cards.ui.pager.LocalCardPagerBottomOffset
 import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
 import coil3.compose.rememberAsyncImagePainter
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.cards.ui.generated.resources.Res
 import deckbox.features.cards.ui.generated.resources.card_count_in_deck
@@ -108,7 +108,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, CardDetailScreen::class)
+@CircuitInject(CardDetailScreen::class, UiScope::class)
 @Composable
 internal fun CardDetail(
   state: CardDetailUiState,

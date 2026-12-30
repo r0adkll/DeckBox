@@ -1,7 +1,7 @@
 package app.deckbox.decks.impl.import
 
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.stack
 import app.deckbox.expansions.ExpansionsRepository
@@ -11,9 +11,9 @@ import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
 // TODO: This is very hard-coded and prone to breaking. We should find a more robust way of identifying basic energy
 //  card sets. OR add robust alerting/messaging so that when this breaks we can patch accordingly
@@ -31,7 +31,7 @@ private const val DefaultEnergySetCode = "SVE"
  */
 private const val GenericEnergySetCode = "Energy"
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 @Inject
 class DefaultDeckTextParser(
   private val cardRepository: CardRepository,

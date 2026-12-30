@@ -10,7 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.CardCollectionEditorScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.features.cards.api.CardRepository
@@ -18,24 +18,23 @@ import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Close
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
 private const val DefaultIncrementAmount = 1
 private const val DefaultDecrementAmount = -1
 
-@CircuitInject(MergeActivityScope::class, CardCollectionEditorScreen::class)
+@CircuitInject(CardCollectionEditorScreen::class, UiScope::class)
 @Inject
 class CardCollectionPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: CardCollectionEditorScreen,
+  private val navigator: Navigator,
+  private val screen: CardCollectionEditorScreen,
   private val cardRepository: CardRepository,
   private val collectionRepository: CollectionRepository,
 ) : Presenter<CardCollectionEditorUiState> {

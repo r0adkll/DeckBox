@@ -14,7 +14,6 @@ plugins {
   alias(libs.plugins.kotlin.compose) apply false
   alias(libs.plugins.kotlin.parcelize) apply false
   alias(libs.plugins.kotlin.serialization) apply false
-  alias(libs.plugins.ksp) apply false
   alias(libs.plugins.sqldelight) apply false
 }
 
@@ -30,12 +29,6 @@ allprojects {
       // The same sources are still compiled with warnings as errors, once per target.
       if (this@configureEach.name == "compileIosMainKotlinMetadata") {
         allWarningsAsErrors.set(false)
-      }
-
-      // KSP1 pins its own tasks to language version 1.9, which Kotlin 2.2 warns about. This silences only
-      // that warning, and only for the KSP tasks. Remove with KSP in https://github.com/r0adkll/DeckBox/issues/407.
-      if (this@configureEach.name.startsWith("ksp")) {
-        freeCompilerArgs.add("-Xsuppress-version-warnings")
       }
 
       if (project.hasProperty("deckbox.enableComposeCompilerReports") && projectName != ":common:compose") {

@@ -1,8 +1,7 @@
 package app.deckbox.core.di
 
-import me.tatarka.inject.annotations.Scope
-
-@Scope
-annotation class AppScope
-
-abstract class MergeAppScope private constructor()
+/**
+ * Dependencies that live as long as the process and are the same for every user: the network client, the
+ * database driver, the card catalog and image loading.
+ */
+object AppScope
