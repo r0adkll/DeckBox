@@ -29,6 +29,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The iOS app no longer crashes at launch
 - The desktop app keeps its data between launches, in a database in the application-data directory
 - The query that removes a card from a booster pack deleted from the deck cards table instead.
 - HP, retreat cost, attack cost and attack damage filters no longer corrupt the card search query
