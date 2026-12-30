@@ -23,6 +23,23 @@ Nothing here has been tested against the live Scrydex API, because the project h
 |---|---|---|
 | E1 | "Rollout", first sentence | It said the switch-over happens before 2027-03-01. Design 0001 and the roadmap make that date a target. |
 
+## Amendment 2 (2026-12-29): gaps found in implementation
+
+**Proposed, awaiting maintainer approval.** It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). No route changes. The wire types are not built yet, so nothing deployed is affected.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Where canonicalisation lives" | An unknown value in a list is a null element. Rarity, attack costs and evolves from are canonical too. An unknown rarity or evolves from does not set `canonicalIncomplete`. | Design 0001 amendment 2, A3 and A4. The mapper lives here. |
+| A2 | "Where canonicalisation lives" | The mapper lines translated texts up with printed ones by position, and drops a list whose length differs. | Design 0001 amendment 2, A2. |
+| A3 | "Wire types", `ExpansionRefDto` | `code` and `nameEn` may be null on a card's expansion. The server fills them from its own expansion rows. | Scrydex documents neither there. |
+
+**Errata** (no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix F | `ExpansionRefDto` and `TrendsDto` were named without a definition. |
+| E2 | "Prices on the wire" | "Absent" is now also stated for `pricesFetchedAt`: it is present whenever `rawPrices` is. |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -148,7 +165,7 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 |---|---|
 | `rawPrices` | Rows keyed by `condition` (NM, LP, MP, HP, DM) with `low`, `market`, `currency`, flags and optional `trends`. **Absent** means "not included in this response". An empty list means "fetched, and there are none". |
 | `gradedPrices` | Rows keyed by `company` and `grade` with `low`, `mid`, `high`, `market`, `currency`, flags and optional `trends`. Same absent-versus-empty rule. |
-| `pricesFetchedAt` | When the backend received this variant's prices from Scrydex. One timestamp per variant, because all of a variant's rows arrive in one response. In the body, not a header. |
+| `pricesFetchedAt` | When the backend received this variant's prices from Scrydex. One timestamp per variant, because all of a variant's rows arrive in one response from Scrydex. Present whenever `rawPrices` is, absent otherwise *(amendment 2, E2)*. In the body, not a header. |
 
 - Every numeric is nullable. `trends` is nullable as a whole.
 - **Absent never overwrites.** The server and the app each store raw and graded rows separately and replace one only when a response includes it. A list page that carries raw rows therefore cannot erase graded rows stored earlier.
@@ -156,6 +173,10 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 - List routes (expansion cards, search, batch) carry `rawPrices` only. The single-card route and the price routes carry both, when graded data exists.
 
 **Where canonicalisation lives.** The Scrydex mapper produces canonical English values for Japanese cards: `nameEn`, and the game's canonical attribute fields from `translation.en`, falling back to a small Japanese-to-English table for closed vocabularies. A value it cannot resolve is left null and the card is marked `canonicalIncomplete`. That includes `nameEn`: a card with no English name is marked incomplete, so deck checks report it instead of matching it on its native name *(amendment 1, A1)*. The table sits in `:backend:scrydex` because server-side search runs over canonical fields; direct mode uses the same mapper, so both paths agree. Design 0001's game modules consume the result and hold no translation table of their own.
+
+*(Amendment 2, A1 and A2.)* Rarity, attack costs and evolves from are canonicalised in the same way, and the printed values are kept in `native`. An unknown value in a list is a null element at its position. An unknown rarity or evolves from does not mark the card. English attack, ability and rules texts go to `translation`, lined up with the printed lists by position; a translated list of a different length is dropped. Design 0001, section 3 has the full rules, and its Appendix A the shapes.
+
+**A card's expansion reference** *(amendment 2, A3)*. Scrydex's documented card has no code and no English name on its expansion. The server fills both from its own expansion rows. In direct mode the mapper leaves them null and the app fills them from its catalog (design 0001, section 8).
 
 ### App-facing API
 
@@ -713,7 +734,7 @@ Contract and mapping:
 7. Whether the priced expansion-cards request returns everything a single-card request does.
 8. Paging key casing on list responses, and the error body format.
 9. Language-scoped paths for Pokémon; language scoping and id uniqueness across languages for the other games.
-10. Coverage of `translation.en` on Japanese cards.
+10. Coverage of `translation.en` on Japanese cards, and whether its lists line up with the printed ones (design 0001, items 14 to 16).
 11. Whether `q=id:(a OR b ...)` works, and its length limit.
 12. Whether Scrydex can sort by price, and how it handles ranges on string fields.
 13. Usage endpoint field names (the docs show two spellings).
@@ -801,13 +822,18 @@ Sketches, in `:backend:contract`. Names and nullability are settled against real
   val updatedAt: Instant,
 )
 
+@Serializable data class ExpansionRefDto(       // amendment 2, E1
+  val id: String, val name: String,
+  val nameEn: String? = null, val code: String? = null,
+)
+
 @Serializable data class VariantDto(
   val name: String,
   val images: List<ImageDto> = emptyList(),
   val attributes: VariantAttributesDto = VariantAttributesDto(),  // printings, borderColor
   val rawPrices: List<RawPriceDto>? = null,       // null = not included
   val gradedPrices: List<GradedPriceDto>? = null, // null = not included
-  val pricesFetchedAt: Instant? = null,
+  val pricesFetchedAt: Instant? = null,           // present whenever rawPrices is
 )
 
 @Serializable data class RawPriceDto(
@@ -822,6 +848,12 @@ Sketches, in `:backend:contract`. Names and nullability are settled against real
   val isPerfect: Boolean = false, val isSigned: Boolean = false, val isError: Boolean = false,
   val trends: TrendsDto? = null,
 )
+
+@Serializable data class TrendsDto(             // amendment 2, E1; every window and number is optional
+  val days1: TrendDto? = null, val days7: TrendDto? = null, val days14: TrendDto? = null,
+  val days30: TrendDto? = null, val days90: TrendDto? = null, val days180: TrendDto? = null,
+)
+@Serializable data class TrendDto(val priceChange: Double? = null, val percentChange: Double? = null)
 
 @Serializable data class ExpansionDto(
   val id: String, val game: String, val language: String,
@@ -849,4 +881,4 @@ data class SearchField(
 )
 ```
 
-Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`.
+Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`. For Pokémon that includes `native` and `translation` and their nested types *(amendment 2)*.

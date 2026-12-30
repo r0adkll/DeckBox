@@ -8,6 +8,15 @@
 - Campfire facts were read from its code on GitHub `main` on 2026-12-29.
 - **Nothing here has been prototyped.** The desktop key storage in particular rests on operating-system behaviour that has to be checked on real machines; every such point is marked *(unverified)* and listed in [Appendix J](#appendix-j-to-verify-before-implementation).
 
+## Amendment 1 (2026-12-29): the Japanese cards tip
+
+**Proposed, awaiting maintainer approval.** Design 0006, section 2 asks for a one-time tip on Browse, but no design gave its wording or a setting that remembers it was dismissed (#489).
+
+| # | Where | Change |
+|---|---|---|
+| A1 | Section 3, Appendix A | One per-user boolean, `japaneseTipDone`, on `GameSettings`. |
+| A2 | Appendix E | The tip's wording. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -173,6 +182,9 @@ interface GameSettings {
   var cardTextMode: CardTextMode                                // English (default) | Printed
   fun observeCardTextMode(): StateFlow<CardTextMode>
 
+  var japaneseTipDone: Boolean                                  // amendment 1, A1
+  fun observeJapaneseTipDone(): StateFlow<Boolean>
+
   // Phase 4, with the second game (design 0006)
   var myGames: Set<Game>
   fun observeMyGames(): StateFlow<Set<Game>>
@@ -186,6 +198,7 @@ interface GameSettings {
 | Card languages per game | `Set<String>`, default `{en}` | English cannot be switched off and is drawn as a plain row. The pane lists the languages `GameCapabilities.languages` offers for each game, so Pokémon shows a "Japanese cards" switch and other games show none until their languages are verified. |
 | Search language per game | `String`, default `en` | Not shown in settings. It remembers the language scope switch on Browse and Expansions, which share it. It resets to `en` when that language is switched off, or when `/v1/config` stops listing it. |
 | Text on Japanese cards | English where available (default), or as printed | Shown once a second language is on. The printed name is always visible; this chooses attack, ability and rules text. Card detail has the same switch and writes the same setting (design 0006). |
+| Japanese tip done *(amendment 1, A1)* | `Boolean`, default `false` | Not shown in settings. Becomes `true` when the user dismisses the tip, and when `setLanguageEnabled` switches Japanese on for any game. Nothing sets it back, so switching Japanese off does not bring the tip back. |
 | My games, current game | `{Pokémon}`, Pokémon | Stored from Phase 4. Edited on design 0006's My games screen and switcher, which Settings links to. Nothing is shown while one game ships. |
 | Currency | No setting | Prices are shown in the currency Scrydex gives them in and never converted. The pane says so beside the Japanese switch. |
 
@@ -393,6 +406,7 @@ Stage is where the setting first appears in the UI or is first read.
 | **Card languages** | `GameSettings` | User | `Set<String>` per game | `{en}` | `pref_langs_<game slug>` | Expansions, Browse | **B** |
 | **Search language** | `GameSettings` | User | `String` per game | `en` | `pref_search_lang_<game slug>` | Expansions, Browse | **B** |
 | **Text on Japanese cards** | `GameSettings` | User | `CardTextMode` | English | `pref_card_text_mode` | Card detail | **B** |
+| **Japanese tip done** *(amendment 1)* | `GameSettings` | User | `Boolean` | `false` | `pref_japanese_tip_done` | Browse | **B** |
 | **Scrydex team id and key** | `ScrydexCredentialStore` | App, secret store | two strings | none | item `scrydex` | Direct-mode client | **B** (desktop) |
 | **Key hint, last check** | `ScrydexCredentialStore` | App | string, instant, enum | none | `scrydex_key_hint`, `scrydex_checked_at`, `scrydex_check_result` | Scrydex connection pane | **B** (desktop) |
 | **Daily credit limit, today's count** | `DirectModeUsage` | App | `Int?`, date and `Int` | 150 | `direct_daily_limit`, `direct_spent_day`, `direct_spent_count` | Direct-mode client, the pane | **B** (desktop) |
@@ -657,6 +671,12 @@ The figures are replaced with measured ones after the verification spike (#425).
 | Daily limit reached | **Today's credit limit is reached.** Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow. *Open settings* |
 | Stored data past its window | Downloaded {date}. *Refresh · {n} credits* |
 
+**Japanese cards tip, on Browse** *(amendment 1, A2)*
+
+> **DeckBox has Japanese cards too.** Switch them on in Settings to browse Japanese expansions and search Japanese cards. *Open settings* · *Dismiss*
+
+*Open settings* opens `SettingsScreen(Page.Games)` and does not dismiss the tip.
+
 **Clear downloaded card data, confirmation**
 
 > Clear downloaded card data? Your decks, collection and favorites are not affected. Prices will be unavailable until they are downloaded again.
@@ -680,7 +700,7 @@ Each later game adds its own notice with the game.
 - Every helper in `AppSettings`: default when absent, round trip, `observe()` emits the current value then each change, `observe()` returns the same instance.
 - `UserPrefixedSettings`: two sessions do not see each other's keys; clearing one leaves the other and the app-wide keys, including the session id.
 - Every per-user key, with the longest game slug and a UUID session id, is 80 characters or fewer (JVM test).
-- `GameSettings`: `en` is always in the set; disabling `en` is ignored; unknown stored codes are dropped at read; disabling the current search language resets it to `en`; languages are independent per game; card text mode round trip.
+- `GameSettings`: `en` is always in the set; disabling `en` is ignored; unknown stored codes are dropped at read; disabling the current search language resets it to `en`; languages are independent per game; card text mode round trip; `japaneseTipDone` becomes `true` when Japanese is switched on and stays so when it is switched off.
 
 **`:infra:secrets`**
 

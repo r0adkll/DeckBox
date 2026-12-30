@@ -9,6 +9,16 @@
 - **The one list of what the Phase 3 switch-over (#440) needs** across all three is [`switch-over-scope.md`](switch-over-scope.md), added with this revision.
 - Facts about Scrydex come from `docs/research/scrydex-api.md`, written from the public docs without a live key. Anything marked *(unverified)* is flagged there as inferred, inconsistent or absent.
 
+## Amendment 1 (2026-12-29): partial translations and the Japanese tip
+
+**Proposed, awaiting maintainer approval.** It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508).
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 2, "Card text" | Says what "per field" means: an attack's name and text fall back separately, and a list that cannot be matched to the printed one shows as printed. | Design 0001 amendment 2, A2. |
+| A2 | Section 2, "Card text" | A symbol whose canonical value is unknown is drawn from the printed value with `GenericSymbol`. | Design 0001 amendment 2, A4. |
+| A3 | Section 2, "The tip" | Says when it shows, and points to design 0005 for its wording and setting. | Neither existed (#489). |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #466 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -152,7 +162,8 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 - The default is English where available. A "Printed | English" switch on card detail changes it; the choice is design 0005's card text setting.
 - **Translation is per field.** In English mode each attack, ability and rule shows its translation if it has one and its printed text if not. The switch is drawn when at least one field has a translation. A card with none shows printed text and a line saying no translation is available.
-- Symbols do not change with language: they resolve from canonical values.
+- *(Amendment 1, A1.)* The name and the text of an attack or ability fall back separately. If Scrydex's translated list has a different length from the printed one, the mapper cannot tell which entry belongs to which, so that whole list shows as printed. The switch is drawn when `CardAttributes.Pokemon.translation` is not null (design 0001, section 3).
+- Symbols do not change with language: they resolve from canonical values. Where a canonical value is unknown, `GenericSymbol` shows the printed one *(amendment 1, A2)*.
 
 **Deck checks** (maintainer decision).
 
@@ -170,7 +181,7 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 **Search.** On the backend a Japanese-scope search matches the printed or the English name (design 0002). In desktop direct mode it matches the printed name only unless a translation field proves queryable *(unverified)*; the maintainer has accepted small differences there.
 
-**The tip.** Browse shows a one-time tip that Japanese cards can be switched on. It is small, and it is the first thing to cut from the switch-over.
+**The tip.** Browse shows a one-time tip that Japanese cards can be switched on. It shows while the game offers Japanese and `GameSettings.japaneseTipDone` is false, so it stays until it is dismissed or Japanese is switched on. Design 0005 has the setting (section 3) and the wording (Appendix E) *(amendment 1, A3)*. It is small, and it is the first thing to cut from the switch-over.
 
 ### 3. Shared screens and what a game supplies
 

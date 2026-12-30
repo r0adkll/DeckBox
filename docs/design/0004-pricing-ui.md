@@ -9,6 +9,15 @@
 - **Revised together with** design 0005 (settings, PR #467) and design 0006 (multi-game UX, PR #466). The one list of what #440 needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
 - **Not verified against Scrydex.** The project has no Scrydex key yet. Items marked *(unverified)* are collected in [Appendix E](#appendix-e-to-verify-with-a-live-key).
 
+## Amendment 1 (2026-12-29): prices never fetched
+
+**Proposed, awaiting maintainer approval.** It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). Nothing a user sees changes.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Appendix A | States how one card is counted as priced, unpriced or not loaded, from `rawPrices` and `pricesFetchedAt` on `CardVariant`. | `CardVariant` had no fetch time, so `fetchedAt` and `notLoadedCards` could not be computed. A card with only some variants fetched was not covered. |
+| A2 | Appendix D | Records that graded rows can be older than `pricesFetchedAt`. | For the Phase 5 design. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -354,6 +363,12 @@ data class Valuation(
 data class Subtotal(val money: Money, val cards: Int)
 ```
 
+**How a card is counted** *(amendment 1, A1)*. `nearMintPrice()` reads `CardVariant.rawPrices` and takes `fetchedAt` from `CardVariant.pricesFetchedAt` (design 0001, section 4). Then, in this order:
+
+1. *Priced:* `cheapestPrice()` returns a price.
+2. *Not loaded:* it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group.
+3. *Unpriced:* anything else, including a card with no variants.
+
 If a card's variants were ever priced in more than one currency *(unverified; not expected)*, `cheapestPrice` compares only within the currency of the first priced variant.
 
 ```kotlin
@@ -461,6 +476,7 @@ Recorded so the Phase 5 pricing design starts from them. None applies to the swi
 | **The headline rule is duplicated in the backend sort.** Any refinement (skip flagged rows, market only) must change design 0002's price sort too, or a price-sorted list is visibly out of order. | Amend 0001 and 0002 together, or keep the rule as accepted. |
 | **Variant order is undocumented.** If a first-edition variant comes first for vintage cards, the headline and a price sort are inflated. | Make the variant-order check (Appendix E, item 1) a gate for tile prices and sorting, with a fallback such as a per-game preference list of ordinary variant names. |
 | **`headline_variant` and `headline_fetched_at` columns** were requested by the first draft. | Whether tiles need them; every price write path must then update the `cards` row. |
+| **Graded rows can be older than `pricesFetchedAt`** *(amendment 1, A2)*. List routes refresh raw rows and that time, and leave stored graded rows alone. | A second fetch time for graded rows, before a graded price is shown with a date. |
 | **Stale price on tiles.** | Decided: clock icon on the tile, date on card detail. |
 | **Decrementing and editing refined entries** was unspecified: which entry a minus removes from, and how a refined entry is changed back. | Specify with the refine sheet. |
 | **Price history gaps.** Design 0002 writes a snapshot only when a price changed, so "unchanged" and "not fetched" look the same. | Whether the backend keeps fetch dates, before a chart is designed. |
