@@ -8,21 +8,20 @@ import kotlinx.serialization.Serializable
  * A card from any game: the properties every game shares, plus typed [attributes] for the rest. Design 0001,
  * section 2.1.
  *
- * Serialised because the user database stores "the `Card` without prices" as a snapshot (section 5.2). See
- * [CardVariant.prices].
+ * Serialised because the user database stores a card as a JSON snapshot (section 5.2). A snapshot has no prices; see
+ * [CardVariant].
  */
 @Serializable
 data class Card(
   val key: CardKey,
-  val game: Game,
-  /** Lower-case language code, as in [key]. */
-  val language: String,
   /** The name as printed, in the card's language. */
   val name: String,
   /** The canonical English name. Equals [name] for English cards; null when no English name is known. */
   val nameEn: String?,
   val number: String,
   val printedNumber: String?,
+  val sortOrder: Int?,
+  /** Canonical English. Null when unknown, which does not mark a card incomplete. */
   val rarity: String?,
   val rarityCode: String?,
   val artist: String?,
@@ -33,7 +32,12 @@ data class Card(
   val legalities: Map<String, Legality>,
   val variants: List<CardVariant>,
   val attributes: CardAttributes,
-)
+) {
+  val game: Game get() = key.game
+
+  /** Lower-case language code, such as `en` or `ja`. */
+  val language: String get() = key.language
+}
 
 /**
  * One image of a card or variant in three sizes. Design 0001, section 2.1; stored as JSON (section 2.2).
@@ -51,8 +55,10 @@ data class CardImage(
 /**
  * A card's status in one format, as delivered. Design 0001, sections 2.1 and 9; stored as JSON (section 2.2).
  *
- * GAP: the design names this type but not its values, and whether Scrydex sends legalities at all is on its
- * verification list (item 1). This carries the upstream string without interpreting it until that is settled.
+ * Only a game's rules interpret [value], and one they do not know is never treated as legal.
+ *
+ * GAP: which values occur, and whether Scrydex sends legalities at all, waits for a live key (design 0001, "To
+ * verify", item 1).
  */
 @Serializable
 @JvmInline

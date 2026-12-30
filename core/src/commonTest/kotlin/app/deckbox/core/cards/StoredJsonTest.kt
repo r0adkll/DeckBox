@@ -3,12 +3,15 @@ package app.deckbox.core.cards
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.containsNone
+import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import kotlin.test.Test
+import kotlinx.datetime.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -38,23 +41,48 @@ class StoredJsonTest {
   }
 
   @Test
-  fun `attributes stored without the optional properties decode`() {
+  fun `attributes stored before the defaulted properties existed decode`() {
+    val decoded = StoredJson.decodeFromString<CardAttributes>(oldAttributes()) as CardAttributes.Pokemon
+
+    assertThat(decoded.subtypes).isEqualTo(listOf<String?>("Basic"))
+    assertThat(decoded.native).isNull()
+    assertThat(decoded.translation).isNull()
+    assertThat(decoded.canonicalIncomplete).isFalse()
+  }
+
+  @Test
+  fun `native text and translations decode from any subset of their properties`() {
     val decoded = StoredJson.decodeFromString<CardAttributes>(
-      """
-      {
-        "game": "pokemon", "subtypes": ["Basic"], "types": [], "evolvesFrom": [], "abilities": [],
-        "attacks": [{ "cost": [], "name": "Tackle" }], "weaknesses": [{ "value": "×2" }], "resistances": [],
-        "retreatCost": [], "nationalPokedexNumbers": []
-      }
-      """,
+      oldAttributes(""", "native": { "types": ["炎"] }, "translation": { "attacks": [null, { "name": "Tackle" }] }"""),
     ) as CardAttributes.Pokemon
 
-    assertThat(decoded.supertype).isNull()
-    assertThat(decoded.hp).isNull()
-    assertThat(decoded.native).isNull()
-    assertThat(decoded.canonicalIncomplete).isFalse()
-    assertThat(decoded.attacks.single().damage).isNull()
-    assertThat(decoded.weaknesses.single().type).isNull()
+    assertThat(decoded.native).isEqualTo(PokemonNativeText(types = listOf("炎")))
+    assertThat(decoded.translation).isEqualTo(
+      PokemonTranslation(attacks = listOf(null, TranslatedText(name = "Tackle"))),
+    )
+    assertThat(StoredJson.decodeFromString<PokemonNativeText>("{}")).isEqualTo(PokemonNativeText())
+    assertThat(StoredJson.decodeFromString<PokemonTranslation>("{}")).isEqualTo(PokemonTranslation())
+    assertThat(StoredJson.decodeFromString<TranslatedText>("{}")).isEqualTo(TranslatedText())
+  }
+
+  @Test
+  fun `a nullable property without a default is required`() {
+    val json = oldAttributes().replace("\"hp\": null,", "")
+    assertThat(json).isNotEqualTo(oldAttributes())
+    assertFailure { StoredJson.decodeFromString<CardAttributes>(json) }.isInstanceOf<SerializationException>()
+  }
+
+  @Test
+  fun `an unknown value in a list keeps its position`() {
+    val json = StoredJson.encodeToString<CardAttributes>(
+      JapaneseAttributes.copy(types = listOf(null, "Fire"), evolvesFrom = listOf(null)),
+    )
+    val stored = StoredJson.parseToJsonElement(json).jsonObject
+    assertThat(stored["types"].toString()).isEqualTo("""[null,"Fire"]""")
+
+    val decoded = StoredJson.decodeFromString<CardAttributes>(json) as CardAttributes.Pokemon
+    assertThat(decoded.types).isEqualTo(listOf(null, "Fire"))
+    assertThat(decoded.evolvesFrom).isEqualTo(listOf<String?>(null))
   }
 
   @Test
@@ -80,16 +108,33 @@ class StoredJsonTest {
   }
 
   @Test
-  fun `a stored card holds everything but its prices`() {
-    val price = Price.Raw(condition = "NM", market = 1.0, low = null, currency = "JPY")
-    val priced = JapaneseCard.copy(variants = JapaneseCard.variants.map { it.copy(prices = listOf(price)) })
+  fun `a stored card names its game and language only in its key`() {
+    val stored = StoredJson.parseToJsonElement(StoredJson.encodeToString(JapaneseCard)).jsonObject
+    assertThat(stored["key"]?.jsonPrimitive?.content).isEqualTo("pokemon:ja:sv3_ja-66")
+    assertThat(stored.keys).containsNone("game", "language")
+  }
+
+  @Test
+  fun `a stored card has no prices and reads back as never fetched`() {
+    val raw = Price.Raw(condition = "NM", market = 1.0, low = null, currency = "JPY")
+    val graded = Price.Graded("PSA", "10", market = 9.0, low = null, mid = null, high = null, currency = "JPY")
+    val priced = JapaneseCard.copy(
+      variants = JapaneseCard.variants.map {
+        it.copy(
+          rawPrices = listOf(raw),
+          gradedPrices = listOf(graded),
+          pricesFetchedAt = Instant.fromEpochSeconds(1),
+        )
+      },
+    )
 
     val json = StoredJson.encodeToString(priced)
 
-    val variant = StoredJson.parseToJsonElement(json).jsonObject["variants"]?.jsonArray?.single()?.jsonObject
-    assertThat(variant).isNotNull()
-    assertThat(variant?.get("prices")).isNull()
-    assertThat(StoredJson.decodeFromString<Card>(json)).isEqualTo(JapaneseCard)
+    val variant = StoredJson.parseToJsonElement(json).jsonObject.getValue("variants").jsonArray.single().jsonObject
+    assertThat(variant.keys).containsOnly("name", "images", "attributes")
+    val decoded = StoredJson.decodeFromString<Card>(json)
+    assertThat(decoded).isEqualTo(JapaneseCard)
+    assertThat(decoded.variants.single().rawPrices).isNull()
   }
 
   @Test
@@ -160,9 +205,27 @@ class StoredJsonTest {
   @Test
   fun `a price with only its required properties decodes`() {
     val expected = Price.Raw(condition = "NM", market = null, low = null, currency = "USD")
-    assertThat(StoredJson.decodeFromString<Price.Raw>("""{"condition":"NM","currency":"USD","future":1}"""))
-      .isEqualTo(expected)
+    val json = """{"condition":"NM","market":null,"low":null,"currency":"USD","future":1}"""
+    assertThat(StoredJson.decodeFromString<Price.Raw>(json)).isEqualTo(expected)
   }
+
+  @Test
+  fun `trends decode from any subset of windows and numbers`() {
+    assertThat(StoredJson.decodeFromString<PriceTrends>("{}")).isEqualTo(PriceTrends())
+    assertThat(StoredJson.decodeFromString<PriceTrends>("""{"days7":{"percentChange":-1.78},"days90":{}}"""))
+      .isEqualTo(PriceTrends(days7 = PriceTrend(percentChange = -1.78), days90 = PriceTrend()))
+  }
+
+  /** Attributes with none of the properties that have a default, plus [extra]. */
+  private fun oldAttributes(extra: String = ""): String =
+    """
+    {
+      "game": "pokemon", "supertype": "Pokémon", "subtypes": ["Basic"], "types": [], "hp": null, "level": null,
+      "evolvesFrom": [], "ancientTrait": null, "abilities": [], "attacks": [], "weaknesses": [], "resistances": [],
+      "retreatCost": [], "convertedRetreatCost": null, "nationalPokedexNumbers": [], "flavorText": null,
+      "regulationMark": null $extra
+    }
+    """
 
   private companion object {
     // A different number in each window, so windows that are swapped do not compare equal.
