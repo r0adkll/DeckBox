@@ -76,7 +76,7 @@ Run Gradle on JDK 21.
 
 Known problems with these commands:
 
-- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It does not build the iOS app.
+- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It does not link the framework or build the iOS app.
 - KSP1 can fail on the iOS targets with `lateinit property cleanFilenames has not been initialized` when its incremental caches come from another KSP version. Delete the `build/kspCaches` directories and build again.
 - After a public API change in `:core`, an incremental build can fail with `Cannot find an @Inject constructor or provider for: ...ShareManager`. The merge processor's incremental run deletes that module's generated hint without writing it again. Delete `features/sharing/impl/build` and build again. #407 removes the processor.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
@@ -137,6 +137,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **The Android app crashes on the first successful API response.** `image-loader` 1.8.3 raises part of Ktor to 3.0.0-beta-2 while the rest stays at 2.3.13, which ends in a `NoSuchMethodError`. The tests do not see it, because `:data:network:impl` resolves Ktor without `image-loader`. #403 removes `image-loader` and #405 moves to Ktor 3.
+- **The iOS framework only links when Kotlin/Native uses its dependency caches.** `:shared:linkReleaseFrameworkIosArm64` always fails with `IrTypeAliasSymbolImpl is already bound ... ByteReadPacket`, and the debug simulator link fails the same way when caching is off, as on the CI runners. The cause is the same Ktor mix. Add the framework link to CI once #403 or #405 fixes it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
 ## Target standard

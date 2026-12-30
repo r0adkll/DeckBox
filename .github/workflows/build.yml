@@ -209,8 +209,8 @@ jobs:
         with:
           cache-disabled: true
 
-      - name: Run iOS simulator tests and link the framework
-        run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Run iOS simulator tests
+        run: ./gradlew iosSimulatorArm64Test
 
       - name: Upload reports
         if: always()
