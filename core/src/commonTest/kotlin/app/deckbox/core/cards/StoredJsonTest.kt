@@ -31,6 +31,22 @@ class StoredJsonTest {
   }
 
   @Test
+  fun `unreadable attributes round trip under their own discriminator`() {
+    val json = StoredJson.encodeToString<CardAttributes>(CardAttributes.Unreadable)
+
+    assertThat(json).isEqualTo("""{"game":"unreadable"}""")
+    assertThat(StoredJson.decodeFromString<CardAttributes>(json)).isEqualTo(CardAttributes.Unreadable)
+    assertThat(StoredJson.decodeFromString<CardAttributes>("""{"game":"unreadable","future":1}"""))
+      .isEqualTo(CardAttributes.Unreadable)
+  }
+
+  @Test
+  fun `a card with unreadable attributes round trips`() {
+    val card = JapaneseCard.copy(attributes = CardAttributes.Unreadable, variants = emptyList())
+    assertThat(StoredJson.decodeFromString<Card>(StoredJson.encodeToString(card))).isEqualTo(card)
+  }
+
+  @Test
   fun `attributes of an unknown or missing game do not decode`() {
     val body = StoredJson.encodeToString<CardAttributes>(JapaneseAttributes)
     val unknown = body.replace("\"game\":\"pokemon\"", "\"game\":\"digimon\"")

@@ -40,6 +40,21 @@ Nothing here has been tested against the live Scrydex API, because the project h
 | E1 | Appendix F | `ExpansionRefDto` and `TrendsDto` were named without a definition. |
 | E2 | "Prices on the wire" | "Absent" is now also stated for `pricesFetchedAt`: it is present whenever `rawPrices` is. |
 
+## Amendment 3 (2026-12-29): price refresh time and missing shapes
+
+**Accepted by the maintainer on 2026-12-29** (PR #513). It goes with design 0001's amendment 3. No route changes. The wire types are not built yet, so nothing deployed is affected.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Wire types", freshness table, Appendix F | `nextPriceRefreshNotBefore` moves from `ExpansionDto` to each variant, beside `pricesFetchedAt`. | On the expansion it is refreshed by the expansion list, which carries no prices. A later time could then arrive without the prices it follows, and hold the app back from prices the server already has. |
+
+**Errata** (no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix F, last paragraph | `canonicalIncomplete` appeared on `CardDto` and, through design 0001's Appendix A, inside the Pokémon attributes. Only `CardDto` has it: it also covers `nameEn`, which is a `CardDto` field. |
+| E2 | Appendix F | The config, batch and price responses were described under "App-facing API" without a definition. |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -155,8 +170,8 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 
 - **`CardDto`**: `id` (Scrydex's id), `game`, `language`, `name`, `nameEn`, `number`, `printedNumber`, `sortOrder`, `rarity`, `rarityCode`, `artist`, `rules`, `images`, `expansion` (a reference: id, name, English name, code), `legalities` (a map, empty when Scrydex gives none), `variants`, `attributes`, `canonicalIncomplete`, `updatedAt`.
 - **`attributes`** is a sealed type with one class per game and a `"game"` discriminator, carrying that game's fields with numbers parsed and dates normalised. Unknown discriminators decode to an `Unknown` case, so an old app survives a new game.
-- **`VariantDto`**: `name`, `images`, `attributes` (printings, border colour), `rawPrices`, `gradedPrices`, `pricesFetchedAt`.
-- **`ExpansionDto`**: `id`, `game`, `language`, `name`, `nameEn`, `code`, `series`, `type`, `total`, `printedTotal`, `releaseDate`, `logo`, `symbol`, `isOnlineOnly`, `attributes` (game extras), `nextPriceRefreshNotBefore`, `updatedAt`.
+- **`VariantDto`**: `name`, `images`, `attributes` (printings, border colour), `rawPrices`, `gradedPrices`, `pricesFetchedAt`, `nextPriceRefreshNotBefore` *(amendment 3, A1)*.
+- **`ExpansionDto`**: `id`, `game`, `language`, `name`, `nameEn`, `code`, `series`, `type`, `total`, `printedTotal`, `releaseDate`, `logo`, `symbol`, `isOnlineOnly`, `attributes` (game extras), `updatedAt`.
 - **`PageDto<T>`**: `items`, `page`, `pageSize`, `count`, `totalCount`, `nextPage` (null on the last page). Page size is 100 on every paged route.
 
 **Prices on the wire.**
@@ -166,6 +181,7 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 | `rawPrices` | Rows keyed by `condition` (NM, LP, MP, HP, DM) with `low`, `market`, `currency`, flags and optional `trends`. **Absent** means "not included in this response". An empty list means "fetched, and there are none". |
 | `gradedPrices` | Rows keyed by `company` and `grade` with `low`, `mid`, `high`, `market`, `currency`, flags and optional `trends`. Same absent-versus-empty rule. |
 | `pricesFetchedAt` | When the backend received this variant's prices from Scrydex. One timestamp per variant, because all of a variant's rows arrive in one response from Scrydex. Present whenever `rawPrices` is, absent otherwise *(amendment 2, E2)*. In the body, not a header. |
+| `nextPriceRefreshNotBefore` | The earliest time the server could have newer prices for this variant. Sent with `pricesFetchedAt` *(amendment 3, A1)*. |
 
 - Every numeric is nullable. `trends` is nullable as a whole.
 - **Absent never overwrites.** The server and the app each store raw and graded rows separately and replace one only when a response includes it. A list page that carries raw rows therefore cannot erase graded rows stored earlier.
@@ -209,12 +225,12 @@ Rules:
 
 | Data | Stale after (backend mode) | Stale after (direct mode) | Measured from |
 |---|---|---|---|
-| Prices | 24 hours, and not before the expansion's `nextPriceRefreshNotBefore` | 24 hours | `pricesFetchedAt` |
+| Prices | 24 hours, and not before the variant's `nextPriceRefreshNotBefore` | 24 hours | `pricesFetchedAt` |
 | Expansion list | 24 hours | 24 hours | app fetch time |
 | Search result pages | 24 hours | 24 hours | app fetch time |
 | Expansion card pages and card rows (metadata) | 7 days | 30 days | app fetch time |
 
-- **Polling hint.** Each expansion carries `nextPriceRefreshNotBefore`, the earliest time the scheduler could have newer prices. The app does not ask for that expansion's prices again before then, so clients do not poll hourly for an answer that has not changed.
+- **Polling hint** *(amendment 3, A1)*. Each priced variant carries `nextPriceRefreshNotBefore`, the earliest time the scheduler could have newer prices. It is always later than the response: if a refresh is overdue, it is the scheduler's next run. The app stores it with the prices and does not ask for them again before then, so clients do not poll for an answer that has not changed.
 - **Age label.** Any price whose `pricesFetchedAt` is more than 48 hours old is shown with its date. On Starter that is most long-tail prices, by accepted decision. *(Amendment 1, A2:)* on card detail a price always carries its date, emphasised after 48 hours; a deck total says how many of its prices are older and the oldest date (design 0004). When list tiles gain prices, in a later pricing design, a stale one carries a clock icon and the date is on card detail.
 - **In direct mode the windows above decide when a refresh is offered, not when one is sent** *(amendment 1, A2)*. Stored data past its window is shown with its date and a refresh action that states its cost. The app fetches on its own only what it does not have.
 - `pricesFetchedAt` is when the backend fetched, not when Scrydex priced. A price can be up to a day older than shown.
@@ -595,7 +611,7 @@ Every row of the review's cross-document table, with the single place it is now 
 | Where search runs | Server-side SQL in backend mode; Scrydex `q` in direct mode | Search is online in both; the app builds a `CardQuery` |
 | Where `CardQuery` lives | `:backend:contract` | Uses it from there |
 | Freshness | The table under [App-facing API](#app-facing-api) | Refers to it |
-| Price age | `pricesFetchedAt` per variant, in the body | Stores it per variant |
+| Price age, next refresh | `pricesFetchedAt` and `nextPriceRefreshNotBefore` per variant, in the body *(amendment 3, A1)* | Stores both per variant |
 | Stale label | After 48 hours | Refers to it |
 | Graded rows | Separate `rawPrices` and `gradedPrices`; absent never overwrites | Stores them separately |
 | Bulk loading | `cards/batch` and `prices/batch`; direct-mode equivalents in the table above | One `refresh(keys)` call over `CatalogApi` |
@@ -834,6 +850,7 @@ Sketches, in `:backend:contract`. Names and nullability are settled against real
   val rawPrices: List<RawPriceDto>? = null,       // null = not included
   val gradedPrices: List<GradedPriceDto>? = null, // null = not included
   val pricesFetchedAt: Instant? = null,           // present whenever rawPrices is
+  val nextPriceRefreshNotBefore: Instant? = null, // sent with pricesFetchedAt (amendment 3, A1)
 )
 
 @Serializable data class RawPriceDto(
@@ -862,8 +879,27 @@ Sketches, in `:backend:contract`. Names and nullability are settled against real
   val total: Int?, val printedTotal: Int?, val releaseDate: LocalDate?,
   val logo: String?, val symbol: String?, val isOnlineOnly: Boolean = false,
   val attributes: JsonObject = JsonObject(emptyMap()),
-  val nextPriceRefreshNotBefore: Instant? = null,
   val updatedAt: Instant,
+)
+
+// Amendment 3, E2: the config, batch and price responses.
+@Serializable data class ConfigDto(
+  val games: List<GameConfigDto>,
+  val minimumAppVersion: Int? = null,             // version code, for the platform that asked
+)
+@Serializable data class GameConfigDto(
+  val game: String, val languages: List<String>,
+  val hasGradedPrices: Boolean = false, val hasPriceTrends: Boolean = false,
+)
+@Serializable data class BatchRequestDto(val ids: List<String>)    // both batch routes; at most 100
+@Serializable data class CardBatchDto(val items: List<CardDto>, val missing: List<String> = emptyList())
+@Serializable data class PricesDto(               // expansion prices and the price batch
+  val cards: Map<String, Map<String, VariantPricesDto>>,           // by card id, then variant name
+  val missing: List<String> = emptyList(),        // price batch only
+)
+@Serializable data class VariantPricesDto(        // the price fields of VariantDto, with the same rules
+  val rawPrices: List<RawPriceDto>? = null, val gradedPrices: List<GradedPriceDto>? = null,
+  val pricesFetchedAt: Instant? = null, val nextPriceRefreshNotBefore: Instant? = null,
 )
 
 @Serializable data class CardQuery(
@@ -881,4 +917,4 @@ data class SearchField(
 )
 ```
 
-Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`. For Pokémon that includes `native` and `translation` and their nested types *(amendment 2)*.
+Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`. For Pokémon that includes `native` and `translation` and their nested types *(amendment 2)*, but not `canonicalIncomplete`, which is only on `CardDto` *(amendment 3, E1)*.
