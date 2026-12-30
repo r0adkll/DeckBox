@@ -89,5 +89,8 @@ include(
 include(
   ":thirdparty:shimmer",
 )
+include(
+  ":backend:contract",
+)
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
