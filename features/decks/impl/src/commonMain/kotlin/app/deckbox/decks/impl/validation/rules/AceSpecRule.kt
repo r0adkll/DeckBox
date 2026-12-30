@@ -1,14 +1,14 @@
 package app.deckbox.decks.impl.validation.rules
 
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
 import app.deckbox.decks.impl.validation.invalid
 import app.deckbox.decks.impl.validation.success
 import app.deckbox.features.decks.api.validation.Validation
-import com.r0adkll.kotlininject.merge.annotations.ContributesMultibinding
+import dev.zacsweers.metro.ContributesIntoSet
 
-@ContributesMultibinding(MergeAppScope::class)
+@ContributesIntoSet(AppScope::class)
 object AceSpecRule : Rule {
   override val name: String get() = "ace-spec-rule"
 

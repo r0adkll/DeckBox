@@ -5,7 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
@@ -16,14 +16,14 @@ import app.deckbox.db.mapping.toModel
 import app.deckbox.decks.impl.ids.DeckIdGenerator
 import app.deckbox.sqldelight.Deck_card_join
 import app.deckbox.sqldelight.Decks
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(UserScope::class)
 @Inject
 class SqlDelightDeckDao(
   private val database: DeckBoxDatabase,

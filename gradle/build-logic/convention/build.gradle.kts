@@ -11,10 +11,19 @@ java {
   }
 }
 
+kotlin {
+  compilerOptions {
+    // Gradle 8.14 compiles this build with its own Kotlin 2.0, which refuses to read the metadata of Metro's and
+    // Kotlin's Gradle plugins. Gradle 9 does not need this: https://github.com/r0adkll/DeckBox/issues/408
+    freeCompilerArgs.add("-Xskip-metadata-version-check")
+  }
+}
+
 dependencies {
   compileOnly(libs.android.gradlePlugin)
   compileOnly(libs.composeMultiplatform.gradlePlugin)
   compileOnly(libs.kotlin.gradlePlugin)
+  implementation(libs.metro.gradlePlugin)
 }
 
 gradlePlugin {
@@ -27,6 +36,11 @@ gradlePlugin {
     register("ui") {
       id = "app.deckbox.ui"
       implementationClass = "app.deckbox.convention.UiConventionPlugin"
+    }
+
+    register("di") {
+      id = "app.deckbox.di"
+      implementationClass = "app.deckbox.convention.DiConventionPlugin"
     }
 
     register("compose") {

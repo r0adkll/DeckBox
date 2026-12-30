@@ -43,7 +43,7 @@ import app.deckbox.common.compose.widgets.DropdownHeaderText
 import app.deckbox.common.compose.widgets.DropdownIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.DecksScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.SortOption
@@ -51,7 +51,7 @@ import app.deckbox.features.decks.api.ui.DeckCard
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.ui.decks.list.composables.FilterBar
 import app.deckbox.ui.decks.list.composables.WelcomeTips
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.decks
 import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
@@ -60,7 +60,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, DecksScreen::class)
+@CircuitInject(DecksScreen::class, UiScope::class)
 @Composable
 internal fun Decks(
   state: DecksUiState,

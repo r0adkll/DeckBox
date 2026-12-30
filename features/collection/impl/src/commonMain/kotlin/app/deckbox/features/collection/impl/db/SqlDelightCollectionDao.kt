@@ -5,21 +5,21 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.CardId
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.time.FatherTime
 import app.deckbox.db.mapping.toEntity
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
 @Inject
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(UserScope::class)
 class SqlDelightCollectionDao(
   private val database: DeckBoxDatabase,
   private val fatherTime: FatherTime,

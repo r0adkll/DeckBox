@@ -1,19 +1,19 @@
 package app.deckbox.decks.impl
 
-import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.Stacked
 import app.deckbox.decks.impl.db.DeckDao
 import app.deckbox.decks.impl.ids.DeckIdGenerator
 import app.deckbox.features.decks.api.DeckRepository
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import me.tatarka.inject.annotations.Inject
 
-@AppScope
-@ContributesBinding(MergeAppScope::class)
+@SingleIn(UserScope::class)
+@ContributesBinding(UserScope::class)
 @Inject
 class DatabaseDeckRepository(
   private val db: DeckDao,

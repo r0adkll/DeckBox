@@ -5,19 +5,19 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.time.FatherTime
 import app.deckbox.db.mapping.asBoosterPacks
 import app.deckbox.db.mapping.toModel
 import app.deckbox.features.boosterpacks.impl.ids.BoosterPackIdGenerator
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(UserScope::class)
 @Inject
 class SqlDelightBoosterDao(
   private val database: DeckBoxDatabase,

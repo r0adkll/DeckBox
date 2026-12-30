@@ -2,15 +2,15 @@ package app.deckbox.db
 
 import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
-import com.r0adkll.kotlininject.merge.annotations.ContributesTo
-import me.tatarka.inject.annotations.Provides
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 
 expect interface SqlDelightDatabasePlatformComponent
 
-@ContributesTo(MergeAppScope::class)
+@ContributesTo(AppScope::class)
 interface DatabaseComponent : SqlDelightDatabasePlatformComponent {
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideSqlDelightDatabase(
     factory: DatabaseFactory,

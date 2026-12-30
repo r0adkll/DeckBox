@@ -8,24 +8,23 @@ import app.deckbox.common.compose.overlays.overlayResult
 import app.deckbox.common.screens.DeckPickerScreen
 import app.deckbox.common.screens.DeckPickerScreen.Response
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.features.decks.api.DeckRepository
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
-@CircuitInject(MergeActivityScope::class, DeckPickerScreen::class)
+@CircuitInject(DeckPickerScreen::class, UiScope::class)
 @Inject
 class DeckPickerPresenter(
-  @Assisted private val navigator: Navigator,
+  private val navigator: Navigator,
   private val deckRepository: DeckRepository,
 ) : Presenter<DeckPickerUiState> {
 

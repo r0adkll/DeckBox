@@ -1,6 +1,6 @@
 package app.deckbox.network
 
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
@@ -10,7 +10,8 @@ import app.deckbox.network.api.CardSetModel
 import app.deckbox.network.api.CardSetResponse
 import app.deckbox.network.api.ModelMapper
 import app.deckbox.network.api.SimpleResponse
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.defaultRequest
@@ -19,12 +20,11 @@ import io.ktor.client.request.header
 import io.ktor.http.appendPathSegments
 import io.ktor.http.isSuccess
 import io.ktor.http.parameters
-import me.tatarka.inject.annotations.Inject
 
 typealias PokemonTcgApiKey = String
 
 @Inject
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 class KtorPokemonTcgApi(
   private val httpClient: HttpClient,
   private val apiKey: PokemonTcgApiKey = BuildConfig.POKEMON_TCG_API_KEY,

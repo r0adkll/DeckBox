@@ -2,7 +2,6 @@ package app.deckbox.features.cards.impl
 
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
@@ -12,7 +11,9 @@ import app.deckbox.features.cards.api.model.appendOrList
 import app.deckbox.features.cards.api.model.buildQuery
 import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.network.PokemonTcgApi
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNot
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
-import me.tatarka.inject.annotations.Inject
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.FetcherResult
 import org.mobilenativefoundation.store.store5.SourceOfTruth
@@ -31,9 +31,9 @@ import org.mobilenativefoundation.store.store5.StoreReadRequest
 import org.mobilenativefoundation.store.store5.StoreReadResponse
 import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 
-@AppScope
+@SingleIn(AppScope::class)
 @Inject
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 class StoreCardRepository(
   api: PokemonTcgApi,
   private val db: CardDao,

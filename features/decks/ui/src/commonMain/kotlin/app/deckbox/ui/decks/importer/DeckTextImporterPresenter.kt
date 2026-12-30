@@ -21,7 +21,7 @@ import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.coroutines.map
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
@@ -32,7 +32,7 @@ import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
 import app.deckbox.ui.decks.importer.util.addStyleCardSpec
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import com.slack.circuit.runtime.ui.ui
@@ -40,19 +40,18 @@ import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
 import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
 import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
+import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.stringResource
 
-@CircuitInject(MergeActivityScope::class, DeckTextImporterScreen::class)
+@CircuitInject(DeckTextImporterScreen::class, UiScope::class)
 @Inject
 class DeckTextImporterPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: DeckTextImporterScreen,
+  private val navigator: Navigator,
+  private val screen: DeckTextImporterScreen,
   private val deckTextParser: DeckTextParser,
   private val deckRepository: DeckRepository,
 ) : Presenter<DeckTextImporterUiState> {

@@ -10,7 +10,7 @@ import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.screens.ExpansionDetailScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
@@ -25,24 +25,23 @@ import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.DecrememntCollectionCount
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.IncrememntCollectionCount
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.NavigateBack
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 
 private const val DefaultIncrementAmount = 1
 private const val DefaultDecrementAmount = -1
 
-@CircuitInject(MergeActivityScope::class, ExpansionDetailScreen::class)
+@CircuitInject(ExpansionDetailScreen::class, UiScope::class)
 @Inject
 class ExpansionDetailPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: ExpansionDetailScreen,
+  private val navigator: Navigator,
+  private val screen: ExpansionDetailScreen,
   private val expansionRepository: ExpansionsRepository,
   private val expansionCardRepository: ExpansionCardRepository,
   private val cardRepository: CardRepository,

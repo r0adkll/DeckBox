@@ -16,7 +16,7 @@ import app.deckbox.sqldelight.Decks
 import app.deckbox.sqldelight.Expansions
 import app.deckbox.sqldelight.RemoteKey
 import app.deckbox.sqldelight.TcgPlayerPrices
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.Inject
 
 @Inject
 class DatabaseFactory(

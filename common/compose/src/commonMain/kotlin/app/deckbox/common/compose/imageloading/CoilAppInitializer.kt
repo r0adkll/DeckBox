@@ -1,7 +1,7 @@
 package app.deckbox.common.compose.imageloading
 
 import app.deckbox.core.app.AppInitializer
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
 import coil3.ImageLoader
@@ -10,11 +10,11 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.util.Logger
-import com.r0adkll.kotlininject.merge.annotations.ContributesMultibinding
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
 
 /** Configures the singleton [ImageLoader] that every image in the app is loaded with. */
-@ContributesMultibinding(MergeAppScope::class)
+@ContributesIntoSet(AppScope::class)
 @Inject
 class CoilAppInitializer(
   private val cacheDirectory: ImageCacheDirectory,

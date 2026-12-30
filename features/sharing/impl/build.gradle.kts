@@ -1,10 +1,8 @@
-import app.deckbox.convention.addKspDependencyForAllTargets
-
 plugins {
   id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
   id("app.deckbox.compose")
-  alias(libs.plugins.ksp)
+  id("app.deckbox.di")
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
@@ -39,5 +37,3 @@ kotlin {
     }
   }
 }
-
-addKspDependencyForAllTargets(projects.di.kotlinInjectMerge)

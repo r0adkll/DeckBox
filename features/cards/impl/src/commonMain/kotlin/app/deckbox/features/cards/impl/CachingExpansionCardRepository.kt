@@ -1,6 +1,6 @@
 package app.deckbox.features.cards.impl
 
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.features.cards.api.ExpansionCardRepository
@@ -8,9 +8,9 @@ import app.deckbox.features.cards.api.model.appendValue
 import app.deckbox.features.cards.api.model.buildQuery
 import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.network.PokemonTcgApi
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Inject
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.FetcherResult
 import org.mobilenativefoundation.store.store5.MemoryPolicy
@@ -18,7 +18,7 @@ import org.mobilenativefoundation.store.store5.SourceOfTruth
 import org.mobilenativefoundation.store.store5.StoreBuilder
 import org.mobilenativefoundation.store.store5.impl.extensions.get
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 @Inject
 class CachingExpansionCardRepository(
   private val api: PokemonTcgApi,

@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392 to #400 are done, and #401 (hop 1: Kotlin 2.2, K2, AGP 8.13, JDK 21) is the first toolchain hop. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #407 and #412 are done. #407 was hop 2: Kotlin 2.5 and Metro. Libraries are still at the versions Kotlin 2.2 could read; hop 4 (#409) moves them. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -78,9 +78,9 @@ Run Gradle on JDK 21.
 Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
-- KSP1 can fail on the iOS targets with `lateinit property cleanFilenames has not been initialized` when its incremental caches come from another KSP version. Delete the `build/kspCaches` directories and build again.
 - After a module is removed or renamed, an iOS link can fail with `Unknown dependent library DeckBox...`. Delete the `build/kotlin-native-ic-cache` directories and build again.
-- After a public API change in `:core`, an incremental build can fail with `Cannot find an @Inject constructor or provider for: ...ShareManager`. The merge processor's incremental run deletes that module's generated hint without writing it again. Delete `features/sharing/impl/build` and build again. #407 removes the processor.
+- AGP 8.13's lint and D8 only know Kotlin 2.2 metadata. Lint prints `e: ... Module was compiled with an incompatible version of Kotlin` and D8 warns about `rewriting of Kotlin metadata`, but both succeed, and lint still reports problems. AGP 9 (#408) should end it.
+- The build logic is compiled by Gradle 8.14's own Kotlin 2.0, which needs `-Xskip-metadata-version-check` to read Metro's Gradle plugin. Hop 3 (#408) removes the need for it.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
@@ -93,17 +93,17 @@ Known problems with these commands:
 | Area | Today |
 |---|---|
 | Gradle / AGP | 8.14.9 / 8.13.2 |
-| Kotlin / KSP | 2.2.21 (K2) / 2.2.21-2.0.5 in KSP1 mode (`ksp.useKSP2=false`) |
-| Compose Multiplatform | 1.10.3 and Material 3 1.9.0 (versioned separately since 1.9), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin. 1.10 is the last line whose iOS klibs Kotlin 2.2 can read |
+| Kotlin | 2.5.0. There is no KSP |
+| Compose Multiplatform | 1.10.3 and Material 3 1.9.0 (versioned separately since 1.9), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin |
 | JDK toolchain | 21 |
 | Android SDK | compile 36, target 36, min 31 |
-| Presentation | Circuit 0.31.0. 0.32 needs Kotlin 2.3 and drops KSP1. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
-| Paging | AndroidX Paging 3.4.2 (multiplatform). 3.5 needs Kotlin 2.3 |
+| Presentation | Circuit 0.31.0. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
+| Paging | AndroidX Paging 3.4.2 (multiplatform) |
 | Dates | kotlinx-datetime 0.7.1, with `Instant` and `Clock` from `kotlin.time` |
-| DI | kotlin-inject 0.7.2 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
-| Network | Ktor 3.3.5 with OkHttp 5.2.1. 3.3.x is the last line whose iOS klibs Kotlin 2.2 can read |
+| DI | Metro 1.6.1, a compiler plugin that also generates the Circuit factories. See "Dependency injection" below |
+| Network | Ktor 3.3.5 with OkHttp 5.2.1 |
 | Database | SQLDelight 2.0.2, Store5 |
-| Images | Coil 3.3.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer`. 3.4 needs Kotlin 2.3 |
+| Images | Coil 3.3.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer` |
 | Strings | Compose Multiplatform resources, one `composeResources/values/<module_path>_strings.xml` per module (`decks_ui_strings.xml`, `common_compose_strings.xml`). The generated `Res` class is internal, so a string that two modules need is declared in both, as in Campfire |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 
@@ -121,7 +121,6 @@ Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 :data:db                        SQLDelight schema, adapters, mappers
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:di:kotlin-inject-merge, :di:kotlin-inject-merge-annotations
 :backend:contract               wire types, CardQuery, search schemas (design 0002); nothing depends on it yet
 :thirdparty:shimmer             vendored
 ```
@@ -133,7 +132,25 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
-- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test}`.
+- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test}`.
+
+### Dependency injection
+
+- Every module that declares or contributes bindings, or creates a graph, applies `id("app.deckbox.di")`. `app.deckbox.ui` applies it for UI modules.
+- **Scopes nest:** `AppScope` > `UserScope` > `UiScope`.
+
+  | Scope | Component | Holds |
+  |---|---|---|
+  | `AppScope` | `AndroidAppComponent`, `DesktopApplicationComponent`, `IosApplicationComponent`, one `@DependencyGraph` per platform | Network client, database driver and `DeckBoxDatabase`, cards and expansions, deck rules, image loading, the preferences store, dispatchers |
+  | `UserScope` | `UserComponent` | Decks, booster packs, collection, `DeckBoxSettings`, deck export |
+  | `UiScope` | `ActivityComponent`, `WindowComponent`, `HomeUiControllerComponent` | `Circuit`, every presenter and UI, `ShareManager`, the root content |
+
+- `UserComponent` and the `UiScope` components are `@GraphExtension`s whose factories are contributed to the parent scope. In Campfire the UI components are children of `AppScope`; here they are children of `UserScope`, because presenters need both `ShareManager`, which needs the activity, and user data.
+- `AppInitializers.initialize()` creates the `UserComponent` with `UserSession.Anonymous` before anything else runs, and `UserComponentManager` keeps it in `ComponentHolder`. Entry points get their component with `ComponentHolder.component<ActivityComponent.Factory>()`.
+- Favorites are still app-scoped, because they are part of `CardRepository` and `CardDao`. Design 0001 moves them.
+- `@CircuitInject(XScreen::class, UiScope::class)` goes on both the presenter and the UI function. Presenters are plain `@Inject` classes: the screen and `Navigator` are ordinary constructor parameters.
+- Other assisted injection uses `@AssistedInject` and an `@AssistedFactory fun interface`. Metro reads `() -> T` as a provider and does not tell typealiases apart, so never bind a function typealias.
+- `./gradlew :shared:compileKotlinJvm -Pdeckbox.metro.reports=true --rerun` writes the graph to `shared/build/reports/metro`.
 
 ### Things that will surprise you
 

@@ -1,9 +1,7 @@
-import app.deckbox.convention.addKspDependencyForCommon
-
 plugins {
   id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
-  alias(libs.plugins.ksp)
+  id("app.deckbox.di")
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
@@ -30,5 +28,3 @@ kotlin {
     }
   }
 }
-
-addKspDependencyForCommon(projects.di.kotlinInjectMerge)

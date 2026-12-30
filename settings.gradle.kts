@@ -82,10 +82,6 @@ include(
   ":ui:settings",
 )
 include(
-  ":di:kotlin-inject-merge",
-  ":di:kotlin-inject-merge-annotations",
-)
-include(
   ":thirdparty:shimmer",
 )
 include(

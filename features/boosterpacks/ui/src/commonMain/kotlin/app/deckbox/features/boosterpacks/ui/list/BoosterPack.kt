@@ -44,7 +44,7 @@ import app.deckbox.common.compose.widgets.SortChip
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.BoosterPackScreen
 import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.SortOption
@@ -58,7 +58,7 @@ import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.OpenAppSettings
 import app.deckbox.features.boosterpacks.ui.list.composables.BoosterPackItem
 import app.deckbox.features.boosterpacks.ui.list.composables.WelcomeTip
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, BoosterPackScreen::class)
+@CircuitInject(BoosterPackScreen::class, UiScope::class)
 @Composable
 fun BoosterPack(
   state: BoosterPackUiState,

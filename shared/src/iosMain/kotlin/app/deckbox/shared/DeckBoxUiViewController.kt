@@ -16,15 +16,19 @@ import app.deckbox.common.screens.DecksScreen
 import app.deckbox.shared.root.DeckBoxContent
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.Inject
 import platform.Foundation.NSURL
 import platform.SafariServices.SFSafariViewController
 import platform.UIKit.UIViewController
 
-typealias DeckBoxUiViewController = () -> UIViewController
-
 @Inject
-fun DeckBoxUiViewController(
+class DeckBoxUiViewController(
+  private val deckBoxContent: DeckBoxContent,
+) {
+  operator fun invoke(): UIViewController = createUiViewController(deckBoxContent)
+}
+
+private fun createUiViewController(
   deckBoxContent: DeckBoxContent,
 ): UIViewController = ComposeUIViewController {
   val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })

@@ -40,17 +40,17 @@ import app.deckbox.common.compose.icons.outline.Browse
 import app.deckbox.common.compose.icons.outline.Collection
 import app.deckbox.common.compose.icons.outline.Decks
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.ui.settings.composables.Header
 import app.deckbox.ui.settings.composables.MenuDivider
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.ui.settings.generated.resources.Res
 import deckbox.ui.settings.generated.resources.settings
 import org.jetbrains.compose.resources.stringResource
 
 @Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalMaterial3Api::class)
-@CircuitInject(MergeActivityScope::class, SettingsScreen::class)
+@CircuitInject(SettingsScreen::class, UiScope::class)
 @Composable
 fun Settings(
   state: SettingsUiState,

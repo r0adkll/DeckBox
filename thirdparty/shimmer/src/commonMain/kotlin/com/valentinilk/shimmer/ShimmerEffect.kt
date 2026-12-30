@@ -86,7 +86,7 @@ internal data class DefaultShimmerEffect(
 
   private val emptyPaint = Paint()
 
-  override fun ContentDrawScope.draw(shimmerArea: ShimmerArea) = with(shimmerArea) {
+  override fun ContentDrawScope.draw(shimmerArea: ShimmerArea): Unit = with(shimmerArea) {
     if (shimmerBounds.isEmpty || viewBounds.isEmpty) return
 
     val progress = animatedState.value

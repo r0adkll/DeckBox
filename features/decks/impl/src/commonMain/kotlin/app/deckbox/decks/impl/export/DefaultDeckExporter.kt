@@ -2,14 +2,14 @@ package app.deckbox.decks.impl.export
 
 import androidx.compose.ui.graphics.ImageBitmap
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.Deck
 import app.deckbox.features.decks.api.export.DeckExporter
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.withContext
-import me.tatarka.inject.annotations.Inject
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(UserScope::class)
 @Inject
 class DefaultDeckExporter(
   private val textConverter: TextConverter,

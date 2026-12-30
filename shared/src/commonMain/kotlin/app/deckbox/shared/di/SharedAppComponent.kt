@@ -5,19 +5,21 @@ import app.deckbox.core.di.AppScope
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.GrandFatherTime
 import app.deckbox.shared.initializer.AppInitializers
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
-import me.tatarka.inject.annotations.Provides
 
 interface SharedAppComponent : CoreComponent
 
 interface CoreComponent {
 
   val initializers: AppInitializers
+  val userComponentManager: UserComponentManager
 
   @OptIn(ExperimentalCoroutinesApi::class)
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideCoroutineDispatchers(): DispatcherProvider = DispatcherProvider(
     io = Dispatchers.IO,
@@ -27,7 +29,7 @@ interface CoreComponent {
     main = Dispatchers.Main,
   )
 
-  @AppScope
+  @SingleIn(AppScope::class)
   @Provides
   fun provideFatherTime(): FatherTime = GrandFatherTime
 }

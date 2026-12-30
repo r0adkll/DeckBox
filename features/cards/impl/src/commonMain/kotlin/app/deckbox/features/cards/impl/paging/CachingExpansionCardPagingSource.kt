@@ -2,7 +2,6 @@ package app.deckbox.features.cards.impl.paging
 
 import androidx.paging.PagingState
 import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.features.cards.api.model.appendValue
@@ -11,12 +10,13 @@ import app.deckbox.features.cards.api.paging.ExpansionCardPagingSource
 import app.deckbox.features.cards.api.paging.ExpansionCardPagingSourceFactory
 import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.network.PokemonTcgApi
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 
 @Inject
-@AppScope
-@ContributesBinding(MergeAppScope::class)
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class CachingExpansionPagingSourceFactory(
   private val api: PokemonTcgApi,
   private val db: CardDao,

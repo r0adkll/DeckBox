@@ -34,14 +34,14 @@ import app.deckbox.common.compose.widgets.EmptyView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.BoosterPackPickerScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackLoadState
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.BoosterPackClick
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.NewPackClick
 import app.deckbox.features.boosterpacks.ui.picker.composables.BoosterPackPickerItem
 import app.deckbox.features.boosterpacks.ui.picker.composables.NewBoosterPackItem
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
 import deckbox.features.boosterpacks.ui.generated.resources.booster_picker_empty_message
@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 private val MinSheetHeight = 300.dp
 private val EmptySheetHeightMax = 400.dp
 
-@CircuitInject(MergeActivityScope::class, BoosterPackPickerScreen::class)
+@CircuitInject(BoosterPackPickerScreen::class, UiScope::class)
 @Composable
 fun BoosterPackPicker(
   state: BoosterPackPickerUiState,

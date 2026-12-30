@@ -16,7 +16,7 @@ import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.extensions.addIfEmpty
 import app.deckbox.core.extensions.lowestMarketPrice
 import app.deckbox.core.extensions.prependIfNotEmpty
@@ -45,13 +45,14 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NavigateBack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveCard
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveTag
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
 import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
 import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
+import dev.zacsweers.metro.Inject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
@@ -63,15 +64,13 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
-import me.tatarka.inject.annotations.Assisted
-import me.tatarka.inject.annotations.Inject
 import org.jetbrains.compose.resources.stringResource
 
-@CircuitInject(MergeActivityScope::class, DeckBuilderScreen::class)
+@CircuitInject(DeckBuilderScreen::class, UiScope::class)
 @Inject
 class DeckBuilderPresenter(
-  @Assisted private val navigator: Navigator,
-  @Assisted private val screen: DeckBuilderScreen,
+  private val navigator: Navigator,
+  private val screen: DeckBuilderScreen,
   private val repository: DeckBuilderRepository,
   private val cardRepository: CardRepository,
   private val deckValidator: DeckValidator,
@@ -85,13 +84,19 @@ class DeckBuilderPresenter(
     val session by remember {
       repository.observeSession(screen.id)
         .map { DeckSession.Loaded(it) }
-        .catch { DeckSession.Error }
+        .catch {
+          @Suppress("UNUSED_EXPRESSION")
+          DeckSession.Error
+        }
     }.collectAsState(DeckSession.Loading)
 
     val sessionCards by remember(screen.id) {
       cardRepository.observeCardsForDeck(screen.id)
         .map { LoadState.Loaded(it.toImmutableList()) }
-        .catch { LoadState.Error }
+        .catch {
+          @Suppress("UNUSED_EXPRESSION")
+          LoadState.Error
+        }
     }.collectAsState(LoadState.Loading)
 
     val basicEnergyCards by remember(screen.id) {

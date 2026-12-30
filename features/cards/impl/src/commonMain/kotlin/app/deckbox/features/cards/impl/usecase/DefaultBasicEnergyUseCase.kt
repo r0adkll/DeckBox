@@ -1,6 +1,6 @@
 package app.deckbox.features.cards.impl.usecase
 
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.AppScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.model.SearchFilter
@@ -8,10 +8,10 @@ import app.deckbox.core.model.SuperType
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
-import me.tatarka.inject.annotations.Inject
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
 
-@ContributesBinding(MergeAppScope::class)
+@ContributesBinding(AppScope::class)
 @Inject
 class DefaultBasicEnergyUseCase(
   private val cardRepository: CardRepository,

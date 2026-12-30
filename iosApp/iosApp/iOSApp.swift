@@ -2,9 +2,7 @@ import SwiftUI
 import shared
 
 class AppDelegate: UIResponder, UIApplicationDelegate {
-    lazy var applicationComponent: MergedIosApplicationComponent = createApplicationComponent(
-        appDelegate: self
-    )
+    lazy var applicationComponent: IosApplicationComponent = IosApplicationComponentKt.createIosApplicationComponent()
 
     func application(
         _: UIApplication,
@@ -24,22 +22,8 @@ struct iOSApp: App {
 
 	var body: some Scene {
 		WindowGroup {
-			let uiComponent = createHomeUiControllerComponent(
-                applicationComponent: delegate.applicationComponent
-            )
+			let uiComponent = HomeUiControllerComponentKt.createHomeUiControllerComponent()
             ContentView(component: uiComponent)
 		}
 	}
-}
-
-private func createApplicationComponent(
-    appDelegate: AppDelegate
-) -> MergedIosApplicationComponent {
-    return IosApplicationComponent.companion.createMergedIosApplicationComponent()
-}
-
-private func createHomeUiControllerComponent(
-    applicationComponent: MergedIosApplicationComponent
-) -> HomeUiControllerComponent {
-    return applicationComponent.createHomeUiControllerComponent()
 }

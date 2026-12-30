@@ -3,25 +3,31 @@
 
 package app.deckbox.shared.di
 
-import app.deckbox.core.di.ActivityScope
-import app.deckbox.core.di.MergeActivityScope
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.ComponentHolder
+import app.deckbox.core.di.UiScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.shared.DeckBoxUiViewController
-import com.r0adkll.kotlininject.merge.annotations.ContributesSubcomponent
-import me.tatarka.inject.annotations.Provides
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.GraphExtension
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import platform.UIKit.UIViewController
 
-@ActivityScope
-@ContributesSubcomponent(
-  scope = MergeActivityScope::class,
-  parentScope = MergeAppScope::class,
-)
-abstract class HomeUiControllerComponent : UiComponent {
-  abstract val uiViewControllerFactory: () -> UIViewController
+@GraphExtension(UiScope::class)
+interface HomeUiControllerComponent : UiComponent {
+  val uiViewControllerFactory: () -> UIViewController
 
   @Provides
-  @ActivityScope
-  fun uiViewController(bind: DeckBoxUiViewController): UIViewController = bind()
+  @SingleIn(UiScope::class)
+  fun uiViewController(deckBoxUiViewController: DeckBoxUiViewController): UIViewController = deckBoxUiViewController()
 
-  companion object
+  @ContributesTo(UserScope::class)
+  @GraphExtension.Factory
+  interface Factory {
+    fun create(): HomeUiControllerComponent
+  }
 }
+
+/** Creates the view controller's graph; called from Swift (`iOSApp.swift`) after the app is initialized. */
+fun createHomeUiControllerComponent(): HomeUiControllerComponent =
+  ComponentHolder.component<HomeUiControllerComponent.Factory>().create()

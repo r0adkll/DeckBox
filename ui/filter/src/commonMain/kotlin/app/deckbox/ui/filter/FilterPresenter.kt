@@ -23,8 +23,8 @@ import app.deckbox.ui.filter.spec.RarityFilterSpec
 import app.deckbox.ui.filter.spec.RetreatCostFilterSpec
 import app.deckbox.ui.filter.spec.TypeFilterSpec
 import app.deckbox.ui.filter.state.rememberSearchFilter
+import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.flow
-import me.tatarka.inject.annotations.Inject
 
 @Inject
 class BrowseFilterPresenter(

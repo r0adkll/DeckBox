@@ -1,10 +1,12 @@
 package app.deckbox.shared
 
 import app.deckbox.common.compose.imageloading.ImageCacheDirectory
+import app.deckbox.core.di.ComponentHolder
+import app.deckbox.core.session.UserSession
 import app.deckbox.db.DesktopDatabaseFile
 import com.slack.circuit.foundation.Circuit
+import dev.zacsweers.metro.createGraphFactory
 import java.io.File
-import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationComponent
 import okio.Path.Companion.toOkioPath
 
 /**
@@ -12,19 +14,19 @@ import okio.Path.Companion.toOkioPath
  *
  * This is the only test code that knows which DI framework is in use.
  */
-@Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
 fun createDesktopCircuit(databaseFile: File): Circuit {
-  val applicationComponent = DesktopApplicationComponent.createMergedDesktopApplicationComponent(
+  val applicationComponent = createGraphFactory<DesktopApplicationComponent.Factory>().create(
     DesktopDatabaseFile(databaseFile),
     ImageCacheDirectory(databaseFile.resolveSibling("images").toOkioPath()),
   )
-  val windowComponent = applicationComponent.createWindowComponent() as WindowComponent
-  return windowComponent.circuit
+  // What `initializers` does first. The rest would set process-wide state that AppInitializersTest checks.
+  applicationComponent.userComponentManager.create(UserSession.Anonymous)
+  return ComponentHolder.component<WindowComponent.Factory>().create().circuit
 }
 
 /** Runs the app initializers the way `desktopApp`'s `Main.kt` does. */
 fun initializeDesktopApp(databaseFile: File, imageCacheDirectory: File) {
-  DesktopApplicationComponent.createMergedDesktopApplicationComponent(
+  createGraphFactory<DesktopApplicationComponent.Factory>().create(
     DesktopDatabaseFile(databaseFile),
     ImageCacheDirectory(imageCacheDirectory.toOkioPath()),
   ).initializers.initialize()

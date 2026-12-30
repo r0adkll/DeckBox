@@ -1,24 +1,24 @@
 package app.deckbox.decks.impl
 
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.AppScope
-import app.deckbox.core.di.MergeAppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.time.FatherTime
 import app.deckbox.decks.impl.db.DeckDao
 import app.deckbox.decks.impl.ids.DeckIdGenerator
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
-import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import me.tatarka.inject.annotations.Inject
 
-@AppScope
-@ContributesBinding(MergeAppScope::class)
+@SingleIn(UserScope::class)
+@ContributesBinding(UserScope::class)
 @Inject
 class DatabaseDeckBuilderRepository(
   private val deckDao: DeckDao,

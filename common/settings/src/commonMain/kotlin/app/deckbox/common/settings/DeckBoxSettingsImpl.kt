@@ -2,7 +2,7 @@ package app.deckbox.common.settings
 
 import app.deckbox.common.settings.DeckBoxSettings.Theme
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.di.AppScope
+import app.deckbox.core.di.UserScope
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.core.settings.ExpansionCardStyle
@@ -14,12 +14,16 @@ import app.deckbox.core.settings.fromString
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.toFlowSettings
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import me.tatarka.inject.annotations.Inject
 
 @OptIn(ExperimentalSettingsApi::class)
-@AppScope
+@SingleIn(UserScope::class)
+@ContributesBinding(UserScope::class, binding = binding<DeckBoxSettings>())
 @Inject
 class DeckBoxSettingsImpl(
   override val settings: ObservableSettings,

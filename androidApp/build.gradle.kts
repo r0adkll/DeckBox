@@ -3,12 +3,8 @@
 plugins {
   id("app.deckbox.android.application")
   id("app.deckbox.kotlin.android")
+  id("app.deckbox.di")
   alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.ksp)
-}
-
-ksp {
-  arg("me.tatarka.inject.generateCompanionExtensions", "true")
 }
 
 android {
@@ -61,7 +57,4 @@ dependencies {
 
   implementation(libs.circuit.runtime)
   implementation(libs.circuit.foundation)
-
-  ksp(projects.di.kotlinInjectMerge)
-  ksp(libs.kotlininject.ksp)
 }

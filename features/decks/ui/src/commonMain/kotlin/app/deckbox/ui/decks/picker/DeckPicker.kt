@@ -34,11 +34,11 @@ import app.deckbox.common.compose.widgets.EmptyView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.core.di.MergeActivityScope
+import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.ui.decks.picker.composables.DeckPickerItem
 import app.deckbox.ui.decks.picker.composables.NewDeckPackItem
-import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_picker_empty_message
 import deckbox.features.decks.ui.generated.resources.decks
@@ -48,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
 
-@CircuitInject(MergeActivityScope::class, DeckPickerScreen::class)
+@CircuitInject(DeckPickerScreen::class, UiScope::class)
 @Composable
 fun DeckPicker(
   state: DeckPickerUiState,
