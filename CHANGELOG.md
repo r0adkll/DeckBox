@@ -33,6 +33,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The query that removes a card from a booster pack deleted from the deck cards table instead.
 - HP, retreat cost, attack cost and attack damage filters no longer corrupt the card search query
 - Card details show an error instead of loading forever when similar cards or evolutions fail to load
+- Expansions, Browse and the newest expansion no longer fail when pokemontcg.io omits or garbles a field. A card or expansion that still cannot be read is skipped instead of failing the whole list.
 
 ### Other Notes & Contributions
 

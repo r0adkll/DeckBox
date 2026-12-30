@@ -1,33 +1,41 @@
 package app.deckbox.network.api
 
+import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
+import app.deckbox.network.ApiJson
 import app.deckbox.network.PagedResponse
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.toLocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
 internal object ModelMapper {
 
   fun toPagedResponse(response: CardResponse): PagedResponse<Card> {
+    val cards = toCards(response.cards)
     return PagedResponse(
-      data = toCards(response.cards),
+      data = cards,
       page = response.page,
       pageSize = response.pageSize,
-      count = response.count,
+      // The database pages compare this with the number of cards they stored, so skipped ones don't count
+      count = cards.size,
       totalCount = response.totalCount,
     )
   }
 
-  fun toCards(models: Iterable<CardModel>): List<Card> {
-    return models.map { to(it) }
+  fun toCards(items: List<JsonElement>): List<Card> {
+    return mapReadable(items) { to(ApiJson.decodeFromJsonElement<CardModel>(it)) }
   }
 
   fun to(model: CardModel): Card {
@@ -87,25 +95,42 @@ internal object ModelMapper {
     return Card.Effect(Type.find(model.type), model.value)
   }
 
-  fun toExpansions(models: Iterable<CardSetModel>): List<Expansion> {
-    return models.map { to(it) }
+  fun toExpansions(items: List<JsonElement>): List<Expansion> {
+    return mapReadable(items) { to(ApiJson.decodeFromJsonElement<CardSetModel>(it)) }
+  }
+
+  /**
+   * Skips and logs the items that can't be decoded or mapped, so that one of them doesn't fail the whole list.
+   * If none can be read the response is not what we expect, and that is still a failure.
+   */
+  private fun <T> mapReadable(items: List<JsonElement>, map: (JsonElement) -> T): List<T> {
+    var firstError: Exception? = null
+    val mapped = items.mapNotNull { item ->
+      try {
+        map(item)
+      } catch (e: Exception) {
+        firstError = firstError ?: e
+        val id = (item as? JsonObject)?.get("id")
+        bark(throwable = e) { "Skipping an unreadable item(id = $id)" }
+        null
+      }
+    }
+    if (mapped.isEmpty()) firstError?.let { throw it }
+    return mapped
   }
 
   fun to(model: CardSetModel): Expansion {
+    val releaseDate = model.releaseDate.apiToLocalDate()
     return Expansion(
       id = model.id,
       name = model.name,
       series = model.series,
-      printedTotal = model.printedTotal,
+      printedTotal = model.printedTotal ?: model.total,
       total = model.total,
-      legalities = Legalities(
-        unlimited = Legality.from(model.legalities.unlimited),
-        standard = Legality.from(model.legalities.standard),
-        expanded = Legality.from(model.legalities.expanded),
-      ),
+      legalities = model.legalities?.let { to(it) },
       ptcgoCode = model.ptcgoCode,
-      releaseDate = model.releaseDate.apiToLocalDate(),
-      updatedAt = model.updatedAt.apiToLocalDateTime(),
+      releaseDate = releaseDate,
+      updatedAt = model.updatedAt?.apiToLocalDateTimeOrNull() ?: releaseDate.atTime(0, 0),
       images = Expansion.Images(
         symbol = model.images.symbol,
         logo = model.images.logo,
@@ -152,7 +177,7 @@ internal object ModelMapper {
   private fun to(model: CardMarketModel): Card.CardMarket {
     return Card.CardMarket(
       url = model.url,
-      updatedAt = model.updatedAt?.apiToLocalDate()
+      updatedAt = model.updatedAt?.apiToLocalDateOrNull()
         // TODO abstract this cause testability blows
         ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
       prices = model.prices?.let { prices ->
@@ -179,5 +204,17 @@ internal object ModelMapper {
 
   private fun String.apiToLocalDate(): LocalDate = replace("/", "-").toLocalDate()
 
-  private fun String.apiToLocalDateTime(): LocalDateTime = replace("/", "-").replace(" ", "T").toLocalDateTime()
+  private fun String.apiToLocalDateOrNull(): LocalDate? = try {
+    apiToLocalDate()
+  } catch (e: IllegalArgumentException) {
+    bark(throwable = e) { "Malformed date: $this" }
+    null
+  }
+
+  private fun String.apiToLocalDateTimeOrNull(): LocalDateTime? = try {
+    replace("/", "-").replace(" ", "T").toLocalDateTime()
+  } catch (e: IllegalArgumentException) {
+    bark(throwable = e) { "Malformed date and time: $this" }
+    null
+  }
 }

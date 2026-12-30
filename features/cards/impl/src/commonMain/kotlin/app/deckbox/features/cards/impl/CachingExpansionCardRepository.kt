@@ -25,6 +25,9 @@ class CachingExpansionCardRepository(
   private val db: CardDao,
 ) : ExpansionCardRepository {
 
+  /** How many cards the API last returned per expansion, which is short of its total if some were skipped. */
+  private val fetchedCounts = mutableMapOf<String, Int>()
+
   private val store = StoreBuilder
     .from<Expansion, List<Card>, List<Card>>(
       fetcher = Fetcher.ofResult { expansion -> fetchCards(expansion.id) },
@@ -32,7 +35,7 @@ class CachingExpansionCardRepository(
         reader = { key ->
           db.observeByExpansion(key.id)
             .map {
-              if (it.size >= key.total) {
+              if (it.size >= minOf(key.total, fetchedCounts[key.id] ?: key.total)) {
                 it
               } else {
                 null
@@ -88,6 +91,7 @@ class CachingExpansionCardRepository(
       }
     } while (hasNext)
 
+    fetchedCounts[expansionId] = cards.size
     return FetcherResult.Data(cards, origin = "API")
   }
 }
