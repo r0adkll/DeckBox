@@ -42,7 +42,7 @@ Nothing here has been tested against the live Scrydex API, because the project h
 
 ## Amendment 3 (2026-12-29): price refresh time and missing shapes
 
-**Proposed, awaiting maintainer approval.** It goes with design 0001's amendment 3. No route changes. The wire types are not built yet, so nothing deployed is affected.
+**Accepted by the maintainer on 2026-12-29** (PR #513). It goes with design 0001's amendment 3. No route changes. The wire types are not built yet, so nothing deployed is affected.
 
 | # | Where | Change | Why |
 |---|---|---|---|

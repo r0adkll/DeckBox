@@ -61,7 +61,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 
 ## Amendment 3 (2026-12-29): unreadable cards and the next price refresh
 
-**Proposed, awaiting maintainer approval.** Amendment 2 (PR #510) left three gaps open, and implementing it (PR #512) found three smaller ones. The text and sketches below are corrected in place and marked "amendment 3". **One database column is added,** in the catalog, which is not built yet. The user database does not change.
+**Accepted by the maintainer on 2026-12-29** (PR #513). Amendment 2 (PR #510) left three gaps open, and implementing it (PR #512) found three smaller ones. The text and sketches below are corrected in place and marked "amendment 3". **One database column is added,** in the catalog, which is not built yet. The user database does not change.
 
 **Amendments** (new decisions)
 

@@ -20,7 +20,7 @@
 
 ## Amendment 2 (2026-12-29): price refresh time and unreadable cards
 
-**Proposed, awaiting maintainer approval.** It follows from amendment 3 to designs 0001 and 0002. The price UI does not change.
+**Accepted by the maintainer on 2026-12-29** (PR #513). It follows from amendment 3 to designs 0001 and 0002. The price UI does not change.
 
 | # | Where | Change | Why |
 |---|---|---|---|
