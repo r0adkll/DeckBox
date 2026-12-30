@@ -83,6 +83,15 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 |---|---|---|
 | E1 | Appendix F | `Clause`, `Sort` and `Operator` were named without a definition. The sketches use the wire names of PR #519. |
 
+## Amendment 5 (2026-12-30): the user data export
+
+**Accepted by the maintainer on 2026-12-30** (PR #533, round 13). It goes with design 0007. No route and no wire type changes.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Client side" | `:data:network:api` gains `NoDirectModeUsage`, and `DirectModeUsage` gains `reset()`. | "Delete my data" resets the daily limit in every build, and iOS and release Android builds do not link `:data:network:direct`. |
+| A2 | "Scrydex's terms", "Open questions" | A tenth question to Scrydex. | The export file names the user's cards. The export is built without waiting for the answer. |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -562,6 +571,7 @@ Facts about this design that bear on those clauses:
 7. Do graded prices and trends come with Starter? (Pricing page and FAQ disagree.)
 8. Does a 100-card request with prices always cost 1 credit? Do failed requests and the usage endpoint cost credits?
 9. Are price webhooks available on Starter and Growth?
+10. *(Amendment 5, A2.)* May a user export a file listing their own cards with your card id, name, number and expansion name?
 
 **If Scrydex refuses the synced copy.** What survives: `:backend:contract`, `:backend:scrydex` (client, mapper, renderer), direct mode, the app's whole data layer, App Check, the ledger and the admin page. What is discarded: the catalog sync, the server-side catalog tables and search, and the snapshots. The server would fall back to the demand-filled cache shape if Scrydex permits that, and mobile would otherwise need terms agreed with Scrydex. The maintainer has accepted this risk by choosing to build the server in parallel.
 
@@ -616,7 +626,7 @@ A JVM server in the app's build would otherwise make the server's image build co
 
 | Module | Contents |
 |---|---|
-| `:data:network:api` | `CatalogApi`; every call returns `Result<T>` of wire types. `AttestationTokenProvider`. `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`, so settings UI can use them without linking direct mode *(amendment 1, A4)*. |
+| `:data:network:api` | `CatalogApi`; every call returns `Result<T>` of wire types. `AttestationTokenProvider`. `ScrydexCredentialStore`, `ScrydexCredentials` and `DirectModeUsage`, so settings UI can use them without linking direct mode *(amendment 1, A4)*. `NoDirectModeUsage`, which does nothing, for builds without direct mode *(amendment 5, A1)*. |
 | `:data:network:impl` | `BackendCatalogApi` (Ktor client for `/v1`, App Check header, credentials from the current session) |
 | `:data:network:direct` | `DirectCatalogApi` over `:backend:scrydex`, and the implementations of `ScrydexCredentialStore` (desktop, over `:infra:secrets`; debug builds, over developer Gradle properties) and `DirectModeUsage`. Linked into desktop and Android debug builds only. |
 | `:infra:secrets` *(amendment 1, A4)* | `SecretStore`: the operating system's credential store on desktop, with a this-run-only fallback. Desktop only. Specified in design 0005. |
@@ -690,7 +700,7 @@ No design questions remain open. Two were resolved by the maintainer on 2026-12-
 
 1. Obtain a Scrydex account, team id and key.
 2. Set the overage cap in Scrydex's dashboard to its minimum.
-3. Send the nine questions under [Scrydex's terms](#scrydexs-terms) and ask for the answer in writing.
+3. Send the ten questions under [Scrydex's terms](#scrydexs-terms) and ask for the answer in writing.
 
 Technical, settled in the spike: everything in Appendix C.
 
