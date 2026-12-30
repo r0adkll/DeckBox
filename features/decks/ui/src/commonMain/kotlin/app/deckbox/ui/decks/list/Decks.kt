@@ -196,7 +196,8 @@ private fun DeckList(
         config = deckCardConfig,
         onEvent = { event -> onDeckEvent(deck, event) },
         interactionSource = state.interactionSource,
-        modifier = Modifier.animateItemPlacement(),
+        // Animate placement only, animateItem() also fades by default
+        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
       )
     }
   }

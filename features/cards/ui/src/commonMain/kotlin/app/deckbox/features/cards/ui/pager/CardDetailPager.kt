@@ -147,7 +147,7 @@ private fun CardPageIndicatorPager(
   HorizontalPager(
     state = indicatorPagerState,
     pageSize = PageSize.Fixed(CardIndicatorSize),
-    beyondBoundsPageCount = 10,
+    beyondViewportPageCount = 10,
     flingBehavior = fling,
     pageSpacing = 4.dp,
     key = { detailPage.screens[it].cardId },

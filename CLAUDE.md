@@ -23,7 +23,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **Spawned agents.** Agents spawned for this workstream state what they could not verify. They never merge a PR, and they mark a design Accepted only when the coordinator tells them the maintainer has approved it.
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
-- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient, while the `ios-test` job runs no tests.
+- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient: it does not run the Android unit tests or build the iOS app.
 
 ## Where to look
 
@@ -48,7 +48,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392, #393, #394 (test infrastructure, PR #470) and #400 are done; #395, #396 and #399 are in progress. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #400 are done, and #401 (hop 1: Kotlin 2.2, K2, AGP 8.13, JDK 21) is the first toolchain hop. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -59,16 +59,26 @@ scripts/ktlint --format    # fix in place
 
 # Tests. See "There are few tests" below for where they are.
 ./gradlew jvmTest
-./gradlew iosX64Test
+./gradlew iosSimulatorArm64Test                       # needs a Mac with an iOS simulator runtime
+./gradlew testDebugUnitTest testReleaseUnitTest       # the shared tests on Android; CI does not run these
 
 # Builds, as CI runs them
 ./gradlew :androidApp:build lint -x :androidApp:assemble -x :androidApp:bundle
 ./gradlew :desktopApp:packageDistributionForCurrentOS
+./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+
+# The iOS app. CI does not build it. The Xcode build runs Gradle itself, on whatever JDK it finds.
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
 ```
+
+Run Gradle on JDK 21.
 
 Known problems with these commands:
 
-- The `ios-test` CI job currently executes no tests: its test-results upload finds no files. It only proves that the iOS targets compile, so a green `ios-test` says nothing about behaviour until Phase 1 fixes it.
+- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It does not link the framework or build the iOS app.
+- KSP1 can fail on the iOS targets with `lateinit property cleanFilenames has not been initialized` when its incremental caches come from another KSP version. Delete the `build/kspCaches` directories and build again.
+- After a public API change in `:core`, an incremental build can fail with `Cannot find an @Inject constructor or provider for: ...ShareManager`. The merge processor's incremental run deletes that module's generated hint without writing it again. Delete `features/sharing/impl/build` and build again. #407 removes the processor.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
@@ -80,11 +90,11 @@ Known problems with these commands:
 
 | Area | Today |
 |---|---|
-| Gradle / AGP | 8.14.9 / 8.6.0 |
-| Kotlin / KSP | 1.9.24 / 1.9.25-1.0.20 |
-| Compose Multiplatform | 1.6.11 |
-| JDK toolchain | 17 |
-| Android SDK | compile 34, target 34, min 26 |
+| Gradle / AGP | 8.14.9 / 8.13.2 |
+| Kotlin / KSP | 2.2.21 (K2) / 2.2.21-2.0.5 in KSP1 mode (`ksp.useKSP2=false`) |
+| Compose Multiplatform | 1.7.3, with the `org.jetbrains.kotlin.plugin.compose` compiler plugin |
+| JDK toolchain | 21 |
+| Android SDK | compile 36, target 36, min 31 |
 | Presentation | Circuit 0.20.0 |
 | DI | kotlin-inject 0.7.2 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
 | Network | Ktor 2.3.13 |
@@ -93,7 +103,7 @@ Known problems with these commands:
 | Strings | Lyricist 1.7.0 |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 
-Targets: Android, JVM desktop, iosX64, iosArm64, iosSimulatorArm64.
+Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 
 ### Module layout
 
@@ -126,6 +136,8 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **The database has no migrations**, and the desktop app uses an in-memory database.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
+- **The Android app crashes on the first successful API response.** `image-loader` 1.8.3 raises part of Ktor to 3.0.0-beta-2 while the rest stays at 2.3.13, which ends in a `NoSuchMethodError`. The tests do not see it, because `:data:network:impl` resolves Ktor without `image-loader`. #403 removes `image-loader` and #405 moves to Ktor 3.
+- **The iOS framework only links when Kotlin/Native uses its dependency caches.** `:shared:linkReleaseFrameworkIosArm64` always fails with `IrTypeAliasSymbolImpl is already bound ... ByteReadPacket`, and the debug simulator link fails the same way when caching is off, as on the CI runners. The cause is the same Ktor mix. Add the framework link to CI once #403 or #405 fixes it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
 ## Target standard

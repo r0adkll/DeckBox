@@ -1,5 +1,5 @@
 plugins {
-  kotlin("jvm")
+  id("app.deckbox.kotlin.jvm")
 }
 
 dependencies {

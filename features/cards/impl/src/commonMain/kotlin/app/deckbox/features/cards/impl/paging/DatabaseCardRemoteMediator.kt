@@ -65,7 +65,6 @@ class DatabaseCardRemoteMediator(
 
           latestKey.nextKey
         }
-        else -> null
       } ?: DefaultPageKey
 
       bark { "Mediator Loading($loadType) for $loadKey, query = ${query.key}" }

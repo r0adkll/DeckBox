@@ -4,7 +4,6 @@
 package app.deckbox.convention
 
 import com.android.build.gradle.BaseExtension
-import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
@@ -21,12 +20,8 @@ fun Project.configureAndroid(computeNamespace: Boolean = true) {
       targetSdk = Versions.targetSdk
     }
 
-    // Can remove this once https://issuetracker.google.com/issues/260059413 is fixed.
-    // See https://kotlinlang.org/docs/gradle-configure-project.html#gradle-java-toolchains-support
+    // Source and target compatibility follow the Java toolchain, see Java.kt
     compileOptions {
-      sourceCompatibility = JavaVersion.VERSION_17
-      targetCompatibility = JavaVersion.VERSION_17
-
       // https://developer.android.com/studio/write/java8-support
       isCoreLibraryDesugaringEnabled = true
     }
