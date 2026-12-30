@@ -118,6 +118,7 @@ Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
 :di:kotlin-inject-merge, :di:kotlin-inject-merge-annotations
+:backend:contract               wire types, CardQuery, search schemas (design 0002); nothing depends on it yet
 :thirdparty:shimmer             vendored
 ```
 
@@ -168,7 +169,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1 and design 0006 section 3. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:*`, `:features:settings:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1 and design 0006 section 3. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
