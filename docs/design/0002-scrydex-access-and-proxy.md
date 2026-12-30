@@ -57,7 +57,7 @@ Nothing here has been tested against the live Scrydex API, because the project h
 
 ## Amendment 4 (2026-12-30): search contract gaps
 
-**Proposed, awaiting maintainer approval.** Building the contract module (#426, PR #519) found places where the query model and the search schema say less than design 0006 needs. The maintainer decided the four points on 2026-12-30 (round 11); this text has not been approved yet. No route changes. The contract module is not merged, so nothing deployed is affected.
+**Proposed, awaiting maintainer approval.** Building the contract module (#426, PR #519) found places where the query model and the search schema say less than design 0006 needs. The maintainer decided the four points on 2026-12-30 (round 11); this text has not been approved yet. No route changes. The contract module is merged without these additions, and nothing uses it yet, so nothing deployed is affected. A follow-up implementation task adds them, before the first server or app that uses the contract.
 
 | # | Where | Change | Why |
 |---|---|---|---|
@@ -320,7 +320,7 @@ A shared set of query fixtures is run against both: the server test asserts resu
 
 **Direction and cached results** *(amendment 4, A3)*. The search route has no HTTP cache. The cache for search results is the app's database, keyed by the canonical form of the request (design 0001, section 8). That form holds the resolved direction, so the two directions of a sort never share a stored page, and a null `descending` shares one with its default spelled out. The defaults are part of `/v1` and do not change after the first release.
 
-**Older and newer builds** *(amendment 4)*. The first server and the first app that use the contract both have these additions, so no released build lacks them. What follows applies if an older build is ever involved, and to later additions:
+**Older and newer builds** *(amendment 4)*. The follow-up task lands before the first server and the first app that use the contract, so no released build lacks these additions. What follows applies if an older build is ever involved, and to later additions:
 
 | Case | `Contains` | `descending` |
 |---|---|---|
