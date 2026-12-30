@@ -81,7 +81,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 
 ## Amendment 4 (2026-12-30): sort direction and range bounds
 
-**Proposed, awaiting maintainer approval.** It follows from design 0002's amendment 4, which answers gaps found while building the contract module (#426, PR #519). No database column changes.
+**Accepted by the maintainer on 2026-12-30** (PR #525). It follows from design 0002's amendment 4, which answers gaps found while building the contract module (#426, PR #519). No database column changes.
 
 | # | Where | Change | Why |
 |---|---|---|---|

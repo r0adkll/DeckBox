@@ -21,16 +21,16 @@
 
 ## Amendment 2 (2026-12-30): range bounds and the contains-match
 
-**Proposed, awaiting maintainer approval.** It follows from design 0002's amendment 4, which gives the search schema and the query model what the filter sheet needs (#426, PR #519).
+**Accepted by the maintainer on 2026-12-30** (PR #525). It follows from design 0002's amendment 4, which gives the search schema and the query model what the filter sheet needs (#426, PR #519).
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 4, Appendix F | A range control reads its bounds from `SearchField.min` and `max`. Without both it has no slider, only the two number fields. | Design 0002 amendment 4, A1. The bounds may be null. |
 | A2 | Appendix F | A text control produces a `Contains` clause, and nothing when it is blank. The same rule filters inside a deck. | Design 0002 amendment 4, A2. |
 
-**Proposed answer.** The maintainer's decisions do not settle this point. It is marked "proposed" where it applies.
+**Further maintainer decision** (2026-12-30, round 12). It is marked with its number where it applies.
 
-| # | Point | Proposed answer |
+| # | Point | Decision |
 |---|---|---|
 | P1 | A slider handle at the end of its track | That side of the range is open, so a card beyond the bound is still found. |
 
@@ -598,7 +598,7 @@ How each game might use the extension points (symbols, sections, boards, groupin
 | Text | A text field (artist) | Contains-match: design 0002's `Contains` clause *(amendment 2, A2)* |
 | Expansion picker | The expansion field | A searchable list of the current scope's expansions |
 
-**Range bounds** *(amendment 2, A1)*. The bounds set the ends of the slider. They do not limit the query, and a number field accepts a value outside them. If the schema leaves either one out, the control shows the two number fields without a slider. A handle at the end of the track leaves that side of the range open (a null in the selection), and with both open there is no clause *(P1, proposed)*. Otherwise "up to 300 damage" at the end of the track would hide an attack that does more.
+**Range bounds** *(amendment 2, A1)*. The bounds set the ends of the slider. They do not limit the query, and a number field accepts a value outside them. If the schema leaves either one out, the control shows the two number fields without a slider. A handle at the end of the track leaves that side of the range open (a null in the selection), and with both open there is no clause *(P1)*. Otherwise "up to 300 damage" at the end of the track would hide an attack that does more.
 
 **Text** *(amendment 2, A2)*. The text is trimmed. If nothing is left, the field has no selection and produces no clause, so the sheet never sends the blank value that design 0002 rejects. Matching ignores letter case. The locked "evolves from this card" clauses of a picker use `Equals`, not `Contains`.
 

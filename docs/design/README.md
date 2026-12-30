@@ -44,12 +44,12 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 
 | No. | Title | Status |
 |---|---|---|
-| [0001](0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29), PR #389. Amendment 1 accepted (2026-12-29), PR #471. Amendment 2 accepted (2026-12-29), PR #510. Amendment 3 accepted (2026-12-29), PR #513. Amendment 4 proposed, awaiting maintainer approval |
-| [0002](0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29), PR #390. Amendment 1 accepted (2026-12-29), PR #471. Amendment 2 accepted (2026-12-29), PR #510. Amendment 3 accepted (2026-12-29), PR #513. Amendment 4 proposed, awaiting maintainer approval |
+| [0001](0001-multi-game-card-model.md) | Multi-game card model and schema | Accepted (2026-12-29), PR #389. Amendment 1 accepted (2026-12-29), PR #471. Amendment 2 accepted (2026-12-29), PR #510. Amendment 3 accepted (2026-12-29), PR #513. Amendment 4 accepted (2026-12-30), PR #525 |
+| [0002](0002-scrydex-access-and-proxy.md) | Scrydex access and backend | Accepted (2026-12-29), PR #390. Amendment 1 accepted (2026-12-29), PR #471. Amendment 2 accepted (2026-12-29), PR #510. Amendment 3 accepted (2026-12-29), PR #513. Amendment 4 accepted (2026-12-30), PR #525 |
 | 0003 (provisional) | Accounts, entitlements and monetization | Planned. Direction is recorded in `docs/roadmap.md`; not yet drafted |
 | [0004](0004-pricing-ui.md) | Pricing UI for the switch-over | Accepted (2026-12-29) as the switch-over minimum, PR #468. The deferred parts await a Phase 5 pricing design. Amendment 1 accepted (2026-12-29), PR #510. Amendment 2 accepted (2026-12-29), PR #513 |
 | [0005](0005-settings.md) | Settings rebuild | Accepted (2026-12-29), PR #467. Amendment 1 accepted (2026-12-29), PR #510 |
-| [0006](0006-multi-game-ux.md) | Multi-game UX | Accepted (2026-12-29), PR #466. Amendment 1 accepted (2026-12-29), PR #510. Amendment 2 proposed, awaiting maintainer approval |
+| [0006](0006-multi-game-ux.md) | Multi-game UX | Accepted (2026-12-29), PR #466. Amendment 1 accepted (2026-12-29), PR #510. Amendment 2 accepted (2026-12-30), PR #525 |
 | [Switch-over scope](switch-over-scope.md) | UI and settings work the Phase 3 switch-over (#440) needs, across 0004, 0005 and 0006 | Accepted (2026-12-29), PR #466 |
 
 Planned, not yet started: product scope.
