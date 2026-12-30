@@ -27,6 +27,16 @@ kotlin {
         implementation(libs.androidx.core)
       }
     }
+
+    jvmTest {
+      dependencies {
+        implementation(projects.features.decks.test)
+        implementation(libs.bundles.test.common)
+        implementation(libs.bundles.test.impl)
+        // Skiko's native library, for the image export
+        implementation(compose.desktop.currentOs)
+      }
+    }
   }
 }
 
