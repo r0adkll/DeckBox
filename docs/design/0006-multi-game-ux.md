@@ -11,7 +11,7 @@
 
 ## Amendment 1 (2026-12-29): partial translations and the Japanese tip
 
-**Proposed, awaiting maintainer approval** (PR #510). It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508).
+**Accepted by the maintainer on 2026-12-29** (PR #510). It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508).
 
 | # | Where | Change | Why |
 |---|---|---|---|

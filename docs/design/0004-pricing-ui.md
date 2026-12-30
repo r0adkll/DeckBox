@@ -11,7 +11,7 @@
 
 ## Amendment 1 (2026-12-29): prices never fetched
 
-**Proposed, awaiting maintainer approval** (PR #510). It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). Nothing a user sees changes.
+**Accepted by the maintainer on 2026-12-29** (PR #510). It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). Nothing a user sees changes.
 
 | # | Where | Change | Why |
 |---|---|---|---|

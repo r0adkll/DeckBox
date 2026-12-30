@@ -29,7 +29,7 @@
 
 ## Amendment 2 (2026-12-29): gaps found in implementation
 
-**Proposed, awaiting maintainer approval** (PR #510). The first implementation task (#432, PR #508) built the domain types and found places where this design is silent, contradicts itself, or cannot be implemented as sketched. This amendment answers them. The text and sketches below are already corrected and marked "amendment 2", so the document reads as it would once approved. **No database column changes.** The wire types gain the shapes that design 0002's amendment 2 lists.
+**Accepted by the maintainer on 2026-12-29** (PR #510). The first implementation task (#432, PR #508) built the domain types and found places where this design is silent, contradicts itself, or cannot be implemented as sketched. This amendment answers them. The text and sketches below are corrected in place and marked "amendment 2". **No database column changes.** The wire types gain the shapes that design 0002's amendment 2 lists.
 
 Scrydex facts were re-read from its public docs on 2026-12-29. There is still no live key, so shapes that depend on real responses are chosen to be safe either way and are added to the verification list.
 
