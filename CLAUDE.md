@@ -39,6 +39,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | Settings, game and language settings, the desktop key (accepted design) | `docs/design/0005-settings.md` |
 | Multi-game UX, what a game module supplies, the filter sheet (accepted design) | `docs/design/0006-multi-game-ux.md` |
 | UI and settings work the switch-over needs (accepted with 0006) | `docs/design/switch-over-scope.md` |
+| The export file format, and what "Delete my data" removes (accepted design) | `docs/design/0007-export-file-format.md` |
 | Domain vocabulary | `CONTEXT.md` |
 | Signing and notarising the macOS desktop app (opt-in per build; builds are unsigned by default) | `docs/desktop-signing.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
@@ -164,11 +165,12 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :games:test             a fake second game for tests of shared screens (design 0006)
 :backend:{contract,scrydex,server}      wire types and search schemas; Scrydex client and mapper; the Ktor server (design 0002)
 :features:{name}:{api,impl,ui,test}     includes :features:settings (design 0005)
+:features:userdata:{api,impl,test}      export and delete of user data (design 0007)
 :infra:*          cross-cutting infrastructure; :infra:secrets:{api,impl,test} is design 0005's
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1 and design 0006 section 3. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
@@ -196,6 +198,7 @@ These designs are accepted and carry the detail. Read the relevant one before to
 - [`docs/design/0004-pricing-ui.md`](docs/design/0004-pricing-ui.md): the pricing UI, accepted as the switch-over minimum.
 - [`docs/design/0005-settings.md`](docs/design/0005-settings.md): the settings rebuild.
 - [`docs/design/0006-multi-game-ux.md`](docs/design/0006-multi-game-ux.md): multi-game UX.
+- [`docs/design/0007-export-file-format.md`](docs/design/0007-export-file-format.md): the export file, saving and sharing it, and "Delete my data". Both come before the first public release, after the switch-over.
 - [`docs/design/switch-over-scope.md`](docs/design/switch-over-scope.md): the shared list of UI and settings work for the switch-over.
 
 Build these only through their implementation issues, in the order each doc's Rollout gives. If implementation shows a design is wrong, stop and open a PR that amends the doc; do not quietly diverge from it.
@@ -203,7 +206,7 @@ Build these only through their implementation issues, in the order each doc's Ro
 - **Backend:** the mobile apps call a Kotlin Ktor server at `api.deckboxtcg.app`. It holds the Scrydex key, keeps a scheduled, synced copy of the catalog and current prices in Postgres, and answers every app request from that copy. The mobile apps never call Scrydex directly.
 - **Direct mode:** the app calls Scrydex itself, through the same client and mapper the backend uses. In design 0002's words, "Direct mode exists on desktop and in Android debug builds": desktop uses a key the user supplies, and Android debug builds use a developer key from Gradle properties. It is never in release mobile builds and never on iOS ("iOS never links `:backend:scrydex`"). Direct mode is built first; the backend is built in parallel once the contract module exists.
 - **Wire types:** the backend and apps exchange separate, versioned wire types from a shared contract module (`:backend:contract`), not the domain models.
-- **Two databases:** a disposable catalog database and a protected user database. The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
+- **Two databases:** a disposable catalog database and a protected user database, emptied only when the user asks to delete their data (design 0007). The user database keeps a snapshot of every card the user has touched, so decks work with the catalog absent.
 - **One module group per game,** laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`, beside `:games:api` and `:games:public-ui`; see design 0006 section 3. Filter options are bundled in each game's search schema in the contract module; game modules add presentation only.
 - **Hosting and release:** Fly.io for release. Until then the maintainer self-hosts the backend for testing. The official public mobile release waits for Scrydex's written confirmation of its terms; private and tester builds may use the backend meanwhile.
 - **Distribution:** mobile ships through Google Play and the App Store only. Desktop does not ship until direct mode is complete.
