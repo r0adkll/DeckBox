@@ -79,6 +79,15 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | E3 | Appendix A, `PokemonNativeText` | It promised aligned lists while each list defaults to empty. The mapper guarantees the alignment, and a reader ignores a list that does not line up. |
 | E4 | Section 4, `CardVariant` | `gradedPrices` is never set while `rawPrices` is null. Section 6 already says every response with prices includes raw rows. The merged `CardVariant` (PR #512) still allows the combination; a later implementation task adds the check. |
 
+## Amendment 4 (2026-12-30): sort direction and range bounds
+
+**Accepted by the maintainer on 2026-12-30** (PR #525). It follows from design 0002's amendment 4, which answers gaps found while building the contract module (#426, PR #519). No database column changes.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 7 | A `CardQuery` has a sort direction, and the search schema holds the bounds of range fields. | Design 0002 amendment 4, A1 and A3. |
+| A2 | Section 8, "Result pages" | The canonical form of a search holds the resolved sort direction. | Without it, two directions of one sort would share a stored page. |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -502,8 +511,8 @@ The TCGPlayer and Cardmarket tables and types are deleted. Scrydex does not expo
 
 Search stays online. In backend mode the server answers it from its own database; in desktop direct mode Scrydex does. Results may differ slightly between the two, which the maintainer has accepted; the filter set is the same. The semantics of each are in design 0002.
 
-- **The app builds a `CardQuery`,** the structured query type owned by design 0002 in `:backend:contract`: an optional text match on the name, a list of clauses over named fields, a sort and a page. Presenters no longer build query strings, and nothing in the app renders Scrydex's `q` syntax; that renderer lives with direct mode in 0002. Today's `appendRange` bug and the wrong `attack.*` field name go away with the hand-built code.
-- **One owner for the filter schema.** Each game's search schema (field ids, kinds, operators) is data in `:backend:contract`. The backend validates against it and direct mode renders from it.
+- **The app builds a `CardQuery`,** the structured query type owned by design 0002 in `:backend:contract`: an optional text match on the name, a list of clauses over named fields, a sort with its direction *(amendment 4, A1)* and a page. Presenters no longer build query strings, and nothing in the app renders Scrydex's `q` syntax; that renderer lives with direct mode in 0002. Today's `appendRange` bug and the wrong `attack.*` field name go away with the hand-built code.
+- **One owner for the filter schema.** Each game's search schema (field ids, kinds, operators, and the bounds of range fields *(amendment 4, A1)*) is data in `:backend:contract`. The backend validates against it and direct mode renders from it.
 - **Filter options are bundled.** The values a choice filter offers (rarities, subtypes, types) are lists in the same schema, shipped inside the app. This is the easiest and cheapest option: no endpoint, no table, no request. Scrydex has no rarities or subtypes endpoints, unlike pokemontcg.io.
 - **How bundles stay current.** The backend's sync compares the values it ingests with the bundled lists and alerts the maintainer when one is missing; the list is updated in the next release. Until then a card with the new value displays normally and is only missing from that one filter. There is no observed-values table.
 - **Game modules add presentation only.** `GameDefinition.filterPresentation` maps a field id to a label key, a group, an order and a control hint. The label text and any icon resolve in the game's `ui` module, since `:games:api` has no Compose. The filter sheet is rebuilt at the switch-over to draw every field from the schema and this map (design 0006, section 4); today's `FilterSpec` classes do not survive. A field the app has no presentation for is rendered with a generic control *(amendment 1, A3)*.
@@ -513,7 +522,7 @@ Search stays online. In backend mode the server answers it from its own database
 
 ### 8. Loading, paging and freshness
 
-**Result pages.** `result_pages(id, game, language, request, page, count, total_count, next_page, fetched_at)` and `result_page_cards(page_id, card_key, position)`. `request` is the canonical form of a search or an expansion-cards request. `count`, `total_count` and `next_page` come from the contract's page type. `position` is new: today's join table does not record order.
+**Result pages.** `result_pages(id, game, language, request, page, count, total_count, next_page, fetched_at)` and `result_page_cards(page_id, card_key, position)`. `request` is the canonical form of a search or an expansion-cards request. For a search it holds the resolved sort direction: a query that leaves the direction out and one that states the sort's default have the same form *(amendment 4, A2)*. `count`, `total_count` and `next_page` come from the contract's page type. `position` is new: today's join table does not record order.
 
 **Bulk loading, never one request per card.** When several cards must be fetched by key (snapshot refresh, pricing a deck, restoring a catalog after a wipe), the repository calls one function, `refresh(keys, withPrices)`, which groups keys by game and language and uses `CatalogApi`'s batch calls, up to 100 cards each. On the backend those are the batch routes and cost nothing. In direct mode design 0002 specifies the Scrydex requests behind them and what they cost the user.
 

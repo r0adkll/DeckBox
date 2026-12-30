@@ -19,6 +19,21 @@
 | A2 | Section 2, "Card text" | A symbol whose canonical value is unknown is drawn from the printed value with `GenericSymbol`. | Design 0001 amendment 2, A4. |
 | A3 | Section 2, "The tip" | Says when it shows, and points to design 0005 for its wording and setting. | Neither existed (#489). |
 
+## Amendment 2 (2026-12-30): range bounds and the contains-match
+
+**Accepted by the maintainer on 2026-12-30** (PR #525). It follows from design 0002's amendment 4, which gives the search schema and the query model what the filter sheet needs (#426, PR #519).
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 4, Appendix F | A range control reads its bounds from `SearchField.min` and `max`. Without both it has no slider, only the two number fields. | Design 0002 amendment 4, A1. The bounds may be null. |
+| A2 | Appendix F | A text control produces a `Contains` clause, and nothing when it is blank. The same rule filters inside a deck. | Design 0002 amendment 4, A2. |
+
+**Further maintainer decision** (2026-12-30, round 12). It is marked with its number where it applies.
+
+| # | Point | Decision |
+|---|---|---|
+| P1 | A slider handle at the end of its track | That side of the range is open, so a card beyond the bound is still found. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #466 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -261,7 +276,7 @@ The maintainer decided the generic filter sheet is built for the switch-over. To
 
 **Inputs.**
 
-- **The search schema** (design 0002's `SearchSchema`, bundled per game): each field's id, kind, operators, whether it is numeric, and its options.
+- **The search schema** (design 0002's `SearchSchema`, bundled per game): each field's id, kind, operators, whether it is numeric, its bounds if it is a range *(amendment 2, A1)*, and its options.
 - **The game's `FilterPresentation`:** for each field id, a group, an order, a control hint and a label key.
 
 **Controls and state.** Six controls cover every field kind: chips, a searchable list, a symbol grid, a range, a text field and an expansion picker. The selection is a map from field id to values, a range or text; one function turns it into design 0002's query clauses, and a second evaluates it against a card for filtering inside a deck. The table, the state types and the tests are in [Appendix F](#appendix-f-filter-sheet-detail).
@@ -579,10 +594,14 @@ How each game might use the extension points (symbols, sections, boards, groupin
 | Chips | A choice with few options | Single or multiple, from the operators the field allows |
 | Searchable list | A choice with many options (rarity, subtype) | Opens from a row that shows the count selected |
 | Symbol grid | A choice the presentation marks as symbols (type) | Symbols from the game's `ui`, each with a text name |
-| Range | A numeric field (HP) | A slider with two number fields; bounds from the schema |
-| Text | A text field (artist) | Contains-match |
+| Range | A numeric field (HP) | A slider with two number fields; bounds from the schema's `min` and `max` *(amendment 2, A1)* |
+| Text | A text field (artist) | Contains-match: design 0002's `Contains` clause *(amendment 2, A2)* |
 | Expansion picker | The expansion field | A searchable list of the current scope's expansions |
 
-**State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck. `FilterUiState` carries the built field list, not per-concept members.
+**Range bounds** *(amendment 2, A1)*. The bounds set the ends of the slider. They do not limit the query, and a number field accepts a value outside them. If the schema leaves either one out, the control shows the two number fields without a slider. A handle at the end of the track leaves that side of the range open (a null in the selection), and with both open there is no clause *(P1)*. Otherwise "up to 300 damage" at the end of the track would hide an attack that does more.
+
+**Text** *(amendment 2, A2)*. The text is trimmed. If nothing is left, the field has no selection and produces no clause, so the sheet never sends the blank value that design 0002 rejects. Matching ignores letter case. The locked "evolves from this card" clauses of a picker use `Equals`, not `Contains`.
+
+**State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck, with the backend's semantics (design 0002, "Search") *(amendment 2, A2)*. `FilterUiState` carries the built field list, not per-concept members.
 
 **Tests.** Every schema field has presentation and a label. Every control kind renders and round-trips its selection. The clause builder is tested against the same fixtures as design 0002's query translation, so the sheet cannot produce a query the backend rejects.

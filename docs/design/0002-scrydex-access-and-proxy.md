@@ -55,6 +55,34 @@ Nothing here has been tested against the live Scrydex API, because the project h
 | E1 | Appendix F, last paragraph | `canonicalIncomplete` appeared on `CardDto` and, through design 0001's Appendix A, inside the Pokémon attributes. Only `CardDto` has it: it also covers `nameEn`, which is a `CardDto` field. |
 | E2 | Appendix F | The config, batch and price responses were described under "App-facing API" without a definition. |
 
+## Amendment 4 (2026-12-30): search contract gaps
+
+**Accepted by the maintainer on 2026-12-30** (PR #525). Building the contract module (#426, PR #519) found places where the query model and the search schema say less than design 0006 needs. The maintainer decided the four points on 2026-12-30 (round 11). No route changes. The contract module is merged without these additions, and nothing uses it yet, so nothing deployed is affected. A follow-up implementation task adds them, before the first server or app that uses the contract.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Search" (schema owner), Appendix F | `SearchField` gains optional `min` and `max`. Pokémon's four range fields have fixed values. | Maintainer decision (L1). Design 0006 takes a range control's bounds from the schema, which had none. |
+| A2 | "Search", Appendix F | A `Contains(field, value)` clause and a `Contains` operator. In Pokémon, `evolvesFrom` allows it. | Maintainer decision (L2). Design 0006 gives a text field a contains-match, and no clause expressed one. |
+| A3 | "Search", Appendix F | `CardQuery` gains `descending`. Null means the sort's own default: release newest first, name A to Z, number ascending, price highest first. | Maintainer decision (L3). The sorts had no direction. |
+| A4 | "Search" (keeping bundles current), Appendix C | Pokémon's subtype and rarity lists are pokemontcg.io's for now. Issue #523 replaces them with values from Scrydex data. | Maintainer decision (L4). Scrydex publishes no list, and there is no key yet. |
+
+**Further maintainer decisions** (2026-12-30, round 12). The four decisions above did not settle these points. Each is marked with its number where it applies.
+
+| # | Point | Decision |
+|---|---|---|
+| P1 | The values of `min` and `max` for Pokémon | Those of today's sliders: HP 0 to 400, retreat cost 0 to 4, attack cost 0 to 6, attack damage 0 to 300. |
+| P2 | What `descending` reverses | The sort's first key only. Cards of one expansion stay in ascending order, and cards with no value stay last. |
+| P3 | A blank `Contains` value | The server answers `400`, and direct mode rejects it before any request. |
+| P4 | A clause added after the first release | The server that knows it is deployed before the app that sends it. |
+
+Design 0006's amendment 2 has one more, on a slider at the end of its track.
+
+**Erratum** (no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix F | `Clause`, `Sort` and `Operator` were named without a definition. The sketches use the wire names of PR #519. |
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -239,14 +267,18 @@ Rules:
 
 Search over our own data is a second search engine, and direct mode makes two. This section says what each does.
 
-**One query model.** `CardQuery` lives in `:backend:contract`: an optional text match on the name (`Contains`, `Prefix`, `Exact`), a list of clauses (`AnyOf`, `Range`, `Equals`, `Not`) over named fields, and a sort.
+**One query model.** `CardQuery` lives in `:backend:contract`: an optional text match on the name (`Contains`, `Prefix`, `Exact`), a list of clauses (`AnyOf`, `Range`, `Equals`, `Contains`, `Not`) over named fields, a sort and its direction *(amendment 4, A2 and A3)*.
 
-**One schema owner.** Each game's search schema is data in `:backend:contract`: field ids, kind (choice, multi-choice, range, text), allowed operators, whether a range field is numeric, and the **bundled option lists** for choice fields (rarities, subtypes, types). Bundling was chosen as the easiest and cheapest option: no route, no table, no request.
+**One schema owner.** Each game's search schema is data in `:backend:contract`: field ids, kind (choice, multi-choice, range, text), allowed operators, whether a range field is numeric, the bounds of a range field *(amendment 4, A1)*, and the **bundled option lists** for choice fields (rarities, subtypes, types). Bundling was chosen as the easiest and cheapest option: no route, no table, no request.
 
-- The server validates queries against the schema.
+- The server validates queries against the schema: every clause, including the one inside a `Not`, must name a known field that allows its operator, and a `Not` also needs the field to allow `Not`.
+- **Bounds describe the control, not the data** *(amendment 4, A1)*. `min` and `max` are the ends of the range a filter offers. A null one means that the schema states no bound. Like the option lists they are not a limit: a `Range` clause outside them is valid, and the server does not check it against them. They are set on range fields only. The schema is bundled and never sent, so they are not on the wire.
+- **Pokémon's bounds** *(amendment 4, P1)*: `hp` 0 to 400, `retreatCost` 0 to 4, `attackCost` 0 to 6, `attackDamage` 0 to 300.
+- **Pokémon's text fields** *(amendment 4, A2)*. `evolvesFrom` is the only one. It allows `Contains`, `Equals` and `Not`. `Equals` stays because the "evolves from this card" picker (design 0006) needs the exact name. No choice or range field allows `Contains`.
 - Direct mode's renderer maps field ids to Scrydex field names (that mapping is in `:backend:scrydex`).
 - The app's game modules add presentation only: labels, icons, order.
 - **Keeping bundles current.** Closed lists (energy types, supertypes) change with a game's rules, rarely. Open lists (rarities, subtypes) gain a value occasionally. The server's sync compares the values it ingests with the bundled lists and sends an alert naming any value that is missing; the fix is a one-line addition shipped in the next app and server release. Until then the card displays normally and is simply not selectable by that value. A query naming an unbundled value is still accepted, because choice values are bound parameters and are not checked against the list.
+- **Pokémon's subtypes and rarities are provisional** *(amendment 4, A4)*. They are pokemontcg.io's lists, copied on 2026-12-30. Until #523 replaces them with values from Scrydex data, an option that Scrydex does not use finds no cards, and the alert does not notice it: the alert only reports values missing from the lists.
 - **Is bundling alone sufficient?** Yes, with that alert. The one gap is the days between a new value appearing and the next app release, which affects one filter option and no data.
 
 **Backend semantics (the reference implementation).**
@@ -259,14 +291,17 @@ Search over our own data is a second search engine, and direct mode makes two. T
 | Choice clauses | Match if any of the card's values for that field is in the set. |
 | Ranges over string stats | The mapper parses each stat to a number where it can (`"120"` → 120). Non-numeric values (`*`, `X`) have no number and match no range. |
 | Nested fields | `attackDamage` and `attackCost` match if any attack satisfies the range. |
-| `Not` | Excludes cards that match the inner clause. |
+| `Contains` *(amendment 4, A2)* | Matches if any of the card's values for that field contains the value: a case-insensitive substring, as for names. The value is literal, so `%`, `_` and `*` in it stand for themselves. It runs over canonical values. A card with no value for the field does not match. A blank value is a `400` *(P3)*. |
+| `Not` | Excludes cards that match the inner clause. A card with no value for the field is therefore included, for `Contains` as for the other clauses. |
 | Sort | Release date then `sortOrder` (default), name, number (by `sortOrder`), or near-mint raw market price of the first priced variant, nulls last. Card id breaks ties, so paging is stable. |
+| Direction *(amendment 4, A3)* | `descending`, or the sort's default when it is null: release and price descending, name and number ascending. It reverses the first key only. `sortOrder` within a release date and the card id always ascend, and nulls are last in both directions *(P2)*. |
 | Totals | Exact. |
 
 **Mechanism.** At mapping time the server extracts each searchable field into a facet table, `card_facets(card, field, text_value, number_value)`, one row per value. A clause becomes an `EXISTS` on that table. This avoids per-game columns and `jsonb` path queries.
 
 - A query with a variable list of clauses is dynamic SQL. SQLDelight compiles fixed statements and cannot express it. The search route uses a small hand-written SQL builder over JDBC.
-- **Field names never reach SQL from the request.** The builder takes a field id, looks it up in the game's schema, and emits a fixed fragment with the id as a bound parameter. Every value is a bound parameter. An unknown field, operator or sort key is a `400`.
+- **Field names never reach SQL from the request.** The builder takes a field id, looks it up in the game's schema, and emits a fixed fragment with the id as a bound parameter. Every value is a bound parameter. An unknown field, operator or sort key is a `400`. So is `Contains` on a field that does not allow it. `descending` is valid with every sort.
+- `Contains` becomes a case-insensitive `LIKE` on `text_value`, with the value's wildcard characters escaped *(amendment 4, A2)*. The direction selects one of two fixed fragments and is not taken from the request as text.
 - SQLDelight's PostgreSQL dialect is used for everything else (ledger, sync, upserts, lookups).
 
 **Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both; results may differ at the edges:
@@ -276,10 +311,23 @@ Search over our own data is a second search engine, and direct mode makes two. T
 | Name match | Scrydex wildcards (`name:*x*`), with whatever tokenisation Scrydex applies |
 | Japanese names | Scrydex's native `name` only, unless a translation field is queryable (*unverified*) |
 | String ranges | Scrydex's own handling (*unverified*) |
+| `Contains` *(amendment 4, A2)* | Scrydex wildcards on the mapped field (`evolves_from:*x*`), negated with `-`. Leading wildcards, values with spaces, letter case and escaping a literal `*` are *unverified* |
 | Sort by price | Not offered unless Scrydex supports it (*unverified*) |
+| Direction *(amendment 4, A3)* | The renderer resolves a null `descending` to the sort's default and writes `orderBy`, where a `-` prefix means descending. `orderBy` appears only in Scrydex's examples (*unverified*). Where nulls go is Scrydex's choice |
 | Tie order, totals | Scrydex's |
 
-A shared set of query fixtures is run against both: the server test asserts result ids against a fixture database, and the renderer test asserts the exact `q` string.
+A shared set of query fixtures is run against both: the server test asserts result ids against a fixture database, and the renderer test asserts the exact `q` string, and `orderBy` *(amendment 4, A3)*. Direct mode rejects what the server would answer with a `400`, before any request, so no credit is spent on it.
+
+**Direction and cached results** *(amendment 4, A3)*. The search route has no HTTP cache. The cache for search results is the app's database, keyed by the canonical form of the request (design 0001, section 8). That form holds the resolved direction, so the two directions of a sort never share a stored page, and a null `descending` shares one with its default spelled out. The defaults are part of `/v1` and do not change after the first release.
+
+**Older and newer builds** *(amendment 4)*. The follow-up task lands before the first server and the first app that use the contract, so no released build lacks these additions. What follows applies if an older build is ever involved, and to later additions:
+
+| Case | `Contains` | `descending` |
+|---|---|---|
+| App without it, server with it | Never sent; nothing changes. | Absent, which reads as null: the sort's default. |
+| App with it, server without it | The clause does not decode and the whole search is a `400`. It is never dropped, because that would return cards the user filtered out. | An unknown key is ignored, so the results come in the server's own order and nothing reports it. |
+
+Changes within `/v1` stay additive, but only an old app is safe with a new server. A server that knows a new clause, operator or query property is therefore deployed before an app that sends it *(P4)*. In direct mode the app and the contract are one build, so the question does not arise.
 
 ### Direct mode
 
@@ -294,7 +342,7 @@ A shared set of query fixtures is run against both: the server test asserts resu
 | Expansion prices | The same request as expansion cards; one fetch fills both | 0 extra |
 | One card | `GET /{game}/v1/cards/{id}?include=prices` | 1 |
 | Cards batch | `GET /{game}/v1/cards?q=id:(a OR b ...)`, in chunks (*unverified*). Fallback: the expansion-cards pages that contain the ids, or single-card requests for five ids or fewer. | 1 per chunk or page |
-| Search | `GET /{game}/v1/[{lang}/]cards?q=<rendered>&page=` with prices | 1 per page |
+| Search | `GET /{game}/v1/[{lang}/]cards?q=<rendered>&orderBy=<rendered>&page=` with prices *(`orderBy`: amendment 4, A3)* | 1 per page |
 | Prices batch | The cards-batch request with `include=prices` | 1 per chunk or page |
 
 - `pricesFetchedAt` is the time of the response. `nextPriceRefreshNotBefore` is that time plus 24 hours.
@@ -752,7 +800,7 @@ Contract and mapping:
 9. Language-scoped paths for Pokémon; language scoping and id uniqueness across languages for the other games.
 10. Coverage of `translation.en` on Japanese cards, and whether its lists line up with the printed ones (design 0001, items 14 to 16).
 11. Whether `q=id:(a OR b ...)` works, and its length limit.
-12. Whether Scrydex can sort by price, and how it handles ranges on string fields.
+12. Whether Scrydex can sort by price, and how it handles ranges on string fields. *(Amendment 4.)* Whether `orderBy` works on card search with a `-` prefix, for which fields, and where it puts cards with no value.
 13. Usage endpoint field names (the docs show two spellings).
 
 Hosting, database and access:
@@ -761,6 +809,11 @@ Hosting, database and access:
 15. Size of a mapped card with full prices, a compressed raw page, and a day of snapshots.
 16. Whether Cloudflare's plan in use allows the request-header rule for origin lock-down, and covers Access for the admin hostname.
 17. Play Integrity quota use at the default token lifetime.
+
+Search, added by amendment 4:
+
+18. Whether a wildcard works at both ends of a value on `evolves_from`, with spaces in the value and in any letter case, and how a literal `*` is escaped.
+19. Which subtypes and rarities real cards carry, to replace the bundled lists (#523).
 
 Kept for design 0001: presence and shape of `legalities`; Gundam's expansions endpoint; the variant-name vocabulary per game; image sizes.
 
@@ -906,15 +959,36 @@ Sketches, in `:backend:contract`. Names and nullability are settled against real
   val text: TextMatch? = null,
   val clauses: List<Clause> = emptyList(),
   val sort: Sort = Sort.Release,
+  val descending: Boolean? = null,                // null = sort.descendingByDefault (amendment 4, A3)
   val page: Int = 1,
 )
+
+// Amendment 4, E1. On the wire a clause has a "type" discriminator.
+@Serializable sealed interface Clause {
+  @SerialName("anyOf") data class AnyOf(val field: String, val values: List<String>) : Clause
+  @SerialName("range") data class Range(val field: String, val min: Double? = null, val max: Double? = null) : Clause
+  @SerialName("equals") data class Equals(val field: String, val value: String) : Clause
+  @SerialName("contains") data class Contains(val field: String, val value: String) : Clause  // amendment 4, A2
+  @SerialName("not") data class Not(val clause: Clause) : Clause
+}
+
+@Serializable enum class Sort(val descendingByDefault: Boolean) {  // the flag is amendment 4, A3; it is not sent
+  @SerialName("release") Release(true),           // newest first
+  @SerialName("name") Name(false),                // A to Z
+  @SerialName("number") Number(false),            // ascending
+  @SerialName("price") Price(true),               // highest first
+}
 
 // One per game, as data:
 data class SearchSchema(val game: String, val fields: List<SearchField>)
 data class SearchField(
   val id: String, val kind: FieldKind, val operators: Set<Operator>,
   val numeric: Boolean = false, val options: List<String> = emptyList(),  // bundled
+  val min: Double? = null, val max: Double? = null,  // range fields; null = no stated bound (amendment 4, A1)
 )
+enum class Operator { AnyOf, Range, Equals, Contains, Not }          // Contains is amendment 4, A2
 ```
+
+**Why these shapes** *(amendment 4)*. `min` and `max` have the type of `Clause.Range`'s bounds, so a control's value needs no conversion. `descending` sits beside `sort` and is nullable because its default depends on the sort: with a plain Boolean, a copy of a query with only the sort changed would keep the direction of the old sort. A null is left out of the JSON, so a query in default order is written as before.
 
 Per-game `CardAttributesDto` classes carry the same fields as design 0001's Appendix A, with stats as `StatDto(raw, value)`. For Pokémon that includes `native` and `translation` and their nested types *(amendment 2)*, but not `canonicalIncomplete`, which is only on `CardDto` *(amendment 3, E1)*.
