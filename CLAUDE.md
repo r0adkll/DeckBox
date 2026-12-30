@@ -79,6 +79,7 @@ Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
 - After a module is removed or renamed, an iOS link can fail with `Unknown dependent library DeckBox...`. Delete the `build/kotlin-native-ic-cache` directories and build again.
+- AGP 8.13's lint and D8 only know Kotlin 2.2 metadata. Lint prints `e: ... Module was compiled with an incompatible version of Kotlin` and D8 warns about `rewriting of Kotlin metadata`, but both succeed, and lint still reports problems. AGP 9 (#408) should end it.
 - The build logic is compiled by Gradle 8.14's own Kotlin 2.0, which needs `-Xskip-metadata-version-check` to read Metro's Gradle plugin. Hop 3 (#408) removes the need for it.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
