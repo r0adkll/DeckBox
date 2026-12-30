@@ -91,7 +91,7 @@ Made by the maintainer on 2026-12-29, except where a row says "delegated": the m
 | Alerts | Sent to email or a private Discord webhook. |
 | Desktop | Direct mode: desktop calls Scrydex with a key supplied by the user, not the backend. |
 | Databases | Two: a disposable catalog database, and a protected user database that keeps a snapshot of every card the user has touched. |
-| Game modules | One module group per game, laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`. The exact names are settled when design 0006 is accepted. |
+| Game modules | One module group per game, laid out like a feature: `:games:<game>:impl` (rules, filters, formats; no Compose) and `:games:<game>:ui`. Design 0006, section 3 ("Shared screens and what a game supplies"), settles the names: `:games:api`, `:games:public-ui` (the Compose contract), `:games:<game>:impl`, `:games:<game>:ui` and `:games:test`. |
 | Game and language settings | Owned by design 0005 (settings), as one interface in the settings feature's `api` module. Design 0006 (multi-game UX) consumes it. |
 | Switch-over scope | One shared list of the UI and settings work required at the switch-over (#440), with sizes, risks and cut order, is kept in `docs/design/switch-over-scope.md`, accepted with design 0006. |
 | Per-login scope | A `UserScope` with a single anonymous session is added during the Metro migration. |
@@ -123,7 +123,7 @@ Phase 6 is a workstream more than a step in a sequence: it depends only on the b
 
 Tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417), with tasks #392 to #416.
 
-**In progress.** Done: #392 (remove parked features and dead code, pause Renovate) in PR #420, and #393 (rename `public` modules to `api`, fix dotted source directories) in PR #421. In progress: #394 (test infrastructure and `:common:test`) and #400 (replace Spotless with `scripts/ktlint`).
+**In progress.** Done: #392 (remove parked features and dead code, pause Renovate) in PR #420, #393 (rename `public` modules to `api`, fix dotted source directories) in PR #421, #394 (test infrastructure and `:common:test`) in PR #470, and #400 (replace Spotless with `scripts/ktlint`) in PR #469. In progress: #395, #396 and #399.
 
 Bring the existing Pokémon app to Campfire parity without changing what it does.
 
