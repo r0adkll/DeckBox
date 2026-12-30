@@ -12,5 +12,11 @@ kotlin {
         api(libs.androidx.paging.common)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+      }
+    }
   }
 }
