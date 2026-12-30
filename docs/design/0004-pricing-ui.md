@@ -18,6 +18,15 @@
 | A1 | Appendix A | States how one card is counted as priced, unpriced or not loaded, from `rawPrices` and `pricesFetchedAt` on `CardVariant`. | `CardVariant` had no fetch time, so `fetchedAt` and `notLoadedCards` could not be computed. A card with only some variants fetched was not covered. |
 | A2 | Appendix D | Records that graded rows can be older than `pricesFetchedAt`. | For the Phase 5 design. |
 
+## Amendment 2 (2026-12-29): price refresh time and unreadable cards
+
+**Proposed, awaiting maintainer approval.** It follows from amendment 3 to designs 0001 and 0002. The price UI does not change.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 3, Appendix B | `nextPriceRefreshNotBefore` belongs to a variant's prices, not to the expansion. | Design 0002 amendment 3, A1. |
+| A2 | Appendix A | A card rebuilt from an unreadable snapshot counts as not loaded. | It has no variants, so the rule would have called it unpriced, as if its prices had been fetched. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -147,7 +156,7 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 
 ### 3. Refreshing prices
 
-**Backend mode (Android and iOS).** A refresh costs no Scrydex credits (design 0002), so it is automatic: when a card or a deck is opened and its stored prices are past design 0002's freshness window, the app refetches behind the stored values, and not before the expansion's `nextPriceRefreshNotBefore`. There is no refresh button; the backend cannot return anything newer than it has.
+**Backend mode (Android and iOS).** A refresh costs no Scrydex credits (design 0002), so it is automatic: when a card or a deck is opened and its stored prices are past design 0002's freshness window, the app refetches behind the stored values, and not before the `nextPriceRefreshNotBefore` stored with them *(amendment 2, A1)*. There is no refresh button; the backend cannot return anything newer than it has.
 
 **Desktop direct mode.** Every request spends the user's own Scrydex credits, so, by maintainer decision:
 
@@ -366,7 +375,7 @@ data class Subtotal(val money: Money, val cards: Int)
 **How a card is counted** *(amendment 1, A1)*. `nearMintPrice()` reads `CardVariant.rawPrices` and takes `fetchedAt` from `CardVariant.pricesFetchedAt` (design 0001, section 4). Then, in this order:
 
 1. *Priced:* `cheapestPrice()` returns a price.
-2. *Not loaded:* it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group.
+2. *Not loaded:* it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group. So is a card with `Unreadable` attributes and no variants *(amendment 2, A2)*.
 3. *Unpriced:* anything else, including a card with no variants.
 
 If a card's variants were ever priced in more than one currency *(unverified; not expected)*, `cheapestPrice` compares only within the currency of the first priced variant.
@@ -444,7 +453,7 @@ A deck with 59 of 60 prices stored shows its value while the last one loads. "Id
 | Deck or booster pack builder, cards not loaded or past the window | Automatic on open: one `refresh(keys, withPrices)` call (0001 section 8) | **Never automatic.** "Refresh prices · about N credits", where N is one per 100 cards if id batching works *(unverified)*. If it does not, the button gives the cost of the fallback before anything is spent |
 | Everything else | Never; nothing else shows prices | The same |
 
-- In backend mode none of these cost Scrydex credits, and the app does not ask for an expansion's prices before `nextPriceRefreshNotBefore`.
+- In backend mode none of these cost Scrydex credits, and the app does not refetch stored prices before the `nextPriceRefreshNotBefore` stored with them *(amendment 2, A1)*.
 - In direct mode opening an expansion for the first time loads its card pages with their prices, as design 0002's table says, and that fills the price card for its cards. A stored expansion is not refetched on its own either: the expansion screen offers a refresh with its cost (design 0005, section 4).
 - The credit figures on the buttons come from the same constants as design 0005's cost table, and both are replaced with measured figures after the spike (#425).
 

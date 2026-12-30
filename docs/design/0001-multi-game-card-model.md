@@ -59,6 +59,26 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | E7 | Section 6, `PriceTrends` | It had no definition. `CONTEXT.md` lists its windows and Scrydex documents its fields. |
 | E8 | Section 10 | `Validation` moves from the `:core` row to `:games:api`. It carries `ValidationIssue`, which amendment 1 placed there, and `:core` cannot depend on that. |
 
+## Amendment 3 (2026-12-29): unreadable cards and the next price refresh
+
+**Proposed, awaiting maintainer approval.** Amendment 2 (PR #510) left three gaps open, and implementing it (PR #512) found three smaller ones. The text and sketches below are corrected in place and marked "amendment 3". **One database column is added,** in the catalog, which is not built yet. The user database does not change.
+
+**Amendments** (new decisions)
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Sections 2.1, 2.3, 5.2 and 9 | `CardAttributes.Unreadable` marks a card whose game-specific part this build cannot read. An undecodable snapshot becomes such a card, built from its plain columns. The stored row stays as it is until a readable copy replaces it. | Section 5.2 promised that such a card still renders, but `Card` could not represent it. A follow-up implementation task adds the type to `:core`, before #435 and #436. |
+| A2 | Section 6, Appendix B | `card_variants` gains `prices_refresh_not_before`, written with the raw prices. Design 0002 moves the wire field from the expansion to the variant. | The app must honour the time across restarts, and it had no column. |
+
+**Errata** (no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix A, `canonicalIncomplete` | The wire type had it twice. `CardDto`'s is the only one on the wire (design 0002, amendment 3, E1). The domain keeps it on `CardAttributes.Pokemon`, where the app's mapper copies it. |
+| E2 | Section 2.3, rule 2 | "A property added" means added after the first release that stores cards. The sketches here are the first version, so `Card.sortOrder` needs no default. |
+| E3 | Appendix A, `PokemonNativeText` | It promised aligned lists while each list defaults to empty. The mapper guarantees the alignment, and a reader ignores a list that does not line up. |
+| E4 | Section 4, `CardVariant` | `gradedPrices` is never set while `rawPrices` is null. Section 6 already says every response with prices includes raw rows. The merged `CardVariant` (PR #512) still allows the combination; a later implementation task adds the check. |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -210,6 +230,7 @@ Scrydex ids are only unique within a game. The app uses one key everywhere, qual
   @Serializable @SerialName("pokemon") data class Pokemon(/* Appendix A */) : CardAttributes
   @Serializable @SerialName("magicthegathering") data class Magic(/* ... */) : CardAttributes
   // Lorcana, Gundam, OnePiece, Riftbound
+  @Serializable @SerialName("unreadable") data object Unreadable : CardAttributes   // amendment 3, A1
 }
 ```
 
@@ -217,6 +238,7 @@ Scrydex ids are only unique within a game. The app uses one key everywhere, qual
 - **Enumerations become open.** Pokémon `types` and `supertype` are strings with known values recognised by the UI, so a new value from the API does not fail to decode.
 - **Game and language come from the key** *(amendment 2, A8)*. `CardKey` and `ExpansionKey` expose the `game`, `language` and `id` they were built from, and `Card` and `Expansion` read the first two from there. The database columns of the same names stay, for queries. That `attributes` belongs to the card's game is still asserted by the mapper (section 2.3, rule 1).
 - **`Card` is serialisable,** because a snapshot is a card as JSON (section 5.2). Prices are `@Transient` on `CardVariant`, so they cannot reach a snapshot *(amendment 2, E5)*.
+- **`Unreadable`** *(amendment 3, A1)* means that this build cannot read the card's game-specific part. The rest of the card is whatever could be read. Sections 2.3 and 5.2 say when it occurs.
 
 #### 2.2 Storage
 
@@ -259,10 +281,10 @@ What it costs:
 
 The stored format is the `@Serializable` domain class, so a change to a Kotlin class can make stored rows undecodable without any SQLDelight schema change. The rules:
 
-1. **Discriminator.** `CardAttributes` is serialised polymorphically with class discriminator `"game"`. The column adapter is an ordinary `ColumnAdapter<CardAttributes, String>` over that polymorphic serializer, so it needs no other column. The mapper asserts that the decoded type matches the row's `game`.
-2. **New properties need defaults.** A property added to any stored class (`Card`, an attributes class, or a type nested in one) must have a default; for a nullable property that is `= null`. Nullable alone is not enough: kotlinx.serialization treats a missing property without a default as an error unless `explicitNulls = false` is set, and the rule should not depend on a setting *(amendment 2, E6)*. A default that has shipped is not changed, because values equal to the default are not written. Decoding ignores unknown keys.
+1. **Discriminator.** `CardAttributes` is serialised polymorphically with class discriminator `"game"`. The column adapter is an ordinary `ColumnAdapter<CardAttributes, String>` over that polymorphic serializer, so it needs no other column. The mapper asserts that the decoded type matches the row's `game`, or is `Unreadable`.
+2. **New properties need defaults.** A property added to any stored class (`Card`, an attributes class, or a type nested in one) must have a default; for a nullable property that is `= null`. Nullable alone is not enough: kotlinx.serialization treats a missing property without a default as an error unless `explicitNulls = false` is set, and the rule should not depend on a setting *(amendment 2, E6)*. A default that has shipped is not changed, because values equal to the default are not written. Decoding ignores unknown keys. The rule starts with the first release that stores cards: the sketches in this document are the first version, and their properties need no default *(amendment 3, E2)*.
 3. **Catalog content version.** A constant `CATALOG_CONTENT_VERSION` is part of the catalog database's file name (section 5.1). It is bumped for any catalog schema change, any incompatible class change, and whenever the app starts using an upstream field that existing rows lack. A bump means a new empty file; everything refetches on demand.
-4. **Decode failure is a cache miss.** If a row fails to decode anyway, the reader returns "absent", the row is refetched, and the failure is logged. This is Campfire's `BookInfoStore.decode` behaviour. Nothing crashes on a bad row.
+4. **Decode failure is a cache miss.** If a row fails to decode anyway, the reader returns "absent", the row is refetched, and the failure is logged. This is Campfire's `BookInfoStore.decode` behaviour. Nothing crashes on a bad row. An `Unknown` attributes payload from the wire is not a failure: the mapper stores and returns the card with `Unreadable`, so it is not refetched in a loop. The build that adds the missing type bumps the content version (rule 3) *(amendment 3, A1)*.
 5. **Card rows go stale.** A card row older than the metadata window in design 0002's freshness table is refreshed the next time its expansion page or a batch request (section 8) is fetched.
 
 Snapshots in the user database use the same JSON and follow rules 1, 2 and 4, with their own fallback (section 5.2).
@@ -321,14 +343,14 @@ Scrydex models finishes and printings as `variants[]` on a card, with names such
   val attributes: VariantAttributes,   // printings (One Piece), borderColor (Magic), future extras
   // Prices are never serialised with a card (section 5.2).
   @Transient val rawPrices: List<Price.Raw>? = null,         // null: never fetched; empty: fetched, and none
-  @Transient val gradedPrices: List<Price.Graded>? = null,   // the same
+  @Transient val gradedPrices: List<Price.Graded>? = null,   // the same; always null while rawPrices is null
   @Transient val pricesFetchedAt: Instant? = null,           // null exactly when rawPrices is null
 )
 ```
 
-The three price properties match the wire type and the three columns below one for one *(amendment 2, A1 and E1)*.
+The three price properties match the wire type and the columns below one for one *(amendment 2, A1 and E1)*. The fourth price column, `prices_refresh_not_before`, is read only by the repositories and has no domain property *(amendment 3, A2)*. If a wire variant ever has graded rows but no raw rows, the mapper drops the graded rows, because they would have no fetch time *(amendment 3, E4)*.
 
-`card_variants(card_key, name, position, images, attributes, raw_prices, graded_prices, prices_fetched_at)`, primary key `(card_key, name)`. `attributes` is a JSON column decoded leniently into one class with optional fields, so a new per-variant field needs no migration.
+`card_variants(card_key, name, position, images, attributes, raw_prices, graded_prices, prices_fetched_at, prices_refresh_not_before)`, primary key `(card_key, name)`. `attributes` is a JSON column decoded leniently into one class with optional fields, so a new per-variant field needs no migration.
 
 **Expansion browsing never filters on `cards.expansion_key`.** The cards of an expansion are the stored result list of that expansion's request (section 8), in the order the API returned them. This matters for One Piece, where a card's `expansion` is its debut set and reprint sets are found with a printings query. The app always calls `CatalogApi`'s expansion-cards call; which Scrydex request lies behind it for a given game is decided in that game's spec in design 0002.
 
@@ -378,7 +400,12 @@ CREATE TABLE user_cards (
 - **Written** when a card is first added to a deck, collection, pack or favorites, in the same transaction as that row.
 - **A card read from a snapshot has no prices,** and says so as "never fetched" (`rawPrices` is null), not as "none".
 - **Refreshed** whenever the repository stores a fresh copy of that card in the catalog. One statement updates the snapshot for keys that already exist in `user_cards`.
-- **Decoded with a fallback.** If the snapshot JSON fails to decode after an app update, the row still renders from its plain columns (name, number, images, expansion), and the key is queued for a bulk refresh. A snapshot is never deleted because it failed to decode.
+- **Decoded with a fallback** *(amendment 3, A1)*. A snapshot can fail to decode because a newer app version wrote it, because this build lacks its game's attributes type, or because the JSON is corrupt. All three are handled the same way:
+  - **Returned:** a `Card` built from the plain columns, with `attributes = Unreadable`, no variants and every other field null or empty. Repositories never drop the card, return null or throw, and the failure is logged.
+  - **Shown:** name, number, image, expansion and the user's counts. Collection entries appear as unrecognised variants (section 5.3). The game-specific block is left out, and deck checks report the card as "could not be checked" (section 9).
+  - **Kept:** the row is not changed or deleted for failing to decode. Only a fresh copy that this build can read replaces it, whatever its `snapshot_version`. Decks, counts and favorites are in other tables and are not touched.
+  - **Repaired:** from the catalog row if that is readable, and otherwise by a bulk refresh, tried at most once per app start. In direct mode that refresh is never automatic, because it spends credits: the next fetch the user causes that returns the card repairs it.
+- **`Unreadable` is never written to a snapshot** *(amendment 3, A1)*. A refresh that returns it leaves the stored row alone. Adding such a card to user data fails with an error if it has no `user_cards` row yet. The app offers only games it has a module for, so this should not come up in normal use.
 - **Garbage-collected, not cascaded.** User tables reference `user_cards` with `ON DELETE RESTRICT`. A maintenance query deletes snapshots that no deck card, collection entry, favorite or pack card references. It runs after rows are purged (section 5.5) and at most once per app start.
 - **Size.** A snapshot is a few kilobytes. A user with 10,000 distinct cards stores tens of megabytes at the outside; typical use is far below that.
 
@@ -464,6 +491,7 @@ The backend is a Ktor server that may later hold accounts and synced decks. Sync
 - **Prices arrive in bulk, not per card:** with expansion-card pages, the expansion-prices call, or the price batch call (section 8).
 - **Age comes from the response body.** Each variant carries `pricesFetchedAt`, the time the backend received the prices from Scrydex (the response time in direct mode). It is stored as `prices_fetched_at`. The app never uses its own clock for price age.
 - **The time describes the raw rows** *(amendment 2, A1)*. Every response with prices includes raw rows, so `prices_fetched_at` is written with `raw_prices` and never alone. List routes leave graded rows as they were, so stored graded rows can be older than this time. No graded price is shown at the switch-over; the Phase 5 pricing design must settle graded age before one is.
+- **The next refresh time is stored beside the fetch time** *(amendment 3, A2)*. `prices_refresh_not_before` holds the variant's `nextPriceRefreshNotBefore` and is written with `raw_prices` and `prices_fetched_at`, all three together. In backend mode a card's stored prices are refetched only when, for some variant, `prices_fetched_at` is past design 0002's window **and** the current time is not before `prices_refresh_not_before`. A null adds no limit. Prices never fetched are not held back by it. It never starts a refresh: in direct mode stored prices are still refreshed only when the user asks.
 - **When a price is stale, and when it gets an "as of" label,** are defined in design 0002's freshness table. A stale price is still shown.
 - **Deck and collection value** are computed in the repository from catalog prices for the relevant card keys, as a map of currency to amount, with a count of cards that have no price. After a catalog wipe they are unavailable until a refresh.
 - **Deck and booster pack value use each card's cheapest price:** the lowest near-mint raw market price across the card's variants, as the app totals decks today. This is a different rule from the headline price above, on purpose: the headline serves grids and sorting, the total answers what a deck costs to build. Design 0004 specifies it *(amendment 1, A2)*.
@@ -529,6 +557,7 @@ Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Featu
 **Amendment 1, A4.** `Validation` carries structured issues, not finished sentences: shared cases (`DeckSize`, `CopyLimit`, `Unchecked`) that shared UI words, and `GameSpecific(code, args)` that the game's `ui` module words, each with the cards concerned. `DeckBoard` has an id (stored in `deck_cards.board`), a kind (main, pinned, section), size limits and an optional picker id. The shapes are in design 0006, Appendix A.
 
 - The six existing rules (size, duplicates, basic, ACE SPEC, Radiant, Prism Star) become the Pokémon set, reading canonical values from `CardAttributes.Pokemon`.
+- **A card with `Unreadable` attributes** is reported as `Unchecked` with the reason `Incomplete`, like a card marked `canonicalIncomplete`. It counts towards the deck's size *(amendment 3, A1)*.
 - **Legality** is `Map<String, Legality>` on the card, keyed by format name. `@JvmInline value class Legality(val value: String)` holds the upstream string as delivered *(amendment 2, E3)*. Only the game's rules interpret it, and a value they do not know is never treated as legal. Scrydex's documented fields include no legalities for any game. For Pokémon the field probably exists, since `legalities.standard:banned` is a documented query *(unverified)*; if it does not, Standard can be approximated from `regulation_mark`.
 - **Where legality data is missing**, the app validates construction rules only (deck size, copy limits, required card types) and says so in the UI. This is the maintainer's decision for Magic. `GameCapabilities.hasLegalityData` drives the note.
 - **Evolution grouping** in the deck builder uses `evolves_from` among the cards already in the deck. It makes no network calls. Card detail shows what a card evolves from. **"Evolves into" is dropped** (decided): Scrydex has no such field and no lookup replaces it.
@@ -650,7 +679,7 @@ Field names follow Scrydex's documented card fields. Types are sketches.
   val regulationMark: String?,
   val native: PokemonNativeText? = null,       // the canonical values as printed; null for English cards
   val translation: PokemonTranslation? = null, // English texts, where provided; null when there are none
-  val canonicalIncomplete: Boolean = false,
+  val canonicalIncomplete: Boolean = false,    // copied from CardDto (amendment 3, E1)
 ) : CardAttributes {
   @Serializable data class Ability(val type: String?, val name: String, val text: String?)
   @Serializable data class Attack(
@@ -660,7 +689,8 @@ Field names follow Scrydex's documented card fields. Types are sketches.
   @Serializable data class TypeEffect(val type: String?, val value: String?)
 }
 
-// Amendment 2, A3 and E2. As printed. Each list has the length and order of its canonical list.
+// Amendment 2, A3 and E2. As printed. The mapper gives each list the length and order of its canonical list.
+// A reader ignores a list of any other length, empty included, and shows the canonical values (amendment 3, E3).
 @Serializable data class PokemonNativeText(
   val supertype: String? = null,
   val subtypes: List<String> = emptyList(),
@@ -807,6 +837,7 @@ CREATE TABLE card_variants (
   raw_prices TEXT AS List<Price.Raw>,       -- JSON; NULL until a response includes raw prices
   graded_prices TEXT AS List<Price.Graded>, -- JSON; NULL until a response includes graded prices
   prices_fetched_at INTEGER,                -- pricesFetchedAt from the response body
+  prices_refresh_not_before INTEGER,        -- nextPriceRefreshNotBefore from the response body (amendment 3, A2)
   PRIMARY KEY (card_key, name)
 );
 
