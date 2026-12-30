@@ -17,7 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.icons.rounded.NewDeck
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NewDeckPackItem(
@@ -26,7 +28,7 @@ internal fun NewDeckPackItem(
   ListItem(
     headlineContent = {
       Text(
-        text = LocalStrings.current.fabActionNewDeckButton,
+        text = stringResource(Res.string.fab_action_new_deck_button),
         fontWeight = FontWeight.SemiBold,
       )
     },

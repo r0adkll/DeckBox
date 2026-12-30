@@ -45,8 +45,10 @@ import app.deckbox.ui.filter.CardFilter
 import app.deckbox.ui.filter.FilterState
 import app.deckbox.ui.filter.FilterUiEvent
 import app.deckbox.ui.filter.SearchBarWithFilter
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.ui.browse.generated.resources.Res
+import deckbox.ui.browse.generated.resources.browse_search_hint
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, BrowseScreen::class)
 @Composable
@@ -96,7 +98,7 @@ internal fun Browse(
               }
             },
             isLeadingButton = state.isEditing,
-            placeholder = { Text(LocalStrings.current.browseSearchHint) },
+            placeholder = { Text(stringResource(Res.string.browse_search_hint)) },
             trailing = {
               IconButton(
                 onClick = {

@@ -1,0 +1,12 @@
+<resources>
+  <string name="decks">Decks</string>
+  <string name="decks_tab_content_description">List of saved decks</string>
+  <string name="booster_packs">Packs</string>
+  <string name="booster_packs_tab_content_description">List of custom booster packs</string>
+  <string name="expansions">Expansions</string>
+  <string name="expansions_tab_content_description">List of expansion sets</string>
+  <string name="browse">Browse</string>
+  <string name="browse_tab_content_description">Browse all Pokemon cards</string>
+  <string name="settings">Settings</string>
+  <string name="settings_tab_content_description">Change application settings</string>
+</resources>

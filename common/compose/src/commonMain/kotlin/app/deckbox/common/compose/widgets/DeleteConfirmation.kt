@@ -27,7 +27,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.action_cancel
+import deckbox.common.compose.generated.resources.action_delete
+import deckbox.common.compose.generated.resources.action_delete_are_you_sure
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DeleteConfirmation(
@@ -57,7 +61,7 @@ fun DeleteConfirmation(
         LocalContentColor provides MaterialTheme.colorScheme.onError,
       ) {
         Text(
-          text = LocalStrings.current.actionDeleteAreYouSure,
+          text = stringResource(Res.string.action_delete_are_you_sure),
           style = MaterialTheme.typography.titleMedium,
         )
 
@@ -67,7 +71,7 @@ fun DeleteConfirmation(
           onClick = onCancel,
           colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
         ) {
-          Text(LocalStrings.current.actionCancel)
+          Text(stringResource(Res.string.action_cancel))
         }
 
         FilledTonalButton(
@@ -80,7 +84,7 @@ fun DeleteConfirmation(
             modifier = Modifier.size(ButtonDefaults.IconSize),
           )
           Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-          Text(LocalStrings.current.actionDelete)
+          Text(stringResource(Res.string.action_delete))
         }
       }
     }

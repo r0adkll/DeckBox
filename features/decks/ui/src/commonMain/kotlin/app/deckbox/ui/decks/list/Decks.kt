@@ -51,9 +51,10 @@ import app.deckbox.features.decks.api.ui.DeckCard
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.ui.decks.list.composables.FilterBar
 import app.deckbox.ui.decks.list.composables.WelcomeTips
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.decks
+import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
 import deckbox.features.decks.ui.generated.resources.import_deck_menu_header
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -75,7 +76,7 @@ internal fun Decks(
     topBar = {
       if (detailNavigationState is DetailNavigation.None) {
         DeckBoxRootAppBar(
-          title = LocalStrings.current.decks,
+          title = stringResource(Res.string.decks),
           actions = {
             DropdownIconButton(
               options = DeckImportOptions.entries,
@@ -122,7 +123,7 @@ internal fun Decks(
           }
         }
         ExtendedFloatingActionButton(
-          text = { Text(LocalStrings.current.fabActionNewDeckButton) },
+          text = { Text(stringResource(Res.string.fab_action_new_deck_button)) },
           icon = { Icon(Icons.Rounded.NewDeck, contentDescription = null) },
           expanded = isExpanded,
           onClick = { eventSink(DecksUiEvent.CreateNewDeck) },

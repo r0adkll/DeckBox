@@ -37,10 +37,12 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.IncrementCard
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NavigateBack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
 import app.deckbox.ui.decks.builder.composables.DeckBuilderBottomSheet
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.deck_title_no_name
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, DeckBuilderScreen::class)
 @Composable
@@ -65,7 +67,7 @@ fun DeckBuilder(
     title = {
       if (deckName.text.isBlank()) {
         AnnotatedString(
-          LocalStrings.current.deckTitleNoName,
+          stringResource(Res.string.deck_title_no_name),
           SpanStyle(
             fontStyle = FontStyle.Italic,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),

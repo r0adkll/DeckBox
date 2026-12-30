@@ -54,7 +54,6 @@ import app.deckbox.common.compose.icons.outline.Collection
 import app.deckbox.common.compose.icons.outline.Decks
 import app.deckbox.common.compose.navigation.DetailNavigation
 import app.deckbox.common.compose.navigation.LocalDetailNavigation
-import app.deckbox.common.resources.strings.DeckBoxStrings
 import app.deckbox.common.screens.BoosterPackScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.screens.DeckBoxScreen
@@ -66,7 +65,6 @@ import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.extensions.fluentIf
 import app.deckbox.shared.navigator.MainDetailNavigator
 import app.deckbox.shared.navigator.OpenUrlNavigator
-import cafe.adriel.lyricist.LocalStrings
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.NavigableCircuitContent
@@ -76,6 +74,19 @@ import com.slack.circuit.overlay.rememberOverlayHost
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuitx.gesturenavigation.GestureNavigationDecoration
+import deckbox.shared.generated.resources.Res
+import deckbox.shared.generated.resources.booster_packs
+import deckbox.shared.generated.resources.booster_packs_tab_content_description
+import deckbox.shared.generated.resources.browse
+import deckbox.shared.generated.resources.browse_tab_content_description
+import deckbox.shared.generated.resources.decks
+import deckbox.shared.generated.resources.decks_tab_content_description
+import deckbox.shared.generated.resources.expansions
+import deckbox.shared.generated.resources.expansions_tab_content_description
+import deckbox.shared.generated.resources.settings
+import deckbox.shared.generated.resources.settings_tab_content_description
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun Home(
@@ -121,8 +132,7 @@ internal fun Home(
     }
   }
 
-  val strings = LocalStrings.current
-  val navigationItems = remember { buildNavigationItems(strings) }
+  val navigationItems = remember { buildNavigationItems() }
 
   val overlayHost = rememberOverlayHost()
   PlatformBackHandler(overlayHost.currentOverlayData != null) {
@@ -253,7 +263,7 @@ private fun HomeNavigationBar(
             selected = selectedNavigation == item.screen,
           )
         },
-        label = { Text(text = item.label) },
+        label = { Text(text = stringResource(item.label)) },
         selected = selectedNavigation == item.screen,
         onClick = { onNavigationSelected(item.screen) },
       )
@@ -291,7 +301,7 @@ private fun HomeNavigationRail(
           )
         },
 //        alwaysShowLabel = false,
-        label = { Text(text = item.label) },
+        label = { Text(text = stringResource(item.label)) },
         selected = selectedNavigation == item.screen,
         onClick = { onNavigationSelected(item.screen) },
       )
@@ -302,10 +312,10 @@ private fun HomeNavigationRail(
       icon = {
         Icon(
           imageVector = Icons.Outlined.Settings,
-          contentDescription = LocalStrings.current.settingsTabContentDescription,
+          contentDescription = stringResource(Res.string.settings_tab_content_description),
         )
       },
-      label = { Text(text = LocalStrings.current.settings) },
+      label = { Text(text = stringResource(Res.string.settings)) },
       selected = false,
       onClick = { onNavigationSelected(SettingsScreen()) },
     )
@@ -331,10 +341,10 @@ private fun HomeNavigationDrawer(
         icon = {
           Icon(
             imageVector = item.iconImageVector,
-            contentDescription = item.contentDescription,
+            contentDescription = stringResource(item.contentDescription),
           )
         },
-        label = { Text(text = item.label) },
+        label = { Text(text = stringResource(item.label)) },
         selected = selectedNavigation == item.screen,
         onClick = { onNavigationSelected(item.screen) },
       )
@@ -348,13 +358,13 @@ private fun HomeNavigationItemIcon(item: HomeNavigationItem, selected: Boolean) 
     Crossfade(targetState = selected) { s ->
       Icon(
         imageVector = if (s) item.selectedImageVector else item.iconImageVector,
-        contentDescription = item.contentDescription,
+        contentDescription = stringResource(item.contentDescription),
       )
     }
   } else {
     Icon(
       imageVector = item.iconImageVector,
-      contentDescription = item.contentDescription,
+      contentDescription = stringResource(item.contentDescription),
     )
   }
 }
@@ -362,8 +372,8 @@ private fun HomeNavigationItemIcon(item: HomeNavigationItem, selected: Boolean) 
 @Immutable
 private data class HomeNavigationItem(
   val screen: Screen,
-  val label: String,
-  val contentDescription: String,
+  val label: StringResource,
+  val contentDescription: StringResource,
   val iconImageVector: ImageVector,
   val selectedImageVector: ImageVector? = null,
 )
@@ -384,33 +394,33 @@ internal enum class NavigationType {
   }
 }
 
-private fun buildNavigationItems(strings: DeckBoxStrings): List<HomeNavigationItem> {
+private fun buildNavigationItems(): List<HomeNavigationItem> {
   return listOf(
     HomeNavigationItem(
       screen = DecksScreen(),
-      label = strings.decks,
-      contentDescription = strings.decksTabContentDescription,
+      label = Res.string.decks,
+      contentDescription = Res.string.decks_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Decks,
       selectedImageVector = DeckBoxIcons.Filled.Decks,
     ),
     HomeNavigationItem(
       screen = BoosterPackScreen(),
-      label = strings.boosterPacks,
-      contentDescription = strings.boosterPacksTabContentDescription,
+      label = Res.string.booster_packs,
+      contentDescription = Res.string.booster_packs_tab_content_description,
       iconImageVector = Icons.Outlined.BoosterPack,
       selectedImageVector = Icons.Filled.BoosterPack,
     ),
     HomeNavigationItem(
       screen = ExpansionsScreen(),
-      label = strings.expansions,
-      contentDescription = strings.expansionsTabContentDescription,
+      label = Res.string.expansions,
+      contentDescription = Res.string.expansions_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Collection,
       selectedImageVector = DeckBoxIcons.Filled.Collection,
     ),
     HomeNavigationItem(
       screen = BrowseScreen(),
-      label = strings.browse,
-      contentDescription = strings.browseTabContentDescription,
+      label = Res.string.browse,
+      contentDescription = Res.string.browse_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Browse,
       selectedImageVector = DeckBoxIcons.Filled.Browse,
     ),

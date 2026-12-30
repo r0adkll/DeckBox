@@ -17,7 +17,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.PokemonEgg
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.decks_empty_state_message
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun EmptyState(
@@ -37,7 +39,7 @@ internal fun EmptyState(
     )
     Spacer(Modifier.height(16.dp))
     Text(
-      text = LocalStrings.current.decksEmptyStateMessage,
+      text = stringResource(Res.string.decks_empty_state_message),
       textAlign = TextAlign.Center,
       style = MaterialTheme.typography.bodyLarge,
     )

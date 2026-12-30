@@ -1,3 +1,19 @@
 <resources>
   <string name="import_deck_menu_header">Import Deck</string>
+  <string name="decks">Decks</string>
+  <string name="deck_last_updated">Last updated %1$s</string>
+  <string name="fab_action_new_deck_button">New deck</string>
+  <string name="import_text">Text</string>
+  <string name="import_text_title">Import Text</string>
+  <string name="tcg_player">TCGPlayer</string>
+  <string name="card_market">Cardmarket</string>
+  <string name="fab_action_import">Import deck</string>
+  <string name="decks_empty_state_message">Looks like you don't have any decks!\nTry building one or importing an existing deck to see them appear here</string>
+  <string name="deck_list_header_pokemon">Pokémon</string>
+  <string name="deck_list_header_trainer">Trainer</string>
+  <string name="deck_list_header_energy">Energy</string>
+  <string name="deck_title_no_name">Enter a name for your deck</string>
+  <string name="deck_no_name">Unnamed deck</string>
+  <string name="deck_picker_title">Choose a deck</string>
+  <string name="deck_picker_empty_message">You don't have any decks. Try creating one to start building.</string>
 </resources>

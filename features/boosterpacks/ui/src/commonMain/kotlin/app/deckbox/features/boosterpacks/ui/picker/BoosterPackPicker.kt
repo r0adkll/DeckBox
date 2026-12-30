@@ -41,8 +41,12 @@ import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.Boos
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.NewPackClick
 import app.deckbox.features.boosterpacks.ui.picker.composables.BoosterPackPickerItem
 import app.deckbox.features.boosterpacks.ui.picker.composables.NewBoosterPackItem
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
+import deckbox.features.boosterpacks.ui.generated.resources.booster_picker_empty_message
+import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
+import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
 private val EmptySheetHeightMax = 400.dp
@@ -122,7 +126,7 @@ private fun EmptyContent(
         modifier = Modifier.size(80.dp),
       )
     },
-    label = { Text(LocalStrings.current.boosterPickerEmptyMessage) },
+    label = { Text(stringResource(Res.string.booster_picker_empty_message)) },
     action = {
       FilledTonalIconButton(
         onClick = onNewClick,
@@ -130,7 +134,7 @@ private fun EmptyContent(
           Icon(Icons.Rounded.AddBoosterPack, contentDescription = null)
         },
         label = {
-          Text(LocalStrings.current.fabActionNewBoosterPack)
+          Text(stringResource(Res.string.fab_action_new_booster_pack))
         },
       )
     },
@@ -162,7 +166,7 @@ private fun LoadedContent(
   ) {
     item {
       Text(
-        text = LocalStrings.current.boosterPacksTitleLong,
+        text = stringResource(Res.string.booster_packs_title_long),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,

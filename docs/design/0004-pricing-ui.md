@@ -334,7 +334,7 @@ Module names follow the target standard in `CLAUDE.md`.
 | Module | Added | Changed or removed |
 |---|---|---|
 | `:core` (`app.deckbox.core.pricing`) | `Money`, `CardPrice`, `Valuation`, the currency-decimals table, `toMinorUnits`, `Card.cheapestPrice()`, `CardVariant.nearMintPrice()`, `isStale` | `core/extensions/TcgPlayerPrices.kt` and `CurrencyType` are deleted with the old model |
-| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `PriceDateLabel`, `ValueSummary`, `formatMoney`, condition and variant labels, their strings | Replaces `CurrencyFormatter` in `:common:resources:strings` |
+| `:ui:pricing` (new) | `PriceCard`, `VariantSelector`, `RawPriceTable`, `PriceDateLabel`, `ValueSummary`, `formatMoney`, condition and variant labels, their strings | Replaces `CurrencyFormatter` in `:common:compose` |
 | `:features:cards:ui` | `CardDetailUiState.prices` and events `SelectVariant`, `RetryPrices`, `RefreshPrices` | `TcgPlayerPriceCard`, `CardMarketPriceCard`, `PricingHeader`, `PriceUnit` deleted. `CollectionCard` lists the card's variants. The buy use of `OpenUrl` goes |
 | `:features:decks:api`, `:impl`, `:ui` | `DeckRepository.observeValue`, `refreshPrices`; `DeckBuilderUiState.value`; events `RetryValue`, `RefreshValue` | `DeckPrices`, `DeckPriceState`, `DeckPrice` deleted. The presenter no longer computes totals |
 | `:features:boosterpacks:api`, `:impl`, `:ui` | The same on the booster pack repository and builder | `PackPrices`, `PackPriceState`, `PackPrice` deleted |

@@ -78,6 +78,7 @@ Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
 - KSP1 can fail on the iOS targets with `lateinit property cleanFilenames has not been initialized` when its incremental caches come from another KSP version. Delete the `build/kspCaches` directories and build again.
+- After a module is removed or renamed, an iOS link can fail with `Unknown dependent library DeckBox...`. Delete the `build/kotlin-native-ic-cache` directories and build again.
 - After a public API change in `:core`, an incremental build can fail with `Cannot find an @Inject constructor or provider for: ...ShareManager`. The merge processor's incremental run deletes that module's generated hint without writing it again. Delete `features/sharing/impl/build` and build again. #407 removes the processor.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
@@ -100,7 +101,7 @@ Known problems with these commands:
 | Network | Ktor 2.3.13 |
 | Database | SQLDelight 2.0.2, Store5 |
 | Images | Coil 3.1.0 with its Ktor 2 fetcher, configured in `CoilAppInitializer`. 3.1.0 is the newest that does not raise Compose Multiplatform above 1.7 |
-| Strings | Lyricist 1.7.0 |
+| Strings | Compose Multiplatform resources, one `composeResources/values/<module_path>_strings.xml` per module (`decks_ui_strings.xml`, `common_compose_strings.xml`). The generated `Res` class is internal, so a string that two modules need is declared in both, as in Campfire |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 
 Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
@@ -111,7 +112,7 @@ Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 :androidApp, :desktopApp        app entry points
 :shared                         umbrella module and iOS framework; root UI and DI
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
-:common:{screens,compose,resources:strings,settings}
+:common:{screens,compose,settings}
 :common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
 :data:network:{api,impl}        pokemontcg.io client
 :data:db                        SQLDelight schema, adapters, mappers

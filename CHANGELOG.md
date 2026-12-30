@@ -18,6 +18,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 - Android 12 (API 31) is now the minimum supported version, and the app targets Android 16 (API 36)
 - Upgraded to Kotlin 2.2 with K2, Compose Multiplatform 1.7, AGP 8.13 and JDK 21
+- Strings are now Compose Multiplatform resources, one file per module. No text changed.
 - Images are loaded with Coil 3, and the image cache on disk is limited to 250 MB
 
 ### Deprecated

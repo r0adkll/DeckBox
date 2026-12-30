@@ -19,11 +19,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.Snorlax
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.generic_empty_cards_message
+import deckbox.common.compose.generated.resources.generic_search_empty
+import org.jetbrains.compose.resources.stringResource
 
 private val DefaultPaddingSize = 48.dp
 private val IconSpacing = 24.dp
@@ -71,7 +78,7 @@ fun DefaultEmptyView(
   action: (@Composable () -> Unit)? = null,
 ) {
   EmptyView(
-    label = { Text(LocalStrings.current.genericEmptyCardsMessage) },
+    label = { Text(stringResource(Res.string.generic_empty_cards_message)) },
     image = {
       Image(
         DeckBoxIcons.Snorlax,
@@ -90,7 +97,7 @@ fun SearchEmptyView(
   modifier: Modifier = Modifier,
 ) {
   EmptyView(
-    label = { Text(LocalStrings.current.genericSearchEmpty(query)) },
+    label = { Text(searchEmptyMessage(query)) },
     image = {
       Image(
         DeckBoxIcons.Psyduck,
@@ -100,4 +107,18 @@ fun SearchEmptyView(
     },
     modifier = modifier.fillMaxSize(),
   )
+}
+
+/**
+ * The search empty message, with the quoted [query] in bold.
+ */
+@Composable
+private fun searchEmptyMessage(query: String?): AnnotatedString {
+  val quotedQuery = "\"${query ?: "???"}\""
+  val message = stringResource(Res.string.generic_search_empty, quotedQuery)
+  return buildAnnotatedString {
+    append(message)
+    val start = message.indexOf(quotedQuery)
+    addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + quotedQuery.length)
+  }
 }

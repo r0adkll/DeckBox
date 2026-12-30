@@ -17,11 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.deckbox.common.resources.strings.CurrencyFormatter
+import app.deckbox.common.compose.CurrencyFormatter
 import app.deckbox.core.CurrencyType
 import app.deckbox.ui.decks.builder.DeckPrice
 import app.deckbox.ui.decks.builder.DeckPriceState
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.card_market
+import deckbox.features.decks.ui.generated.resources.deck_last_updated
+import deckbox.features.decks.ui.generated.resources.tcg_player
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DeckPrices(
@@ -34,7 +38,7 @@ internal fun DeckPrices(
   ) {
     prices.tcgPlayer?.let { price ->
       PriceRow(
-        label = LocalStrings.current.tcgPlayer,
+        label = stringResource(Res.string.tcg_player),
         price = price,
         currencyType = CurrencyType.USD,
       )
@@ -42,7 +46,7 @@ internal fun DeckPrices(
 
     prices.cardMarket?.let { price ->
       PriceRow(
-        label = LocalStrings.current.cardMarket,
+        label = stringResource(Res.string.card_market),
         price = price,
         currencyType = CurrencyType.EUR,
       )
@@ -75,7 +79,7 @@ private fun PriceRow(
           style = MaterialTheme.typography.titleSmall,
         )
         Text(
-          text = LocalStrings.current.deckLastUpdated(price.lastUpdated),
+          text = stringResource(Res.string.deck_last_updated, price.lastUpdated),
           style = MaterialTheme.typography.labelSmall,
         )
       }

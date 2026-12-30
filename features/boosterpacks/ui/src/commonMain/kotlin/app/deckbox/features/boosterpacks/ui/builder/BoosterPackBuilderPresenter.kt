@@ -31,10 +31,13 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Na
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.deck_list_header_energy
+import deckbox.features.boosterpacks.ui.generated.resources.deck_list_header_pokemon
+import deckbox.features.boosterpacks.ui.generated.resources.deck_list_header_trainer
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, BoosterPackBuilderScreen::class)
 @Inject
@@ -105,19 +109,19 @@ class BoosterPackBuilderPresenter(
             CardUiModel.SectionHeader(
               superType = SuperType.POKEMON,
               count = pokemonUiModels.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderPokemon },
+              title = { stringResource(Res.string.deck_list_header_pokemon) },
             ),
           ) + trainers.prependIfNotEmpty(
             CardUiModel.SectionHeader(
               superType = SuperType.TRAINER,
               count = trainers.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderTrainer },
+              title = { stringResource(Res.string.deck_list_header_trainer) },
             ),
           ) + energy.prependIfNotEmpty(
             CardUiModel.SectionHeader(
               superType = SuperType.ENERGY,
               count = energy.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderEnergy },
+              title = { stringResource(Res.string.deck_list_header_energy) },
             ),
           )
         }.map { it.toImmutableList() }

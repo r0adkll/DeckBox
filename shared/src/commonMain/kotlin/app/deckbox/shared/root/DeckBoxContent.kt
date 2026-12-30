@@ -15,7 +15,6 @@ import app.deckbox.common.compose.extensions.shouldUseDynamicColors
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.shared.navigator.OpenUrlNavigator
-import cafe.adriel.lyricist.ProvideStrings
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -48,23 +47,21 @@ fun DeckBoxContentWithInsets(
     OpenUrlNavigator(navigator, onOpenUrl)
   }
 
-  ProvideStrings {
-    CompositionLocalProvider(
-      LocalWindowSizeClass provides currentWindowSizeClass(),
-      LocalRetainedStateRegistry provides continuityRetainedStateRegistry(),
-    ) {
-      CircuitCompositionLocals(circuit) {
-        DeckBoxTheme(
-          useDarkColors = settings.shouldUseDarkColors(),
-          useDynamicColors = settings.shouldUseDynamicColors(),
-        ) {
-          Home(
-            backstack = backstack,
-            navigator = urlNavigator,
-            windowInsets = windowInsets,
-            modifier = modifier,
-          )
-        }
+  CompositionLocalProvider(
+    LocalWindowSizeClass provides currentWindowSizeClass(),
+    LocalRetainedStateRegistry provides continuityRetainedStateRegistry(),
+  ) {
+    CircuitCompositionLocals(circuit) {
+      DeckBoxTheme(
+        useDarkColors = settings.shouldUseDarkColors(),
+        useDynamicColors = settings.shouldUseDynamicColors(),
+      ) {
+        Home(
+          backstack = backstack,
+          navigator = urlNavigator,
+          windowInsets = windowInsets,
+          modifier = modifier,
+        )
       }
     }
   }

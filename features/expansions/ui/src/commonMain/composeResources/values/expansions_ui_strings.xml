@@ -1,0 +1,15 @@
+<resources>
+  <string name="standard_legality">Standard</string>
+  <string name="expanded_legality">Expanded</string>
+  <string name="unlimited_legality">Unlimited</string>
+  <string name="expansion_release_date">Released on %1$s</string>
+  <string name="collection">Collection</string>
+  <string name="collection_count_of_total">%1$d of %2$d</string>
+  <string name="expansion_search_hint">Search expansions</string>
+  <string name="expansion_search_empty_message">No expansions found for %1$s, please try searching again</string>
+  <string name="expansions_empty_message">No expansions found. Please check another castle.</string>
+  <string name="expansions_error_message">Uh-oh! Looks like the expansion sets failed to load.</string>
+  <string name="fab_action_edit_collection">Edit collection</string>
+  <string name="collection_editing_title">Editing collection</string>
+  <string name="favorites">Favorites</string>
+</resources>
