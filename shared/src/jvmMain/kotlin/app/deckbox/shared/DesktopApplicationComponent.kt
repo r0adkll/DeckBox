@@ -9,6 +9,7 @@ import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
 import app.deckbox.shared.di.SharedAppComponent
+import coil3.PlatformContext
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import java.util.prefs.Preferences
 import me.tatarka.inject.annotations.Provides
@@ -30,6 +31,9 @@ abstract class DesktopApplicationComponent : SharedAppComponent {
   @AppScope
   @Provides
   fun providePreferences(): Preferences = Preferences.userRoot().node("app.deckbox")
+
+  @Provides
+  fun providePlatformContext(): PlatformContext = PlatformContext.INSTANCE
 
   @Provides
   fun provideDensity(): Density = Density(density = 1f) // FIXME

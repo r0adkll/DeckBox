@@ -23,11 +23,8 @@ import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationCompo
 fun main() = application {
   val applicationComponent = remember {
     DesktopApplicationComponent.createMergedDesktopApplicationComponent()
+      .also { it.initializers.initialize() }
   }
-
-//    LaunchedEffect(applicationComponent) {
-//        applicationComponent.initializers.initialize()
-//    }
 
   Window(
     title = "DeckBox",

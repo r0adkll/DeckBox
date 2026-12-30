@@ -10,14 +10,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.seiko.imageloader.model.ImageEvent
-import com.seiko.imageloader.rememberImageAction
-import com.seiko.imageloader.rememberImageActionPainter
+import app.deckbox.common.compose.imageloading.isLoading
+import coil3.compose.rememberAsyncImagePainter
 
 @Composable
 fun Avatar(
@@ -47,17 +47,18 @@ fun ImageAvatar(
     )
   },
 ) {
-  val action by rememberImageAction(url)
+  val painter = rememberAsyncImagePainter(url)
+  val imageState by painter.state.collectAsState()
 
   Avatar(modifier) {
     Image(
       modifier = Modifier
         .fillMaxSize()
         .padding(8.dp),
-      painter = rememberImageActionPainter(action),
+      painter = painter,
       contentDescription = contentDescription,
     )
-    if (action is ImageEvent) {
+    if (imageState.isLoading) {
       progress()
     }
   }

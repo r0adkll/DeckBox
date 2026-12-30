@@ -22,7 +22,7 @@ import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Expansion
 import cafe.adriel.lyricist.LocalStrings
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 @Composable
 internal fun SmallExpansionCard(
@@ -38,7 +38,7 @@ internal fun SmallExpansionCard(
   ) {
     CardHeader(
       leading = {
-        val logoPainter = rememberImagePainter(expansion.images.logo)
+        val logoPainter = rememberAsyncImagePainter(expansion.images.logo)
         Image(
           painter = logoPainter,
           contentDescription = "${expansion.name} Logo",

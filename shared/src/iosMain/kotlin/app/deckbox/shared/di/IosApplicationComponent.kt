@@ -7,6 +7,7 @@ import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
+import coil3.PlatformContext
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import kotlin.experimental.ExperimentalNativeApi
 import me.tatarka.inject.annotations.Provides
@@ -37,6 +38,9 @@ abstract class IosApplicationComponent() : SharedAppComponent {
 
   @Provides
   fun provideNsUserDefaults(): NSUserDefaults = NSUserDefaults.standardUserDefaults
+
+  @Provides
+  fun providePlatformContext(): PlatformContext = PlatformContext.INSTANCE
 
   companion object
 }

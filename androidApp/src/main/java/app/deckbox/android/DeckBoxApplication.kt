@@ -17,5 +17,6 @@ class DeckBoxApplication : Application() {
   override fun onCreate() {
     super.onCreate()
     Heartwood.grow(AndroidBark())
+    component.initializers.initialize()
   }
 }

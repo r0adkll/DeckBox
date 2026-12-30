@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -30,11 +31,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
-import com.seiko.imageloader.model.ImageEvent
-import com.seiko.imageloader.rememberImageAction
-import com.seiko.imageloader.rememberImageActionPainter
+import coil3.compose.rememberAsyncImagePainter
 import com.valentinilk.shimmer.shimmer
 
 val CardCornerRadius = 8.dp
@@ -62,18 +62,17 @@ fun PokemonCard(
       )
     },
   ) {
-    val imageAction by key(url) {
-      rememberImageAction(url)
-    }
+    val painter = key(url) { rememberAsyncImagePainter(url) }
+    val imageState by key(url) { painter.state.collectAsState() }
 
     Image(
-      painter = rememberImageActionPainter(imageAction),
+      painter = painter,
       contentDescription = name,
       modifier = Modifier.fillMaxSize(),
     )
 
     PokemonCardLoadingContent(
-      isLoading = imageAction is ImageEvent,
+      isLoading = imageState.isLoading,
     )
   }
 }
@@ -117,17 +116,16 @@ fun PokemonCard(
     },
   ) {
     val isLoading = if (card != null) {
-      val imageAction by key(card.id) {
-        rememberImageAction(card.image.small)
-      }
+      val painter = key(card.id) { rememberAsyncImagePainter(card.image.small) }
+      val imageState by key(card.id) { painter.state.collectAsState() }
 
       Image(
-        painter = rememberImageActionPainter(imageAction),
+        painter = painter,
         contentDescription = card.name,
         modifier = Modifier.fillMaxSize(),
       )
 
-      imageAction is ImageEvent
+      imageState.isLoading
     } else {
       true
     }

@@ -23,7 +23,7 @@ kotlin {
         api(libs.circuit.overlay)
         api(libs.compose.material3.windowsizeclass)
         api(libs.insetsx)
-        api(libs.imageloader)
+        api(libs.coil.compose)
         api(libs.materialcolorsutilities)
 
         api(compose.foundation)
@@ -35,6 +35,8 @@ kotlin {
 
         api(libs.paging.common)
         api(libs.paging.compose)
+
+        implementation(libs.coil.network.ktor2)
       }
     }
 

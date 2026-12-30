@@ -30,7 +30,7 @@ import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Legality
 import cafe.adriel.lyricist.LocalStrings
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 @Composable
 internal fun LargeExpansionCard(
@@ -136,7 +136,7 @@ private fun Logo(
   url: String,
   modifier: Modifier = Modifier,
 ) {
-  val logoPainter = key(url) { rememberImagePainter(url) }
+  val logoPainter = key(url) { rememberAsyncImagePainter(url) }
   Image(
     painter = logoPainter,
     contentDescription = "Logo", // TODO Lyracist

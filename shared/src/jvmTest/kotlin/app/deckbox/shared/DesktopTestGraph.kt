@@ -14,3 +14,8 @@ fun createDesktopCircuit(): Circuit {
   val windowComponent = applicationComponent.createWindowComponent() as WindowComponent
   return windowComponent.circuit
 }
+
+/** Runs the app initializers the way `desktopApp`'s `Main.kt` does. */
+fun initializeDesktopApp() {
+  DesktopApplicationComponent.createMergedDesktopApplicationComponent().initializers.initialize()
+}

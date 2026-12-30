@@ -32,7 +32,7 @@ import app.deckbox.ui.filter.spec.ExpansionsFilterAction.AllStandard
 import app.deckbox.ui.filter.spec.ExpansionsFilterAction.DeselectFormat
 import app.deckbox.ui.filter.spec.ExpansionsFilterAction.RemoveExpansion
 import app.deckbox.ui.filter.widgets.Chip
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 sealed interface ExpansionsFilterAction : FilterAction {
 
@@ -240,7 +240,7 @@ object ExpansionsFilterSpec : FilterSpec() {
       ),
       leadingContent = {
         val painter = key(expansion.images.symbol) {
-          rememberImagePainter(expansion.images.symbol)
+          rememberAsyncImagePainter(expansion.images.symbol)
         }
         Image(
           painter = painter,

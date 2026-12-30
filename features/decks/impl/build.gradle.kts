@@ -22,7 +22,7 @@ kotlin {
 
         implementation(compose.runtime)
         implementation(compose.ui)
-        implementation(libs.imageloader)
+        implementation(libs.coil.compose)
         implementation(libs.store)
         implementation(libs.kotlinx.atomicfu)
       }

@@ -9,6 +9,7 @@ import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
 import app.deckbox.shared.di.SharedAppComponent
+import coil3.PlatformContext
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import kotlininject.merge.app.deckbox.android.di.MergedAndroidAppComponent
 import me.tatarka.inject.annotations.Provides
@@ -33,6 +34,9 @@ abstract class AndroidAppComponent(
       versionCode = packageInfo.versionCode,
     )
   }
+
+  @Provides
+  fun providePlatformContext(application: Application): PlatformContext = application
 
   companion object
 }
