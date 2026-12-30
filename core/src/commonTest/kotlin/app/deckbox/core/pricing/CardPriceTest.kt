@@ -36,7 +36,6 @@ class CardPriceTest {
       "perfect" to fetched("v", raw(5.0).copy(isPerfect = true)),
       "signed" to fetched("v", raw(5.0).copy(isSigned = true)),
       "error" to fetched("v", raw(5.0).copy(isError = true)),
-      "graded only and never fetched raw" to neverFetched("v").copy(gradedPrices = listOf(graded(500.0))),
       "graded only and no raw" to fetched("v").copy(gradedPrices = listOf(graded(500.0))),
     )
     for ((name, variant) in cases) {

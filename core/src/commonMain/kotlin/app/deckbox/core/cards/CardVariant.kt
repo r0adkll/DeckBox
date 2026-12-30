@@ -11,9 +11,11 @@ import kotlinx.serialization.Transient
  *
  * @property name an open string supplied by Scrydex, such as `reverseHolofoil`; there is no published list
  * @property rawPrices null when never fetched, empty when fetched and there are none
- * @property gradedPrices the same; may be older than [pricesFetchedAt] (section 6)
+ * @property gradedPrices the same, and always null while [rawPrices] is; may be older than [pricesFetchedAt]
+ * (section 6)
  * @property pricesFetchedAt when [rawPrices] came from Scrydex; null exactly when they are
- * @throws IllegalArgumentException if only one of [rawPrices] and [pricesFetchedAt] is null
+ * @throws IllegalArgumentException if only one of [rawPrices] and [pricesFetchedAt] is null, or if [gradedPrices] is
+ * set while [rawPrices] is null
  */
 @Serializable
 data class CardVariant(
@@ -29,6 +31,7 @@ data class CardVariant(
 ) {
   init {
     require((rawPrices == null) == (pricesFetchedAt == null)) { "Raw prices and their fetch time are set together" }
+    require(gradedPrices == null || rawPrices != null) { "Graded prices are never set without raw prices" }
   }
 }
 
