@@ -18,6 +18,7 @@ fun rememberShimmer(
     }
 }
 
+@ConsistentCopyVisibility
 data class Shimmer internal constructor(
     internal val theme: ShimmerTheme,
     internal val effect: ShimmerEffect,

@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -50,24 +51,28 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
         }
 
         compilations.configureEach {
-          compilerOptions.configure {
-            // Enable debug symbols:
-            // https://kotlinlang.org/docs/native-ios-symbolication.html
-            freeCompilerArgs.add("-Xadd-light-debug=enable")
+          compileTaskProvider.configure {
+            compilerOptions {
+              // Enable debug symbols:
+              // https://kotlinlang.org/docs/native-ios-symbolication.html
+              freeCompilerArgs.add("-Xadd-light-debug=enable")
 
-            // Various opt-ins
-            freeCompilerArgs.addAll(
-              "-opt-in=kotlinx.cinterop.ExperimentalForeignApi",
-              "-opt-in=kotlinx.cinterop.BetaInteropApi",
-            )
+              // Various opt-ins
+              freeCompilerArgs.addAll(
+                "-opt-in=kotlinx.cinterop.ExperimentalForeignApi",
+                "-opt-in=kotlinx.cinterop.BetaInteropApi",
+              )
+            }
           }
         }
       }
 
       targets.configureEach {
         compilations.configureEach {
-          compilerOptions.configure {
-            freeCompilerArgs.add("-Xexpect-actual-classes")
+          compileTaskProvider.configure {
+            compilerOptions {
+              freeCompilerArgs.add("-Xexpect-actual-classes")
+            }
           }
         }
       }
@@ -103,7 +108,7 @@ fun Project.addKspDependencyForCommon(dependencyNotation: Any) {
     add("kspCommonMainMetadata", dependencyNotation)
   }
 
-  tasks.withType<org.jetbrains.kotlin.gradle.dsl.KotlinCompile<*>>().all {
+  tasks.withType<KotlinCompilationTask<*>>().all {
     if (name != "kspCommonMainKotlinMetadata") {
       dependsOn("kspCommonMainKotlinMetadata")
     }

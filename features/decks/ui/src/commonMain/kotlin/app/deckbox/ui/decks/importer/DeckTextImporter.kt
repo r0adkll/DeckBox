@@ -2,13 +2,14 @@ package app.deckbox.ui.decks.importer
 
 import DeckBoxAppBar
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ClearAll
@@ -28,13 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.UrlAnnotation
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withAnnotation
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -47,7 +49,9 @@ import com.moriatsushi.insetsx.imePadding
 import com.moriatsushi.insetsx.systemBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSoftwareKeyboardApi::class, ExperimentalTextApi::class)
+private const val LimitlessTcgUrl = "https://limitlesstcg.com"
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSoftwareKeyboardApi::class)
 @CircuitInject(MergeActivityScope::class, DeckTextImporterScreen::class)
 @Composable
 fun DeckTextImporter(
@@ -125,15 +129,19 @@ fun DeckTextImporter(
             append("Paste your decklist from Pokemon Trading Card Game Online or other sources such as ")
 
             val linkColor = MaterialTheme.colorScheme.tertiary
-            withAnnotation(UrlAnnotation("https://limitlesstcg.com")) {
-              withStyle(
-                SpanStyle(
-                  color = linkColor,
-                  textDecoration = TextDecoration.Underline,
+            withLink(
+              LinkAnnotation.Url(
+                url = LimitlessTcgUrl,
+                styles = TextLinkStyles(
+                  SpanStyle(
+                    color = linkColor,
+                    textDecoration = TextDecoration.Underline,
+                  ),
                 ),
-              ) {
-                append("LimitlessTCG.com")
-              }
+                linkInteractionListener = { eventSink(DeckTextImporterUiEvent.OpenUrl(LimitlessTcgUrl)) },
+              ),
+            ) {
+              append("LimitlessTCG.com")
             }
             append(
               " here. The items in your decklist must follow this format to import correctly " +
@@ -158,20 +166,18 @@ fun DeckTextImporter(
             )
           }
 
-          ClickableText(
+          BasicText(
             text = annotatedString,
             style = MaterialTheme.typography.bodyLarge.copy(
               color = MaterialTheme.typography.bodyLarge.color.copy(alpha = .5f),
             ),
-            onClick = { offset ->
-              val urlAnnotations = annotatedString.getUrlAnnotations(offset, offset)
-              urlAnnotations.firstOrNull()?.let { urlAnnotation ->
-                eventSink(DeckTextImporterUiEvent.OpenUrl(urlAnnotation.item.url))
-              } ?: focusRequester.requestFocus()
-            },
             modifier = Modifier
               .fillMaxSize()
-              .zIndex(1f),
+              .zIndex(1f)
+              .pointerInput(focusRequester) {
+                // Taps on the link are consumed by its LinkAnnotation
+                detectTapGestures { focusRequester.requestFocus() }
+              },
           )
         }
       }

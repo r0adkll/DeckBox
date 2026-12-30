@@ -3,6 +3,7 @@
 plugins {
   id("app.deckbox.android.application")
   id("app.deckbox.kotlin.android")
+  alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.ksp)
 }
 
@@ -24,10 +25,6 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
-  }
-
-  composeOptions {
-    kotlinCompilerExtensionVersion = "1.5.14"
   }
 
   packaging {

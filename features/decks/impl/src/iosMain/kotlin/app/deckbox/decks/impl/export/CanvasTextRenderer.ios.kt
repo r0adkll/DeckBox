@@ -13,10 +13,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import org.jetbrains.skia.Color
 import org.jetbrains.skia.Font
+import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.FontStyle
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.TextLine
-import org.jetbrains.skia.Typeface
 
 actual fun DrawScope.renderCardCount(
   textSize: TextUnit,
@@ -29,7 +29,7 @@ actual fun DrawScope.renderCardCount(
   val textLine = TextLine.make(
     text = count.toString(),
     font = Font(
-      typeface = Typeface.makeFromName(null, FontStyle.BOLD),
+      typeface = FontMgr.default.legacyMakeTypeface("", FontStyle.BOLD),
       size = textSize.toPx(),
     ),
   )

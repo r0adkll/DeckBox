@@ -5,6 +5,17 @@ plugins {
 }
 
 kotlin {
+  androidTarget {
+    compilerOptions {
+      // K2 no longer sees @Parcelize through the expect/actual typealias, so name our annotation explicitly.
+      // https://kotlinlang.org/docs/whatsnew20.html
+      freeCompilerArgs.addAll(
+        "-P",
+        "plugin:org.jetbrains.kotlin.parcelize:additionalAnnotation=app.deckbox.common.screens.CommonParcelize",
+      )
+    }
+  }
+
   sourceSets {
     commonMain {
       dependencies {

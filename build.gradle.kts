@@ -11,6 +11,7 @@ plugins {
   alias(libs.plugins.cacheFixPlugin) apply false
   alias(libs.plugins.composeMultiplatform) apply false
   alias(libs.plugins.kotlin.android) apply false
+  alias(libs.plugins.kotlin.compose) apply false
   alias(libs.plugins.kotlin.parcelize) apply false
   alias(libs.plugins.kotlin.serialization) apply false
   alias(libs.plugins.ksp) apply false
@@ -32,6 +33,12 @@ allprojects {
     compilerOptions {
       // Treat all Kotlin warnings as errors
       allWarningsAsErrors.set(true)
+
+      // KSP1 pins its own tasks to language version 1.9, which Kotlin 2.2 warns about. This silences only
+      // that warning, and only for the KSP tasks. Remove with KSP in https://github.com/r0adkll/DeckBox/issues/407.
+      if (this@configureEach.name.startsWith("ksp")) {
+        freeCompilerArgs.add("-Xsuppress-version-warnings")
+      }
 
       if (project.hasProperty("deckbox.enableComposeCompilerReports") && projectName != ":common:compose") {
         freeCompilerArgs.addAll(
