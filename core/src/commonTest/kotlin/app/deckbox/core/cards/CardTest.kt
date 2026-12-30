@@ -7,7 +7,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import kotlin.test.Test
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 class CardTest {
 

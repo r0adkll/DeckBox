@@ -3,7 +3,7 @@ package app.deckbox.core.pricing
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.model.Stacked
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * What a deck or booster pack is worth at each card's [cheapestPrice]. Design 0004, section 4 and Appendix A.

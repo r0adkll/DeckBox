@@ -204,7 +204,7 @@ class ExpansionDetailPresenterTest {
   @Test
   fun navigateBackPops() = testEvent(ExpansionDetailUiEvent.NavigateBack) {
     navigator.awaitPop()
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test

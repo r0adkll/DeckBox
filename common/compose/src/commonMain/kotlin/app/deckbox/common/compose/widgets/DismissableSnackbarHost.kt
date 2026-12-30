@@ -7,7 +7,6 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,24 +18,15 @@ fun DismissableSnackbarHost(
   hostState: SnackbarHostState,
   modifier: Modifier = Modifier,
 ) {
-  val dismissSnackbarState = rememberSwipeToDismissBoxState(
-    confirmValueChange = { value ->
-      if (value != SwipeToDismissBoxValue.Settled) {
-        hostState.currentSnackbarData?.dismiss()
-        true
-      } else {
-        false
-      }
-    },
-  )
-
   SnackbarHost(
     hostState = hostState,
     modifier = modifier,
   ) { data ->
     SwipeToDismissBox(
-      state = dismissSnackbarState,
+      // Each snackbar needs its own state, as one that has been swiped away stays dismissed
+      state = rememberSwipeToDismissBoxState(),
       backgroundContent = {},
+      onDismiss = { data.dismiss() },
       content = { Snackbar(snackbarData = data) },
       modifier = Modifier
         .padding(horizontal = 16.dp)

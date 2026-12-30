@@ -49,7 +49,7 @@ fun EditingAppBar(
     },
     scrollBehavior = scrollBehavior,
     modifier = modifier,
-    colors = TopAppBarDefaults.largeTopAppBarColors(
+    colors = TopAppBarDefaults.topAppBarColors(
       containerColor = containerColor,
     ),
   )

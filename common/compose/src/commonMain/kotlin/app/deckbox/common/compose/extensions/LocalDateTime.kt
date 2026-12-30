@@ -8,11 +8,11 @@ import deckbox.common.compose.generated.resources.time_ago_minutes
 import deckbox.common.compose.generated.resources.time_ago_months
 import deckbox.common.compose.generated.resources.time_ago_now
 import deckbox.common.compose.generated.resources.time_ago_years
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant

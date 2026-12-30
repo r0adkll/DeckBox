@@ -293,7 +293,7 @@ class CardDetailPresenterTest {
   @Test
   fun navigateBackPops() = testEvent(CardDetailUiEvent.NavigateBack) {
     navigator.awaitPop()
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -452,7 +452,7 @@ class CardDetailPresenterTest {
       awaitItem().eventSink(event)
       val state = awaitSettledItem(this@runTest)
       assertions()
-      navigator.expectNoEvents()
+      navigator.expectNoGoToEvents()
       assertThat(state.uiMessage).isNotNull()
 
       state.eventSink(CardDetailUiEvent.ClearUiMessage(state.uiMessage!!.id))

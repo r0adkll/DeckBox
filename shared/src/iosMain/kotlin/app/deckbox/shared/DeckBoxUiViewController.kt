@@ -4,11 +4,12 @@
 package app.deckbox.shared
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.interop.LocalUIViewController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import app.deckbox.common.screens.DecksScreen
@@ -26,7 +27,7 @@ typealias DeckBoxUiViewController = () -> UIViewController
 fun DeckBoxUiViewController(
   deckBoxContent: DeckBoxContent,
 ): UIViewController = ComposeUIViewController {
-  val backstack = rememberSaveableBackStack(listOf(DecksScreen()))
+  val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
   val navigator = rememberCircuitNavigator(backstack, onRootPop = { /* no-op */ })
 
   val uiViewController = LocalUIViewController.current

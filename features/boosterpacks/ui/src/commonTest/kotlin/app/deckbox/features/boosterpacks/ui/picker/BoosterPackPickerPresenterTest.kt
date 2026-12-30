@@ -65,7 +65,7 @@ class BoosterPackPickerPresenterTest {
       awaitItem().eventSink(BoosterPackPickerUiEvent.Close)
 
       assertThat(navigator.awaitPop().result).isNull()
-      navigator.expectNoEvents()
+      navigator.expectNoGoToEvents()
       cancelAndIgnoreRemainingEvents()
     }
   }

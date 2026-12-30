@@ -25,6 +25,13 @@ allprojects {
       // Treat all Kotlin warnings as errors
       allWarningsAsErrors.set(true)
 
+      // Compose Multiplatform 1.10 and AndroidX publish shared source sets with the same library names, and the
+      // compiler warns about each pair when it compiles our shared iOS metadata. There is no flag for that warning.
+      // The same sources are still compiled with warnings as errors, once per target.
+      if (this@configureEach.name == "compileIosMainKotlinMetadata") {
+        allWarningsAsErrors.set(false)
+      }
+
       // KSP1 pins its own tasks to language version 1.9, which Kotlin 2.2 warns about. This silences only
       // that warning, and only for the KSP tasks. Remove with KSP in https://github.com/r0adkll/DeckBox/issues/407.
       if (this@configureEach.name.startsWith("ksp")) {

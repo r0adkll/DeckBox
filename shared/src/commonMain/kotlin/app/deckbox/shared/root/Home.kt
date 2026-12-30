@@ -73,7 +73,7 @@ import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.overlay.rememberOverlayHost
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
-import com.slack.circuitx.gesturenavigation.GestureNavigationDecoration
+import com.slack.circuitx.gesturenavigation.GestureNavigationDecorationFactory
 import deckbox.shared.generated.resources.Res
 import deckbox.shared.generated.resources.booster_packs
 import deckbox.shared.generated.resources.booster_packs_tab_content_description
@@ -100,7 +100,9 @@ internal fun Home(
     NavigationType.forWindowSizeSize(windowSizeClass)
   }
 
-  val detailBackStack = rememberSaveableBackStack(listOf(RootScreen()))
+  // The list must be remembered. The back stack is recreated when it changes, and screens such as
+  // RootScreen have no equals().
+  val detailBackStack = rememberSaveableBackStack(remember { listOf(RootScreen()) })
   val detailNavigator = rememberCircuitNavigator(detailBackStack) {
     detailBackStack.popUntil { false }
     detailBackStack.push(RootScreen())
@@ -214,9 +216,11 @@ internal fun Home(
           NavigableCircuitContent(
             navigator = mainDetailNavigator,
             backStack = backstack,
-            decoration = GestureNavigationDecoration(
-              onBackInvoked = mainDetailNavigator::pop,
-            ),
+            decoratorFactory = remember(mainDetailNavigator) {
+              GestureNavigationDecorationFactory(
+                onBackInvoked = { mainDetailNavigator.pop() },
+              )
+            },
             modifier = Modifier
               .weight(1f)
               .fillMaxHeight(),

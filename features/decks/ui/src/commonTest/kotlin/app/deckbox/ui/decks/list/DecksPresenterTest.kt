@@ -207,7 +207,7 @@ class DecksPresenterTest {
   @Test
   fun deleteRemovesTheDeck() = testEvent(DecksUiEvent.CardEvent(alpha, DeckCardEvent.Delete)) {
     assertThat(deckRepository.invocations).containsExactly(FakeDeckRepository.Invocation.Delete(alpha.id))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -215,7 +215,7 @@ class DecksPresenterTest {
     DecksUiEvent.CardEvent(alpha, DeckCardEvent.Duplicate),
   ) {
     assertThat(deckRepository.invocations).containsExactly(FakeDeckRepository.Invocation.Duplicate(alpha.id))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test

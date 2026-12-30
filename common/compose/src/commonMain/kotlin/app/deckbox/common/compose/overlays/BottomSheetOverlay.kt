@@ -33,7 +33,6 @@ import com.slack.circuit.overlay.OverlayNavigator
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 
 class BottomSheetOverlay<Model : Any, Result : Any>(
@@ -135,13 +134,14 @@ suspend fun <ResponseT> OverlayHost.showBottomSheetScreen(
         val overlayNavigator = object : Navigator {
 
           @Suppress("UNCHECKED_CAST")
-          override fun goTo(screen: Screen) {
+          override fun goTo(screen: Screen): Boolean {
             if (screen is OverlayResultScreen<*>) {
               bark { "Result: ${(screen as? OverlayResultScreen<ResponseT>)?.result}" }
               navigator.finish(
                 screen as? OverlayResultScreen<ResponseT>
                   ?: error("Incorrect result type for the current overlay"),
               )
+              return true
             } else {
               error("Navigation not supported in overlays")
             }
@@ -151,7 +151,7 @@ suspend fun <ResponseT> OverlayHost.showBottomSheetScreen(
             TODO("Not yet implemented")
           }
 
-          override fun peekBackStack(): ImmutableList<Screen> {
+          override fun peekBackStack(): List<Screen> {
             TODO("Not yet implemented")
           }
 
@@ -160,7 +160,7 @@ suspend fun <ResponseT> OverlayHost.showBottomSheetScreen(
             return null
           }
 
-          override fun resetRoot(newRoot: Screen, saveState: Boolean, restoreState: Boolean): ImmutableList<Screen> {
+          override fun resetRoot(newRoot: Screen, options: Navigator.StateOptions): List<Screen> {
             error("Operation not allowed in overlays")
           }
         }

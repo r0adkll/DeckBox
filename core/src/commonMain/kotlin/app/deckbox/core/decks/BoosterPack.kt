@@ -1,7 +1,7 @@
 package app.deckbox.core.decks
 
 import app.deckbox.core.games.Game
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * A user-defined bundle of cards for one game that can be added to decks together, without its cards. Design 0001,

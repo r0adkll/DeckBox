@@ -9,7 +9,6 @@ import com.slack.circuit.overlay.OverlayNavigator
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
-import kotlinx.collections.immutable.ImmutableList
 
 class FullScreenOverlay<S : Screen>(private val screen: S) : Overlay<Unit> {
   @Composable
@@ -29,7 +28,7 @@ private class DispatchingOverlayNavigator(
   private val navigator: OverlayNavigator<Unit>,
 //  private val conditionalSystemUiColors: ConditionalSystemUiColors,
 ) : Navigator {
-  override fun goTo(screen: Screen) {
+  override fun goTo(screen: Screen): Boolean {
     error("goTo() is not supported in full screen overlays!")
   }
 
@@ -39,7 +38,7 @@ private class DispatchingOverlayNavigator(
     return null
   }
 
-  override fun resetRoot(newRoot: Screen, saveState: Boolean, restoreState: Boolean): ImmutableList<Screen> {
+  override fun resetRoot(newRoot: Screen, options: Navigator.StateOptions): List<Screen> {
     error("resetRoot() is not supported in full screen overlays!")
   }
 
@@ -47,7 +46,7 @@ private class DispatchingOverlayNavigator(
     TODO("Not yet implemented")
   }
 
-  override fun peekBackStack(): ImmutableList<Screen> {
+  override fun peekBackStack(): List<Screen> {
     TODO("Not yet implemented")
   }
 }

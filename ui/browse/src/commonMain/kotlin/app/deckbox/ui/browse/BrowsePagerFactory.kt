@@ -1,8 +1,8 @@
 package app.deckbox.ui.browse
 
-import app.cash.paging.ExperimentalPagingApi
-import app.cash.paging.Pager
-import app.cash.paging.PagingConfig
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import app.deckbox.core.model.Card
 import app.deckbox.features.cards.api.model.MAX_PAGE_SIZE
 import app.deckbox.features.cards.api.paging.CardPagingSource

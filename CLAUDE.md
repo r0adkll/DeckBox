@@ -85,7 +85,7 @@ Known problems with these commands:
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
 - Licence headers are not enforced by any tool. Keep the existing header on files that have one, and do not add or rewrite headers in bulk.
 - Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`.
-- Warnings are errors for every Kotlin compile task (`build.gradle.kts`), so dependency bumps tend to break the build.
+- Warnings are errors for every Kotlin compile task (`build.gradle.kts`) except `compileIosMainKotlinMetadata`, where Compose Multiplatform and AndroidX libraries share names, so dependency bumps tend to break the build.
 
 ### Stack
 
@@ -93,14 +93,16 @@ Known problems with these commands:
 |---|---|
 | Gradle / AGP | 8.14.9 / 8.13.2 |
 | Kotlin / KSP | 2.2.21 (K2) / 2.2.21-2.0.5 in KSP1 mode (`ksp.useKSP2=false`) |
-| Compose Multiplatform | 1.7.3, with the `org.jetbrains.kotlin.plugin.compose` compiler plugin |
+| Compose Multiplatform | 1.10.3 and Material 3 1.9.0 (versioned separately since 1.9), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin. 1.10 is the last line whose iOS klibs Kotlin 2.2 can read |
 | JDK toolchain | 21 |
 | Android SDK | compile 36, target 36, min 31 |
-| Presentation | Circuit 0.20.0 |
+| Presentation | Circuit 0.31.0. 0.32 needs Kotlin 2.3 and drops KSP1. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
+| Paging | AndroidX Paging 3.4.2 (multiplatform). 3.5 needs Kotlin 2.3 |
+| Dates | kotlinx-datetime 0.7.1, with `Instant` and `Clock` from `kotlin.time` |
 | DI | kotlin-inject 0.7.2 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
 | Network | Ktor 3.3.5 with OkHttp 5.2.1. 3.3.x is the last line whose iOS klibs Kotlin 2.2 can read |
 | Database | SQLDelight 2.0.2, Store5 |
-| Images | Coil 3.1.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer`. 3.1.0 is the newest that does not raise Compose Multiplatform above 1.7 |
+| Images | Coil 3.3.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer`. 3.4 needs Kotlin 2.3 |
 | Strings | Compose Multiplatform resources, one `composeResources/values/<module_path>_strings.xml` per module (`decks_ui_strings.xml`, `common_compose_strings.xml`). The generated `Res` class is internal, so a string that two modules need is declared in both, as in Campfire |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 

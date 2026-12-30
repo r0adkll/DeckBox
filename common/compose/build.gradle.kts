@@ -26,13 +26,13 @@ kotlin {
 
         api(compose.foundation)
         api(compose.material)
-        api(compose.material3)
+        api(libs.compose.material3.material3)
         api(compose.materialIconsExtended)
         api(compose.animation)
         api(compose.components.resources)
 
-        api(libs.paging.common)
-        api(libs.paging.compose)
+        api(libs.androidx.paging.common)
+        api(libs.androidx.paging.compose)
 
         implementation(libs.coil.network.ktor3)
       }
@@ -59,7 +59,6 @@ kotlin {
       dependsOn(jvmCommon)
 
       dependencies {
-        api(libs.androidx.paging.common)
         implementation(libs.androidx.activity.compose)
       }
     }

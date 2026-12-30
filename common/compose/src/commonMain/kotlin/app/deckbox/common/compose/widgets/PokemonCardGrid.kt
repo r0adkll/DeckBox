@@ -15,18 +15,28 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import app.cash.paging.LoadStateLoading
-import app.cash.paging.Pager
-import app.cash.paging.compose.collectAsLazyPagingItems
-import app.cash.paging.compose.itemKey
+import androidx.paging.LoadState as PagingLoadState
+import androidx.paging.Pager
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.model.Card
+import com.slack.circuit.retained.rememberRetained
 import com.valentinilk.shimmer.shimmer
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 
 private const val DefaultColumns = 4
 private val DefaultVerticalItemSpacing = 8.dp
@@ -36,6 +46,20 @@ data class CardCounts(
   val count: Int,
   val collected: Int?,
 )
+
+/**
+ * Keeps the loaded pages while the screen is on the back stack. Circuit takes it out of the composition there,
+ * and a new collection of the [Pager] would start again at the first page.
+ */
+private class CachedPager(pager: Pager<Int, Card>) : RememberObserver {
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+  val flow: Flow<PagingData<Card>> = pager.flow.cachedIn(scope)
+
+  override fun onRemembered() = Unit
+  override fun onForgotten() = scope.cancel()
+  override fun onAbandoned() = scope.cancel()
+}
 
 @Suppress("USELESS_IS_CHECK")
 @Composable
@@ -50,7 +74,11 @@ fun PokemonCardGrid(
   countSelector: (cardId: String) -> CardCounts? = { null },
   emptyContent: @Composable () -> Unit = { DefaultEmptyView() },
 ) {
-  val lazyPagingItems = cardPager.flow.collectAsLazyPagingItems()
+  // Keyed because `rememberRetained` doesn't tell the old value that it is forgotten when only its inputs change
+  val cachedPager = key(cardPager) {
+    rememberRetained { CachedPager(cardPager) }
+  }
+  val lazyPagingItems = cachedPager.flow.collectAsLazyPagingItems()
   LazyVerticalGrid(
     columns = GridCells.Fixed(columns),
     verticalArrangement = Arrangement.spacedBy(DefaultVerticalItemSpacing),
@@ -76,7 +104,7 @@ fun PokemonCardGrid(
   }
 
   val isPagerEmpty = lazyPagingItems.itemCount == 0
-  val isRefreshing = lazyPagingItems.loadState.refresh is LoadStateLoading
+  val isRefreshing = lazyPagingItems.loadState.refresh is PagingLoadState.Loading
 
   if (isPagerEmpty && isRefreshing) {
     ShimmerLoadingGrid(

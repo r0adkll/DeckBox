@@ -72,6 +72,9 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
           compileTaskProvider.configure {
             compilerOptions {
               freeCompilerArgs.add("-Xexpect-actual-classes")
+
+              // kotlinx-datetime 0.7 uses the standard library's Instant and Clock, which are stable from Kotlin 2.3
+              optIn.add("kotlin.time.ExperimentalTime")
             }
           }
         }

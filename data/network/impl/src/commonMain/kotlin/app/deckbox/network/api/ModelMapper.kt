@@ -9,12 +9,11 @@ import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
 import app.deckbox.network.ApiJson
 import app.deckbox.network.PagedResponse
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import kotlinx.datetime.toLocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -202,7 +201,7 @@ internal object ModelMapper {
     )
   }
 
-  private fun String.apiToLocalDate(): LocalDate = replace("/", "-").toLocalDate()
+  private fun String.apiToLocalDate(): LocalDate = LocalDate.parse(replace("/", "-"))
 
   private fun String.apiToLocalDateOrNull(): LocalDate? = try {
     apiToLocalDate()
@@ -212,7 +211,7 @@ internal object ModelMapper {
   }
 
   private fun String.apiToLocalDateTimeOrNull(): LocalDateTime? = try {
-    replace("/", "-").replace(" ", "T").toLocalDateTime()
+    LocalDateTime.parse(replace("/", "-").replace(" ", "T"))
   } catch (e: IllegalArgumentException) {
     bark(throwable = e) { "Malformed date and time: $this" }
     null

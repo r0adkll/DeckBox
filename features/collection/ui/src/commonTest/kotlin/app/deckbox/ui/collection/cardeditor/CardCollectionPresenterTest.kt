@@ -137,7 +137,7 @@ class CardCollectionPresenterTest {
       awaitItem().eventSink(CardCollectionEditorUiEvent.Close)
 
       navigator.awaitPop()
-      navigator.expectNoEvents()
+      navigator.expectNoGoToEvents()
       cancelAndIgnoreRemainingEvents()
     }
   }

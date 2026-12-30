@@ -3,7 +3,7 @@ package app.deckbox.core.decks
 import app.deckbox.core.cards.Card
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Stacked
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * A user-built deck for one game, without its cards. Design 0001, sections 1, 5.3 and 5.5, and the `decks` table in
