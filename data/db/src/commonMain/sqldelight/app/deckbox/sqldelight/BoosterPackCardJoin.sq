@@ -59,6 +59,6 @@ decrementCount {
 }
 
 delete:
-DELETE FROM deck_card_join
-WHERE deckId = :deckId
+DELETE FROM booster_pack_join
+WHERE boosterPackId = :boosterPackId
 AND cardId = :cardId;
