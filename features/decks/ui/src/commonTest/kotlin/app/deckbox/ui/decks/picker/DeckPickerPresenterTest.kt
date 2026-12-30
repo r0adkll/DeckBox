@@ -80,7 +80,7 @@ class DeckPickerPresenterTest {
       awaitItem().eventSink(DeckPickerUiEvent.Close)
 
       assertThat(navigator.awaitPop().result).isNull()
-      navigator.expectNoEvents()
+      navigator.expectNoGoToEvents()
       cancelAndIgnoreRemainingEvents()
     }
   }

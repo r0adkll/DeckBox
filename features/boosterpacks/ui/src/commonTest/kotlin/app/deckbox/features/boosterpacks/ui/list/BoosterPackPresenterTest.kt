@@ -182,13 +182,13 @@ class BoosterPackPresenterTest {
   @Test
   fun deleteRemovesTheBoosterPack() = testEvent(BoosterPackUiEvent.Delete(alpha)) {
     assertThat(boosterPackRepository.invocations).containsExactly(Invocation.Delete(alpha.id))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
   fun duplicateCopiesTheBoosterPackWithoutOpeningIt() = testEvent(BoosterPackUiEvent.Duplicate(alpha)) {
     assertThat(boosterPackRepository.invocations).containsExactly(Invocation.Duplicate(alpha.id))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -198,7 +198,7 @@ class BoosterPackPresenterTest {
     assertThat(deckBuilderRepository.invocations).containsExactly(
       FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = alpha.id),
     )
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   private fun testSortOption(

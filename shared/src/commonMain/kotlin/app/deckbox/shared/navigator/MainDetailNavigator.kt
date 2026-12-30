@@ -5,7 +5,6 @@ import app.deckbox.common.screens.RootScreen
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
-import kotlinx.collections.immutable.ImmutableList
 
 /**
  * A custom navigator for automatically navigating certain marked [DeckBoxScreen]s
@@ -16,11 +15,12 @@ class MainDetailNavigator(
   private val detailNavigator: Navigator,
   private val isDetailEnabled: Boolean,
 ) : Navigator {
-  override fun goTo(screen: Screen) {
-    when (screen) {
+  override fun goTo(screen: Screen): Boolean {
+    return when (screen) {
       is DeckBoxScreen -> {
         if (isDetailEnabled && screen.presentation.isDetailScreen) {
           detailNavigator.resetRoot(screen)
+          true
         } else {
           mainNavigator.goTo(screen)
         }
@@ -34,18 +34,18 @@ class MainDetailNavigator(
     return mainNavigator.pop(result)
   }
 
-  override fun resetRoot(newRoot: Screen, saveState: Boolean, restoreState: Boolean): ImmutableList<Screen> {
+  override fun resetRoot(newRoot: Screen, options: Navigator.StateOptions): List<Screen> {
     // We should reset to root for the detail navigator too so that any side content
     // gets reset when the main nav context changes
     detailNavigator.resetRoot(RootScreen())
-    return mainNavigator.resetRoot(newRoot, saveState, restoreState)
+    return mainNavigator.resetRoot(newRoot, options)
   }
 
   override fun peek(): Screen? {
     return mainNavigator.peek()
   }
 
-  override fun peekBackStack(): ImmutableList<Screen> {
+  override fun peekBackStack(): List<Screen> {
     return mainNavigator.peekBackStack()
   }
 }

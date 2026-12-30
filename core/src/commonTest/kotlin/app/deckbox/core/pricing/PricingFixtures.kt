@@ -6,7 +6,7 @@ import app.deckbox.core.cards.CardVariant
 import app.deckbox.core.cards.JapaneseCard
 import app.deckbox.core.cards.Price
 import app.deckbox.core.cards.VariantAttributes
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 internal val FetchedAt = Instant.parse("2026-12-21T09:30:00Z")
 

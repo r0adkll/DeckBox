@@ -38,7 +38,7 @@ fun main() = application {
       applicationComponent.createWindowComponent() as WindowComponent
     }
 
-    val backstack = rememberSaveableBackStack(listOf(DecksScreen()))
+    val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
     val navigator = rememberCircuitNavigator(backstack) { /* no-op */ }
 
     component.deckBoxContent(

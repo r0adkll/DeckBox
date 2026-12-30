@@ -210,7 +210,7 @@ class BoosterPackBuilderPresenterTest {
   @Test
   fun navigateBackPops() = testEvent(BoosterPackBuilderUiEvent.NavigateBack) {
     navigator.awaitPop()
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -269,7 +269,7 @@ class BoosterPackBuilderPresenterTest {
     assertThat(deckBuilderRepository.invocations).containsExactly(
       FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = "pack"),
     )
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   /**
@@ -292,7 +292,7 @@ class BoosterPackBuilderPresenterTest {
     expected: Invocation,
   ) = testEvent(event) {
     assertThat(repository.invocations).containsExactly(expected)
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   private fun testEvent(

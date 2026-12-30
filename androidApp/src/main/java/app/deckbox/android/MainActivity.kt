@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import app.deckbox.android.di.ActivityComponent
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
     WindowCompat.setDecorFitsSystemWindows(window, false)
 
     setContent {
-      val backstack = rememberSaveableBackStack(listOf(DecksScreen()))
+      val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
       val navigator = rememberCircuitNavigator(backstack)
 
       component.deckBoxContent(

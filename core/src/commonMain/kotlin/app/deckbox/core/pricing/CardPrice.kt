@@ -4,7 +4,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardVariant
 import app.deckbox.core.cards.Price
 import kotlin.time.Duration.Companion.hours
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * A near-mint raw market price and where it came from. Design 0004, Appendix A.

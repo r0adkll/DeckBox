@@ -94,7 +94,8 @@ class BrowsePresenter(
       }
     }
 
-    val pager = remember(query) {
+    // Retained so that the grid still has its loaded pages when returning from a card
+    val pager = rememberRetained(query) {
       createPager(
         remoteMediatorFactory = { cardRemoteMediatorFactory.create(query) },
         pagingSourceFactory = { cardPagingSourceFactory.create(query) },

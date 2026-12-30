@@ -245,7 +245,7 @@ class BrowsePresenterTest {
   @Test
   fun navigateBackPops() = testEvent(BrowseScreen(), BrowseUiEvent.NavigateBack) {
     navigator.awaitPop()
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -260,7 +260,7 @@ class BrowsePresenterTest {
   ) {
     assertThat(deckBuilderRepository.invocations)
       .containsExactly(FakeDeckBuilderRepository.Invocation.IncrementCard("deck", "base1-4", amount = 1))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -270,7 +270,7 @@ class BrowsePresenterTest {
   ) {
     assertThat(boosterPackRepository.invocations)
       .containsExactly(FakeBoosterPackRepository.Invocation.IncrementCard("pack", "base1-4", amount = 1))
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test

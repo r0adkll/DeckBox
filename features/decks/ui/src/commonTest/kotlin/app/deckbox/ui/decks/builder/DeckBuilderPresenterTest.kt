@@ -288,7 +288,7 @@ class DeckBuilderPresenterTest {
   @Test
   fun navigateBackPops() = testEvent(DeckBuilderUiEvent.NavigateBack) {
     navigator.awaitPop()
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   @Test
@@ -398,7 +398,7 @@ class DeckBuilderPresenterTest {
 
   private fun testMutation(event: DeckBuilderUiEvent, expected: Invocation) = testEvent(event) {
     assertThat(repository.invocations).containsExactly(expected)
-    navigator.expectNoEvents()
+    navigator.expectNoGoToEvents()
   }
 
   private fun testEvent(

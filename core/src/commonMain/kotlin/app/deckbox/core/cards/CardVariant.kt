@@ -1,6 +1,6 @@
 package app.deckbox.core.cards
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 

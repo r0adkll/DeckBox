@@ -186,7 +186,7 @@ class CardDetailPagerPresenterTest {
       state.eventSink(CardDetailPagerUiEvent.NavigateBack)
 
       navigator.awaitPop()
-      navigator.expectNoEvents()
+      navigator.expectNoGoToEvents()
       cancelAndIgnoreRemainingEvents()
     }
   }

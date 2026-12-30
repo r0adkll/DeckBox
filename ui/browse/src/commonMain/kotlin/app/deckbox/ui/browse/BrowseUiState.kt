@@ -1,7 +1,7 @@
 package app.deckbox.ui.browse
 
 import androidx.compose.runtime.Stable
-import app.cash.paging.Pager
+import androidx.paging.Pager
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.settings.PokemonGridStyle

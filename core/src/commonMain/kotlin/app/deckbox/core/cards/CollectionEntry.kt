@@ -1,6 +1,6 @@
 package app.deckbox.core.cards
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /**
  * A number of copies of one card that the user owns. Design 0001, sections 5.3 and 5.5.
