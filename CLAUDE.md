@@ -133,7 +133,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 ### Things that will surprise you
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
-- **The database has no migrations**, and the desktop app uses an in-memory database.
+- **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.

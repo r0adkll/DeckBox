@@ -11,6 +11,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import app.deckbox.common.screens.DecksScreen
 import app.deckbox.core.logging.bark
+import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
 import com.slack.circuit.backstack.rememberSaveableBackStack
@@ -22,7 +23,7 @@ import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationCompo
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
 fun main() = application {
   val applicationComponent = remember {
-    DesktopApplicationComponent.createMergedDesktopApplicationComponent()
+    DesktopApplicationComponent.createMergedDesktopApplicationComponent(DesktopDatabaseFile.default())
       .also { it.initializers.initialize() }
   }
 

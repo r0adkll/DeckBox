@@ -6,6 +6,7 @@ import assertk.assertions.isEqualTo
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -19,7 +20,8 @@ class AppInitializersTest {
 
   @Test
   fun initializeConfiguresTheSingletonImageLoader() {
-    initializeDesktopApp()
+    // Never opened: the initializers do not use the database.
+    initializeDesktopApp(databaseFile = File("unused.db"))
 
     val imageLoader = SingletonImageLoader.get(PlatformContext.INSTANCE)
 
