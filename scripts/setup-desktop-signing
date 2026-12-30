@@ -1,0 +1,787 @@
+#!/bin/bash
+#
+# Walks the maintainer through setting up Developer ID signing and notarisation
+# for the macOS desktop build. See docs/desktop-signing.md.
+#
+# Usage:
+#   scripts/setup-desktop-signing             # the guided set-up, safe to re-run
+#   scripts/setup-desktop-signing --check     # report what is set up, change nothing
+#   scripts/setup-desktop-signing --dry-run   # walk every step, change nothing
+#   scripts/setup-desktop-signing --verify    # only the build, signature and notarisation checks
+#
+# This script never asks for a secret. Passwords and keys are typed into Apple's
+# own tools, which keep them in the login keychain. It writes to one file, the
+# user-level gradle.properties, after showing the lines and asking.
+#
+# Runs on the bash 3.2 that macOS ships.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+PROPS_FILE="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+PROPS_LABEL="${PROPS_FILE/#$HOME/~}"
+BUILD_FILE="desktopApp/build.gradle.kts"
+BINARIES="desktopApp/build/compose/binaries/main"
+
+KEY_SIGN="deckbox.desktop.sign" # passed per build, never saved
+KEY_IDENTITY="deckbox.desktop.signing.identity"
+KEY_TEAM="deckbox.desktop.notarization.teamId"
+KEY_PROFILE="deckbox.desktop.notarization.keychainProfile"
+
+DEFAULT_PROFILE="deckbox-notary"
+CERT_TYPE="Developer ID Application"
+JDK_VERSION=17 # keep in step with the toolchain in CLAUDE.md
+
+MODE=run
+IDENTITY=""
+TEAM_ID=""
+PROFILE=""
+TMP_FILE=""
+trap '[[ -z "$TMP_FILE" ]] || rm -f "$TMP_FILE"' EXIT
+
+# ── Terminal helpers ──────────────────────────────────────────────────────
+
+if [[ -t 1 ]] && [[ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]]; then
+  BOLD=$(tput bold); DIM=$(tput dim); RESET=$(tput sgr0)
+  BLUE=$(tput setaf 4); GREEN=$(tput setaf 2); YELLOW=$(tput setaf 3)
+else
+  BOLD=""; DIM=""; RESET=""; BLUE=""; GREEN=""; YELLOW=""
+fi
+
+TOTAL_STAGES=5
+STAGE_INDEX=0
+
+clear_screen() { if [[ -t 1 && "$MODE" != dry-run ]]; then tput clear 2>/dev/null || true; fi; }
+
+stage() {
+  clear_screen
+  STAGE_INDEX=$((STAGE_INDEX + 1))
+  printf '\n%s%s▸ Step %s/%s · %s%s\n\n' "$BOLD" "$BLUE" "$STAGE_INDEX" "$TOTAL_STAGES" "$1" "$RESET"
+}
+
+say()  { printf '  %s\n' "$1"; }
+step() { printf '  %s•%s %s\n' "$BLUE" "$RESET" "$1"; }
+note() { printf '  %s%s%s\n' "$DIM" "$1" "$RESET"; }
+ok()   { printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$1"; }
+warn() { printf '  %s⚠ %s%s\n' "$YELLOW" "$1" "$RESET"; }
+die()  { printf '\n  error: %s\n' "$1" >&2; exit 1; }
+
+dry() { [[ "$MODE" == dry-run ]]; }
+
+read_line() {
+  read -r REPLY || [[ -n "$REPLY" ]] || die "input closed. Nothing more was changed; re-run to continue."
+}
+
+pause() {
+  if dry; then note "[dry run] would wait here: $1"; return; fi
+  printf '\n  %s%s%s ' "$DIM" "$1" "$RESET"
+  read_line
+}
+
+confirm() {
+  if dry; then note "[dry run] would ask: $1 (continuing as if yes)"; return 0; fi
+  printf '\n  %s? %s [y/N]%s ' "$YELLOW" "$1" "$RESET"
+  read_line
+  [[ "$REPLY" =~ ^[Yy] ]]
+}
+
+# ask_number "Prompt" max: a menu choice from 1 to max, 1 by default, into $REPLY.
+ask_number() {
+  if dry; then note "[dry run] would ask: $1 (continuing with 1)"; REPLY=1; return; fi
+  while :; do
+    printf '\n  %s%s%s [1] ' "$BOLD" "$1" "$RESET"
+    read_line
+    [[ -n "$REPLY" ]] || REPLY=1
+    if [[ "$REPLY" =~ ^[1-9]$ ]] && (( REPLY <= $2 )); then return; fi
+    warn "Enter a number from 1 to $2."
+  done
+}
+
+open_url() {
+  if dry; then note "[dry run] would open $1"; return; fi
+  printf '  %s↗ opening%s %s\n' "$GREEN" "$RESET" "$1"
+  open "$1" >/dev/null 2>&1 || warn "Could not open a browser. Visit the address above by hand."
+}
+
+# show_cmd cmd args...: prints a command the way it could be typed.
+show_cmd() {
+  local arg line=""
+  for arg in "$@"; do
+    case "$arg" in
+      *[!A-Za-z0-9_./:=@%+~,-]*|"") line+=" \"$arg\"" ;;
+      *) line+=" $arg" ;;
+    esac
+  done
+  printf '    %s$%s%s\n' "$BOLD" "$line" "$RESET"
+}
+
+# run_cmd cmd args...: prints a command, then runs it unless this is a dry run.
+run_cmd() {
+  show_cmd "$@"
+  if dry; then note "[dry run] not run"; return 0; fi
+  "$@"
+}
+
+# Identifiers are shown only in the guided run, so that --check and --dry-run
+# output can be pasted into an issue or a pull request.
+shown() { if [[ "$MODE" == run || "$MODE" == verify ]]; then printf '%s' "$1"; else printf '<%s>' "$2"; fi; }
+
+# ── State ─────────────────────────────────────────────────────────────────
+
+# Names of the valid Developer ID Application identities, one per line.
+find_identities() {
+  security find-identity -v -p codesigning 2>/dev/null |
+    sed -n "s/^ *[0-9]*) [0-9A-F]* \"\\($CERT_TYPE: .*\\)\"\$/\\1/p" | sort -u
+}
+
+count_lines() { if [[ -z "$1" ]]; then echo 0; else printf '%s\n' "$1" | wc -l | tr -d ' '; fi; }
+
+# Certificates whose name contains $1, with or without a private key.
+count_certificates() {
+  local certs
+  certs=$(security find-certificate -a -c "$1" 2>/dev/null || true)
+  printf '%s\n' "$certs" | grep -c '"alis"' || true
+}
+
+# "Developer ID Application: Some Name (ABCDE12345)" -> ABCDE12345
+team_of() { printf '%s\n' "$1" | sed -n 's/^.*(\([A-Z0-9]\{10\}\))$/\1/p'; }
+
+# The Compose plugin on 1.6.11 cannot match a certificate with a non-ASCII name,
+# and gradle.properties would need it escaped.
+is_plain() { [[ "$1" != *\\* ]] && ! printf '%s' "$1" | LC_ALL=C grep -q '[^ -~]'; }
+
+# prop_get KEY: the value in the user-level gradle.properties. Reads only that key.
+prop_get() {
+  [[ -f "$PROPS_FILE" ]] || return 0
+  local key="${1//./\\.}"
+  sed -n "s/^[[:space:]]*${key}[[:space:]]*[=:][[:space:]]*//p" "$PROPS_FILE" | tail -n 1 | tr -d '\r'
+}
+
+# Prints missing, works or refused. notarytool contacts Apple if the profile exists.
+profile_state() {
+  local out
+  if out=$(xcrun notarytool history --keychain-profile "$1" 2>&1 </dev/null); then
+    echo works
+  elif [[ "$out" == *"No Keychain password item found"* ]]; then
+    echo missing
+  else
+    echo refused
+  fi
+}
+
+config_in_repo() { grep -qF "\"$KEY_SIGN\"" "$REPO_ROOT/$BUILD_FILE"; }
+
+warn_if_sign_saved() {
+  if [[ -n "$(prop_get "$KEY_SIGN")" ]]; then
+    warn "$KEY_SIGN is saved in $PROPS_LABEL. Delete that line: it is meant to be passed per build."
+  fi
+}
+
+have_tools() {
+  xcode-select -p >/dev/null 2>&1 && xcrun --find notarytool >/dev/null 2>&1 && xcrun --find stapler >/dev/null 2>&1
+}
+
+require_tools() {
+  have_tools && return
+  warn "Apple's command line tools are missing, or too old to have notarytool (Xcode 13 or later has it)."
+  say "This wizard installs nothing. Install them yourself, then run it again:"
+  show_cmd xcode-select --install
+  exit 1
+}
+
+# valid_profile_name NAME. Never repeats what was typed: it may be a pasted secret.
+valid_profile_name() {
+  if [[ "$1" =~ ^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$ ]]; then
+    warn "That looks like an app-specific password, not a profile name. It was not stored."
+    say "It was visible on this screen, so revoke it at https://account.apple.com and create another."
+    return 1
+  fi
+  if [[ ! "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$ ]]; then
+    warn "Use up to 40 letters, digits, dots, dashes or underscores. What you typed was not stored."
+    return 1
+  fi
+}
+
+# ── --check ───────────────────────────────────────────────────────────────
+
+check() {
+  local names count saved profile
+
+  printf '\n%sDesktop signing: status%s (nothing is changed; names are hidden, so this is safe to paste)\n\n' "$BOLD" "$RESET"
+
+  if have_tools; then
+    ok "Apple command line tools: installed, with notarytool and stapler"
+  else
+    warn "Apple command line tools: missing or too old. Install with: xcode-select --install"
+  fi
+
+  names=$(find_identities)
+  count=$(count_lines "$names")
+  say "  Valid code signing identities of any kind: $(security find-identity -v -p codesigning 2>/dev/null | grep -c '^ *[0-9]*) ' || true)"
+  if (( count > 0 )); then
+    ok "$CERT_TYPE identities: $count"
+    if [[ -n "$(team_of "$(printf '%s\n' "$names" | head -n 1)")" ]]; then
+      ok "Team id: readable from the certificate name"
+    else
+      warn "Team id: not in the certificate name"
+    fi
+  elif (( $(count_certificates "$CERT_TYPE") > 0 )); then
+    warn "$CERT_TYPE: a certificate is installed, but it is expired, untrusted or has no private key here"
+  else
+    warn "$CERT_TYPE identities: none"
+  fi
+
+  saved=$(prop_get "$KEY_IDENTITY")
+  if [[ -z "$saved" ]]; then
+    warn "$KEY_IDENTITY: not set, so a signed build is not possible yet"
+  elif printf '%s\n' "$names" | grep -qxF -- "$saved"; then
+    ok "$KEY_IDENTITY: set, and matches an installed identity"
+  else
+    warn "$KEY_IDENTITY: set, but matches no valid installed identity"
+  fi
+  if [[ -n "$(prop_get "$KEY_TEAM")" ]]; then ok "$KEY_TEAM: set"; else warn "$KEY_TEAM: not set"; fi
+
+  warn_if_sign_saved
+
+  profile=$(prop_get "$KEY_PROFILE")
+  if [[ -n "$profile" ]]; then
+    ok "$KEY_PROFILE: set"
+  else
+    warn "$KEY_PROFILE: not set (looking for the default, $DEFAULT_PROFILE)"
+    profile="$DEFAULT_PROFILE"
+  fi
+  if have_tools; then
+    case "$(profile_state "$profile")" in
+      works)   ok "Notarisation credentials: stored, and accepted by Apple" ;;
+      refused) warn "Notarisation credentials: could not be confirmed (refused by Apple, no network, or keychain locked)" ;;
+      *)       warn "Notarisation credentials: none stored under that profile name" ;;
+    esac
+  fi
+
+  if config_in_repo; then
+    ok "Gradle signing configuration: present in $BUILD_FILE"
+  else
+    warn "Gradle signing configuration: not in $BUILD_FILE. See issue #495."
+  fi
+  printf '\n'
+}
+
+# ── Steps ─────────────────────────────────────────────────────────────────
+
+intro() {
+  clear_screen
+  printf '\n%s%s  Desktop signing set-up%s\n\n' "$BOLD" "$BLUE" "$RESET"
+  if dry; then
+    say "DRY RUN: every step is shown, including those already done. Nothing is changed or opened."
+    printf '\n'
+  fi
+  say "Sets this Mac up to build a macOS app that is signed with your Developer ID"
+  say "certificate and notarised by Apple, using Compose Multiplatform's packaging."
+  printf '\n'
+  say "It never asks for a password, key or certificate file. When one is needed, an"
+  say "Apple tool or website asks for it. Never paste one at this wizard's own"
+  say "prompts, or into a chat, an issue or a pull request."
+  printf '\n'
+  say "Stop at any time with Ctrl-C and run it again: finished steps are detected."
+  pause "Press Enter to start"
+}
+
+stage_tools() {
+  stage "Apple's command line tools"
+  say "codesign signs the app, notarytool sends it to Apple, and stapler attaches"
+  say "Apple's approval. The last two come with Xcode or its command line tools."
+  printf '\n'
+  require_tools
+  ok "Found the tools."
+  pause "Press Enter to continue"
+}
+
+certificate_instructions() {
+  say "Only the team's Account Holder can create this certificate, up to five of them."
+  say "If you already have one on another Mac, do not make another. On that Mac, in"
+  say "Keychain Access > My Certificates, export it as a .p12 with a password, open"
+  say "the .p12 on this Mac, and skip to the last step below."
+  printf '\n'
+  say "${BOLD}A. Create a certificate request${RESET}"
+  step "Open Keychain Access (in /Applications/Utilities)."
+  step "In its menu, choose Keychain Access > Certificate Assistant >"
+  say "  Request a Certificate from a Certificate Authority."
+  step "Enter your email address and a name for the key. Leave CA Email empty."
+  step "Choose 'Saved to disk', then Continue. Save it outside this repository."
+  note "This also creates the private key in your login keychain. It stays there."
+  pause "Press Enter when the request file is saved"
+  printf '\n'
+  say "${BOLD}B. Create the certificate${RESET}"
+  open_url "https://developer.apple.com/account/resources/certificates/add"
+  step "Under Software choose 'Developer ID Application', then Continue."
+  note "Not 'Developer ID Installer', and not 'Mac App Distribution'."
+  step "Upload the request file, Continue, then Download the .cer file."
+  pause "Press Enter when the .cer file is downloaded"
+  printf '\n'
+  say "${BOLD}C. Install it${RESET}"
+  step "Double-click the .cer file and add it to the 'login' keychain."
+  step "In Keychain Access > My Certificates, check that it is listed with a"
+  say "  private key under it."
+  pause "Press Enter when it is installed"
+}
+
+stage_certificate() {
+  local names count name i saved
+
+  stage "Developer ID Application certificate"
+  say "This certificate tells macOS who built the app. The Keychain item that will"
+  say "hold the Scrydex key is tied to it, so the same one must sign every release."
+  printf '\n'
+  say "Looking for it with:"
+  show_cmd security find-identity -v -p codesigning
+  printf '\n'
+
+  names=$(find_identities)
+  if dry; then
+    note "[dry run] $(count_lines "$names") found. The steps for creating one are shown only when there is none:"
+    printf '\n'
+    certificate_instructions
+    printf '\n'
+  fi
+
+  while [[ -z "$names" ]] && ! dry; do
+    if (( $(count_certificates "$CERT_TYPE") > 0 )); then
+      warn "A $CERT_TYPE certificate is installed, but it cannot sign."
+      say "Usually its private key is on another Mac, or it has expired. If Keychain"
+      say "Access calls it 'not trusted', install Apple's Developer ID intermediate"
+      say "certificates from https://www.apple.com/certificateauthority/"
+      printf '\n'
+    else
+      say "None is installed. Here is how to get one."
+      printf '\n'
+    fi
+    certificate_instructions
+    names=$(find_identities)
+    [[ -n "$names" ]] && break
+    printf '\n'
+    warn "Still no usable $CERT_TYPE identity."
+    confirm "Go through the steps again?" || die "stopped before the certificate was ready. Run the wizard again to continue."
+  done
+
+  count=$(count_lines "$names")
+  saved=$(prop_get "$KEY_IDENTITY")
+  if [[ -z "$names" ]]; then
+    IDENTITY="$CERT_TYPE: Example (ABCDE12345)" # dry run on a Mac with no certificate
+  elif [[ -n "$saved" ]] && printf '%s\n' "$names" | grep -qxF -- "$saved"; then
+    IDENTITY="$saved"
+    ok "Already chosen: $(shown "$IDENTITY" "signing identity")"
+  elif (( count == 1 )); then
+    IDENTITY="$names"
+    ok "Found: $(shown "$IDENTITY" "signing identity")"
+  else
+    say "Several identities can sign this app:"
+    i=0
+    while IFS= read -r name; do
+      i=$((i + 1))
+      printf '    %s) %s\n' "$i" "$(shown "$name" "signing identity $i")"
+    done <<< "$names"
+    ask_number "Which one signs DeckBox?" "$count"
+    IDENTITY=$(printf '%s\n' "$names" | sed -n "${REPLY}p")
+  fi
+
+  is_plain "$IDENTITY" || die "this certificate's name has characters that Compose Multiplatform 1.6.11 cannot match.
+  Signing works after the upgrade to 1.13 (issues #401 to #409). See docs/desktop-signing.md."
+
+  if (( $(count_certificates "$IDENTITY") > 1 )); then
+    warn "More than one certificate has this name, probably an expired one and its renewal."
+    say "The Compose plugin refuses to choose between them. In Keychain Access, export"
+    say "the old one as a backup, then delete it from the keychain."
+  fi
+
+  TEAM_ID=$(team_of "$IDENTITY")
+  [[ -n "$TEAM_ID" ]] || die "could not read a team id from the certificate name. Report this on issue #495, without the name."
+  ok "Team id: $(shown "$TEAM_ID" "team id")"
+  pause "Press Enter to continue"
+}
+
+choose_profile() {
+  local saved
+  saved=$(prop_get "$KEY_PROFILE")
+  PROFILE="${saved:-$DEFAULT_PROFILE}"
+  while :; do
+    printf '  %sName for the keychain profile%s [%s] ' "$BOLD" "$RESET" "$(shown "$PROFILE" "profile name")"
+    if dry; then
+      # Input is optional in a dry run, so that it also runs without a terminal.
+      read -r REPLY || true
+      printf '\n'
+    else
+      read_line
+    fi
+    [[ -n "$REPLY" ]] || return 0
+    if valid_profile_name "$REPLY"; then PROFILE="$REPLY"; return; fi
+    printf '\n'
+  done
+}
+
+credential_instructions() {
+  say "notarytool accepts either of these:"
+  say "  1) An app-specific password for your Apple Account. Simplest for one person."
+  say "  2) An App Store Connect API key. Not tied to a person's password, and"
+  say "     suits CI. Needs the Account Holder or Admin role to create."
+  ask_number "Which will you use?" 2
+  printf '\n'
+  if [[ "$REPLY" == 1 ]] || dry; then
+    open_url "https://account.apple.com"
+    step "Sign-In and Security > App-Specific Passwords > generate one."
+    step "Name it something like 'DeckBox notarisation'. Copy it for the next prompt."
+    note "Your Apple Account must have two-factor authentication on."
+    printf '\n'
+    say "notarytool now asks its own questions. Answer them like this:"
+    step "Path to App Store Connect API private key: leave empty, press Enter."
+    step "Developer Apple ID: your Apple Account email."
+    step "App-specific password: paste it. It is not shown."
+    step "Developer Team ID: $(shown "$TEAM_ID" "team id")"
+  fi
+  if dry; then printf '\n'; note "[dry run] or, for choice 2:"; fi
+  if [[ "$REPLY" == 2 ]] || dry; then
+    open_url "https://appstoreconnect.apple.com/access/integrations/api"
+    step "Team Keys > Generate API Key, with the Developer role."
+    step "Download the .p8 file. Apple lets you download it once."
+    step "Keep it outside this repository, somewhere backed up and private."
+    step "Note the Key ID and the Issuer ID shown on that page."
+    printf '\n'
+    say "notarytool now asks its own questions. Give it the path of the .p8 file,"
+    say "then the Key ID and the Issuer ID."
+  fi
+}
+
+stage_credentials() {
+  local state
+
+  stage "Notarisation credentials"
+  say "Apple scans each build before macOS will open it without a warning. Sending a"
+  say "build needs credentials, which notarytool keeps in your login keychain under a"
+  say "profile name. Only the name is ever written down. The default is fine."
+  printf '\n'
+  choose_profile
+  printf '\n'
+  say "Testing the profile. If it exists, this contacts Apple:"
+  if dry; then
+    run_cmd xcrun notarytool history --keychain-profile "$(shown "$PROFILE" "profile name")"
+    printf '\n'
+    note "[dry run] a working profile skips the rest of this step."
+    credential_instructions
+    pause "Press Enter to start notarytool"
+    run_cmd xcrun notarytool store-credentials "$(shown "$PROFILE" "profile name")"
+    return
+  fi
+  show_cmd xcrun notarytool history --keychain-profile "$PROFILE"
+  state=$(profile_state "$PROFILE")
+
+  while [[ "$state" != works ]]; do
+    printf '\n'
+    if [[ "$state" == refused ]]; then
+      warn "The profile exists, but Apple did not accept it, or could not be reached."
+      say "If you are offline, stop here and run the wizard again later."
+      confirm "Replace the stored credentials under this name?" || die "stopped. The stored profile was not changed."
+    else
+      say "Nothing is stored under that name yet."
+    fi
+    printf '\n'
+    credential_instructions
+    pause "Press Enter to start notarytool"
+    printf '\n'
+    # No credential is passed here, so notarytool prompts for each one itself.
+    if run_cmd xcrun notarytool store-credentials "$PROFILE"; then
+      state=$(profile_state "$PROFILE")
+    else
+      warn "notarytool did not store the credentials. Its message above says why."
+      state=missing
+    fi
+    [[ "$state" == works ]] && break
+    confirm "Try again?" || die "stopped before the credentials were ready. Run the wizard again to continue."
+  done
+  ok "Stored, and accepted by Apple."
+  pause "Press Enter to continue"
+}
+
+# Copies PROPS_FILE to stdout with the three keys set, each in its first place or at the end.
+render_props() {
+  { if [[ -f "$PROPS_FILE" ]]; then cat "$PROPS_FILE"; fi; } |
+    K1="$KEY_IDENTITY" V1="$IDENTITY" K2="$KEY_TEAM" V2="$TEAM_ID" K3="$KEY_PROFILE" V3="$PROFILE" LC_ALL=C awk '
+      BEGIN { for (i = 1; i <= 3; i++) { key[i] = ENVIRON["K" i]; value[i] = ENVIRON["V" i] } }
+      {
+        name = $0; sub(/^[ \t]+/, "", name); sub(/[ \t]*[=:].*$/, "", name)
+        for (i = 1; i <= 3; i++) if (name == key[i]) {
+          if (!done[i]++) print key[i] "=" value[i]
+          next
+        }
+        print
+      }
+      END { for (i = 1; i <= 3; i++) if (!done[i]) print key[i] "=" value[i] }'
+}
+
+# Stdin without the three keys, to prove that nothing else changed.
+other_lines() {
+  LC_ALL=C awk -v a="$KEY_IDENTITY" -v b="$KEY_TEAM" -v c="$KEY_PROFILE" '
+    { name = $0; sub(/^[ \t]+/, "", name); sub(/[ \t]*[=:].*$/, "", name) }
+    name != a && name != b && name != c'
+}
+
+write_props() {
+  local backup=""
+  mkdir -p "$(dirname "$PROPS_FILE")"
+  # The file may hold other projects' secrets, so every copy is readable by this user only
+  # (mktemp does that by itself).
+  TMP_FILE=$(mktemp "$(dirname "$PROPS_FILE")/.gradle.properties.XXXXXX")
+  render_props > "$TMP_FILE"
+  if [[ -f "$PROPS_FILE" ]]; then
+    cmp -s <(other_lines < "$PROPS_FILE") <(other_lines < "$TMP_FILE") ||
+      die "the new file would have changed other lines, so nothing was written."
+    backup="$PROPS_FILE.deckbox-backup-$(date +%Y%m%d-%H%M%S)"
+    [[ ! -e "$backup" ]] || die "a backup with this second's name exists. Run the wizard again."
+    (umask 077 && cp "$PROPS_FILE" "$backup" && chmod 600 "$backup")
+    ok "Backed up to ${backup/#$HOME/~}"
+  fi
+  # Written in place, which keeps the file's permissions and any symlink.
+  (umask 077 && cat "$TMP_FILE" > "$PROPS_FILE")
+  rm -f "$TMP_FILE"; TMP_FILE=""
+  ok "Wrote three lines to $PROPS_LABEL"
+  if [[ -n "$backup" ]]; then
+    note "The backup holds everything the original did. Delete it once a build works."
+  fi
+}
+
+stage_gradle() {
+  stage "Where Gradle reads the signing values"
+  say "Saving values does not sign anything. Builds stay unsigned unless you ask, by"
+  say "adding this flag to the Gradle command:"
+  show_cmd "-P$KEY_SIGN=true"
+  say "Do not save the flag itself, or every build would be signed."
+  printf '\n'
+  warn_if_sign_saved
+  if ! config_in_repo; then
+    warn "$BUILD_FILE has no signing configuration in this checkout."
+    say "The values below have no effect until it does. See issue #495."
+    printf '\n'
+  fi
+
+  if ! dry && [[ "$(prop_get "$KEY_IDENTITY")" == "$IDENTITY" && "$(prop_get "$KEY_TEAM")" == "$TEAM_ID" &&
+    "$(prop_get "$KEY_PROFILE")" == "$PROFILE" ]]; then
+    ok "$PROPS_LABEL already has these values. Nothing to write."
+    pause "Press Enter to continue"
+    return
+  fi
+
+  say "Signed builds read these values. None is a secret, but they name you, so they"
+  say "stay out of the repository:"
+  printf '\n'
+  printf '    %s=%s\n' "$KEY_IDENTITY" "$(shown "$IDENTITY" "signing identity")"
+  printf '    %s=%s\n' "$KEY_TEAM" "$(shown "$TEAM_ID" "team id")"
+  printf '    %s=%s\n' "$KEY_PROFILE" "$(shown "$PROFILE" "profile name")"
+  printf '\n'
+  if [[ -f "$PROPS_FILE" && "$(tail -n 1 "$PROPS_FILE")" == *\\ ]]; then
+    die "the last line of $PROPS_LABEL ends with a backslash, so a line added after it would join it. Fix that first."
+  fi
+  say "$PROPS_LABEL is backed up beside itself first. No other line changes."
+  if [[ -L "$PROPS_FILE" ]]; then warn "It is a symbolic link. Check that the file it points to is not in a public repository."; fi
+  if dry; then
+    note "[dry run] would back up the file and write the three lines above"
+  elif confirm "Write the three lines above to $PROPS_LABEL?"; then
+    write_props
+  else
+    warn "Nothing was written. A signed build then needs the identity on the command line too:"
+    show_cmd "-P$KEY_IDENTITY=$IDENTITY"
+  fi
+  pause "Press Enter to continue"
+}
+
+# Values for --verify: the saved ones, or what can be found or asked when none were saved.
+load_saved_values() {
+  local names
+  IDENTITY=$(prop_get "$KEY_IDENTITY")
+  if [[ -z "$IDENTITY" ]]; then
+    names=$(find_identities)
+    if [[ "$(count_lines "$names")" != 1 ]]; then
+      die "no signing identity is saved, and there is not exactly one installed to use. Run the wizard first."
+    fi
+    IDENTITY="$names"
+  fi
+  PROFILE=$(prop_get "$KEY_PROFILE")
+  if [[ -z "$PROFILE" ]]; then choose_profile; fi
+}
+
+# ── Verification ──────────────────────────────────────────────────────────
+
+# newest path...: the most recently changed path that exists.
+newest() {
+  local path best=""
+  for path in "$@"; do
+    [[ -e "$path" ]] || continue
+    if [[ -z "$best" || "$path" -nt "$best" ]]; then best="$path"; fi
+  done
+  printf '%s' "$best"
+}
+
+find_app() { newest "$BINARIES"/app/*.app; }
+find_dmg() { newest "$BINARIES"/dmg/*.dmg; }
+
+signed_with_developer_id() {
+  local info
+  info=$(codesign -dvv "$1" 2>&1 || true)
+  [[ "$info" == *"Authority=$CERT_TYPE"* ]]
+}
+
+verify_build() {
+  local jdk args
+  printf '\n'
+  say "${BOLD}A. Build the disk image${RESET}"
+  say "Signs the app and everything in it, because of the $KEY_SIGN flag."
+  say "Takes a few minutes, and Gradle may download dependencies. If macOS asks to let"
+  say "codesign use your key, enter your Mac login password in that dialog and choose"
+  say "Always Allow."
+  args=(./gradlew :desktopApp:packageDmg "-P$KEY_SIGN=true")
+  jdk=$(/usr/libexec/java_home -F -v "$JDK_VERSION" 2>/dev/null || true)
+  if [[ -z "$jdk" ]]; then
+    warn "No JDK $JDK_VERSION found. Gradle uses its default JDK, which may not work."
+  elif dry; then
+    args+=("-Dorg.gradle.java.home=<JDK $JDK_VERSION>")
+  else
+    args+=("-Dorg.gradle.java.home=$jdk")
+  fi
+  if [[ "$(prop_get "$KEY_IDENTITY")" != "$IDENTITY" ]]; then
+    args+=("-P$KEY_IDENTITY=$(shown "$IDENTITY" "signing identity")")
+  fi
+  show_cmd "${args[@]}"
+  note "Expected: BUILD SUCCESSFUL, and a .dmg in $BINARIES/dmg"
+  confirm "Build it now?" || return 0
+  dry && return
+  "${args[@]}" || { warn "The build failed. Fix that before going on."; return 1; }
+}
+
+verify_signature() {
+  local app
+  app=$(find_app)
+  printf '\n'
+  say "${BOLD}B. Check the signature${RESET}"
+  if dry; then app="$BINARIES/app/app.deckbox.app"; fi
+  if [[ -z "$app" ]]; then warn "No built app found. Build it first."; return 1; fi
+  show_cmd codesign --verify --deep --strict --verbose=2 "$app"
+  note "Expected: 'valid on disk' and 'satisfies its Designated Requirement'."
+  show_cmd spctl --assess --type execute --verbose "$app"
+  note "Expected before notarisation: 'rejected', 'source=Unnotarized Developer ID'."
+  note "Expected after: 'accepted', 'source=Notarized Developer ID'."
+  confirm "Run both checks now?" || return 0
+  dry && return
+  codesign --verify --deep --strict --verbose=2 "$app" || { warn "The signature is not valid."; return 1; }
+  if ! signed_with_developer_id "$app"; then
+    warn "The app is not signed with a Developer ID certificate. It was built without -P$KEY_SIGN=true."
+    return 1
+  fi
+  ok "Signed with a Developer ID certificate."
+  spctl --assess --type execute --verbose "$app" || note "Normal if this build has not been notarised yet."
+}
+
+verify_notarise() {
+  local app dmg out profile
+  app=$(find_app)
+  dmg=$(find_dmg)
+  profile="$(shown "$PROFILE" "profile name")"
+  printf '\n'
+  say "${BOLD}C. Notarise and staple${RESET}"
+  say "Uploads the disk image to Apple, waits for the scan (usually under 15 minutes),"
+  say "then attaches Apple's ticket to the disk image."
+  if dry; then dmg="$BINARIES/dmg/app.deckbox-1.0.0.dmg"; app="$BINARIES/app/app.deckbox.app"; fi
+  if [[ -z "$dmg" || -z "$app" ]]; then warn "No built disk image found. Build it first."; return 1; fi
+  if ! dry && ! signed_with_developer_id "$app"; then
+    warn "The app is not signed with a Developer ID certificate, so Apple would refuse it. Build it with -P$KEY_SIGN=true."
+    return 1
+  fi
+  show_cmd xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
+  note "Expected: 'status: Accepted'."
+  show_cmd xcrun stapler staple "$dmg"
+  show_cmd xcrun stapler validate "$dmg"
+  note "Expected: 'The staple and validate action worked!' and 'The validate action worked!'"
+  show_cmd spctl --assess --type execute --verbose "$app"
+  note "Expected: 'accepted', 'source=Notarized Developer ID'."
+  confirm "Upload this build to Apple now?" || return 0
+  dry && return
+  # notarytool can exit 0 for a rejected build, so its status line decides.
+  out=$(xcrun notarytool submit "$dmg" --keychain-profile "$PROFILE" --wait 2>&1 | tee /dev/stderr) || true
+  if [[ "$out" != *"status: Accepted"* ]]; then
+    warn "Apple did not accept the build. The log says why. Use the id printed above:"
+    show_cmd xcrun notarytool log SUBMISSION_ID --keychain-profile "$PROFILE"
+    return 1
+  fi
+  xcrun stapler staple "$dmg" || return 1
+  xcrun stapler validate "$dmg" || return 1
+  spctl --assess --type execute --verbose "$app" || { warn "Gatekeeper still rejects the app."; return 1; }
+  ok "Signed, notarised and stapled."
+}
+
+stage_verify() {
+  stage "Check that it works (optional)"
+  say "Each part is optional and asks first. To come back to it later:"
+  show_cmd scripts/setup-desktop-signing --verify
+  if ! config_in_repo; then
+    printf '\n'
+    warn "$BUILD_FILE has no signing configuration, so there is nothing to verify. See issue #495."
+    return
+  fi
+  cd "$REPO_ROOT"
+  if verify_build && verify_signature && verify_notarise; then return; fi
+  printf '\n'
+  warn "Verification stopped. Nothing you set up was undone."
+  return 1
+}
+
+finish() {
+  printf '\n%s%s  End of the set-up%s\n\n' "$BOLD" "$GREEN" "$RESET"
+  say "Next, by hand:"
+  step "Open the app from the disk image and check that it starts."
+  step "Record the result on issue #495, without names, ids or secrets."
+  step "The Keychain check on a signed build is issue #498."
+  printf '\n'
+  note "Ordinary builds are still unsigned. For a signed one, add -P$KEY_SIGN=true."
+  note "Nothing was set on GitHub, and no secrets are needed there until a workflow builds"
+  note "signed releases. docs/desktop-signing.md covers that, and how to undo this set-up."
+  printf '\n'
+}
+
+# ── Main ──────────────────────────────────────────────────────────────────
+
+usage() { sed -n '3,16s/^# \{0,1\}//p' "$0"; }
+
+main() {
+  case "${1:-}" in
+    "") MODE=run ;;
+    --check) MODE=check ;;
+    --dry-run) MODE=dry-run ;;
+    --verify) MODE=verify ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; die "unknown option" ;;
+  esac
+  (( $# <= 1 )) || die "give at most one option"
+  [[ "$(uname -s)" == Darwin ]] || die "signing a macOS app needs a Mac"
+
+  case "$MODE" in
+    check)
+      check
+      ;;
+    verify)
+      TOTAL_STAGES=1
+      require_tools
+      load_saved_values
+      stage_verify
+      ;;
+    *)
+      intro
+      stage_tools
+      stage_certificate
+      stage_credentials
+      stage_gradle
+      stage_verify || true
+      finish
+      ;;
+  esac
+}
+
+# Kept on one line so that bash has parsed the whole file before the first prompt.
+main "$@"; exit

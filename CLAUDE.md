@@ -40,6 +40,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | Multi-game UX, what a game module supplies, the filter sheet (accepted design) | `docs/design/0006-multi-game-ux.md` |
 | UI and settings work the switch-over needs (accepted with 0006) | `docs/design/switch-over-scope.md` |
 | Domain vocabulary | `CONTEXT.md` |
+| Signing and notarising the macOS desktop app (opt-in per build; builds are unsigned by default) | `docs/desktop-signing.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 | Scrydex API reference | `docs/research/scrydex-api.md` |
 | The Campfire standard in detail | `docs/research/campfire-standard.md` |
