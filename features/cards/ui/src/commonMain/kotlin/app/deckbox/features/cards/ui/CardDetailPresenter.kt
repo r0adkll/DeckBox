@@ -236,12 +236,12 @@ class CardDetailPresenter(
       loadState.dataOrNull?.let { card ->
         if (predicate(card)) {
           val query = queryBuilder(card)
-          flow {
+          flow<LoadState<out List<Card>>> {
             val cards = repository.getCards(query)
               .sortedByDescending { it.expansion.releaseDate }
             emit(LoadState.Loaded(cards))
           }.catch {
-            LoadState.Error
+            emit(LoadState.Error)
           }
         } else {
           flowOf(LoadState.Loaded(emptyList()))

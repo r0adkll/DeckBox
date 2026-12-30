@@ -21,6 +21,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 - The query that removes a card from a booster pack deleted from the deck cards table instead.
 - HP, retreat cost, attack cost and attack damage filters no longer corrupt the card search query
+- Card details show an error instead of loading forever when similar cards or evolutions fail to load
 
 ### Other Notes & Contributions
 

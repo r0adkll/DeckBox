@@ -45,6 +45,7 @@ include(
   ":features:expansions:api",
   ":features:expansions:impl",
   ":features:expansions:ui",
+  ":features:expansions:test",
 )
 include(
   ":features:cards:api",
@@ -69,6 +70,7 @@ include(
   ":features:collection:api",
   ":features:collection:impl",
   ":features:collection:ui",
+  ":features:collection:test",
 )
 include(
   ":features:sharing:api",
