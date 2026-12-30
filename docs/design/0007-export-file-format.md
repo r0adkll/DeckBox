@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed (2026-12-30), awaiting maintainer approval.** Tracking issue: #502 (parent #388). PR: to be filled in when opened.
+**Proposed (2026-12-30), awaiting maintainer approval.** Tracking issue: #502 (parent #388). PR: #533.
 
 Design 0005 requires an export and a delete action before the first public release and leaves the export format to a follow-up. This is that follow-up. It is a document of its own because the format is a contract that outlives the settings pane.
 

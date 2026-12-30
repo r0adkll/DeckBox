@@ -50,7 +50,7 @@ No implementation of a design starts before step 5. Throwaway prototypes that in
 | [0004](0004-pricing-ui.md) | Pricing UI for the switch-over | Accepted (2026-12-29) as the switch-over minimum, PR #468. The deferred parts await a Phase 5 pricing design. Amendment 1 accepted (2026-12-29), PR #510. Amendment 2 accepted (2026-12-29), PR #513 |
 | [0005](0005-settings.md) | Settings rebuild | Accepted (2026-12-29), PR #467. Amendment 1 accepted (2026-12-29), PR #510 |
 | [0006](0006-multi-game-ux.md) | Multi-game UX | Accepted (2026-12-29), PR #466. Amendment 1 accepted (2026-12-29), PR #510. Amendment 2 accepted (2026-12-30), PR #525 |
-| [0007](0007-export-file-format.md) | Export file format, and what "Delete my data" removes | Proposed, awaiting maintainer approval |
+| [0007](0007-export-file-format.md) | Export file format, and what "Delete my data" removes | Proposed, awaiting maintainer approval, PR #533 |
 | [Switch-over scope](switch-over-scope.md) | UI and settings work the Phase 3 switch-over (#440) needs, across 0004, 0005 and 0006 | Accepted (2026-12-29), PR #466 |
 
 Planned, not yet started: product scope.
