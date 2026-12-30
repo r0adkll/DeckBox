@@ -1,0 +1,384 @@
+{
+  "format": "deckbox-export",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-30T18:42:07.031Z",
+  "appVersion": "1.0.0",
+  "decks": [
+    {
+      "id": "5b0c1f5e-3c0e-4a57-9f0b-8d1f4c2a7e61",
+      "game": "pokemon",
+      "name": "Charizard Pidgeot",
+      "description": "Friday league list.\nTry a second Super Rod.",
+      "tags": [
+        "fire",
+        "league"
+      ],
+      "format": "expanded",
+      "createdAt": "2026-12-05T19:20:14.502Z",
+      "updatedAt": "2026-12-28T21:03:40.770Z",
+      "cards": [
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv3-26",
+            "name": "Charmander",
+            "nameEn": "Charmander",
+            "number": "26",
+            "expansionName": "Obsidian Flames"
+          }
+        },
+        {
+          "board": "main",
+          "count": 1,
+          "card": {
+            "key": "pokemon:en:sv3-27",
+            "name": "Charmeleon",
+            "nameEn": "Charmeleon",
+            "number": "27",
+            "expansionName": "Obsidian Flames"
+          }
+        },
+        {
+          "board": "main",
+          "count": 2,
+          "card": {
+            "key": "pokemon:en:sv3-125",
+            "name": "Charizard ex",
+            "nameEn": "Charizard ex",
+            "number": "125",
+            "expansionName": "Obsidian Flames"
+          }
+        },
+        {
+          "board": "main",
+          "count": 1,
+          "card": {
+            "key": "pokemon:ja:sv3_ja-66",
+            "name": "リザードンex",
+            "nameEn": "Charizard ex",
+            "number": "66",
+            "expansionName": "黒炎の支配者"
+          }
+        },
+        {
+          "board": "main",
+          "count": 3,
+          "card": {
+            "key": "pokemon:en:sv3-162",
+            "name": "Pidgey",
+            "nameEn": "Pidgey",
+            "number": "162",
+            "expansionName": "Obsidian Flames"
+          }
+        },
+        {
+          "board": "main",
+          "count": 2,
+          "card": {
+            "key": "pokemon:en:sv3-164",
+            "name": "Pidgeot ex",
+            "nameEn": "Pidgeot ex",
+            "number": "164",
+            "expansionName": "Obsidian Flames"
+          }
+        },
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-191",
+            "name": "Rare Candy",
+            "nameEn": "Rare Candy",
+            "number": "191",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-196",
+            "name": "Ultra Ball",
+            "nameEn": "Ultra Ball",
+            "number": "196",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-181",
+            "name": "Nest Ball",
+            "nameEn": "Nest Ball",
+            "number": "181",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-166",
+            "name": "Arven",
+            "nameEn": "Arven",
+            "number": "166",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "board": "main",
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv2-185",
+            "name": "Iono",
+            "nameEn": "Iono",
+            "number": "185",
+            "expansionName": "Paldea Evolved"
+          }
+        },
+        {
+          "board": "main",
+          "count": 3,
+          "card": {
+            "key": "pokemon:en:sv2-172",
+            "name": "Boss's Orders (Ghetsis)",
+            "nameEn": "Boss's Orders (Ghetsis)",
+            "number": "172",
+            "expansionName": "Paldea Evolved"
+          }
+        },
+        {
+          "board": "main",
+          "count": 2,
+          "card": {
+            "key": "pokemon:en:sv2-188",
+            "name": "Super Rod",
+            "nameEn": "Super Rod",
+            "number": "188",
+            "expansionName": "Paldea Evolved"
+          }
+        },
+        {
+          "board": "main",
+          "count": 22,
+          "card": {
+            "key": "pokemon:en:sve-2",
+            "name": "Basic Fire Energy",
+            "nameEn": "Basic Fire Energy",
+            "number": "2",
+            "expansionName": "Scarlet & Violet Energies"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c2d86a3f-7f43-4b0e-a7ab-19e5b2f3d904",
+      "game": "pokemon",
+      "name": null,
+      "description": null,
+      "tags": [],
+      "format": null,
+      "createdAt": "2026-12-29T08:11:00Z",
+      "updatedAt": "2026-12-29T08:11:00Z",
+      "cards": []
+    }
+  ],
+  "boosterPacks": [
+    {
+      "id": "e91b7d20-64c8-4d1c-8b55-0a3f6e2c9d17",
+      "game": "pokemon",
+      "name": "Trainer core",
+      "createdAt": "2026-12-07T12:30:00.250Z",
+      "updatedAt": "2026-12-07T12:34:18.900Z",
+      "cards": [
+        {
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-196",
+            "name": "Ultra Ball",
+            "nameEn": "Ultra Ball",
+            "number": "196",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv1-181",
+            "name": "Nest Ball",
+            "nameEn": "Nest Ball",
+            "number": "181",
+            "expansionName": "Scarlet & Violet"
+          }
+        },
+        {
+          "count": 4,
+          "card": {
+            "key": "pokemon:en:sv2-185",
+            "name": "Iono",
+            "nameEn": "Iono",
+            "number": "185",
+            "expansionName": "Paldea Evolved"
+          }
+        }
+      ]
+    }
+  ],
+  "collection": [
+    {
+      "card": {
+        "key": "pokemon:en:sv3-125",
+        "name": "Charizard ex",
+        "nameEn": "Charizard ex",
+        "number": "125",
+        "expansionName": "Obsidian Flames"
+      },
+      "variant": "holofoil",
+      "condition": null,
+      "gradeCompany": null,
+      "grade": null,
+      "count": 2,
+      "createdAt": "2026-12-06T10:02:51.118Z",
+      "updatedAt": "2026-12-06T10:02:51.118Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:en:sv3-26",
+        "name": "Charmander",
+        "nameEn": "Charmander",
+        "number": "26",
+        "expansionName": "Obsidian Flames"
+      },
+      "variant": "normal",
+      "condition": null,
+      "gradeCompany": null,
+      "grade": null,
+      "count": 6,
+      "createdAt": "2026-12-06T10:02:51.118Z",
+      "updatedAt": "2026-12-06T10:02:51.118Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:en:sv3-26",
+        "name": "Charmander",
+        "nameEn": "Charmander",
+        "number": "26",
+        "expansionName": "Obsidian Flames"
+      },
+      "variant": "reverseHolofoil",
+      "condition": null,
+      "gradeCompany": null,
+      "grade": null,
+      "count": 1,
+      "createdAt": "2026-12-06T10:02:51.118Z",
+      "updatedAt": "2026-12-06T10:02:51.118Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:ja:sv3_ja-66",
+        "name": "リザードンex",
+        "nameEn": "Charizard ex",
+        "number": "66",
+        "expansionName": "黒炎の支配者"
+      },
+      "variant": "holofoil",
+      "condition": "NM",
+      "gradeCompany": null,
+      "grade": null,
+      "count": 1,
+      "createdAt": "2026-12-12T16:45:09.600Z",
+      "updatedAt": "2026-12-12T16:45:09.600Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:en:base1-4",
+        "name": "Charizard",
+        "nameEn": "Charizard",
+        "number": "4",
+        "expansionName": "Base"
+      },
+      "variant": "unlimitedHolofoil",
+      "condition": "LP",
+      "gradeCompany": null,
+      "grade": null,
+      "count": 1,
+      "createdAt": "2026-12-13T09:00:00Z",
+      "updatedAt": "2026-12-13T09:00:00Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:en:base1-4",
+        "name": "Charizard",
+        "nameEn": "Charizard",
+        "number": "4",
+        "expansionName": "Base"
+      },
+      "variant": "unlimitedHolofoil",
+      "condition": null,
+      "gradeCompany": "PSA",
+      "grade": "8",
+      "count": 1,
+      "createdAt": "2026-12-13T09:01:30Z",
+      "updatedAt": "2026-12-20T17:22:05.341Z"
+    }
+  ],
+  "favorites": [
+    {
+      "card": {
+        "key": "pokemon:en:base1-4",
+        "name": "Charizard",
+        "nameEn": "Charizard",
+        "number": "4",
+        "expansionName": "Base"
+      },
+      "createdAt": "2026-12-06T10:05:00Z",
+      "updatedAt": "2026-12-06T10:05:00Z"
+    },
+    {
+      "card": {
+        "key": "pokemon:ja:sv2a_ja-25",
+        "name": "ピカチュウ",
+        "nameEn": null,
+        "number": "25",
+        "expansionName": "ポケモンカード151"
+      },
+      "createdAt": "2026-12-12T16:50:31.200Z",
+      "updatedAt": "2026-12-12T16:50:31.200Z"
+    }
+  ],
+  "settings": {
+    "games": [
+      {
+        "game": "pokemon",
+        "enabledLanguages": [
+          "en",
+          "ja"
+        ],
+        "searchLanguage": "en"
+      }
+    ],
+    "cardTextMode": "english",
+    "japaneseTipDone": true,
+    "browseCardGridStyle": "small",
+    "expansionCardGridStyle": "compact",
+    "expansionCardStyle": "large",
+    "deckCardConfig": [
+      "header-export",
+      "images-fanned",
+      "tags",
+      "description",
+      "actions-full"
+    ],
+    "deckSortOrder": "updated-at",
+    "boosterPackSortOrder": "alphabetically",
+    "imageExportConfig": {
+      "maxColumns": 8,
+      "widthPx": 600,
+      "horizontalSpacing": 0,
+      "verticalSpacing": 0
+    }
+  },
+  "unreadable": []
+}
