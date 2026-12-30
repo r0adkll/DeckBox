@@ -34,7 +34,6 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
       }
 
       listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64(),
       ).forEach { target ->
@@ -52,13 +51,6 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
 
         compilations.configureEach {
           compilerOptions.configure {
-            // Try out preview custom allocator in K/N 1.9
-            // https://kotlinlang.org/docs/whatsnew19.html#preview-of-custom-memory-allocator
-            freeCompilerArgs.add("-Xallocator=custom")
-
-            // https://kotlinlang.org/docs/whatsnew19.html#compiler-option-for-c-interop-implicit-integer-conversions
-            freeCompilerArgs.add("-XXLanguage:+ImplicitSignedToUnsignedIntegerConversion")
-
             // Enable debug symbols:
             // https://kotlinlang.org/docs/native-ios-symbolication.html
             freeCompilerArgs.add("-Xadd-light-debug=enable")
