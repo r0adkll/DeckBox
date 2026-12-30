@@ -46,10 +46,11 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveCard
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveTag
 import cafe.adriel.lyricist.LocalStrings
-import com.benasher44.uuid.uuid4
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -237,6 +238,7 @@ class DeckBuilderPresenter(
     )
   }
 
+  @OptIn(ExperimentalUuidApi::class)
   private fun onEvent(deckId: String, event: DeckBuilderUiEvent) {
     when (event) {
       NavigateBack -> navigator.pop()
@@ -257,7 +259,7 @@ class DeckBuilderPresenter(
       is IncrementCard -> repository.incrementCard(deckId, event.cardId, event.amount)
       is DecrementCard -> repository.decrementCard(deckId, event.cardId, event.amount)
       is AddBoosterPack -> repository.addBoosterPack(deckId, event.pack.id)
-      is NewBoosterPack -> navigator.goTo(BoosterPackBuilderScreen(uuid4().toString()))
+      is NewBoosterPack -> navigator.goTo(BoosterPackBuilderScreen(Uuid.random().toString()))
       is RemoveCard -> repository.removeCard(deckId, event.cardId)
     }
   }

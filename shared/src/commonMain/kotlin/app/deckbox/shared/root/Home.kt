@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material.icons.Icons
@@ -65,8 +67,6 @@ import app.deckbox.core.extensions.fluentIf
 import app.deckbox.shared.navigator.MainDetailNavigator
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.navigationBars
-import com.moriatsushi.insetsx.safeContentPadding
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.NavigableCircuitContent

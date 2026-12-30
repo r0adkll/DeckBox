@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.extensions.applyHoloAndDragEffect
 import app.deckbox.common.compose.icons.Bulbasaur
 import app.deckbox.common.compose.icons.Charmander
@@ -87,8 +89,6 @@ import app.deckbox.features.cards.ui.composables.TcgPlayerPriceCard
 import app.deckbox.features.cards.ui.pager.LocalCardPagerBottomOffset
 import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.navigationBars
-import com.moriatsushi.insetsx.systemBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.seiko.imageloader.model.ImageEvent
 import com.seiko.imageloader.rememberImageAction
@@ -230,7 +230,7 @@ internal fun CardDetail(
     snackbarHost = {
       DismissableSnackbarHost(hostState = snackbarHostState)
     },
-    contentWindowInsets = WindowInsets.systemBars
+    contentWindowInsets = WindowInsets.deckBoxSystemBars
       .add(WindowInsets(bottom = pagerBottomOffset)),
   ) { paddingValues ->
     Column(

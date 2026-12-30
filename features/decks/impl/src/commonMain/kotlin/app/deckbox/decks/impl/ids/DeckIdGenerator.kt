@@ -1,8 +1,9 @@
 package app.deckbox.decks.impl.ids
 
 import app.deckbox.core.di.MergeAppScope
-import com.benasher44.uuid.uuid4
 import com.r0adkll.kotlininject.merge.annotations.ContributesBinding
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import me.tatarka.inject.annotations.Inject
 
 interface DeckIdGenerator {
@@ -13,7 +14,8 @@ interface DeckIdGenerator {
 @Inject
 class UuidDeckIdGenerator : DeckIdGenerator {
 
+  @OptIn(ExperimentalUuidApi::class)
   override fun generate(): String {
-    return uuid4().toString()
+    return Uuid.random().toString()
   }
 }

@@ -22,7 +22,6 @@ kotlin {
         api(libs.circuit.foundation)
         api(libs.circuit.overlay)
         api(libs.compose.material3.windowsizeclass)
-        api(libs.insetsx)
         api(libs.imageloader)
         api(libs.materialcolorsutilities)
 
