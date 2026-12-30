@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 class FannedImageSlice : ComposeSlice {
   override val config: DeckCardSlice = DeckCardSlice.Images.Fanned
@@ -40,7 +40,7 @@ class FannedImageSlice : ComposeSlice {
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       deck.cardImages.forEach { url ->
-        val painter = key(url) { rememberImagePainter(url) }
+        val painter = key(url) { rememberAsyncImagePainter(url) }
 
         val width = 90.dp
         val height = 150.dp

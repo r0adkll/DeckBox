@@ -22,7 +22,7 @@ kotlin {
         api(libs.circuit.foundation)
         api(libs.circuit.overlay)
         api(libs.compose.material3.windowsizeclass)
-        api(libs.imageloader)
+        api(libs.coil.compose)
         api(libs.materialcolorsutilities)
 
         api(compose.foundation)
@@ -34,6 +34,8 @@ kotlin {
 
         api(libs.paging.common)
         api(libs.paging.compose)
+
+        implementation(libs.coil.network.ktor2)
       }
     }
 
@@ -46,6 +48,12 @@ kotlin {
 
     val jvmMain by getting {
       dependsOn(jvmCommon)
+    }
+
+    jvmTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+      }
     }
 
     val androidMain by getting {

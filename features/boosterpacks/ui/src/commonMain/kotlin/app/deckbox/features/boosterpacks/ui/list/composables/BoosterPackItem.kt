@@ -50,7 +50,7 @@ import app.deckbox.common.compose.widgets.TonalIcon
 import app.deckbox.core.extensions.ifNullOrBlank
 import app.deckbox.core.model.BoosterPack
 import cafe.adriel.lyricist.LocalStrings
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 @Composable
 internal fun BoosterPackItem(
@@ -113,7 +113,7 @@ private fun ImageSlice(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     images.forEach { url ->
-      val painter = key(url) { rememberImagePainter(url) }
+      val painter = key(url) { rememberAsyncImagePainter(url) }
 
       val width = 90.dp
       val height = 150.dp

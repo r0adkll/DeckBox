@@ -21,12 +21,10 @@ import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.ImageExportConfig
 import app.deckbox.features.cards.api.CardRepository
-import com.seiko.imageloader.ImageLoader
-import com.seiko.imageloader.model.ImageAction
-import com.seiko.imageloader.model.ImageRequest
-import com.seiko.imageloader.model.ImageResult
-import com.seiko.imageloader.option.SizeResolver
-import com.seiko.imageloader.toPainter
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.compose.asPainter
+import coil3.request.ImageRequest
 import kotlin.math.ceil
 import kotlin.math.min
 import kotlinx.coroutines.async
@@ -38,7 +36,7 @@ import me.tatarka.inject.annotations.Inject
 @Inject
 class ImageConverter(
   private val cardRepository: CardRepository,
-  private val imageLoader: ImageLoader,
+  private val platformContext: PlatformContext,
   private val settings: DeckBoxSettings,
   private val dispatcherProvider: DispatcherProvider,
 ) {
@@ -113,25 +111,19 @@ class ImageConverter(
     cards: List<Stacked<Card>>,
   ): List<CardImage> {
     return withContext(dispatcherProvider.io) {
+      val imageLoader = SingletonImageLoader.get(platformContext)
       val cardHeight = config.widthPx * CardAspectRatio
 
       val requests = cards.map { stack ->
-        val request = ImageRequest {
-          data(stack.card.image.small)
-          size(SizeResolver(Size(config.widthPx.toFloat(), cardHeight)))
-        }
+        val request = ImageRequest.Builder(platformContext)
+          .data(stack.card.image.small)
+          .size(config.widthPx, cardHeight.toInt())
+          .softwareBitmaps()
+          .build()
 
         async {
-          val result = imageLoader.async(request)
-            .first { it !is ImageAction.Loading }
-
-          val painter = when (result) {
-            is ImageResult.OfPainter -> result.painter
-            is ImageResult.OfBitmap -> result.bitmap.toPainter()
-            is ImageResult.OfImage -> result.image.toPainter()
-            else -> null
-          }
-
+          // The image is null when the request fails, and the card is then left out.
+          val painter = imageLoader.execute(request).image?.asPainter(platformContext)
           stack.card.id to painter?.let { CardImage(stack, it) }
         }
       }

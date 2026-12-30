@@ -26,7 +26,7 @@ import app.deckbox.common.compose.icons.outline.BoosterPack
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.core.model.BoosterPack
 import cafe.adriel.lyricist.LocalStrings
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 
 @Composable
 fun BoosterPackPickerItem(
@@ -72,7 +72,7 @@ private fun Thumbnail(
 
   val shape = RoundedCornerShape(8.dp)
   if (packImage != null) {
-    val painter = key(packImage) { rememberImagePainter(packImage) }
+    val painter = key(packImage) { rememberAsyncImagePainter(packImage) }
     Image(
       painter = painter,
       contentDescription = null,

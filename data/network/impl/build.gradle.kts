@@ -24,12 +24,13 @@ kotlin {
     commonMain {
       dependencies {
         api(projects.data.network.api)
+        // HttpClientModule exposes HttpClient, and the app's dependency graph has to see its type.
+        api(libs.ktor.client.core)
         implementation(projects.core)
 
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.kotlinx.datetime)
         implementation(libs.kotlinx.serialization.json)
-        implementation(libs.ktor.client.core)
         implementation(libs.ktor.client.contentnegotiation)
         implementation(libs.ktor.client.logging)
         implementation(libs.ktor.client.serialization.json)

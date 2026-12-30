@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -40,13 +41,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.common.screens.CardDetailPagerScreen
 import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.core.di.MergeActivityScope
+import coil3.compose.rememberAsyncImagePainter
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
-import com.seiko.imageloader.model.ImageAction
-import com.seiko.imageloader.rememberImageAction
-import com.seiko.imageloader.rememberImageActionPainter
 import com.slack.circuit.foundation.CircuitContent
 import com.slack.circuit.runtime.Navigator
 import kotlin.math.absoluteValue
@@ -220,19 +220,18 @@ private fun CardIndicator(
       ),
     contentAlignment = Alignment.Center,
   ) {
-    val imageAction by key(card.cardImageLarge) {
-      rememberImageAction(card.cardImageLarge!!)
-    }
+    val painter = key(card.cardImageLarge) { rememberAsyncImagePainter(card.cardImageLarge!!) }
+    val imageState by key(card.cardImageLarge) { painter.state.collectAsState() }
 
     Image(
-      painter = rememberImageActionPainter(imageAction),
+      painter = painter,
       contentDescription = card.cardName,
       contentScale = ContentScale.Crop,
       alignment = Alignment.TopCenter,
       modifier = Modifier.size(CardIndicatorSize),
     )
 
-    if (imageAction is ImageAction.Loading) {
+    if (imageState.isLoading) {
       Box(
         modifier = Modifier
           .size(CardIndicatorSize)

@@ -20,7 +20,7 @@ import app.deckbox.common.compose.widgets.CardHeader
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Expansion
-import com.seiko.imageloader.rememberImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import kotlin.math.roundToInt
 
 @Composable
@@ -54,7 +54,7 @@ internal fun CompactExpansionCard(
           title = { Text(expansion.name) },
           subtitle = { Text(expansion.releaseDate.readableFormat) },
           leading = {
-            val logoPainter = key(expansion.images.logo) { rememberImagePainter(expansion.images.logo) }
+            val logoPainter = key(expansion.images.logo) { rememberAsyncImagePainter(expansion.images.logo) }
             Image(
               painter = logoPainter,
               contentDescription = "${expansion.name} Logo",

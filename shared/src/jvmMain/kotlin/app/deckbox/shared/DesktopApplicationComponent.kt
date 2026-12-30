@@ -4,12 +4,14 @@
 package app.deckbox.shared
 
 import androidx.compose.ui.unit.Density
+import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
 import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.shared.di.SharedAppComponent
+import coil3.PlatformContext
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import java.util.prefs.Preferences
 import me.tatarka.inject.annotations.Provides
@@ -18,6 +20,7 @@ import me.tatarka.inject.annotations.Provides
 @MergeComponent(MergeAppScope::class)
 abstract class DesktopApplicationComponent(
   @get:Provides val databaseFile: DesktopDatabaseFile,
+  @get:Provides val imageCacheDirectory: ImageCacheDirectory,
 ) : SharedAppComponent {
 
   @AppScope
@@ -33,6 +36,9 @@ abstract class DesktopApplicationComponent(
   @AppScope
   @Provides
   fun providePreferences(): Preferences = Preferences.userRoot().node("app.deckbox")
+
+  @Provides
+  fun providePlatformContext(): PlatformContext = PlatformContext.INSTANCE
 
   @Provides
   fun provideDensity(): Density = Density(density = 1f) // FIXME

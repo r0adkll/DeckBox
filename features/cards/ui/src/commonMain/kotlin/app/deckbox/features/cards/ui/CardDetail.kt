@@ -36,9 +36,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -59,6 +59,7 @@ import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.icons.rounded.SubtractCard
+import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.common.compose.message.UiMessageSnackBarEmitter
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.theme.PokemonTypeColor.toBackgroundColor
@@ -89,10 +90,8 @@ import app.deckbox.features.cards.ui.composables.TcgPlayerPriceCard
 import app.deckbox.features.cards.ui.pager.LocalCardPagerBottomOffset
 import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
 import cafe.adriel.lyricist.LocalStrings
+import coil3.compose.rememberAsyncImagePainter
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
-import com.seiko.imageloader.model.ImageEvent
-import com.seiko.imageloader.rememberImageAction
-import com.seiko.imageloader.rememberImageActionPainter
 import com.slack.circuit.overlay.LocalOverlayHost
 import kotlinx.coroutines.launch
 
@@ -350,23 +349,21 @@ private fun CardImage(
   modifier: Modifier = Modifier,
   loadingContainerColor: Color = Color.Unspecified,
 ) {
-  val imageAction by key(url) {
-    url?.let { rememberImageAction(it) }
-      ?: mutableStateOf(null)
-  }
+  val painter = key(url) { url?.let { rememberAsyncImagePainter(it) } }
+  val imageState = key(url) { painter?.state?.collectAsState()?.value }
   Box(
     modifier = modifier,
   ) {
-    if (imageAction != null) {
+    if (painter != null) {
       Image(
-        painter = rememberImageActionPainter(imageAction!!),
+        painter = painter,
         contentDescription = contentDescription,
         contentScale = ContentScale.FillWidth,
         modifier = Modifier.fillMaxWidth(),
       )
     }
 
-    if (imageAction is ImageEvent || imageAction == null) {
+    if (imageState == null || imageState.isLoading) {
       Box(
         modifier = Modifier
           .fillMaxWidth()

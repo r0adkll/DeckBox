@@ -16,8 +16,6 @@ import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import cafe.adriel.lyricist.ProvideStrings
-import com.seiko.imageloader.ImageLoader
-import com.seiko.imageloader.LocalImageLoader
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
 import com.slack.circuit.foundation.CircuitCompositionLocals
@@ -43,7 +41,6 @@ fun DeckBoxContentWithInsets(
   @Assisted onOpenUrl: (String) -> Unit,
   @Assisted windowInsets: WindowInsets,
   circuit: Circuit,
-  imageLoader: Lazy<ImageLoader>,
   settings: DeckBoxSettings,
   @Assisted modifier: Modifier = Modifier,
 ) {
@@ -54,7 +51,6 @@ fun DeckBoxContentWithInsets(
   ProvideStrings {
     CompositionLocalProvider(
       LocalWindowSizeClass provides currentWindowSizeClass(),
-      LocalImageLoader provides remember { imageLoader.value },
       LocalRetainedStateRegistry provides continuityRetainedStateRegistry(),
     ) {
       CircuitCompositionLocals(circuit) {
@@ -88,7 +84,6 @@ fun DeckBoxContent(
   @Assisted navigator: Navigator,
   @Assisted onOpenUrl: (String) -> Unit,
   circuit: Circuit,
-  imageLoader: Lazy<ImageLoader>,
   settings: DeckBoxSettings,
   @Assisted modifier: Modifier = Modifier,
 ) {
@@ -96,7 +91,6 @@ fun DeckBoxContent(
     backstack = backstack,
     navigator = navigator,
     circuit = circuit,
-    imageLoader = imageLoader,
     settings = settings,
     onOpenUrl = onOpenUrl,
     windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
