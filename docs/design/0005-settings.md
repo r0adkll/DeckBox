@@ -10,7 +10,7 @@
 
 ## Amendment 1 (2026-12-29): the Japanese cards tip
 
-**Proposed, awaiting maintainer approval.** Design 0006, section 2 asks for a one-time tip on Browse, but no design gave its wording or a setting that remembers it was dismissed (#489).
+**Proposed, awaiting maintainer approval** (PR #510). Design 0006, section 2 asks for a one-time tip on Browse, but no design gave its wording or a setting that remembers it was dismissed (#489).
 
 | # | Where | Change |
 |---|---|---|

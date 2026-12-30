@@ -25,7 +25,7 @@ Nothing here has been tested against the live Scrydex API, because the project h
 
 ## Amendment 2 (2026-12-29): gaps found in implementation
 
-**Proposed, awaiting maintainer approval.** It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). No route changes. The wire types are not built yet, so nothing deployed is affected.
+**Proposed, awaiting maintainer approval** (PR #510). It follows from design 0001's amendment 2, which answers gaps found while building the domain types (#432, PR #508). No route changes. The wire types are not built yet, so nothing deployed is affected.
 
 | # | Where | Change | Why |
 |---|---|---|---|
