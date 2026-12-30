@@ -23,21 +23,30 @@ compose.desktop {
         // Already the default, from the main class. Explicit because the Keychain item depends on it.
         bundleID = "app.deckbox"
 
-        // Signing and notarisation are inert unless these properties are set. scripts/setup-desktop-signing
-        // writes them to the user-level gradle.properties. See docs/desktop-signing.md.
-        val signingIdentity = providers.gradleProperty("deckbox.desktop.signing.identity").orNull
-        if (!signingIdentity.isNullOrBlank()) {
+        // Signing is opt-in per build, with -Pdeckbox.desktop.sign=true. The other properties are saved in the
+        // user-level gradle.properties by scripts/setup-desktop-signing, and do nothing without that flag.
+        // See docs/desktop-signing.md.
+        val signRequested = when (providers.gradleProperty("deckbox.desktop.sign").orNull) {
+          null, "false" -> false
+          "true" -> true
+          else -> throw GradleException("deckbox.desktop.sign must be true or false.")
+        }
+        if (signRequested) {
+          val signingIdentity = providers.gradleProperty("deckbox.desktop.signing.identity").orNull
+          if (signingIdentity.isNullOrBlank()) {
+            throw GradleException(
+              "deckbox.desktop.sign=true needs deckbox.desktop.signing.identity, which is not set. " +
+                "Run scripts/setup-desktop-signing to set it.",
+            )
+          }
           signing {
             sign.set(true)
             identity.set(signingIdentity)
           }
-        }
-
-        val notarizationTeamId = providers.gradleProperty("deckbox.desktop.notarization.teamId").orNull
-        if (!notarizationTeamId.isNullOrBlank()) {
+          // Used only by notarizeDmg. The Apple ID and password come from the environment so that
+          // neither is kept in a properties file.
           notarization {
-            teamID.set(notarizationTeamId)
-            // Read from the environment so that neither is kept in a properties file.
+            teamID.set(providers.gradleProperty("deckbox.desktop.notarization.teamId"))
             appleID.set(providers.environmentVariable("DECKBOX_NOTARIZATION_APPLE_ID"))
             password.set(providers.environmentVariable("DECKBOX_NOTARIZATION_PASSWORD"))
           }

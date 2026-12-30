@@ -25,6 +25,7 @@ PROPS_LABEL="${PROPS_FILE/#$HOME/~}"
 BUILD_FILE="desktopApp/build.gradle.kts"
 BINARIES="desktopApp/build/compose/binaries/main"
 
+KEY_SIGN="deckbox.desktop.sign" # passed per build, never saved
 KEY_IDENTITY="deckbox.desktop.signing.identity"
 KEY_TEAM="deckbox.desktop.notarization.teamId"
 KEY_PROFILE="deckbox.desktop.notarization.keychainProfile"
@@ -170,7 +171,13 @@ profile_state() {
   fi
 }
 
-config_in_repo() { grep -qF "$KEY_IDENTITY" "$REPO_ROOT/$BUILD_FILE"; }
+config_in_repo() { grep -qF "\"$KEY_SIGN\"" "$REPO_ROOT/$BUILD_FILE"; }
+
+warn_if_sign_saved() {
+  if [[ -n "$(prop_get "$KEY_SIGN")" ]]; then
+    warn "$KEY_SIGN is saved in $PROPS_LABEL. Delete that line: it is meant to be passed per build."
+  fi
+}
 
 have_tools() {
   xcode-select -p >/dev/null 2>&1 && xcrun --find notarytool >/dev/null 2>&1 && xcrun --find stapler >/dev/null 2>&1
@@ -228,13 +235,15 @@ check() {
 
   saved=$(prop_get "$KEY_IDENTITY")
   if [[ -z "$saved" ]]; then
-    warn "$KEY_IDENTITY: not set, so desktop builds are unsigned"
+    warn "$KEY_IDENTITY: not set, so a signed build is not possible yet"
   elif printf '%s\n' "$names" | grep -qxF -- "$saved"; then
     ok "$KEY_IDENTITY: set, and matches an installed identity"
   else
     warn "$KEY_IDENTITY: set, but matches no valid installed identity"
   fi
   if [[ -n "$(prop_get "$KEY_TEAM")" ]]; then ok "$KEY_TEAM: set"; else warn "$KEY_TEAM: not set"; fi
+
+  warn_if_sign_saved
 
   profile=$(prop_get "$KEY_PROFILE")
   if [[ -n "$profile" ]]; then
@@ -542,6 +551,12 @@ write_props() {
 
 stage_gradle() {
   stage "Where Gradle reads the signing values"
+  say "Saving values does not sign anything. Builds stay unsigned unless you ask, by"
+  say "adding this flag to the Gradle command:"
+  show_cmd "-P$KEY_SIGN=true"
+  say "Do not save the flag itself, or every build would be signed."
+  printf '\n'
+  warn_if_sign_saved
   if ! config_in_repo; then
     warn "$BUILD_FILE has no signing configuration in this checkout."
     say "The values below have no effect until it does. See issue #495."
@@ -555,27 +570,13 @@ stage_gradle() {
     return
   fi
 
-  say "The build signs only when it is given these values. None is a secret, but they"
-  say "name you, so they stay out of the repository:"
+  say "Signed builds read these values. None is a secret, but they name you, so they"
+  say "stay out of the repository:"
   printf '\n'
   printf '    %s=%s\n' "$KEY_IDENTITY" "$(shown "$IDENTITY" "signing identity")"
   printf '    %s=%s\n' "$KEY_TEAM" "$(shown "$TEAM_ID" "team id")"
   printf '    %s=%s\n' "$KEY_PROFILE" "$(shown "$PROFILE" "profile name")"
   printf '\n'
-  say "  1) Save them in $PROPS_LABEL. Every desktop package"
-  say "     built on this Mac is then signed."
-  say "  2) Save nothing, and pass the identity on the command line when you want a"
-  say "     signed build. Other builds stay unsigned."
-  ask_number "Which do you want?" 2
-  printf '\n'
-
-  if [[ "$REPLY" == 2 ]] || dry; then
-    say "For a signed build, add this to the Gradle command (--verify does it for you):"
-    show_cmd "-P$KEY_IDENTITY=$(shown "$IDENTITY" "signing identity")"
-    printf '\n'
-    [[ "$REPLY" == 2 ]] && { pause "Press Enter to continue"; return; }
-  fi
-
   if [[ -f "$PROPS_FILE" && "$(tail -n 1 "$PROPS_FILE")" == *\\ ]]; then
     die "the last line of $PROPS_LABEL ends with a backslash, so a line added after it would join it. Fix that first."
   fi
@@ -586,7 +587,8 @@ stage_gradle() {
   elif confirm "Write the three lines above to $PROPS_LABEL?"; then
     write_props
   else
-    warn "Nothing was written. Builds stay unsigned."
+    warn "Nothing was written. A signed build then needs the identity on the command line too:"
+    show_cmd "-P$KEY_IDENTITY=$IDENTITY"
   fi
   pause "Press Enter to continue"
 }
@@ -631,10 +633,11 @@ verify_build() {
   local jdk args
   printf '\n'
   say "${BOLD}A. Build the disk image${RESET}"
-  say "Signs the app and everything in it when an identity is set. Takes a few"
-  say "minutes. Gradle may download dependencies. macOS may ask to let codesign use"
-  say "your key: enter your Mac login password in that dialog and choose Always Allow."
-  args=(./gradlew :desktopApp:packageDmg)
+  say "Signs the app and everything in it, because of the $KEY_SIGN flag."
+  say "Takes a few minutes, and Gradle may download dependencies. If macOS asks to let"
+  say "codesign use your key, enter your Mac login password in that dialog and choose"
+  say "Always Allow."
+  args=(./gradlew :desktopApp:packageDmg "-P$KEY_SIGN=true")
   jdk=$(/usr/libexec/java_home -F -v "$JDK_VERSION" 2>/dev/null || true)
   if [[ -z "$jdk" ]]; then
     warn "No JDK $JDK_VERSION found. Gradle uses its default JDK, which may not work."
@@ -643,7 +646,7 @@ verify_build() {
   else
     args+=("-Dorg.gradle.java.home=$jdk")
   fi
-  if [[ -n "$IDENTITY" && -z "$(prop_get "$KEY_IDENTITY")" ]]; then
+  if [[ "$(prop_get "$KEY_IDENTITY")" != "$IDENTITY" ]]; then
     args+=("-P$KEY_IDENTITY=$(shown "$IDENTITY" "signing identity")")
   fi
   show_cmd "${args[@]}"
@@ -669,7 +672,7 @@ verify_signature() {
   dry && return
   codesign --verify --deep --strict --verbose=2 "$app" || { warn "The signature is not valid."; return 1; }
   if ! signed_with_developer_id "$app"; then
-    warn "The app is not signed with a Developer ID certificate. It was built unsigned."
+    warn "The app is not signed with a Developer ID certificate. It was built without -P$KEY_SIGN=true."
     return 1
   fi
   ok "Signed with a Developer ID certificate."
@@ -688,7 +691,7 @@ verify_notarise() {
   if dry; then dmg="$BINARIES/dmg/app.deckbox-1.0.0.dmg"; app="$BINARIES/app/app.deckbox.app"; fi
   if [[ -z "$dmg" || -z "$app" ]]; then warn "No built disk image found. Build it first."; return 1; fi
   if ! dry && ! signed_with_developer_id "$app"; then
-    warn "The app is not signed with a Developer ID certificate, so Apple would refuse it."
+    warn "The app is not signed with a Developer ID certificate, so Apple would refuse it. Build it with -P$KEY_SIGN=true."
     return 1
   fi
   show_cmd xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
@@ -736,8 +739,9 @@ finish() {
   step "Record the result on issue #495, without names, ids or secrets."
   step "The Keychain check on a signed build is issue #498."
   printf '\n'
-  note "Nothing was set on GitHub: no workflow builds signed releases yet."
-  note "docs/desktop-signing.md lists the secrets one would need, and how to undo this set-up."
+  note "Ordinary builds are still unsigned. For a signed one, add -P$KEY_SIGN=true."
+  note "Nothing was set on GitHub, and no secrets are needed there until a workflow builds"
+  note "signed releases. docs/desktop-signing.md covers that, and how to undo this set-up."
   printf '\n'
 }
 

@@ -35,7 +35,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 | The card model, the two databases, game modules (accepted design) | `docs/design/0001-multi-game-card-model.md` |
 | The backend, wire types, direct mode, hosting (accepted design) | `docs/design/0002-scrydex-access-and-proxy.md` |
 | Domain vocabulary | `CONTEXT.md` |
-| Signing and notarising the macOS desktop app | `docs/desktop-signing.md` |
+| Signing and notarising the macOS desktop app (opt-in per build; builds are unsigned by default) | `docs/desktop-signing.md` |
 | Issue tracker and label conventions | `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` |
 | Scrydex API reference | `docs/research/scrydex-api.md` |
 | The Campfire standard in detail | `docs/research/campfire-standard.md` |
