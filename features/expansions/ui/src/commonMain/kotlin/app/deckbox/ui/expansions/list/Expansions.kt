@@ -38,8 +38,10 @@ import app.deckbox.ui.expansions.list.ExpansionsUiEvent.FavoritesClick
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchCleared
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchUpdated
 import app.deckbox.ui.expansions.list.composables.ExpansionsContent
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.expansion_search_hint
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, ExpansionsScreen::class)
 @Composable
@@ -68,7 +70,7 @@ internal fun Expansions(
             contentDescription = null,
           )
         },
-        placeholder = { Text(LocalStrings.current.expansionSearchHint) },
+        placeholder = { Text(stringResource(Res.string.expansion_search_hint)) },
         trailing = {
           IconButton(
             onClick = {

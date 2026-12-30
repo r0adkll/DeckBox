@@ -58,10 +58,13 @@ import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.OpenAppSettings
 import app.deckbox.features.boosterpacks.ui.list.composables.BoosterPackItem
 import app.deckbox.features.boosterpacks.ui.list.composables.WelcomeTip
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
+import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(MergeActivityScope::class, BoosterPackScreen::class)
@@ -84,7 +87,7 @@ fun BoosterPack(
     topBar = {
       if (detailNavigationState is DetailNavigation.None) {
         DeckBoxRootAppBar(
-          title = LocalStrings.current.boosterPacksTitleLong,
+          title = stringResource(Res.string.booster_packs_title_long),
           actions = {
             IconButton(
               onClick = { eventSink(OpenAppSettings) },
@@ -104,7 +107,7 @@ fun BoosterPack(
           }
         }
         ExtendedFloatingActionButton(
-          text = { Text(LocalStrings.current.fabActionNewBoosterPack) },
+          text = { Text(stringResource(Res.string.fab_action_new_booster_pack)) },
           icon = { Icon(Icons.Rounded.NewBoosterPack, contentDescription = null) },
           containerColor = MaterialTheme.colorScheme.secondaryContainer,
           expanded = isExpanded,

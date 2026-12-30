@@ -132,7 +132,7 @@ Bring the existing Pokémon app to Campfire parity without changing what it does
 - Metro replaces kotlin-inject and the custom KSP merge processor. KSP is removed. A `UserScope` with a single anonymous session is added as part of this.
 - Circuit 0.40.
 - Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api` (done, #393), `test` modules with fakes.
-- Coil 3 replaces image-loader. Compose Multiplatform resources replace Lyricist.
+- Coil 3 replaces image-loader. Compose Multiplatform resources replace the KSP-generated strings.
 - ktlint via `scripts/ktlint` replaces Spotless. Danger, Kover, Renovate rules and CI workflows follow Campfire.
 - Tournaments and playtest have left the build, and `.github/workflows/todo.yml` (the TODO-to-issue bot) is deleted (#392, PR #420).
 - Settings is rebuilt, after its design is accepted.

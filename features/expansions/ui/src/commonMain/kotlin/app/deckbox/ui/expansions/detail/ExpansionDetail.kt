@@ -69,10 +69,13 @@ import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
 import app.deckbox.ui.expansions.detail.composables.ExpansionDetailFilter
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.collection_count_of_total
+import deckbox.features.expansions.ui.generated.resources.collection_editing_title
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(MergeActivityScope::class, ExpansionDetailScreen::class)
@@ -93,7 +96,7 @@ internal fun ExpansionDetail(
     topBar = {
       if (state is ExpansionDetailUiState.Loaded) {
         val title = if (isEditing) {
-          LocalStrings.current.collectionEditingTitle
+          stringResource(Res.string.collection_editing_title)
         } else {
           state.expansion.name
         }
@@ -226,7 +229,8 @@ private fun DetailHeader(
       horizontalArrangement = Arrangement.End,
     ) {
       Text(
-        text = LocalStrings.current.collectionCountOfTotal(
+        text = stringResource(
+          Res.string.collection_count_of_total,
           state.collection.total,
           state.expansion.printedTotal,
         ),

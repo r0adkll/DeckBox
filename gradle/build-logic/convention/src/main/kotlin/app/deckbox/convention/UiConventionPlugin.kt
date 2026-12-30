@@ -32,6 +32,7 @@ class UiConventionPlugin : Plugin<Project> {
         val compose = ComposePlugin.Dependencies(project)
         implementation(compose.runtime)
         implementation(compose.ui)
+        implementation(compose.components.resources)
 
         libs.findLibrary("circuit-runtime").ifPresent { implementation(it) }
       }

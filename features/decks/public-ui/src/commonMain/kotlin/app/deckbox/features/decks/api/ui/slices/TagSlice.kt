@@ -14,7 +14,11 @@ import app.deckbox.core.model.Deck
 import app.deckbox.core.model.Legality
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.decks.public_ui.generated.resources.Res
+import deckbox.features.decks.public_ui.generated.resources.expanded_legality
+import deckbox.features.decks.public_ui.generated.resources.standard_legality
+import deckbox.features.decks.public_ui.generated.resources.unlimited_legality
+import org.jetbrains.compose.resources.stringResource
 
 class TagSlice : ComposeSlice {
   override val config: DeckCardSlice = DeckCardSlice.Tags
@@ -24,15 +28,17 @@ class TagSlice : ComposeSlice {
     deck: Deck,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
-    val strings = LocalStrings.current
+    val standardLegality = stringResource(Res.string.standard_legality)
+    val expandedLegality = stringResource(Res.string.expanded_legality)
+    val unlimitedLegality = stringResource(Res.string.unlimited_legality)
     val tags = remember {
       buildList {
         if (deck.legalities.standard == Legality.LEGAL) {
-          add(Tag(strings.standardLegality))
+          add(Tag(standardLegality))
         } else if (deck.legalities.expanded == Legality.LEGAL) {
-          add(Tag(strings.expandedLegality))
+          add(Tag(expandedLegality))
         } else if (deck.legalities.unlimited == Legality.LEGAL) {
-          add(Tag(strings.unlimitedLegality))
+          add(Tag(unlimitedLegality))
         }
         addAll(deck.tags.map { Tag(it, TagStyle.Outline) })
       }

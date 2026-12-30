@@ -45,10 +45,13 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NavigateBack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveCard
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveTag
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
+import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
+import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
@@ -62,6 +65,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, DeckBuilderScreen::class)
 @Inject
@@ -153,19 +157,19 @@ class DeckBuilderPresenter(
             CardUiModel.SectionHeader(
               superType = SuperType.POKEMON,
               count = pokemon.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderPokemon },
+              title = { stringResource(Res.string.deck_list_header_pokemon) },
             ),
           ) + trainers.prependIfNotEmpty(
             CardUiModel.SectionHeader(
               superType = SuperType.TRAINER,
               count = trainers.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderTrainer },
+              title = { stringResource(Res.string.deck_list_header_trainer) },
             ),
           ) + energy.prependIfNotEmpty(
             CardUiModel.SectionHeader(
               superType = SuperType.ENERGY,
               count = energy.sumOf { it.size },
-              title = { LocalStrings.current.deckListHeaderEnergy },
+              title = { stringResource(Res.string.deck_list_header_energy) },
             ),
           )
         }.map { it.toImmutableList() }

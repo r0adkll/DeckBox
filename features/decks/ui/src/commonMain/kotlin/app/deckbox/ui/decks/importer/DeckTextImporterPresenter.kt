@@ -32,17 +32,21 @@ import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
 import app.deckbox.ui.decks.importer.util.addStyleCardSpec
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import com.slack.circuit.runtime.ui.ui
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
+import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
+import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, DeckTextImporterScreen::class)
 @Inject
@@ -232,19 +236,19 @@ class DeckTextImporterPresenter(
       CardUiModel.SectionHeader(
         superType = SuperType.POKEMON,
         count = pokemon.sumOf { it.size },
-        title = { LocalStrings.current.deckListHeaderPokemon },
+        title = { stringResource(Res.string.deck_list_header_pokemon) },
       ),
     ) + trainers.prependIfNotEmpty(
       CardUiModel.SectionHeader(
         superType = SuperType.TRAINER,
         count = trainers.sumOf { it.size },
-        title = { LocalStrings.current.deckListHeaderTrainer },
+        title = { stringResource(Res.string.deck_list_header_trainer) },
       ),
     ) + energy.prependIfNotEmpty(
       CardUiModel.SectionHeader(
         superType = SuperType.ENERGY,
         count = energy.sumOf { it.size },
-        title = { LocalStrings.current.deckListHeaderEnergy },
+        title = { stringResource(Res.string.deck_list_header_energy) },
       ),
     )
 

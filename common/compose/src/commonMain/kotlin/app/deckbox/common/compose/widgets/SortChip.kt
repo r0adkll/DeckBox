@@ -25,7 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import app.deckbox.core.settings.SortOption
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.deck_sort_order_alphabetically
+import deckbox.common.compose.generated.resources.deck_sort_order_created_at
+import deckbox.common.compose.generated.resources.deck_sort_order_legality
+import deckbox.common.compose.generated.resources.deck_sort_order_updated_at
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SortChip(
@@ -90,10 +95,10 @@ fun SortChip(
 @Composable
 private fun sortOptionTitle(option: SortOption): String {
   return when (option) {
-    SortOption.UpdatedAt -> LocalStrings.current.deckSortOrderUpdatedAt
-    SortOption.CreatedAt -> LocalStrings.current.deckSortOrderCreatedAt
-    SortOption.Alphabetically -> LocalStrings.current.deckSortOrderAlphabetically
-    SortOption.Legality -> LocalStrings.current.deckSortOrderLegality
+    SortOption.UpdatedAt -> stringResource(Res.string.deck_sort_order_updated_at)
+    SortOption.CreatedAt -> stringResource(Res.string.deck_sort_order_created_at)
+    SortOption.Alphabetically -> stringResource(Res.string.deck_sort_order_alphabetically)
+    SortOption.Legality -> stringResource(Res.string.deck_sort_order_legality)
   }
 }
 

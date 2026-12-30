@@ -29,8 +29,15 @@ import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Legality
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.collection
+import deckbox.features.expansions.ui.generated.resources.collection_count_of_total
+import deckbox.features.expansions.ui.generated.resources.expanded_legality
+import deckbox.features.expansions.ui.generated.resources.expansion_release_date
+import deckbox.features.expansions.ui.generated.resources.standard_legality
+import deckbox.features.expansions.ui.generated.resources.unlimited_legality
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LargeExpansionCard(
@@ -76,10 +83,10 @@ internal fun LargeExpansionCard(
 //    Tags(
 //      tags = buildList {
 //        if (expansion.legalities?.standard == Legality.LEGAL) {
-//          add(LocalStrings.current.standardLegality)
+//          add(stringResource(Res.string.standard_legality))
 //        }
 //        if (expansion.legalities?.expanded == Legality.LEGAL) {
-//          add(LocalStrings.current.expandedLegality)
+//          add(stringResource(Res.string.expanded_legality))
 //        }
 //      },
 //      modifier = Modifier
@@ -102,23 +109,23 @@ internal fun LargeExpansionCard(
     ) {
       if (expansion.legalities?.standard == Legality.LEGAL) {
         Text(
-          text = LocalStrings.current.standardLegality,
+          text = stringResource(Res.string.standard_legality),
           style = MaterialTheme.typography.labelMedium,
         )
       } else if (expansion.legalities?.expanded == Legality.LEGAL) {
         Text(
-          text = LocalStrings.current.expandedLegality,
+          text = stringResource(Res.string.expanded_legality),
           style = MaterialTheme.typography.labelMedium,
         )
       } else if (expansion.legalities?.unlimited == Legality.LEGAL) {
         Text(
-          text = LocalStrings.current.unlimitedLegality,
+          text = stringResource(Res.string.unlimited_legality),
           style = MaterialTheme.typography.labelMedium,
         )
       }
 
       Text(
-        text = LocalStrings.current.expansionReleaseDate(expansion.releaseDate.readableFormat),
+        text = stringResource(Res.string.expansion_release_date, expansion.releaseDate.readableFormat),
         textAlign = TextAlign.End,
         style = MaterialTheme.typography.labelSmall.copy(
           color = MaterialTheme.colorScheme.outline,
@@ -139,7 +146,7 @@ private fun Logo(
   val logoPainter = key(url) { rememberAsyncImagePainter(url) }
   Image(
     painter = logoPainter,
-    contentDescription = "Logo", // TODO Lyracist
+    contentDescription = "Logo", // TODO Use a string resource
     contentScale = ContentScale.Fit,
     modifier = modifier.height(150.dp),
   )
@@ -158,11 +165,11 @@ private fun CollectionCounter(
   ) {
     Row {
       Text(
-        text = LocalStrings.current.collection,
+        text = stringResource(Res.string.collection),
         style = MaterialTheme.typography.labelMedium,
       )
       Text(
-        text = LocalStrings.current.collectionCountOfTotal(count, total),
+        text = stringResource(Res.string.collection_count_of_total, count, total),
         style = MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.End),
 
         modifier = Modifier.weight(1f),

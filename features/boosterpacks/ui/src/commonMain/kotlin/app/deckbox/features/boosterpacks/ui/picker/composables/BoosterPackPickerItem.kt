@@ -25,8 +25,11 @@ import app.deckbox.common.compose.extensions.timeAgo
 import app.deckbox.common.compose.icons.outline.BoosterPack
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.core.model.BoosterPack
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_no_name
+import deckbox.features.boosterpacks.ui.generated.resources.deck_last_updated
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun BoosterPackPickerItem(
@@ -35,7 +38,7 @@ fun BoosterPackPickerItem(
 ) {
   ListItem(
     headlineContent = { Text(boosterPackTitle(pack)) },
-    supportingContent = { Text(LocalStrings.current.deckLastUpdated(pack.updatedAt.timeAgo)) },
+    supportingContent = { Text(stringResource(Res.string.deck_last_updated, pack.updatedAt.timeAgo)) },
     leadingContent = {
       Thumbnail(pack)
     },
@@ -50,7 +53,7 @@ fun BoosterPackPickerItem(
 fun boosterPackTitle(pack: BoosterPack): AnnotatedString {
   return if (pack.name.isNullOrBlank()) {
     AnnotatedString(
-      text = LocalStrings.current.boosterPackNoName,
+      text = stringResource(Res.string.booster_pack_no_name),
       spanStyle = SpanStyle(
         fontStyle = FontStyle.Italic,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), // This is the ListItem disabled headline color

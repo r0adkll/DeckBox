@@ -37,8 +37,13 @@ import app.deckbox.ui.filter.FilterUiState
 import app.deckbox.ui.filter.widgets.RangeModifierSelector
 import app.deckbox.ui.filter.widgets.Thumb
 import app.deckbox.ui.filter.widgets.Track
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.ui.filter.generated.resources.Res
+import deckbox.ui.filter.generated.resources.greater_than
+import deckbox.ui.filter.generated.resources.greater_than_equal
+import deckbox.ui.filter.generated.resources.less_than
+import deckbox.ui.filter.generated.resources.less_than_equal
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 data class SliderFilterAction(
   private val value: RangeValue,
@@ -70,10 +75,10 @@ abstract class SliderFilterSpec : FilterSpec() {
   open fun RowScope.LabelContent(value: RangeValue) {
     Text(
       text = when (value.modifier) {
-        RangeValue.Modifier.LT -> LocalStrings.current.lessThan(value.value)
-        RangeValue.Modifier.LTE -> LocalStrings.current.lessThanEqual(value.value)
-        RangeValue.Modifier.GT -> LocalStrings.current.greaterThan(value.value)
-        RangeValue.Modifier.GTE -> LocalStrings.current.greaterThanEqual(value.value)
+        RangeValue.Modifier.LT -> stringResource(Res.string.less_than, value.value)
+        RangeValue.Modifier.LTE -> stringResource(Res.string.less_than_equal, value.value)
+        RangeValue.Modifier.GT -> stringResource(Res.string.greater_than, value.value)
+        RangeValue.Modifier.GTE -> stringResource(Res.string.greater_than_equal, value.value)
         RangeValue.Modifier.NONE -> "${value.value}"
       },
       style = MaterialTheme.typography.labelLarge,

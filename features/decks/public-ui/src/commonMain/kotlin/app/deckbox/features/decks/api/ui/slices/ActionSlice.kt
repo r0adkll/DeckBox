@@ -28,7 +28,10 @@ import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.ui.LocalDeckInteractionSource
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.decks.public_ui.generated.resources.Res
+import deckbox.features.decks.public_ui.generated.resources.deck_action_delete_button_content_description
+import deckbox.features.decks.public_ui.generated.resources.deck_action_duplicate_button_content_description
+import org.jetbrains.compose.resources.stringResource
 
 class ActionSlice : ComposeSlice {
   override val config: DeckCardSlice = DeckCardSlice.Actions.Full
@@ -64,14 +67,17 @@ class ActionSlice : ComposeSlice {
         ) {
           Icon(
             Icons.Rounded.Duplicate,
-            contentDescription = LocalStrings.current.deckActionDuplicateButtonContentDescription,
+            contentDescription = stringResource(Res.string.deck_action_duplicate_button_content_description),
           )
         }
 
         IconButton(
           onClick = { showDeleteConfirmation = true },
         ) {
-          Icon(Icons.Rounded.Delete, contentDescription = LocalStrings.current.deckActionDeleteButtonContentDescription)
+          Icon(
+            Icons.Rounded.Delete,
+            contentDescription = stringResource(Res.string.deck_action_delete_button_content_description),
+          )
         }
       }
 

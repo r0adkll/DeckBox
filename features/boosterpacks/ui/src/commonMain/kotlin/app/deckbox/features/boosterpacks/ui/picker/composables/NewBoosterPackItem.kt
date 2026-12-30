@@ -17,7 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.common.compose.icons.rounded.NewBoosterPack
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NewBoosterPackItem(
@@ -26,7 +28,7 @@ internal fun NewBoosterPackItem(
   ListItem(
     headlineContent = {
       Text(
-        text = LocalStrings.current.fabActionNewBoosterPack,
+        text = stringResource(Res.string.fab_action_new_booster_pack),
         fontWeight = FontWeight.SemiBold,
       )
     },

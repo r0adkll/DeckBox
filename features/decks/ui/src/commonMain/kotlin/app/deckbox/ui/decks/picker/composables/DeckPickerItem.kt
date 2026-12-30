@@ -25,8 +25,11 @@ import app.deckbox.common.compose.extensions.timeAgo
 import app.deckbox.common.compose.icons.outline.BoosterPack
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.core.model.Deck
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.deck_last_updated
+import deckbox.features.decks.ui.generated.resources.deck_no_name
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DeckPickerItem(
@@ -35,7 +38,7 @@ fun DeckPickerItem(
 ) {
   ListItem(
     headlineContent = { Text(deckTitle(deck)) },
-    supportingContent = { Text(LocalStrings.current.deckLastUpdated(deck.updatedAt.timeAgo)) },
+    supportingContent = { Text(stringResource(Res.string.deck_last_updated, deck.updatedAt.timeAgo)) },
     leadingContent = {
       Thumbnail(deck)
     },
@@ -50,7 +53,7 @@ fun DeckPickerItem(
 fun deckTitle(deck: Deck): AnnotatedString {
   return if (deck.name.isBlank()) {
     AnnotatedString(
-      text = LocalStrings.current.deckNoName,
+      text = stringResource(Res.string.deck_no_name),
       spanStyle = SpanStyle(
         fontStyle = FontStyle.Italic,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), // This is the ListItem disabled headline color

@@ -20,6 +20,9 @@ data class SearchSchema(
  * @property numeric whether a [FieldKind.Range] field holds numbers
  * @property options the bundled values of a choice field, as canonical English. They are what a filter offers, not a
  * limit: a query may name another value. Empty when there is no bundled list, as for expansions.
+ * @property min the lower end of the range a filter offers for a [FieldKind.Range] field. Not a limit on a
+ * [Clause.Range]. Null when the schema states no bound, and on every other kind of field
+ * @property max the upper end, as [min]
  */
 data class SearchField(
   val id: String,
@@ -27,6 +30,8 @@ data class SearchField(
   val operators: Set<Operator>,
   val numeric: Boolean = false,
   val options: List<String> = emptyList(),
+  val min: Double? = null,
+  val max: Double? = null,
 )
 
 /** What a [SearchField] holds. Design 0002, "Search". */
@@ -45,4 +50,4 @@ enum class FieldKind {
 }
 
 /** The kinds of [Clause]. Design 0002, "Search". */
-enum class Operator { AnyOf, Range, Equals, Not }
+enum class Operator { AnyOf, Range, Equals, Contains, Not }

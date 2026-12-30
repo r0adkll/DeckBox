@@ -24,8 +24,8 @@ import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
-import cafe.adriel.lyricist.LocalStrings
 import deckbox.features.decks.public_ui.generated.resources.Res
+import deckbox.features.decks.public_ui.generated.resources.deck_default_no_name
 import deckbox.features.decks.public_ui.generated.resources.export_deck_menu_header
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,7 +47,7 @@ class ExportHeaderSlice : ComposeSlice {
       },
       title = {
         Text(
-          text = deck.name.ifBlank { LocalStrings.current.deckDefaultNoName },
+          text = deck.name.ifBlank { stringResource(Res.string.deck_default_no_name) },
           style = MaterialTheme.typography.titleLarge,
         )
       },
@@ -72,7 +72,7 @@ class ThumbnailHeaderSlice : ComposeSlice {
     CardHeader(
       title = {
         Text(
-          text = deck.name.ifBlank { LocalStrings.current.deckDefaultNoName },
+          text = deck.name.ifBlank { stringResource(Res.string.deck_default_no_name) },
           style = MaterialTheme.typography.titleLarge,
         )
       },

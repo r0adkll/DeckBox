@@ -37,10 +37,12 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.In
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.builder.composables.BoosterPackBottomSheet
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(MergeActivityScope::class, BoosterPackBuilderScreen::class)
 @Composable
@@ -66,7 +68,7 @@ fun BoosterPackBuilder(
     title = {
       if (boosterPackName.text.isBlank()) {
         AnnotatedString(
-          LocalStrings.current.boosterPackTitleNoName,
+          stringResource(Res.string.booster_pack_title_no_name),
           SpanStyle(
             fontStyle = FontStyle.Italic,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),

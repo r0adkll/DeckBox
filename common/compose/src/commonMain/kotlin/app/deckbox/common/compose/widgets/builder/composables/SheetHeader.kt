@@ -21,7 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.expanded_legality
+import deckbox.common.compose.generated.resources.standard_legality
+import deckbox.common.compose.generated.resources.unlimited_legality
+import org.jetbrains.compose.resources.stringResource
 
 val SheetHeaderHeight = 56.dp
 
@@ -57,9 +61,9 @@ internal fun SheetHeader(
       }
       Text(
         text = when {
-          legalities.standard == Legality.LEGAL -> LocalStrings.current.standardLegality
-          legalities.expanded == Legality.LEGAL -> LocalStrings.current.expandedLegality
-          else -> LocalStrings.current.unlimitedLegality
+          legalities.standard == Legality.LEGAL -> stringResource(Res.string.standard_legality)
+          legalities.expanded == Legality.LEGAL -> stringResource(Res.string.expanded_legality)
+          else -> stringResource(Res.string.unlimited_legality)
         }.uppercase(),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,

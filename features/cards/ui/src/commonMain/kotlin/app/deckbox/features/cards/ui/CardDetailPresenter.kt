@@ -24,12 +24,15 @@ import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.OrderByReleaseDate
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack
+import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack_no_name
+import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.tatarka.inject.annotations.Assisted
 import me.tatarka.inject.annotations.Inject
+import org.jetbrains.compose.resources.stringResource
 
 private const val DefaultIncrementAmount = 1
 private const val DefaultDecrementAmount = -1
@@ -143,14 +147,15 @@ class CardDetailPresenter(
         is CardDetailUiEvent.AddToDeck -> {
           deckBuilderRepository.incrementCard(event.deck.id, screen.cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
-            LocalStrings.current.cardDetailAddedToDeck(event.deck.name)
+            stringResource(Res.string.card_detail_added_to_deck, event.deck.name)
           }
         }
 
         is CardDetailUiEvent.AddToBoosterPack -> {
           boosterPackRepository.incrementCard(event.boosterPack.id, screen.cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
-            LocalStrings.current.cardDetailAddedToBoosterPack(event.boosterPack.name)
+            event.boosterPack.name?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
+              ?: stringResource(Res.string.card_detail_added_to_booster_pack_no_name)
           }
         }
 

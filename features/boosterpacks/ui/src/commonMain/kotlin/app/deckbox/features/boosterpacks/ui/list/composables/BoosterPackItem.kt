@@ -49,8 +49,12 @@ import app.deckbox.common.compose.widgets.SizedIcon
 import app.deckbox.common.compose.widgets.TonalIcon
 import app.deckbox.core.extensions.ifNullOrBlank
 import app.deckbox.core.model.BoosterPack
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.deck_action_delete_button_content_description
+import deckbox.features.boosterpacks.ui.generated.resources.deck_action_duplicate_button_content_description
+import deckbox.features.boosterpacks.ui.generated.resources.deck_default_no_name
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BoosterPackItem(
@@ -77,7 +81,7 @@ internal fun BoosterPackItem(
       },
       title = {
         Text(
-          text = pack.name.ifNullOrBlank { LocalStrings.current.deckDefaultNoName },
+          text = pack.name.ifNullOrBlank { stringResource(Res.string.deck_default_no_name) },
           style = MaterialTheme.typography.titleLarge,
         )
       },
@@ -184,14 +188,17 @@ private fun Actions(
       ) {
         Icon(
           Icons.Rounded.Duplicate,
-          contentDescription = LocalStrings.current.deckActionDuplicateButtonContentDescription,
+          contentDescription = stringResource(Res.string.deck_action_duplicate_button_content_description),
         )
       }
 
       IconButton(
         onClick = { showDeleteConfirmation = true },
       ) {
-        Icon(Icons.Rounded.Delete, contentDescription = LocalStrings.current.deckActionDeleteButtonContentDescription)
+        Icon(
+          Icons.Rounded.Delete,
+          contentDescription = stringResource(Res.string.deck_action_delete_button_content_description),
+        )
       }
     }
 

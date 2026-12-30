@@ -17,7 +17,6 @@ ksp = "2.2.21-2.0.5"
 ktlint = "0.49.1"
 # Newest Ktor built with Kotlin 2.2. 3.4 and later ship iOS klibs with a 2.3 ABI, which Kotlin 2.2 cannot read.
 ktor = "3.3.5"
-lyricist = "1.7.0"
 multiplatformsettings = "1.2.0"
 # The version the Ktor OkHttp engine is built against.
 okhttp = "5.2.1"
@@ -73,10 +72,6 @@ circuitx-gesturenav = { module = "com.slack.circuit:circuitx-gesture-navigation"
 #Coil - Image Loading
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
-
-#Lyricist
-lyricist = { module = "cafe.adriel.lyricist:lyricist", version.ref = "lyricist" }
-lyricist-compiler = { module = "cafe.adriel.lyricist:lyricist-processor", version.ref = "lyricist" }
 
 # Settings
 multiplatformsettings-core = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformsettings" }

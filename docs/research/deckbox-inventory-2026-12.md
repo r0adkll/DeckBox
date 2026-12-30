@@ -36,7 +36,7 @@ Paths are relative to the repository root. `<m>` stands for `src/commonMain/kotl
 
 - `:common:screens`: all Circuit `Screen` definitions, in one file (`Screens.kt`)
 - `:common:compose`: theme, icons, widgets, image loader. The largest UI module, about 140 files.
-- `:common:resources:strings`: Lyricist strings (English only) and currency formatting
+- `:common:resources:strings`: KSP-generated strings (English only) and currency formatting
 - `:common:settings`: multiplatform-settings preferences
 
 **Data**
@@ -80,7 +80,7 @@ Paths are relative to the repository root. `<m>` stands for `src/commonMain/kotl
 | Paging | androidx 3.3.0-alpha02, app.cash 3.3.0-alpha02-0.5.1 |
 | Coroutines / serialization / datetime | 1.9.0 / 1.6.3 / 0.5.0 |
 | Images | qdsfdhvh image-loader 1.8.3 (open issue #296: move to Coil) |
-| Strings | Lyricist 1.7.0 (open issue #297: move to Compose Multiplatform resources, partly started) |
+| Strings | A KSP-generated strings library (open issue #297: move to Compose Multiplatform resources, partly started) |
 | insetsx / chrisbanes window-size-class | 0.1.0-alpha10 / 0.5.0 |
 | ktlint / Spotless | 0.49.1 / 6.25.0 |
 

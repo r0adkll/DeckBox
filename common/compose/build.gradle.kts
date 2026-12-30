@@ -14,7 +14,6 @@ kotlin {
       dependencies {
         api(projects.core)
         api(projects.common.screens)
-        api(projects.common.resources.strings)
         api(projects.common.settings)
 
         api(projects.thirdparty.shimmer)

@@ -45,8 +45,11 @@ import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.core.di.MergeActivityScope
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.fab_action_import
+import deckbox.features.decks.ui.generated.resources.import_text_title
+import org.jetbrains.compose.resources.stringResource
 
 private const val LimitlessTcgUrl = "https://limitlesstcg.com"
 
@@ -66,7 +69,7 @@ fun DeckTextImporter(
     contentWindowInsets = WindowInsets.deckBoxSystemBars,
     topBar = {
       DeckBoxAppBar(
-        title = LocalStrings.current.importTextTitle,
+        title = stringResource(Res.string.import_text_title),
         navigationIcon = {
           IconButton(
             onClick = { eventSink(DeckTextImporterUiEvent.NavigateBack) },
@@ -95,7 +98,7 @@ fun DeckTextImporter(
     floatingActionButton = {
       AnimatedVisibility(state.isImportEnabled) {
         ExtendedFloatingActionButton(
-          text = { Text(LocalStrings.current.fabActionImport) },
+          text = { Text(stringResource(Res.string.fab_action_import)) },
           icon = { Icon(Icons.Rounded.Import, contentDescription = null) },
           onClick = { eventSink(DeckTextImporterUiEvent.Import) },
         )

@@ -38,9 +38,13 @@ import app.deckbox.core.di.MergeActivityScope
 import app.deckbox.core.model.Deck
 import app.deckbox.ui.decks.picker.composables.DeckPickerItem
 import app.deckbox.ui.decks.picker.composables.NewDeckPackItem
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.features.decks.ui.generated.resources.Res
+import deckbox.features.decks.ui.generated.resources.deck_picker_empty_message
+import deckbox.features.decks.ui.generated.resources.decks
+import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
 
@@ -108,7 +112,7 @@ private fun EmptyContent(
         modifier = Modifier.size(80.dp),
       )
     },
-    label = { Text(LocalStrings.current.deckPickerEmptyMessage) },
+    label = { Text(stringResource(Res.string.deck_picker_empty_message)) },
     action = {
       FilledTonalIconButton(
         onClick = onNewClick,
@@ -116,7 +120,7 @@ private fun EmptyContent(
           Icon(Icons.Rounded.AddDeck, contentDescription = null)
         },
         label = {
-          Text(LocalStrings.current.fabActionNewDeckButton)
+          Text(stringResource(Res.string.fab_action_new_deck_button))
         },
       )
     },
@@ -148,7 +152,7 @@ private fun LoadedContent(
   ) {
     item {
       Text(
-        text = LocalStrings.current.decks,
+        text = stringResource(Res.string.decks),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,

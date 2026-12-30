@@ -26,8 +26,14 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.features.collection.ui.generated.resources.Res
+import deckbox.features.collection.ui.generated.resources.tcg_player_first_edition_holofoil
+import deckbox.features.collection.ui.generated.resources.tcg_player_first_edition_normal
+import deckbox.features.collection.ui.generated.resources.tcg_player_holofoil
+import deckbox.features.collection.ui.generated.resources.tcg_player_normal
+import deckbox.features.collection.ui.generated.resources.tcg_player_reverse_holofoil
+import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
 
@@ -115,11 +121,11 @@ fun LoadedContent(
     variants.forEach { variant ->
       CollectionCounterListItem(
         title = when (variant) {
-          Card.Variant.Normal -> LocalStrings.current.tcgPlayerNormal
-          Card.Variant.Holofoil -> LocalStrings.current.tcgPlayerHolofoil
-          Card.Variant.ReverseHolofoil -> LocalStrings.current.tcgPlayerReverseHolofoil
-          Card.Variant.FirstEditionNormal -> LocalStrings.current.tcgPlayerFirstEditionNormal
-          Card.Variant.FirstEditionHolofoil -> LocalStrings.current.tcgPlayerFirstEditionHolofoil
+          Card.Variant.Normal -> stringResource(Res.string.tcg_player_normal)
+          Card.Variant.Holofoil -> stringResource(Res.string.tcg_player_holofoil)
+          Card.Variant.ReverseHolofoil -> stringResource(Res.string.tcg_player_reverse_holofoil)
+          Card.Variant.FirstEditionNormal -> stringResource(Res.string.tcg_player_first_edition_normal)
+          Card.Variant.FirstEditionHolofoil -> stringResource(Res.string.tcg_player_first_edition_holofoil)
         },
         count = counts.forVariant(variant),
         onIncrementClick = { onIncrementClick(variant) },

@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.action_buy
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PricingHeader(
@@ -42,7 +44,7 @@ internal fun PricingHeader(
       onClick = onBuyClick,
       modifier = Modifier.padding(end = 16.dp),
     ) {
-      Text(LocalStrings.current.actionBuy)
+      Text(stringResource(Res.string.action_buy))
     }
   }
 }
