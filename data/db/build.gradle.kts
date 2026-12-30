@@ -30,6 +30,13 @@ kotlin {
       }
     }
 
+    commonTest {
+      dependencies {
+        implementation(projects.common.test)
+        implementation(libs.bundles.test.common)
+      }
+    }
+
     androidMain {
       dependencies {
         implementation(libs.sqldelight.android)

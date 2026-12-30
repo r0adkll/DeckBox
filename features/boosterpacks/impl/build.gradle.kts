@@ -21,6 +21,14 @@ kotlin {
         implementation(libs.kotlinx.atomicfu)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(projects.common.test)
+        implementation(libs.bundles.test.common)
+        implementation(libs.bundles.test.impl)
+      }
+    }
   }
 }
 
