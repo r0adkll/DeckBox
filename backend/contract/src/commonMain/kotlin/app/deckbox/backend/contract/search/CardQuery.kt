@@ -8,14 +8,19 @@ import kotlinx.serialization.Serializable
  * Appendix F.
  *
  * @property clauses a card must match all of them
+ * @property descending which way [sort] runs; null is the sort's own default. See [isDescending]
  */
 @Serializable
 data class CardQuery(
   val text: TextMatch? = null,
   val clauses: List<Clause> = emptyList(),
   val sort: Sort = Sort.Release,
+  val descending: Boolean? = null,
   val page: Int = 1,
-)
+) {
+  /** The direction the results run in: [descending], or the default of [sort] when it is null. Not sent. */
+  val isDescending: Boolean get() = descending ?: sort.descendingByDefault
+}
 
 /** A match on a card's name. Design 0002, "Search". */
 @Serializable
@@ -60,6 +65,14 @@ sealed interface Clause {
   @SerialName("equals")
   data class Equals(val field: String, val value: String) : Clause
 
+  /**
+   * Matches if any of the card's values for [field] contains [value], ignoring case. The value is literal, so wildcard
+   * characters in it stand for themselves. A blank value is rejected by the server.
+   */
+  @Serializable
+  @SerialName("contains")
+  data class Contains(val field: String, val value: String) : Clause
+
   /** Matches the cards that [clause] does not. */
   @Serializable
   @SerialName("not")
@@ -69,22 +82,29 @@ sealed interface Clause {
 /**
  * The order of the results. Design 0002, "Search".
  *
- * GAP: the design does not say which way each one runs.
+ * [CardQuery.descending] reverses the first key of a sort only: cards that tie on it stay in ascending order, and cards
+ * with no value for it stay last.
+ *
+ * @property descendingByDefault the direction when the query states none. It is not sent, and is part of `/v1`, so it
+ * must not change once shipped
  */
 @Serializable
-enum class Sort {
-  /** By the expansion's release date, then by the card's place in it. */
+enum class Sort(val descendingByDefault: Boolean) {
+  /** By the expansion's release date, then by the card's place in it. Newest first by default. */
   @SerialName("release")
-  Release,
+  Release(descendingByDefault = true),
 
+  /** A to Z by default. */
   @SerialName("name")
-  Name,
+  Name(descendingByDefault = false),
 
-  /** By the card's place in its expansion. */
+  /** By the card's place in its expansion. Ascending by default. */
   @SerialName("number")
-  Number,
+  Number(descendingByDefault = false),
 
-  /** By the near-mint raw market price of the first priced variant, with unpriced cards last. */
+  /**
+   * By the near-mint raw market price of the first priced variant, with unpriced cards last. Highest first by default.
+   */
   @SerialName("price")
-  Price,
+  Price(descendingByDefault = true),
 }

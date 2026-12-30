@@ -136,7 +136,10 @@ private val Rarities = listOf(
 
 private val ChoiceOperators = setOf(Operator.AnyOf, Operator.Equals, Operator.Not)
 private val RangeOperators = setOf(Operator.Range, Operator.Not)
-private val TextOperators = setOf(Operator.Equals, Operator.Not)
+private val TextOperators = setOf(Operator.Equals, Operator.Contains, Operator.Not)
+
+private fun rangeField(id: String, max: Double) =
+  SearchField(id, FieldKind.Range, RangeOperators, numeric = true, min = 0.0, max = max)
 
 /** What can be searched in Pokémon. Design 0001, section 7 and design 0002, "Search". */
 val PokemonSearchSchema: SearchSchema = SearchSchema(
@@ -147,10 +150,10 @@ val PokemonSearchSchema: SearchSchema = SearchSchema(
     SearchField(PokemonFieldIds.SUBTYPES, FieldKind.MultiChoice, ChoiceOperators, options = Subtypes),
     SearchField(PokemonFieldIds.RARITY, FieldKind.Choice, ChoiceOperators, options = Rarities),
     SearchField(PokemonFieldIds.EXPANSION, FieldKind.Choice, ChoiceOperators),
-    SearchField(PokemonFieldIds.HP, FieldKind.Range, RangeOperators, numeric = true),
-    SearchField(PokemonFieldIds.RETREAT_COST, FieldKind.Range, RangeOperators, numeric = true),
-    SearchField(PokemonFieldIds.ATTACK_COST, FieldKind.Range, RangeOperators, numeric = true),
-    SearchField(PokemonFieldIds.ATTACK_DAMAGE, FieldKind.Range, RangeOperators, numeric = true),
+    rangeField(PokemonFieldIds.HP, max = 400.0),
+    rangeField(PokemonFieldIds.RETREAT_COST, max = 4.0),
+    rangeField(PokemonFieldIds.ATTACK_COST, max = 6.0),
+    rangeField(PokemonFieldIds.ATTACK_DAMAGE, max = 300.0),
     SearchField(PokemonFieldIds.WEAKNESSES, FieldKind.MultiChoice, ChoiceOperators, options = EnergyTypes),
     SearchField(PokemonFieldIds.RESISTANCES, FieldKind.MultiChoice, ChoiceOperators, options = EnergyTypes),
     SearchField(PokemonFieldIds.EVOLVES_FROM, FieldKind.Text, TextOperators),
