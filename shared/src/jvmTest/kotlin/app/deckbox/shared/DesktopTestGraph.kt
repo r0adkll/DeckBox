@@ -1,6 +1,8 @@
 package app.deckbox.shared
 
+import app.deckbox.db.DesktopDatabaseFile
 import com.slack.circuit.foundation.Circuit
+import java.io.File
 import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationComponent
 
 /**
@@ -9,8 +11,10 @@ import kotlininject.merge.app.deckbox.shared.createMergedDesktopApplicationCompo
  * This is the only test code that knows which DI framework is in use.
  */
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST", "USELESS_CAST", "KotlinRedundantDiagnosticSuppress")
-fun createDesktopCircuit(): Circuit {
-  val applicationComponent = DesktopApplicationComponent.createMergedDesktopApplicationComponent()
+fun createDesktopCircuit(databaseFile: File): Circuit {
+  val applicationComponent = DesktopApplicationComponent.createMergedDesktopApplicationComponent(
+    DesktopDatabaseFile(databaseFile),
+  )
   val windowComponent = applicationComponent.createWindowComponent() as WindowComponent
   return windowComponent.circuit
 }

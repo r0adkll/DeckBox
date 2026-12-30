@@ -22,12 +22,15 @@ import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isTrue
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
 import java.io.File
 import java.lang.reflect.Modifier
+import java.nio.file.Files
 import java.util.jar.JarFile
 import java.util.prefs.Preferences
+import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
@@ -36,6 +39,14 @@ import kotlin.test.Test
  * Only [createDesktopCircuit] touches the DI framework.
  */
 class DesktopGraphTest {
+
+  private val directory = Files.createTempDirectory("deckbox-graph-test").toFile()
+  private val databaseFile = File(directory, "deckbox.db")
+
+  @AfterTest
+  fun tearDown() {
+    directory.deleteRecursively()
+  }
 
   /** Screens the graph must provide a presenter and a UI for. */
   private val routedScreens: List<Screen> = listOf(
@@ -67,7 +78,7 @@ class DesktopGraphTest {
 
   @Test
   fun everyRoutedScreenResolvesAPresenterAndAUi() {
-    val circuit = createDesktopCircuit()
+    val circuit = createDesktopCircuit(databaseFile)
 
     val missing = routedScreens.flatMap { screen ->
       listOfNotNull(
@@ -81,7 +92,7 @@ class DesktopGraphTest {
 
   @Test
   fun unroutedScreensResolveNothing() {
-    val circuit = createDesktopCircuit()
+    val circuit = createDesktopCircuit(databaseFile)
 
     val resolved = unroutedScreens.filter { screen ->
       circuit.presenter(screen, Navigator.NoOp) != null || circuit.ui(screen) != null
@@ -101,6 +112,15 @@ class DesktopGraphTest {
     val listed = (routedScreens + unroutedScreens).map { it.name }
 
     assertThat(listed.sorted()).isEqualTo(declaredScreenNames().sorted())
+  }
+
+  @Test
+  fun theGraphOpensTheDatabaseItIsGiven() {
+    val circuit = createDesktopCircuit(databaseFile)
+
+    routedScreens.forEach { circuit.presenter(it, Navigator.NoOp) }
+
+    assertThat(databaseFile.isFile).isTrue()
   }
 
   @Test

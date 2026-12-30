@@ -8,6 +8,7 @@ import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.MergeAppScope
+import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.shared.di.SharedAppComponent
 import com.r0adkll.kotlininject.merge.annotations.MergeComponent
 import java.util.prefs.Preferences
@@ -15,7 +16,9 @@ import me.tatarka.inject.annotations.Provides
 
 @AppScope
 @MergeComponent(MergeAppScope::class)
-abstract class DesktopApplicationComponent : SharedAppComponent {
+abstract class DesktopApplicationComponent(
+  @get:Provides val databaseFile: DesktopDatabaseFile,
+) : SharedAppComponent {
 
   @AppScope
   @Provides

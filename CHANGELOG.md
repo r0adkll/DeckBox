@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- Sharing a deck on desktop copies its text or image to the clipboard
 - `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and `-Pdeckbox.desktop.sign=true` to sign a build. Builds are unsigned without that flag.
 
 ### Changed
@@ -26,6 +27,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The desktop app keeps its data between launches, in a database in the application-data directory
 - The query that removes a card from a booster pack deleted from the deck cards table instead.
 - HP, retreat cost, attack cost and attack damage filters no longer corrupt the card search query
 - Card details show an error instead of loading forever when similar cards or evolutions fail to load
