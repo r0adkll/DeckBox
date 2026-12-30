@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,7 +39,6 @@ import app.deckbox.core.model.Deck
 import app.deckbox.ui.decks.picker.composables.DeckPickerItem
 import app.deckbox.ui.decks.picker.composables.NewDeckPackItem
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.navigationBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import kotlinx.collections.immutable.ImmutableList
 

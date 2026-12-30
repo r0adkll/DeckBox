@@ -22,6 +22,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Removed
 
+- The unmaintained `insetsx`, `com.benasher44:uuid` and `dev.chrisbanes` window size class libraries, replaced by the Compose Multiplatform and Kotlin standard library equivalents.
+
 - The iOS simulator build for Intel Macs (`iosX64`)
 
 ### Fixed

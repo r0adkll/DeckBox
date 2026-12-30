@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.outline.Browse
 import app.deckbox.common.compose.icons.outline.Collection
@@ -43,7 +44,6 @@ import app.deckbox.core.di.MergeActivityScope
 import app.deckbox.ui.settings.composables.Header
 import app.deckbox.ui.settings.composables.MenuDivider
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.systemBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
 @Suppress("UNUSED_PARAMETER")
@@ -73,7 +73,7 @@ fun Settings(
       )
     },
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-    contentWindowInsets = WindowInsets.systemBars.exclude(WindowInsets.navigationBars),
+    contentWindowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.navigationBars),
   ) { paddingValues ->
     Column(
       modifier = Modifier

@@ -3,7 +3,8 @@ package app.deckbox.common.compose.message
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.benasher44.uuid.uuid4
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,14 +14,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+@OptIn(ExperimentalUuidApi::class)
+private fun randomMessageId(): Long = Uuid.random().toLongs { mostSignificantBits, _ -> mostSignificantBits }
+
 data class UiMessage(
-  val id: Long = uuid4().mostSignificantBits,
+  val id: Long = randomMessageId(),
   val text: @Composable () -> String,
 )
 
 fun UiMessage(
   t: Throwable,
-  id: Long = uuid4().mostSignificantBits,
+  id: Long = randomMessageId(),
 ): UiMessage = UiMessage(
   text = { t.message ?: "Error occurred: $t" },
   id = id,

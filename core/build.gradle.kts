@@ -13,7 +13,6 @@ kotlin {
         api(libs.kotlininject.runtime)
         api(libs.kotlinx.datetime)
         api(libs.kotlinx.immutable)
-        api(libs.uuid)
 
         implementation(libs.kotlinx.serialization.json)
       }

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
@@ -44,12 +46,8 @@ import app.deckbox.ui.filter.FilterState
 import app.deckbox.ui.filter.FilterUiEvent
 import app.deckbox.ui.filter.SearchBarWithFilter
 import cafe.adriel.lyricist.LocalStrings
-import com.moriatsushi.insetsx.ExperimentalSoftwareKeyboardApi
-import com.moriatsushi.insetsx.imePadding
-import com.moriatsushi.insetsx.statusBars
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 
-@OptIn(ExperimentalSoftwareKeyboardApi::class)
 @CircuitInject(MergeActivityScope::class, BrowseScreen::class)
 @Composable
 internal fun Browse(

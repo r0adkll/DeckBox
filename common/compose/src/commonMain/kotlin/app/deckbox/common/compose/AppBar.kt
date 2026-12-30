@@ -10,7 +10,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.moriatsushi.insetsx.systemBars
+import app.deckbox.common.compose.deckBoxSystemBars
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,7 +22,7 @@ fun DeckBoxRootAppBar(
 ) {
   TopAppBar(
     modifier = modifier,
-    windowInsets = WindowInsets.systemBars
+    windowInsets = WindowInsets.deckBoxSystemBars
       .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
     scrollBehavior = scrollBehavior,
     title = { Text(text = title) },
@@ -42,7 +42,7 @@ fun DeckBoxAppBar(
 ) {
   TopAppBar(
     modifier = modifier,
-    windowInsets = WindowInsets.systemBars
+    windowInsets = WindowInsets.deckBoxSystemBars
       .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
     scrollBehavior = scrollBehavior,
     title = { Text(text = title) },
@@ -64,7 +64,7 @@ fun DeckBoxAppBar(
 ) {
   TopAppBar(
     modifier = modifier,
-    windowInsets = WindowInsets.systemBars
+    windowInsets = WindowInsets.deckBoxSystemBars
       .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
     scrollBehavior = scrollBehavior,
     title = title,
