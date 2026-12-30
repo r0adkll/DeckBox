@@ -108,7 +108,7 @@ fun Project.addKspDependencyForCommon(dependencyNotation: Any) {
     add("kspCommonMainMetadata", dependencyNotation)
   }
 
-  tasks.withType<KotlinCompilationTask<*>>().all {
+  tasks.withType<KotlinCompilationTask<*>>().configureEach {
     if (name != "kspCommonMainKotlinMetadata") {
       dependsOn("kspCommonMainKotlinMetadata")
     }
