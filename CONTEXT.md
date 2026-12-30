@@ -32,6 +32,9 @@ _Avoid_: Finish, foil type, printing, edition
 An unopened retail product such as a booster pack, booster box or elite trainer box.
 _Avoid_: Product, sealed item. Do not confuse with **Booster pack** below.
 
+**My games**:
+The set of games the user plays. The **current game** is the one of them the app is showing.
+
 **Language**:
 The language a card was printed in. Pokémon cards exist in English and Japanese catalogs with different expansion ids.
 
@@ -42,8 +45,11 @@ A user-built list of cards for one game, with a count per card, divided into boa
 _Avoid_: Decklist (that is the exported text form), build
 
 **Board**:
-A named section of a deck, such as the main deck or a sideboard. Which boards exist depends on the game.
-_Avoid_: Zone, section, pile
+A named part of a deck, such as the main deck or a sideboard. Which boards exist depends on the game.
+_Avoid_: Zone, section (see **Deck section**), pile
+
+**Deck section**:
+A grouping of the cards on one board for display, such as Pokémon, Trainer and Energy, supplied by the game. Not a board.
 
 **Collection**:
 The cards a user owns, counted per variant, optionally split by condition or by grading company and grade.
