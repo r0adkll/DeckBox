@@ -14,5 +14,13 @@ kotlin {
         implementation(compose.components.resources)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(projects.features.cards.test)
+        implementation(projects.features.decks.test)
+        implementation(projects.features.sharing.test)
+      }
+    }
   }
 }
