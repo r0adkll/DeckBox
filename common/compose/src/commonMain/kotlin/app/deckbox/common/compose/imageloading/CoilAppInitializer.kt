@@ -8,7 +8,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
-import coil3.network.ktor2.KtorNetworkFetcherFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.util.Logger
 import com.r0adkll.kotlininject.merge.annotations.ContributesMultibinding
 import me.tatarka.inject.annotations.Inject

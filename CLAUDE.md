@@ -97,9 +97,9 @@ Known problems with these commands:
 | Android SDK | compile 36, target 36, min 31 |
 | Presentation | Circuit 0.20.0 |
 | DI | kotlin-inject 0.7.2 plus a home-grown Anvil-style KSP processor in `:di:kotlin-inject-merge` |
-| Network | Ktor 2.3.13 |
+| Network | Ktor 3.3.5 with OkHttp 5.2.1. 3.3.x is the last line whose iOS klibs Kotlin 2.2 can read |
 | Database | SQLDelight 2.0.2, Store5 |
-| Images | Coil 3.1.0 with its Ktor 2 fetcher, configured in `CoilAppInitializer`. 3.1.0 is the newest that does not raise Compose Multiplatform above 1.7 |
+| Images | Coil 3.1.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer`. 3.1.0 is the newest that does not raise Compose Multiplatform above 1.7 |
 | Strings | Lyricist 1.7.0 |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 

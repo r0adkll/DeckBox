@@ -35,7 +35,7 @@ kotlin {
         api(libs.paging.common)
         api(libs.paging.compose)
 
-        implementation(libs.coil.network.ktor2)
+        implementation(libs.coil.network.ktor3)
       }
     }
 
