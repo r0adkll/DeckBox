@@ -125,7 +125,7 @@ These types are the format. They are written for the file and are separate from 
 - **Times** are ISO 8601 in UTC, ending in `Z`, with an optional fraction of a second.
 - **Values are the stored ones.** `game` is the Scrydex slug. `board`, `format`, `variant`, `condition`, `gradeCompany` and `grade` are open strings, copied from the columns of the same name. A variant that Scrydex no longer lists is exported like any other.
 - **Counts** are 1 or more. A row with a lower count holds no copies, so it is not data: it is not written and not reported.
-- **Order.** Decks and packs are ordered by `createdAt`, then `id`. Entries are ordered by `createdAt`, card key, variant, condition, company, grade; favorites by `createdAt`, card key; the cards in a deck or pack by board, the time they were added, card key; tags by text. Text compares by code point, and null comes first. The order carries no meaning; it is fixed so that the same data gives the same file.
+- **Order.** Decks and packs are ordered by `createdAt`, then `id`. Entries are ordered by `createdAt`, card key, variant, condition, company, grade; favorites by `createdAt`, card key; the cards in a deck or pack by board, the time they were added, card key; tags by text; `settings.games` by slug; `enabledLanguages` by code. `deckCardConfig` keeps its own order, which has a meaning. Text compares by code point, and null comes first. The order of the rest carries no meaning; it is fixed so that the same data gives the same file.
 - **Ids.** A deck and a booster pack have their UUID, because two decks can share a name. The other rows are identified by what they hold, which the database already keeps unique: card, variant, condition, company and grade for an entry; card and board within a deck. Their row ids are not exported, nor are the row times of the cards in a deck or pack, which exist for sync and which no screen shows.
 - **Boards are exported, deck sections are not.** A board is stored. A section (Pokémon, Trainer, Energy) is worked out by the game from the cards (design 0006). Legality, validation results, collection progress and totals are left out for the same reason.
 
@@ -164,21 +164,30 @@ These types are the format. They are written for the file and are separate from 
 | A new field or top-level section, with a stated default for files that lack it | Stays |
 | A new value of an open string: a game, language, board, variant, condition, company, format or setting value | Stays |
 | A new field that changes what another field means, or that is needed to tell two rows apart (for example, signed copies in the collection) | Goes up |
-| A field removed, renamed, or given another type or meaning | Goes up |
+| A field removed, renamed, or given another type or meaning, outside `settings` | Goes up |
+| A setting removed because the app no longer has it | Stays |
+| A setting given another type or meaning | Gets a new name, and the old one is removed. Stays |
 | A change to the card key's `game:language:id` form | Goes up |
 
 **What a reader does,** whoever writes it:
 
-1. Checks `format` and `formatVersion` first. It refuses a version it does not know, and says the file comes from a newer DeckBox.
+1. Checks `format` first. If it is missing or not `deckbox-export`, the reader says that this is not a DeckBox export. Then it checks `formatVersion`, refuses a version above the ones it knows, and says that the file comes from a newer DeckBox.
 2. Ignores fields it does not know. It reports a top-level section it does not know, because that may be user data.
-3. Can rely on every field in section 2 being present in a version 1 file. Only a field added later can be missing, and then its stated default applies. A row that lacks a field in section 2 has been edited by hand; it is skipped and reported.
-4. Handles a value it does not know by what the value is:
+3. Can rely on every field in section 2 being present in a version 1 file, except inside `settings`. A field added later can be missing, and then its stated default applies.
+4. Treats a field listed in `unreadable` as unknown and not as empty. It must never replace a value the reader already has. A deck listed there with `tags` has `[]` in the file, but its tags are not known to be empty.
+5. Handles what is missing or unknown as follows. "Reports" means that the user is told; nothing is dropped in silence.
 
-| Unknown value | Reader |
+| Missing, damaged or unknown | Reader |
 |---|---|
-| Game | Skips the row and reports it. Nothing in the build can show it |
+| A whole section, such as `decks` or `unreadable` | Treats it as empty and reports it. Without `settings` it keeps all its own settings |
+| `exportedAt` or `appVersion` | Carries on; neither is needed |
+| A field of a row | The file was edited by hand. Skips the row and reports it |
+| A card key that is not `game:language:id`, or a card of another game than its deck or pack | Skips that card's row, keeps the deck or pack, and reports it |
+| Game | Skips the deck, pack or row and reports it. Nothing in the build can show it |
+| Language in a card key | Keeps the row. Whether the card can be found is a question for the catalog, as for any key |
 | Variant, condition, grading company, grade, format, board | Keeps it as it is. Design 0001, section 5.3 keeps counts whatever Scrydex renames |
-| Setting value | Keeps its own setting |
+| A setting, missing or with an unknown value | Keeps its own setting |
+| An entry in a list setting (`enabledLanguages`, `deckCardConfig`) | Leaves out that entry and uses the rest, as design 0005 does for stored language codes. If nothing is left, keeps its own setting |
 
 **What DeckBox does.** It writes only the newest version, and once it can import it reads every version it has ever written. This document keeps the definition of each version. An example file of each version is kept as a test fixture and never edited after that version is released.
 
@@ -218,7 +227,7 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 | Theme, dynamic colour | App-wide preferences |
 | App Check tokens | Firebase's own storage and memory |
 | Backend address | Build configuration |
-| `delete_pending` (section 8) | App-wide preferences |
+| The `pending_erase` marker (section 8) | User database |
 | Row ids other than a deck's or pack's, `deleted_at`, `refreshed_at`, `snapshot_version`, image addresses | User database |
 | Card snapshots, prices, search results, stored searches | Both databases |
 | Device model, system version, file paths | Nowhere; not collected for the export |
@@ -257,7 +266,7 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 | State | Text |
 |---|---|
 | Row | **Export my data.** Saves a readable file with your decks, booster packs, collection, favorites and settings. DeckBox cannot import this file yet. |
-| Working | Preparing your export... (the row is disabled; leaving the pane cancels, rotating does not) |
+| Working | Preparing your export... (the row and *Delete my data* are disabled until the save dialog has finished; leaving the pane cancels, rotating does not) |
 | Saved | Your data was exported. |
 | Saved, `unreadable` not empty | Your data was exported, except for {n} values that could not be read. The file lists them. |
 | Dialog cancelled | Nothing |
@@ -272,38 +281,81 @@ A card row is written only if neither it nor its deck or pack is deleted. No fie
 
 ### 8. Delete my data
 
-Design 0005 says delete "removes everything the user has stored" in two steps with Cancel as the default. An implementation issue needs to know what that covers. `UserDataEraser` calls the module that owns each kind of data, in this order:
+Design 0005 says delete "removes everything the user has stored" in two steps with Cancel as the default. An implementation issue needs to know what that covers and how it runs.
+
+**Scope.** This section covers an install without an account, which is all that exists. With sync, design 0001, section 5.5 makes hard deletes wait for the server's acknowledgement, and other devices hold copies. Design 0003 must define account-wide delete before sync ships.
+
+**What is removed,** in this order:
 
 | # | Removed | Through |
 |---|---|---|
-| 1 | All rows in the user database, soft-deleted ones and card snapshots included | One transaction in `:data:db:user`, children first, with `secure_delete` on so that the old content is overwritten. A `VACUUM` afterwards shrinks the file; if that fails, it is ignored |
-| 2 | Every per-user setting, and theme, dynamic colour and the daily credit limit | A `reset()` on each settings interface and on `DirectModeUsage`. It removes the stored keys, and observers receive the defaults. (Setting the limit to null would mean "no limit".) |
-| 3 | Files in the cache folders `exports` and `deck_exports` (shared deck images) | The export and sharing modules |
-| 4 | The catalog database, which holds past searches, and the image cache | Design 0005's two clear actions |
-| 5 | On desktop, the Scrydex key, its hint and its last check, also when it is only held for this run | `ScrydexCredentialStore.remove()` |
+| 1 | All rows in the user database, soft-deleted ones and card snapshots included, and unsaved drafts | `:data:db:user` and the repositories (below) |
+| 2 | On desktop, the Scrydex key, its hint and its last check, also when it is only held for this run | `ScrydexCredentialStore.remove()` |
+| 3 | The catalog database, which holds past searches, and the image cache | Design 0005's two clear actions, after catalog requests are cancelled |
+| 4 | Files in the cache folders `exports` and `deck_exports` (shared deck images) | The export and sharing modules |
+| 5 | Every per-user setting, and theme, dynamic colour and the daily credit limit | `reset()` on the settings (below) |
+
+The key goes before the catalog and the credit limit, so that direct mode cannot download again or spend credits at the default limit.
 
 **Kept:** the session id, which only names local storage; today's credit count, so that deleting does not reset the daily limit's counter; and Firebase's App Check token, which identifies the app and not the user.
 
-**The database is emptied, not deleted.** Its file is open in `UserScope`, and deleting it would mean tearing that scope down and building it again while the app runs. Emptying it is one transaction, and every screen updates through the queries it already observes.
+#### Who runs it
 
-**In progress and afterwards.** The app first resets navigation to its start screen and drops saved back stacks, so no editor can write. A dialog that cannot be dismissed covers the app until the work is done.
+- **The confirmations** belong to the Data and storage pane. The row is disabled while an export runs, and the export row while a delete runs, so neither touches the other's files.
+- **The work** runs in `UserDataEraser`, in a coroutine scope that lives as long as `UserScope` and not in a presenter's. It exposes `state: StateFlow<EraseState>`: idle, working, done, or failed with the list of what is left. The pane only calls `erase()`.
+- **The root composable** in the app module observes that state. While it is not idle, the root draws the erase screen **in place of** the app's content, and leaves the content out of the composition. No screen, presenter or editor is then alive, whichever window or pane it was in. When the user closes the erase screen, the root creates its main and detail back stacks anew, with no saved state, and the app opens as on first launch.
 
-**If it is interrupted.** An app-wide `delete_pending` flag is set before step 1 and cleared when the run ends, whether or not a step failed. If it is set at app start, the app was killed part way. The dialog is then shown at once and all five steps run again before the user can add anything. Every step can be repeated. Step 5 still runs after the first frame, as design 0005 requires.
+#### Step 1: the user database
 
-**If a step fails.** If step 1 fails, nothing else runs and nothing has been removed. If a later step fails, the others still run, and the user is told what is left. Nothing is retried in the background, because by then the user may have added new data or a new key.
+**The database is emptied, and its file is kept.** Its driver is open in `UserScope`; deleting the file would mean tearing that scope down and building it again while the app runs. (The catalog's clear does replace its file. Its owner has to close and reopen the driver for that, which matters most on Windows, where an open file cannot be deleted.)
+
+1. **Stop writers.** All writes to the user database go through one writer. The erase waits for the writes already queued, for at most 30 seconds, and then runs as the next one. Writes that arrive later are refused until the erase ends. This is a requirement on the new repositories: today's deck builder repository writes from its own scope and keeps drafts in memory.
+2. **One transaction** deletes every row, children first, and inserts a marker into a new table:
+
+   ```sql
+   CREATE TABLE pending_erase (
+     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+     resumed INTEGER AS Boolean NOT NULL DEFAULT 0
+   );
+   ```
+
+   The transaction has no time limit. It either commits or changes nothing.
+3. **Drafts** held in memory by the deck and booster pack repositories are cleared.
+4. **Remove the old text from the files.** Deleting rows does not do that. The drivers use a write-ahead log on Android and desktop, and in a test with SQLite 3.53.4 the deleted text stayed in the `-wal` file after `secure_delete` and `VACUUM`. So: `secure_delete` is set on every connection when it opens, because it applies to one connection; after the transaction come `VACUUM`, which cannot run inside one, and `PRAGMA wal_checkpoint(TRUNCATE)`. The checkpoint returns "busy" while anything is reading. Its result is checked, and it is tried again after step 5, when no observer is left. If it is still busy, the next app start runs it before the first query; every app start does so. A failure here is logged and not shown, since the user's data is gone from the app. *(To verify on the app's own drivers, and the journal mode on iOS.)*
+
+**If the user database cannot be opened,** there is nothing to run a transaction on, and deleting its file and journal files is the only way to do what the user asked. The eraser does that after the same two confirmations, runs the later steps, and asks the user to restart the app, because `UserScope` still holds the failed driver. There is no marker in this case, so if the app is killed during the later steps they are not resumed; the user can run Delete again.
+
+#### The later steps
+
+- Each step can be repeated without harm. Each catches every error, has a limit of 30 seconds, and counts as failed when it is reached; the next step still runs. The credential store handles its calls one at a time, so a removal that finishes late cannot remove a key saved after it.
+- **Settings.** The per-user store removes every key under `user:<sessionId>:`, including ones this build does not know, such as a language setting of a newer version's game. The app-wide keys are removed by name. Each settings object then emits its defaults to its observers. The writes are flushed to disk before the marker is cleared.
+- **The credit limit** returns to its default of 150. `DirectModeUsage` is implemented in `:data:network:direct`, which iOS and release Android builds do not link, so `:data:network:api` gains a `NoDirectModeUsage` object that does nothing, bound the way design 0005 binds `NoScrydexCredentials`.
+
+#### Interruption and failure
+
+**The marker means "step 1 is done; repeat the later steps".** It is in the same transaction as the deletion, so the two cannot disagree. **Step 1 never runs without a fresh confirmation.** A flag in the preferences would not be safe: a lost write could wipe data added later, or a device backup taken during a delete could wipe the data it restores.
+
+- **At app start** the marker is read before anything else uses the user database, ahead of the purge of soft-deleted rows and the clean-up of snapshots (design 0001, sections 5.2 and 5.5), which then have nothing to do. If it is there, the eraser starts in "working", the root draws the erase screen first, and steps 2 to 5 run after that first frame, as design 0005 requires for the credential store.
+- **It resumes once.** `resumed` is set before the steps run again. If it is already set at a start, a step may be what ends the app, so nothing runs: the user sees the failure text with all later items listed.
+- **The marker is cleared before the erase screen can be closed,** and a checkpoint follows at once so that the change is on disk. This holds when steps failed too. Nothing is retried after the user closes the screen, because by then there may be new data or a new key.
+- **If step 1 fails,** the transaction never started or has rolled back, and nothing else runs.
 
 | State | Text |
 |---|---|
 | Row | **Delete my data.** Removes your decks, booster packs, collection, favorites and settings from this device. |
-| Step 1 | **Delete your data?** This removes your decks, booster packs, collection, favorites and settings, and all downloaded card data. It does not reach files you exported, images you saved, or backups made by your device. *Export first* · *Cancel* · *Continue* |
-| Step 1, added on desktop | Your saved Scrydex key is removed too. Downloading card data again uses your Scrydex credits. |
-| Step 2 | **This cannot be undone.** *Cancel* · *Delete everything* |
+| Confirmation 1 | **Delete your data?** This removes your decks, booster packs, collection, favorites and settings, and all downloaded card data. It does not reach files you exported, images you saved or shared, or backups made by your device. *Export first* · *Cancel* · *Continue* |
+| Confirmation 1, added on desktop | Your saved Scrydex key is removed too. Downloading card data again uses your Scrydex credits. |
+| Confirmation 2 | **This cannot be undone.** *Cancel* · *Delete everything* |
 | Working | Deleting your data... |
-| Done | Your data was deleted. |
-| Step 1 of the work failed | Your data could not be deleted. Nothing was removed. *Try again* |
-| A later step failed | Your decks, booster packs, collection and favorites were deleted, but this could not be removed: {settings, temporary files, downloaded card data, Scrydex key}. *Try again* |
+| Done | Your data was deleted. *Close* |
+| Done, database could not be opened | Your data was deleted. Quit DeckBox and open it again. |
+| Step 1 failed | Your data could not be deleted. Nothing was removed. *Try again* · *Close* |
+| A later step failed | Your decks, booster packs, collection and favorites were deleted, but this could not be removed: {Scrydex key, downloaded card data, temporary files, settings}. *Try again* · *Close* |
 
-*Export first* closes the dialog and starts the export; the user opens Delete again afterwards. Cancel has the focus in both steps.
+- *Export first* closes the dialog and starts the export; the user opens Delete again afterwards. Cancel has the focus in both confirmations.
+- *Try again* runs only what failed; after an interrupted resume, all the later steps. After step 1 failed that is the whole delete, under the confirmation just given. It is not offered for step 1 once the screen is closed.
+- *Close* after a failed step 1 returns to the app with all data in place.
+- "Images you shared" is there because on Android sharing a deck image saves a file named after the deck in Pictures.
 
 ### 9. Check against a later import
 
@@ -324,7 +376,7 @@ Nothing found would need a new format version.
 
 ### 10. Where the code goes
 
-A new feature group, `:features:userdata:{api,impl,test}`. `api` has `UserDataExporter` and `UserDataEraser`, bound in `UserScope`. `impl` has the file types, the mapping from the user database and settings, and the save dialog per platform. It coordinates and owns no storage: the export queries and the emptying of the user database belong to `:data:db:user`, and the rest to the owners in section 8. The pane stays in `:features:settings:ui` and calls `api`. Design 0005 has the settings feature call the owning modules directly; one coordinator is added here because both actions span several of them.
+A new feature group, `:features:userdata:{api,impl,test}`. `api` has `UserDataExporter` and `UserDataEraser`, bound in `UserScope`, and `EraseState`. The app module's root observes that state (section 8). `impl` has the file types, the mapping from the user database and settings, and the save dialog per platform. It coordinates and owns no storage: the export queries and the emptying of the user database belong to `:data:db:user`, and the rest to the owners in section 8. The pane stays in `:features:settings:ui` and calls `api`. Design 0005 has the settings feature call the owning modules directly; one coordinator is added here because both actions span several of them.
 
 ### Amendments required to accepted documents
 
@@ -333,8 +385,11 @@ Made when this document is accepted.
 | Document | Change |
 |---|---|
 | 0001, section 5, the table's "Wipe" row | The user database is wiped never, "except when the user asks to delete their data (0007, section 8)" |
-| 0005, section 2 and Appendix B | `reset()` on the settings interfaces and on `DirectModeUsage` |
-| 0005, Appendix H | "Export my data, delete my data" points here for the format, the save dialog, the wording and what delete removes. The coordinator module is named |
+| 0001, sections 5.2 and 5.5 | The start-up purge and snapshot clean-up run after a pending erase is handled. Section 5.5 also points here: 0003 must define account-wide delete before sync ships |
+| 0001, section 5.4 and Appendix B | The `pending_erase` table in the user database; `secure_delete` on each of its connections; a truncating checkpoint at app start; one writer that can be drained. #435 has not been built, so this needs no migration |
+| 0002, "Client side" | `NoDirectModeUsage` in `:data:network:api` |
+| 0005, sections 2 and 4, Appendix B | `reset()` on the settings interfaces and on `DirectModeUsage`; the per-user store clears its whole prefix and notifies observers; `NoDirectModeUsage` |
+| 0005, Appendix H | "Export my data, delete my data" points here for the format, the save dialog, the wording and what delete removes. The coordinator module is named. The catalog clear closes and reopens its driver |
 | `CONTEXT.md`, "User database" | "It is never deleted" gains the same exception |
 
 ## Alternatives considered
@@ -355,6 +410,10 @@ Made when this document is accepted.
 
 **H. Failing the export on any unreadable value,** or **leaving it out in silence.** The first keeps people from their data, the second makes the file lie.
 
+**I. Deleting the user database file.** Leaves nothing behind in the file. Not chosen while the database opens: the scope that holds it would have to be rebuilt in a running app.
+
+**J. A `delete_pending` flag in the preferences.** No new table. Not chosen: see "Interruption and failure".
+
 ## Open questions
 
 ### Questions for the maintainer
@@ -370,6 +429,7 @@ Made when this document is accepted.
 - That each platform's save dialog suggests the file name, handles a name that is taken and reports cancel as section 7 assumes, including `FileDialog` on Linux *(unverified)*.
 - That Android's cloud storage providers allow the app to delete a document it just created *(unverified)*.
 - That iOS and Android behave as section 7 says when the app is ended or a copy fails *(unverified)*.
+- What `secure_delete`, `VACUUM` and the checkpoint leave in the `.db`, `-wal` and `-journal` files on the Android, iOS and desktop drivers, and which journal mode iOS uses *(unverified)*. The test quoted in section 8 did not use the app's drivers.
 - The variants, Japanese card ids and Japanese numbers in the example. They follow Scrydex's documented patterns and have not been checked with a live key.
 
 ## Rollout
@@ -377,7 +437,7 @@ Made when this document is accepted.
 Stage C of design 0005: after the switch-over (#440), before the first public release. It needs the user database (#435), the settings modules and the Data and storage pane.
 
 1. **Export:** the types, the mapping and the tests, then the save dialogs and the pane's row.
-2. **Delete:** `reset()` on the settings interfaces, the eraser with its flag, then the dialogs.
+2. **Delete:** `reset()` on the settings interfaces, the eraser with its marker, the root's erase screen, then the confirmations. The `pending_erase` table and the single writer are part of the user database and its repositories (#435, #438).
 
 **Tests**
 
@@ -389,7 +449,13 @@ Stage C of design 0005: after the switch-over (#440), before the first public re
 - 100,000 entries export without holding the file in memory as one string.
 - A failed read, a failed write and a cancelled dialog each show the right state and leave no file behind, or say that one is left.
 - On Android, the copy completes after the app was ended behind the save dialog, and replacing a longer file leaves valid JSON.
-- Delete: every store in section 8 is empty and what is kept is kept; stopping at each step and starting again finishes the work; a failure at each step gives the right text; no deleted text is left in the database file.
+- An export, a delete and a second export give the empty file. Neither action can start while the other runs.
+- Delete, all steps: every store in section 8 is empty, what is kept is kept, and a per-user key this build does not know is gone.
+- Delete, interruption: ending the app after the transaction and after each later step, then starting it again, finishes the later steps. Rows added while no marker exists are never deleted at a start. A second interrupted resume runs nothing and shows the failure text. The start-up purge does not run before the marker is handled.
+- Delete, failure: each step failing, throwing and running past its limit gives the right text, and Close always works. A database that cannot be opened is replaced.
+- Delete, writers: a write queued before is gone and a write during is refused. Drafts are gone. A catalog request in flight does not refill the catalog.
+- Delete, files: after it, a known text from a deck name is in none of the `.db`, `-wal` and `-journal` files, on each of the three drivers.
+- Delete, root: the main and detail back stacks are new, and the erase finishes though the settings pane is gone.
 - By hand on each platform: save to a local folder and to cloud storage, cancel, and run out of space.
 
 **Backing out.** Before the first public release the format can change freely. After it, version 1 stays readable for good; a mistake is fixed with version 2. The export row can be removed without touching stored data.
