@@ -14,6 +14,16 @@ kotlin {
       }
     }
 
+    commonTest {
+      dependencies {
+        implementation(projects.features.boosterpacks.test)
+        implementation(projects.features.cards.test)
+        implementation(projects.features.collection.test)
+        implementation(projects.features.decks.test)
+        implementation(projects.features.expansions.test)
+      }
+    }
+
     jvmMain {
       dependencies {
         implementation(compose.preview)

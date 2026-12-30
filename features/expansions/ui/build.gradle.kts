@@ -13,5 +13,13 @@ kotlin {
         implementation(projects.ui.filter)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(projects.features.cards.test)
+        implementation(projects.features.collection.test)
+        implementation(projects.features.expansions.test)
+      }
+    }
   }
 }

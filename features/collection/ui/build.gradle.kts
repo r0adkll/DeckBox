@@ -10,5 +10,12 @@ kotlin {
         implementation(projects.features.collection.api)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(projects.features.cards.test)
+        implementation(projects.features.collection.test)
+      }
+    }
   }
 }
