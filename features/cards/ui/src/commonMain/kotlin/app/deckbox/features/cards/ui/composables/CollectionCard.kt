@@ -30,7 +30,14 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.CollectionCounterListItem
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.in_collection
+import deckbox.features.cards.ui.generated.resources.tcg_player_first_edition_holofoil
+import deckbox.features.cards.ui.generated.resources.tcg_player_first_edition_normal
+import deckbox.features.cards.ui.generated.resources.tcg_player_holofoil
+import deckbox.features.cards.ui.generated.resources.tcg_player_normal
+import deckbox.features.cards.ui.generated.resources.tcg_player_reverse_holofoil
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CollectionCard(
@@ -46,7 +53,7 @@ fun CollectionCard(
     modifier = modifier,
   ) {
     CollectionHeader(
-      title = LocalStrings.current.inCollection,
+      title = stringResource(Res.string.in_collection),
       totalCount = count.totalCount,
       isExpanded = isExpanded,
       onToggleCollapseClick = { isExpanded = !isExpanded },
@@ -149,11 +156,11 @@ private fun CounterColumn(
     counts.forEach { count ->
       CollectionCounterListItem(
         title = when (count.variant) {
-          Card.Variant.Normal -> LocalStrings.current.tcgPlayerNormal
-          Card.Variant.Holofoil -> LocalStrings.current.tcgPlayerHolofoil
-          Card.Variant.ReverseHolofoil -> LocalStrings.current.tcgPlayerReverseHolofoil
-          Card.Variant.FirstEditionNormal -> LocalStrings.current.tcgPlayerFirstEditionNormal
-          Card.Variant.FirstEditionHolofoil -> LocalStrings.current.tcgPlayerFirstEditionHolofoil
+          Card.Variant.Normal -> stringResource(Res.string.tcg_player_normal)
+          Card.Variant.Holofoil -> stringResource(Res.string.tcg_player_holofoil)
+          Card.Variant.ReverseHolofoil -> stringResource(Res.string.tcg_player_reverse_holofoil)
+          Card.Variant.FirstEditionNormal -> stringResource(Res.string.tcg_player_first_edition_normal)
+          Card.Variant.FirstEditionHolofoil -> stringResource(Res.string.tcg_player_first_edition_holofoil)
         },
         count = count.count,
         onIncrementClick = { onIncrementClick(count.variant) },

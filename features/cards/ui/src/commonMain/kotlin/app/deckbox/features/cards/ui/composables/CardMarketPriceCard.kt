@@ -7,11 +7,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.deckbox.common.resources.strings.CurrencyFormatter
+import app.deckbox.common.compose.CurrencyFormatter
 import app.deckbox.core.CurrencyType
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Card
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.one_day_avg
+import deckbox.features.cards.ui.generated.resources.price_trend
+import deckbox.features.cards.ui.generated.resources.seven_day_avg
+import deckbox.features.cards.ui.generated.resources.thirty_day_avg
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CardMarketPriceCard(
@@ -39,28 +44,28 @@ fun CardMarketPriceCard(
       ) {
         prices.trendPrice?.let { trend ->
           PriceUnit(
-            label = LocalStrings.current.priceTrend,
+            label = stringResource(Res.string.price_trend),
             price = { Text(CurrencyFormatter.format(trend, CurrencyType.EUR)) },
             modifier = Modifier.weight(1f),
           )
         }
         prices.avg1?.let { avg1 ->
           PriceUnit(
-            label = LocalStrings.current.oneDayAvg,
+            label = stringResource(Res.string.one_day_avg),
             price = { Text(CurrencyFormatter.format(avg1, CurrencyType.EUR)) },
             modifier = Modifier.weight(1f),
           )
         }
         prices.avg7?.let { avg7 ->
           PriceUnit(
-            label = LocalStrings.current.sevenDayAvg,
+            label = stringResource(Res.string.seven_day_avg),
             price = { Text(CurrencyFormatter.format(avg7, CurrencyType.EUR)) },
             modifier = Modifier.weight(1f),
           )
         }
         prices.avg30?.let { avg30 ->
           PriceUnit(
-            label = LocalStrings.current.thirtyDayAvg,
+            label = stringResource(Res.string.thirty_day_avg),
             price = { Text(CurrencyFormatter.format(avg30, CurrencyType.EUR)) },
             modifier = Modifier.weight(1f),
           )

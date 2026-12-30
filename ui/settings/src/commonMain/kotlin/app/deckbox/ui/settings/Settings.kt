@@ -43,8 +43,10 @@ import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.core.di.MergeActivityScope
 import app.deckbox.ui.settings.composables.Header
 import app.deckbox.ui.settings.composables.MenuDivider
-import cafe.adriel.lyricist.LocalStrings
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
+import deckbox.ui.settings.generated.resources.Res
+import deckbox.ui.settings.generated.resources.settings
+import org.jetbrains.compose.resources.stringResource
 
 @Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,7 +61,7 @@ fun Settings(
   Scaffold(
     topBar = {
       DeckBoxAppBar(
-        title = LocalStrings.current.settings,
+        title = stringResource(Res.string.settings),
         navigationIcon = {
           IconButton(
             onClick = { eventSink(SettingsUiEvent.NavigateBack) },

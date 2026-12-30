@@ -10,7 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.deckbox.core.settings.PokemonGridStyle
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.grid_style_compact
+import deckbox.common.compose.generated.resources.grid_style_large
+import deckbox.common.compose.generated.resources.grid_style_small
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun GridStyleDropdownIconButton(
@@ -26,9 +30,9 @@ fun GridStyleDropdownIconButton(
     optionText = { option ->
       Text(
         text = when (option) {
-          PokemonGridStyle.Large -> LocalStrings.current.gridStyleLarge
-          PokemonGridStyle.Small -> LocalStrings.current.gridStyleSmall
-          PokemonGridStyle.Compact -> LocalStrings.current.gridStyleCompact
+          PokemonGridStyle.Large -> stringResource(Res.string.grid_style_large)
+          PokemonGridStyle.Small -> stringResource(Res.string.grid_style_small)
+          PokemonGridStyle.Compact -> stringResource(Res.string.grid_style_compact)
         },
       )
     },

@@ -89,11 +89,23 @@ import app.deckbox.features.cards.ui.composables.RelatedCards
 import app.deckbox.features.cards.ui.composables.TcgPlayerPriceCard
 import app.deckbox.features.cards.ui.pager.LocalCardPagerBottomOffset
 import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
 import com.r0adkll.kotlininject.merge.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.card_count_in_deck
+import deckbox.features.cards.ui.generated.resources.evolves_from_empty_label
+import deckbox.features.cards.ui.generated.resources.evolves_from_error_label
+import deckbox.features.cards.ui.generated.resources.evolves_from_label
+import deckbox.features.cards.ui.generated.resources.evolves_to_empty_label
+import deckbox.features.cards.ui.generated.resources.evolves_to_error_label
+import deckbox.features.cards.ui.generated.resources.evolves_to_label
+import deckbox.features.cards.ui.generated.resources.similar_cards_empty_label
+import deckbox.features.cards.ui.generated.resources.similar_cards_error_label
+import deckbox.features.cards.ui.generated.resources.similar_cards_label
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(MergeActivityScope::class, CardDetailScreen::class)
@@ -124,7 +136,7 @@ internal fun CardDetail(
     topBar = {
       DeckBoxAppBar(
         title = state.deckState?.let {
-          LocalStrings.current.cardCountInDeck(it.count)
+          pluralStringResource(Res.plurals.card_count_in_deck, it.count, it.count)
         } ?: "",
         navigationIcon = {
           IconButton(
@@ -299,9 +311,9 @@ internal fun CardDetail(
 
       RelatedCards(
         loadState = state.similar,
-        title = { Text(LocalStrings.current.similarCardsLabel) },
-        errorLabel = { Text(LocalStrings.current.similarCardsErrorLabel) },
-        emptyLabel = { Text(LocalStrings.current.similarCardsEmptyLabel) },
+        title = { Text(stringResource(Res.string.similar_cards_label)) },
+        errorLabel = { Text(stringResource(Res.string.similar_cards_error_label)) },
+        emptyLabel = { Text(stringResource(Res.string.similar_cards_empty_label)) },
         emptyImage = DeckBoxIcons.Charmander,
         onCardClick = { eventSink(CardClick(it)) },
       )
@@ -312,9 +324,9 @@ internal fun CardDetail(
         if (state.pokemonCard?.subtypes?.contains("Basic") != true) {
           RelatedCards(
             loadState = state.evolvesFrom,
-            title = { Text(LocalStrings.current.evolvesFromLabel) },
-            errorLabel = { Text(LocalStrings.current.evolvesFromErrorLabel) },
-            emptyLabel = { Text(LocalStrings.current.evolvesFromEmptyLabel) },
+            title = { Text(stringResource(Res.string.evolves_from_label)) },
+            errorLabel = { Text(stringResource(Res.string.evolves_from_error_label)) },
+            emptyLabel = { Text(stringResource(Res.string.evolves_from_empty_label)) },
             emptyImage = DeckBoxIcons.Squirtle,
             onCardClick = { eventSink(CardClick(it)) },
           )
@@ -324,9 +336,9 @@ internal fun CardDetail(
 
         RelatedCards(
           loadState = state.evolvesTo,
-          title = { Text(LocalStrings.current.evolvesToLabel) },
-          errorLabel = { Text(LocalStrings.current.evolvesToErrorLabel) },
-          emptyLabel = { Text(LocalStrings.current.evolvesToEmptyLabel) },
+          title = { Text(stringResource(Res.string.evolves_to_label)) },
+          errorLabel = { Text(stringResource(Res.string.evolves_to_error_label)) },
+          emptyLabel = { Text(stringResource(Res.string.evolves_to_empty_label)) },
           emptyImage = DeckBoxIcons.Bulbasaur,
           onCardClick = { eventSink(CardClick(it)) },
         )

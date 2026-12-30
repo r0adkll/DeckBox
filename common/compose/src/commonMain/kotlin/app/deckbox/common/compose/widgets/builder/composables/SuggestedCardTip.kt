@@ -21,7 +21,9 @@ import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.widgets.PokemonCard
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Stacked
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.add_suggested_energy_cards
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SuggestedCardTip(
@@ -55,7 +57,7 @@ internal fun SuggestedCardTip(
     )
     Spacer(Modifier.width(16.dp))
     Text(
-      text = LocalStrings.current.addSuggestedEnergyCards(card.count, card.card.name),
+      text = stringResource(Res.string.add_suggested_energy_cards, card.count, card.card.name),
       style = MaterialTheme.typography.labelLarge,
       modifier = Modifier.weight(1f),
     )

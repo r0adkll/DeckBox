@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.CardHeader
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.favorites
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FavoritesCard(
@@ -31,7 +33,7 @@ fun FavoritesCard(
     shape = shape,
   ) {
     CardHeader(
-      title = { Text(LocalStrings.current.favorites) },
+      title = { Text(stringResource(Res.string.favorites)) },
       subtitle = {},
       leading = {
         Box(

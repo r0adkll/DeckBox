@@ -11,10 +11,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.deckbox.common.resources.strings.CurrencyFormatter
+import app.deckbox.common.compose.CurrencyFormatter
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Card
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.features.cards.ui.generated.resources.Res
+import deckbox.features.cards.ui.generated.resources.price_high
+import deckbox.features.cards.ui.generated.resources.price_low
+import deckbox.features.cards.ui.generated.resources.price_market
+import deckbox.features.cards.ui.generated.resources.price_mid
+import deckbox.features.cards.ui.generated.resources.tcg_player_first_edition_holofoil
+import deckbox.features.cards.ui.generated.resources.tcg_player_first_edition_normal
+import deckbox.features.cards.ui.generated.resources.tcg_player_holofoil
+import deckbox.features.cards.ui.generated.resources.tcg_player_normal
+import deckbox.features.cards.ui.generated.resources.tcg_player_reverse_holofoil
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TcgPlayerPriceCard(
@@ -34,35 +44,35 @@ fun TcgPlayerPriceCard(
     tcgPlayer.prices?.let { prices ->
       prices.normal?.let { normal ->
         PriceRow(
-          label = LocalStrings.current.tcgPlayerNormal,
+          label = stringResource(Res.string.tcg_player_normal),
           price = normal,
         )
       }
 
       prices.holofoil?.let { holofoil ->
         PriceRow(
-          label = LocalStrings.current.tcgPlayerHolofoil,
+          label = stringResource(Res.string.tcg_player_holofoil),
           price = holofoil,
         )
       }
 
       prices.reverseHolofoil?.let { reverseHolofoil ->
         PriceRow(
-          label = LocalStrings.current.tcgPlayerReverseHolofoil,
+          label = stringResource(Res.string.tcg_player_reverse_holofoil),
           price = reverseHolofoil,
         )
       }
 
       prices.firstEditionNormal?.let { normal ->
         PriceRow(
-          label = LocalStrings.current.tcgPlayerFirstEditionNormal,
+          label = stringResource(Res.string.tcg_player_first_edition_normal),
           price = normal,
         )
       }
 
       prices.firstEditionHolofoil?.let { holofoil ->
         PriceRow(
-          label = LocalStrings.current.tcgPlayerFirstEditionHolofoil,
+          label = stringResource(Res.string.tcg_player_first_edition_holofoil),
           price = holofoil,
         )
       }
@@ -91,28 +101,28 @@ private fun PriceRow(
     Row {
       price.market?.let { market ->
         PriceUnit(
-          label = LocalStrings.current.priceMarket,
+          label = stringResource(Res.string.price_market),
           price = { Text(CurrencyFormatter.format(market)) },
           modifier = Modifier.weight(1f),
         )
       }
       price.low?.let { low ->
         PriceUnit(
-          label = LocalStrings.current.priceLow,
+          label = stringResource(Res.string.price_low),
           price = { Text(CurrencyFormatter.format(low)) },
           modifier = Modifier.weight(1f),
         )
       }
       price.mid?.let { mid ->
         PriceUnit(
-          label = LocalStrings.current.priceMid,
+          label = stringResource(Res.string.price_mid),
           price = { Text(CurrencyFormatter.format(mid)) },
           modifier = Modifier.weight(1f),
         )
       }
       price.high?.let { high ->
         PriceUnit(
-          label = LocalStrings.current.priceHigh,
+          label = stringResource(Res.string.price_high),
           price = { Text(CurrencyFormatter.format(high)) },
           modifier = Modifier.weight(1f),
         )

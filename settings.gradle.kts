@@ -32,7 +32,6 @@ include(":core")
 include(
   ":common:screens",
   ":common:compose",
-  ":common:resources:strings",
   ":common:settings",
   ":common:test",
 )

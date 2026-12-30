@@ -16,7 +16,6 @@ kotlinpoet = "1.18.1"
 ksp = "2.2.21-2.0.5"
 ktlint = "0.49.1"
 ktor = "2.3.13"
-lyricist = "1.7.0"
 multiplatformsettings = "1.2.0"
 okhttp = "4.12.0"
 paging = "3.3.0-alpha02"
@@ -71,10 +70,6 @@ circuitx-gesturenav = { module = "com.slack.circuit:circuitx-gesture-navigation"
 #Coil - Image Loading
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor2 = { module = "io.coil-kt.coil3:coil-network-ktor2", version.ref = "coil" }
-
-#Lyricist
-lyricist = { module = "cafe.adriel.lyricist:lyricist", version.ref = "lyricist" }
-lyricist-compiler = { module = "cafe.adriel.lyricist:lyricist-processor", version.ref = "lyricist" }
 
 # Settings
 multiplatformsettings-core = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformsettings" }

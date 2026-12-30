@@ -1,0 +1,6 @@
+<resources>
+  <string name="less_than">Less than %1$d</string>
+  <string name="less_than_equal">Less than or equal to %1$d</string>
+  <string name="greater_than">Greater than %1$d</string>
+  <string name="greater_than_equal">Greater than or equal to %1$d</string>
+</resources>

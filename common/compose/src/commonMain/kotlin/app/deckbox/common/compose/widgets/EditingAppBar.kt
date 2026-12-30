@@ -14,7 +14,9 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import cafe.adriel.lyricist.LocalStrings
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.builder_editing_title
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +28,7 @@ fun EditingAppBar(
 ) {
   LargeTopAppBar(
     title = {
-      Text(LocalStrings.current.builderEditingTitle)
+      Text(stringResource(Res.string.builder_editing_title))
     },
     navigationIcon = {
       IconButton(

@@ -21,8 +21,11 @@ import app.deckbox.common.compose.widgets.CollectionBar
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Expansion
-import cafe.adriel.lyricist.LocalStrings
 import coil3.compose.rememberAsyncImagePainter
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.collection_count_of_total
+import deckbox.features.expansions.ui.generated.resources.expansion_release_date
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SmallExpansionCard(
@@ -74,14 +77,14 @@ internal fun SmallExpansionCard(
       ),
     ) {
       Text(
-        text = LocalStrings.current.collectionCountOfTotal(collectedExpansion.count, expansion.printedTotal),
+        text = stringResource(Res.string.collection_count_of_total, collectedExpansion.count, expansion.printedTotal),
         style = MaterialTheme.typography.labelMedium.copy(
           textAlign = TextAlign.Start,
         ),
         modifier = Modifier.weight(1f),
       )
       Text(
-        text = LocalStrings.current.expansionReleaseDate(expansion.releaseDate.readableFormat),
+        text = stringResource(Res.string.expansion_release_date, expansion.releaseDate.readableFormat),
         style = MaterialTheme.typography.labelMedium.copy(
           color = MaterialTheme.colorScheme.outline,
         ),
