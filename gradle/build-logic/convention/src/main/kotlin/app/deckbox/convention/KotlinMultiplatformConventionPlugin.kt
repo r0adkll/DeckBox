@@ -43,12 +43,14 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
         }
       }
 
-      listOf(
-        iosArm64(),
-        iosSimulatorArm64(),
-      ).forEach { target ->
-        target.binaries.framework {
-          baseName = path.substring(1).replace(':', '-')
+      if (!isServerOnly) {
+        listOf(
+          iosArm64(),
+          iosSimulatorArm64(),
+        ).forEach { target ->
+          target.binaries.framework {
+            baseName = path.substring(1).replace(':', '-')
+          }
         }
       }
 
