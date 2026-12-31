@@ -14,4 +14,7 @@ actual interface PreferencesPlatformComponent {
   @Provides
   @ForScope(AppScope::class)
   fun provideSettings(delegate: Preferences): ObservableSettings = PreferencesSettings(delegate)
+
+  @Provides
+  fun provideSettingsFlusher(delegate: Preferences): SettingsFlusher = SettingsFlusher { delegate.flush() }
 }

@@ -14,4 +14,9 @@ actual interface PreferencesPlatformComponent {
   @Provides
   @ForScope(AppScope::class)
   fun provideSettings(delegate: NSUserDefaults): ObservableSettings = NSUserDefaultsSettings(delegate)
+
+  @Provides
+  fun provideSettingsFlusher(delegate: NSUserDefaults): SettingsFlusher = SettingsFlusher {
+    check(delegate.synchronize()) { "Unable to save the settings" }
+  }
 }

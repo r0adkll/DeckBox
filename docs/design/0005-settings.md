@@ -161,7 +161,7 @@ Low fidelity: structure and wording, not visual design.
 - **Rule for choosing.** A setting is per-user if it describes how one person's decks, collection or catalog are shown or scoped. It is app-wide if it must be readable before a session exists (theme) or belongs to the device or the machine's Scrydex key.
 - **Why prefix now, with one anonymous session.** Phase 1 adds `UserScope` with a single anonymous session (#407), and design 0001 names the user database `user-<sessionId>.db`. Using the same id for settings keys keeps a session's data and settings together.
 - **What prefixing costs, honestly.** When accounts arrive, design 0003 still has to decide whether the anonymous session's settings are adopted, copied or left: adopt-or-copy is a migration either way. Campfire leaves signed-out keys unprefixed and seeds an account's keys on first open. Prefixing is chosen here because DeckBox always has a session id; it does not remove that decision.
-- **The session id** is stored by #407 in the app-wide store. This document's code never clears the app-wide store.
+- **The session id** is stored by #474 (PR #568) in the app-wide store. This document's code never clears the app-wide store.
 - **Device backups** (Android and iOS; decided in round 8).
   - *Included:* the app preferences, meaning the one settings store that holds both the app-wide and the per-user keys, and the user database.
   - *Excluded:* the catalog database and the image cache. Both are downloaded again when needed.
