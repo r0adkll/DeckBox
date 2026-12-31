@@ -112,7 +112,11 @@ class CatalogKeysTest {
 
   @Test
   fun `a malformed stored key does not decode`() {
-    assertFailure { StoredJson.decodeFromString<CardKey>("\"base1-4\"") }.isInstanceOf<IllegalArgumentException>()
-    assertFailure { StoredJson.decodeFromString<ExpansionKey>("\"base1\"") }.isInstanceOf<IllegalArgumentException>()
+    assertFailure {
+      val _ = StoredJson.decodeFromString<CardKey>("\"base1-4\"")
+    }.isInstanceOf<IllegalArgumentException>()
+    assertFailure {
+      val _ = StoredJson.decodeFromString<ExpansionKey>("\"base1\"")
+    }.isInstanceOf<IllegalArgumentException>()
   }
 }

@@ -7,6 +7,7 @@ import com.slack.circuit.overlay.Overlay
 import com.slack.circuit.overlay.OverlayHost
 import com.slack.circuit.overlay.OverlayNavigator
 import com.slack.circuit.runtime.Navigator
+import com.slack.circuit.runtime.navigation.NavStackList
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 
@@ -49,6 +50,12 @@ private class DispatchingOverlayNavigator(
   override fun peekBackStack(): List<Screen> {
     TODO("Not yet implemented")
   }
+
+  override fun peekNavStack(): NavStackList<Screen>? = null
+
+  override fun forward(): Boolean = false
+
+  override fun backward(): Boolean = false
 }
 
 suspend fun OverlayHost.showInFullScreen(

@@ -13,6 +13,7 @@ import app.deckbox.common.screens.DecksScreen
 import app.deckbox.core.di.ComponentHolder
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
+import com.slack.circuit.foundation.rememberDefaultCircuitSaver
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,7 +25,10 @@ class MainActivity : ComponentActivity() {
     WindowCompat.setDecorFitsSystemWindows(window, false)
 
     setContent {
-      val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
+      val backstack = rememberSaveableBackStack(
+        remember { listOf(DecksScreen()) },
+        circuitSaver = rememberDefaultCircuitSaver(),
+      )
       val navigator = rememberCircuitNavigator(backstack)
 
       component.deckBoxContent(

@@ -33,7 +33,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 
@@ -323,7 +323,7 @@ class KtorPokemonTcgApiTest {
   private fun HttpRequestData.queryParameters(): Map<String, List<String>> =
     url.parameters.entries().associate { it.key to it.value }
 
-  private fun today(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+  private fun today(): LocalDate = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
 
   private fun <T : Any> assertNotNullAndGet(value: T?): T {
     assertThat(value).isNotNull()

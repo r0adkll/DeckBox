@@ -9,9 +9,9 @@ plugins {
   alias(libs.plugins.android.kotlin.multiplatform.library) apply false
   alias(libs.plugins.android.lint) apply false
   alias(libs.plugins.android.test) apply false
-  alias(libs.plugins.cacheFixPlugin) apply false
-  alias(libs.plugins.composeMultiplatform) apply false
-  alias(libs.plugins.kotlin.compose) apply false
+  alias(libs.plugins.cache.fix) apply false
+  alias(libs.plugins.compose.multiplatform) apply false
+  alias(libs.plugins.compose.compiler) apply false
   alias(libs.plugins.kotlin.parcelize) apply false
   alias(libs.plugins.kotlin.serialization) apply false
   alias(libs.plugins.sqldelight) apply false
@@ -24,7 +24,7 @@ allprojects {
       // Treat all Kotlin warnings as errors
       allWarningsAsErrors.set(true)
 
-      // Compose Multiplatform 1.10 and AndroidX publish shared source sets with the same library names, and the
+      // Compose Multiplatform and AndroidX publish shared source sets with the same library names, and the
       // compiler warns about each pair when it compiles our shared iOS metadata. There is no flag for that warning.
       // The same sources are still compiled with warnings as errors, once per target.
       if (this@configureEach.name == "compileIosMainKotlinMetadata") {

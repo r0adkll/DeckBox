@@ -12,7 +12,7 @@ import app.deckbox.network.PagedResponse
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonElement
@@ -150,7 +150,7 @@ internal object ModelMapper {
       url = model.url,
       updatedAt = model.updated?.apiToLocalDate()
         // TODO abstract this cause testability blows
-        ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
+        ?: Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date,
       prices = model.prices?.let { prices ->
         Card.TcgPlayer.Prices(
           normal = prices.normal?.let(::to),
@@ -178,7 +178,7 @@ internal object ModelMapper {
       url = model.url,
       updatedAt = model.updatedAt?.apiToLocalDateOrNull()
         // TODO abstract this cause testability blows
-        ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
+        ?: Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date,
       prices = model.prices?.let { prices ->
         Card.CardMarket.Prices(
           averageSellPrice = prices.averageSellPrice,

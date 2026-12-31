@@ -31,6 +31,7 @@ import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_no_name
 import deckbox.features.boosterpacks.ui.generated.resources.deck_last_updated
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
 fun BoosterPackPickerItem(
   pack: BoosterPack,

@@ -12,10 +12,11 @@ java {
 }
 
 dependencies {
-  compileOnly(libs.android.gradlePlugin)
-  compileOnly(libs.composeMultiplatform.gradlePlugin)
-  compileOnly(libs.kotlin.gradlePlugin)
-  implementation(libs.metro.gradlePlugin)
+  compileOnly(libs.android.gradle.plugin)
+  compileOnly(libs.compose.compiler.gradle.plugin)
+  compileOnly(libs.compose.gradle.plugin)
+  compileOnly(libs.kotlin.gradle.plugin)
+  implementation(libs.metro.gradle.plugin)
 
   testImplementation(libs.junit)
   testImplementation(libs.kotlin.test)

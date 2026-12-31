@@ -216,11 +216,7 @@ internal fun Home(
           NavigableCircuitContent(
             navigator = mainDetailNavigator,
             backStack = backstack,
-            decoratorFactory = remember(mainDetailNavigator) {
-              GestureNavigationDecorationFactory(
-                onBackInvoked = { mainDetailNavigator.pop() },
-              )
-            },
+            decoratorFactory = remember { GestureNavigationDecorationFactory() },
             modifier = Modifier
               .weight(1f)
               .fillMaxHeight(),

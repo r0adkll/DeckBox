@@ -18,8 +18,8 @@ kotlin {
         api(projects.features.cards.api)
         api(projects.features.expansions.api)
 
-        implementation(compose.runtime)
-        implementation(compose.ui)
+        implementation(libs.compose.runtime)
+        implementation(libs.compose.ui)
         implementation(libs.coil.compose)
         implementation(libs.store)
         implementation(libs.kotlinx.atomicfu)

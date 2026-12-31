@@ -7,7 +7,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -52,7 +52,7 @@ actual fun DrawScope.renderCardCount(
     cornerRadius = CornerRadius(cornerRadius.toPx()),
   )
 
-  drawContext.canvas.nativeCanvas.drawTextLine(
+  drawContext.canvas.skiaCanvas.drawTextLine(
     textLine,
     boxWidth / 2f,
     size.height - (textLine.height / 2f) - padding.calculateBottomPadding().toPx() / 2,

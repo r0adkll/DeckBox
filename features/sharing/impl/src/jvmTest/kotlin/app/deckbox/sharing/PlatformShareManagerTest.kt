@@ -1,6 +1,6 @@
 package app.deckbox.sharing
 
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.features.decks.test.export.FakeDeckExporter
@@ -13,6 +13,7 @@ import java.awt.datatransfer.DataFlavor
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.skia.Bitmap
 
 class PlatformShareManagerTest {
 
@@ -35,7 +36,9 @@ class PlatformShareManagerTest {
 
   @Test
   fun sharingAsAnImageCopiesTheExportedImage() = runTest {
-    exporter.image = { ImageBitmap(width = 3, height = 2) }
+    // ImageBitmap(3, 2) only works once Compose has opened a window
+    val bitmap = Bitmap().apply { allocN32Pixels(3, 2) }
+    exporter.image = { bitmap.asComposeImageBitmap() }
 
     shareManager.share(DeckShareAction(deck, DeckShareAction.ExportType.Image))
 

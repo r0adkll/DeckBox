@@ -2,6 +2,7 @@ package app.deckbox.shared.navigator
 
 import app.deckbox.common.screens.UrlScreen
 import com.slack.circuit.runtime.Navigator
+import com.slack.circuit.runtime.navigation.NavStackList
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 
@@ -19,6 +20,14 @@ class OpenUrlNavigator(
     }
   }
 
+  override fun forward(): Boolean {
+    return navigator.forward()
+  }
+
+  override fun backward(): Boolean {
+    return navigator.backward()
+  }
+
   override fun pop(result: PopResult?): Screen? {
     return navigator.pop(result)
   }
@@ -33,5 +42,9 @@ class OpenUrlNavigator(
 
   override fun peekBackStack(): List<Screen> {
     return navigator.peekBackStack()
+  }
+
+  override fun peekNavStack(): NavStackList<Screen>? {
+    return navigator.peekNavStack()
   }
 }

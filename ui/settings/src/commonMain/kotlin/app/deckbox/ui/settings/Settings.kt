@@ -48,7 +48,7 @@ import deckbox.ui.settings.generated.resources.Res
 import deckbox.ui.settings.generated.resources.settings
 import org.jetbrains.compose.resources.stringResource
 
-@Suppress("UNUSED_PARAMETER")
+@Suppress("DEPRECATION", "UNUSED_PARAMETER") // ListItem: its replacement lays items out differently
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(SettingsScreen::class, UiScope::class)
 @Composable

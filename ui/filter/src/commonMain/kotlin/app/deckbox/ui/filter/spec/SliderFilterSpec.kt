@@ -15,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -129,11 +130,12 @@ abstract class SliderFilterSpec : FilterSpec() {
       Row { LabelContent(RangeValue(sliderValue.roundToInt(), modifierValue)) }
 
       val interactionSource = remember { MutableInteractionSource() }
+      val sliderState = remember { SliderState(value = sliderValue, trackRange = range) }
+      sliderState.value = sliderValue
       Slider(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp),
         interactionSource = interactionSource,
-        value = sliderValue,
-        valueRange = range,
+        state = sliderState,
         onValueChange = { newValue ->
           sliderValue = newValue
         },

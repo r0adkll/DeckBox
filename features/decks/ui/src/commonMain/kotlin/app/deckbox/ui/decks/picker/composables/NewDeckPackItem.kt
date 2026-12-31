@@ -21,6 +21,7 @@ import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
 internal fun NewDeckPackItem(
   modifier: Modifier = Modifier,

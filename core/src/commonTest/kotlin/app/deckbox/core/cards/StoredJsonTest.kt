@@ -52,7 +52,7 @@ class StoredJsonTest {
     val unknown = body.replace("\"game\":\"pokemon\"", "\"game\":\"digimon\"")
     val missing = body.replace("\"game\":\"pokemon\",", "")
     listOf(unknown, missing).forEach { json ->
-      assertFailure { StoredJson.decodeFromString<CardAttributes>(json) }.isInstanceOf<SerializationException>()
+      assertFailure { val _ = StoredJson.decodeFromString<CardAttributes>(json) }.isInstanceOf<SerializationException>()
     }
   }
 
@@ -85,7 +85,7 @@ class StoredJsonTest {
   fun `a nullable property without a default is required`() {
     val json = oldAttributes().replace("\"hp\": null,", "")
     assertThat(json).isNotEqualTo(oldAttributes())
-    assertFailure { StoredJson.decodeFromString<CardAttributes>(json) }.isInstanceOf<SerializationException>()
+    assertFailure { val _ = StoredJson.decodeFromString<CardAttributes>(json) }.isInstanceOf<SerializationException>()
   }
 
   @Test
