@@ -5,7 +5,8 @@ plugins {
 }
 
 // No Compose here. Every feature may depend on this module, so it knows no game. Design 0006, section 3.
-// Circuit code generation would put the Compose runtime on the classpath
+//
+// Circuit code generation is off because it would put the Compose runtime on the classpath.
 @OptIn(dev.zacsweers.metro.gradle.ExperimentalMetroGradleApi::class)
 metro {
   enableCircuitCodegen.set(false)
