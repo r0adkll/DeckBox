@@ -22,8 +22,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 PROPS_FILE="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
 PROPS_LABEL="${PROPS_FILE/#$HOME/~}"
-BUILD_FILE="desktopApp/build.gradle.kts"
-BINARIES="desktopApp/build/compose/binaries/main"
+BUILD_FILE="app/desktop/build.gradle.kts"
+BINARIES="app/desktop/build/compose/binaries/main"
 
 KEY_SIGN="deckbox.desktop.sign" # passed per build, never saved
 KEY_IDENTITY="deckbox.desktop.signing.identity"
@@ -637,7 +637,7 @@ verify_build() {
   say "Takes a few minutes, and Gradle may download dependencies. If macOS asks to let"
   say "codesign use your key, enter your Mac login password in that dialog and choose"
   say "Always Allow."
-  args=(./gradlew :desktopApp:packageDmg "-P$KEY_SIGN=true")
+  args=(./gradlew :app:desktop:packageDmg "-P$KEY_SIGN=true")
   jdk=$(/usr/libexec/java_home -F -v "$JDK_VERSION" 2>/dev/null || true)
   if [[ -z "$jdk" ]]; then
     warn "No JDK $JDK_VERSION found. Gradle uses its default JDK, which may not work."

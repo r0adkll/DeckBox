@@ -5,7 +5,7 @@
 **Builds are unsigned unless you ask.** Setting a Mac up does not change that. Add the flag to sign one build:
 
 ```bash
-./gradlew :desktopApp:packageDmg -Pdeckbox.desktop.sign=true
+./gradlew :app:desktop:packageDmg -Pdeckbox.desktop.sign=true
 ```
 
 With the flag but no saved identity, the build stops and says so.
@@ -39,8 +39,8 @@ One file, `gradle.properties` in the Gradle user home (`~/.gradle` unless `GRADL
 
 | Property | Read by | Used for |
 |---|---|---|
-| `deckbox.desktop.signing.identity` | `desktopApp/build.gradle.kts` | The certificate to sign with. The flag requires it |
-| `deckbox.desktop.notarization.teamId` | `desktopApp/build.gradle.kts` | The team to notarise for, used only by `notarizeDmg` |
+| `deckbox.desktop.signing.identity` | `app/desktop/build.gradle.kts` | The certificate to sign with. The flag requires it |
+| `deckbox.desktop.notarization.teamId` | `app/desktop/build.gradle.kts` | The team to notarise for, used only by `notarizeDmg` |
 | `deckbox.desktop.notarization.keychainProfile` | the wizard | The `notarytool` profile to notarise with |
 
 None of these does anything without `-Pdeckbox.desktop.sign=true`. Do not save that flag in `gradle.properties`, or every build would be signed. The wizard never writes it, and warns if it finds it there.

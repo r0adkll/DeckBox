@@ -81,7 +81,7 @@ DeckBox's UI assumes Pokémon as thoroughly as its data model does. From the cod
 
 | Area | Today |
 |---|---|
-| Root (`shared/.../root/Home.kt`) | Four tabs: Decks, Booster packs, Expansions, Browse. A bottom bar at compact width or height, otherwise a rail. A second back stack shows detail screens beside the main one; `ExpansionDetailScreen` is the only screen that asks for it. |
+| Root (`app/common/.../root/Home.kt`) | Four tabs: Decks, Booster packs, Expansions, Browse. A bottom bar at compact width or height, otherwise a rail. A second back stack shows detail screens beside the main one; `ExpansionDetailScreen` is the only screen that asks for it. |
 | First back stack | Built as `listOf(DecksScreen())` in three platform entry points, above the root. |
 | Screen keys (`common/screens/Screens.kt`) | No key carries a game. `BrowseScreen` takes a `SuperType`; card and expansion screens take bare ids. |
 | Favorites | A pseudo-expansion, `Expansion.FAVORITES`, handled inside the expansion detail and card pager presenters. |

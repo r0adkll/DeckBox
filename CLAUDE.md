@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392 to #409 and #412 are done. #409 was hop 4: every library is at Campfire's version. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #410 and #412 are done. #409 was hop 4: every library is at Campfire's version. #410 moved the entry points to `app/`. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -65,12 +65,12 @@ scripts/ktlint --format    # fix in place
 ./gradlew -p gradle/build-logic :convention:test       # the convention plugins
 
 # Builds, as CI runs them
-./gradlew :androidApp:build lint -x :androidApp:assemble -x :androidApp:bundle
-./gradlew :desktopApp:packageDistributionForCurrentOS
-./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+./gradlew :app:android:build lint -x :app:android:assemble -x :app:android:bundle
+./gradlew :app:desktop:packageDistributionForCurrentOS
+./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
 # The iOS app. CI does not build it. The Xcode build runs Gradle itself, on whatever JDK it finds.
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+xcodebuild -project app/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -80,7 +80,7 @@ Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
 - Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
-- Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:androidApp` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
+- Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:app:android` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
 - The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
@@ -124,8 +124,10 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 ### Module layout
 
 ```
-:androidApp, :desktopApp        app entry points
-:shared                         umbrella module and iOS framework; root UI and DI
+:app:android                    Android app: activity, Android DI graph
+:app:common                     root UI, shared DI, navigators; aggregates every impl and ui module
+:app:desktop                    desktop app (plain JVM module): Main.kt, desktop DI graph and its tests
+:app:ios                        iOS framework (`app_ios`): view controller, iOS DI graph; the Xcode project is beside it
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose,settings}
 :common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
@@ -135,7 +137,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
 :games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
-:games:pokemon:impl             Pokémon's definition and deck rules; only :shared depends on it, no feature yet
+:games:pokemon:impl             Pokémon's definition and deck rules; only :app:common depends on it, no feature yet
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :thirdparty:shimmer             vendored
 ```
@@ -146,6 +148,9 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - Every feature also has a `test` module with hand-written fakes of its `api` interfaces. Only test source sets may depend on `test` modules.
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
+- A new `impl` or `ui` module is added to `app/common/build.gradle.kts`.
+- The code in `:app:common`, and the desktop and iOS graphs, keep the package `app.deckbox.shared` from the old `:shared` module.
+- `:app:desktop` is not multiplatform, so its test task is `test`. Its build file adds a `jvmTest` alias, so `./gradlew jvmTest` runs the desktop graph tests too.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
 - Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
 
@@ -166,14 +171,14 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `@CircuitInject(XScreen::class, UiScope::class)` goes on both the presenter and the UI function. Presenters are plain `@Inject` classes: the screen and `Navigator` are ordinary constructor parameters.
 - Each game contributes its `GameDefinition` into a `Map<Game, GameDefinition>` in `AppScope` with `@ContributesIntoMap` and `@GameKey`. The `:games:api` and `:games:<game>:impl` build files turn Metro's Circuit code generation off, because it adds the Compose runtime.
 - Other assisted injection uses `@AssistedInject` and an `@AssistedFactory fun interface`. Metro reads `() -> T` as a provider and does not tell typealiases apart, so never bind a function typealias.
-- `./gradlew :shared:compileKotlinJvm -Pdeckbox.metro.reports=true --rerun` writes the graph to `shared/build/reports/metro`.
+- `./gradlew :app:desktop:compileKotlin -Pdeckbox.metro.reports=true --rerun` writes the desktop graph to `app/desktop/build/reports/metro`.
 
 ### Things that will surprise you
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **Browse crashes on desktop.** Paging needs `Dispatchers.Main`, and the desktop app has no module that provides it (`kotlinx-coroutines-swing`).
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
-- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
+- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
