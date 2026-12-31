@@ -142,6 +142,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
+:data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001); nothing uses it yet. Snapshots are mapped in :data:db:user
 :data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter}
@@ -228,7 +229,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:test`, `:backend:scrydex`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:games:test`, `:backend:scrydex`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

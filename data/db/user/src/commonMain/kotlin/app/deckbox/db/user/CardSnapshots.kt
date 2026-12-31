@@ -5,7 +5,7 @@ import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardImage
 import app.deckbox.core.cards.ExpansionSummary
 import app.deckbox.core.cards.StoredJson
-import app.deckbox.core.games.Game
+import app.deckbox.core.cards.belongsTo
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
 import kotlin.time.Instant
@@ -73,18 +73,13 @@ fun User_cards.toCard(): Card {
   val decoded = runCatching { StoredJson.decodeFromString<Card>(snapshot) }
     .mapCatching { card ->
       check(card.key == card_key) { "The snapshot is of ${card.key.value}" }
-      check(card.attributes.belongTo(game)) { "The snapshot has another game's attributes" }
+      check(card.attributes.belongsTo(game)) { "The snapshot has another game's attributes" }
       card
     }
   return decoded.getOrElse { error ->
     bark("CardSnapshots", LogPriority.ERROR, error) { "Unreadable snapshot of ${card_key.value}" }
     toUnreadableCard()
   }
-}
-
-private fun CardAttributes.belongTo(game: Game): Boolean = when (this) {
-  is CardAttributes.Pokemon -> game == Game.Pokemon
-  CardAttributes.Unreadable -> true
 }
 
 private fun User_cards.toUnreadableCard(): Card {
@@ -114,7 +109,7 @@ private fun User_cards.toUnreadableCard(): Card {
 }
 
 private fun Card.toSnapshotRow(now: Instant): User_cards {
-  require(attributes.belongTo(game)) { "The attributes of ${key.value} are of another game" }
+  require(attributes.belongsTo(game)) { "The attributes of ${key.value} are of another game" }
   val image = images.firstOrNull { it.type == FRONT } ?: images.firstOrNull()
   return User_cards(
     card_key = key,
