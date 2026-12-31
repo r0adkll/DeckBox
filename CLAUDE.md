@@ -61,6 +61,7 @@ scripts/ktlint --format    # fix in place
 
 # Tests. See "There are few tests" below for where they are.
 ./gradlew jvmTest
+./gradlew jvmTest koverXmlReport                      # the same, with a coverage report
 ./gradlew iosSimulatorArm64Test                       # needs a Mac with an iOS simulator runtime
 ./gradlew testAndroidHostTest                         # the shared tests on Android
 ./gradlew -p gradle/build-logic :convention:test       # the convention plugins
@@ -88,9 +89,10 @@ Known problems with these commands:
 - The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
-- The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
+- The CI `code-style` job is check-only. It never pushes formatting fixes to a branch. When it fails it uploads the fixes as the `ktlint-patch` artifact.
 - Licence headers are not enforced by any tool. Keep the existing header on files that have one, and do not add or rewrite headers in bulk.
-- Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`.
+- Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`. It also warns about large PRs, "WIP" in the title, and new changelog entries without a platform tag (`- [iOS] ...`) in a PR that only touches some platforms. Its check that a `.sq` change comes with a migration is written but off (`CHECK_MIGRATIONS` in `Dangerfile.df.kts`); turn it on when the user database of design 0001 lands.
+- Kover measures the JVM tests. `./gradlew jvmTest koverXmlReport` writes `build/reports/kover/report.xml` for the whole project, and `./gradlew koverVerify` fails below the line floor in `settings.gradle.kts`. The floor is 24%; coverage was 25.0% when it was set. The `code-coverage` CI job runs both and comments on the PR. The `skip-coverage` label skips it.
 - Warnings are errors for every Kotlin compile task (`build.gradle.kts`) except `compileIosMainKotlinMetadata`, where Compose Multiplatform and AndroidX libraries share names, so dependency bumps tend to break the build.
 
 ### Stack
@@ -262,5 +264,5 @@ Build these only through their implementation issues, in the order each doc's Ro
 
 - ktlint through `scripts/ktlint` (no Spotless), two-space indent, 120 columns, trailing commas. This part is already in place; the rules live in `.editorconfig`, which matches Campfire's.
 - Tests use kotlin-test, assertk, Turbine, Burst and circuit-test, with fakes from `:test` modules and an in-memory database helper.
-- Kover with a 50% line minimum.
+- Kover with a 50% line minimum. The floor is lower today; see "Current state".
 - Danger checks for a changelog entry and guards migrations.

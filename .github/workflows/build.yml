@@ -17,17 +17,34 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Jobs that need more ask for it themselves.
+permissions:
+  contents: read
+
 jobs:
   danger-pr:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'pull_request' }}
     name: "danger-pr"
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Posts the comment and the commit status
+      pull-requests: write
+      statuses: write
+    container:
+      image: ghcr.io/r0adkll/danger-kotlin:2.1.0
     steps:
       - uses: actions/checkout@v7
-      - name: Danger
-        uses: docker://ghcr.io/danger/danger-kotlin:1.2.0
         with:
-          args: --failOnErrors --no-publish-check
+          fetch-depth: 0
+
+      # The Dangerfile diffs the PR with git, and the container's user does not own the checkout.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Run Danger
+        run: danger-kotlin ci --failOnErrors --no-publish-check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -54,11 +71,81 @@ jobs:
       - name: Check code style with ktlint
         run: ./scripts/ktlint --check
 
+      - name: Write the fixes to a patch
+        if: failure()
+        run: |
+          ./scripts/ktlint --format || true
+          git diff > ktlint.patch
+          echo 'Run `scripts/ktlint --format`, or apply the `ktlint-patch` artifact with `git apply`.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the patch
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ktlint-patch
+          path: ktlint.patch
+
+  code-coverage:
+    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'skip-coverage') }}
+    needs: [code-style]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Posts the coverage comment
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Run the JVM tests and write the coverage report
+        run: ./gradlew jvmTest koverXmlReport
+
+      # A fork's token is read-only, so it cannot comment.
+      - name: Comment the coverage on the pull request
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: mi-kas/kover-report@94d69bc9d417de89b808cd5fe846bca2840911bb # v2
+        with:
+          path: ${{ github.workspace }}/build/reports/kover/report.xml
+          title: Code Coverage
+          update-comment: true
+          min-coverage-overall: 24
+          min-coverage-changed-files: 80
+          coverage-counter-type: LINE
+
+      # Fails below the floor in settings.gradle.kts
+      - name: Check the coverage floor
+        run: ./gradlew koverVerify
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-coverage-reports
+          path: |
+            **/build/reports/*
+
   android:
     if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      # Danger Lint posts the comment and the commit status
+      pull-requests: write
+      statuses: write
 
     steps:
       - name: Generate build number
@@ -102,9 +189,10 @@ jobs:
 
       - name: Danger Lint
         if: ${{ github.event_name == 'pull_request' }}
-        uses: docker://ghcr.io/danger/danger-kotlin:1.2.0
+        uses: docker://ghcr.io/r0adkll/danger-kotlin:2.1.0
         with:
-          args: --failOnErrors --no-publish-check
+          entrypoint: danger-kotlin
+          args: ci --failOnErrors --no-publish-check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
