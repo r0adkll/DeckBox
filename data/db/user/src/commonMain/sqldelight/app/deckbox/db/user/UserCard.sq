@@ -1,0 +1,62 @@
+import app.deckbox.core.cards.CardKey;
+import app.deckbox.core.cards.ExpansionKey;
+import app.deckbox.core.games.Game;
+import kotlin.Int;
+import kotlin.time.Instant;
+
+-- A snapshot of every card the user has touched. Design 0001, section 5.2. The columns beside `snapshot` are what is
+-- shown when it cannot be decoded.
+CREATE TABLE user_cards (
+  card_key TEXT AS CardKey NOT NULL PRIMARY KEY,
+  game TEXT AS Game NOT NULL,
+  language TEXT NOT NULL,
+  expansion_key TEXT AS ExpansionKey NOT NULL,
+  expansion_name TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  number TEXT NOT NULL,
+  sort_order INTEGER AS Int,
+  image_small TEXT,
+  image_large TEXT,
+  snapshot TEXT NOT NULL,
+  snapshot_version INTEGER AS Int NOT NULL,
+  refreshed_at INTEGER AS Instant NOT NULL
+);
+
+-- Use `ensureSnapshot` and `refreshSnapshot` rather than the next two.
+insertIfAbsent:
+INSERT INTO user_cards VALUES ?
+ON CONFLICT(card_key) DO NOTHING;
+
+update:
+UPDATE user_cards SET
+  game = :game,
+  language = :language,
+  expansion_key = :expansion_key,
+  expansion_name = :expansion_name,
+  name = :name,
+  name_en = :name_en,
+  number = :number,
+  sort_order = :sort_order,
+  image_small = :image_small,
+  image_large = :image_large,
+  snapshot = :snapshot,
+  snapshot_version = :snapshot_version,
+  refreshed_at = :refreshed_at
+WHERE card_key = :card_key;
+
+selectByKey:
+SELECT * FROM user_cards WHERE card_key = ?;
+
+selectByKeys:
+SELECT * FROM user_cards WHERE card_key IN ?;
+
+-- Soft-deleted rows count as references: they still hold their foreign key until they are purged.
+deleteUnreferenced:
+DELETE FROM user_cards
+WHERE card_key NOT IN (
+  SELECT card_key FROM deck_cards
+  UNION SELECT card_key FROM collection_entries
+  UNION SELECT card_key FROM favorites
+  UNION SELECT card_key FROM booster_pack_cards
+);

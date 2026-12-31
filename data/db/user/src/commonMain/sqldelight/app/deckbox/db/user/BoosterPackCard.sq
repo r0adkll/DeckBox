@@ -1,0 +1,43 @@
+import app.deckbox.core.cards.CardKey;
+import kotlin.Int;
+import kotlin.time.Instant;
+
+CREATE TABLE booster_pack_cards (
+  id TEXT NOT NULL PRIMARY KEY,
+  booster_pack_id TEXT NOT NULL REFERENCES booster_packs(id) ON DELETE CASCADE,
+  card_key TEXT AS CardKey NOT NULL REFERENCES user_cards(card_key) ON DELETE RESTRICT,
+  count INTEGER AS Int NOT NULL,
+  created_at INTEGER AS Instant NOT NULL,
+  updated_at INTEGER AS Instant NOT NULL,
+  deleted_at INTEGER AS Instant,
+  UNIQUE (booster_pack_id, card_key)
+);
+
+-- Sets the count. A row already in this slot, soft-deleted or not, keeps its `id` and `created_at`.
+upsert:
+INSERT INTO booster_pack_cards VALUES ?
+ON CONFLICT(booster_pack_id, card_key) DO UPDATE SET
+  count = excluded.count,
+  updated_at = excluded.updated_at,
+  deleted_at = excluded.deleted_at;
+
+-- Adds to the count. A soft-deleted row is revived and starts again from the added count.
+add:
+INSERT INTO booster_pack_cards VALUES ?
+ON CONFLICT(booster_pack_id, card_key) DO UPDATE SET
+  count = CASE WHEN booster_pack_cards.deleted_at IS NULL THEN booster_pack_cards.count ELSE 0 END + excluded.count,
+  updated_at = excluded.updated_at,
+  deleted_at = NULL;
+
+selectByBoosterPack:
+SELECT booster_pack_cards.* FROM booster_pack_cards
+JOIN booster_packs ON booster_packs.id = booster_pack_cards.booster_pack_id
+WHERE booster_pack_cards.booster_pack_id = ? AND booster_pack_cards.deleted_at IS NULL AND booster_packs.deleted_at IS NULL
+ORDER BY booster_pack_cards.created_at, booster_pack_cards.id;
+
+softDelete:
+UPDATE booster_pack_cards SET deleted_at = :now, updated_at = :now
+WHERE booster_pack_id = :booster_pack_id AND card_key = :card_key AND deleted_at IS NULL;
+
+purge:
+DELETE FROM booster_pack_cards WHERE deleted_at IS NOT NULL;

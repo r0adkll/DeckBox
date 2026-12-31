@@ -90,7 +90,7 @@ Known problems with these commands:
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch. When it fails it uploads the fixes as the `ktlint-patch` artifact.
 - Licence headers are not enforced by any tool. Keep the existing header on files that have one, and do not add or rewrite headers in bulk.
-- Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`. It also warns about large PRs, "WIP" in the title, and new changelog entries without a platform tag (`- [iOS] ...`) in a PR that only touches some platforms. Its check that a `.sq` change comes with a migration is written but off (`CHECK_MIGRATIONS` in `Dangerfile.df.kts`); turn it on when the user database of design 0001 lands.
+- Danger runs on pull requests and warns when source changes come without a `CHANGELOG.md` entry, unless the PR title contains `#trivial`. It also warns about large PRs, "WIP" in the title, and new changelog entries without a platform tag (`- [iOS] ...`) in a PR that only touches some platforms. It fails a change to a `.sq` file of `:data:db:user` that comes without a `.sqm` migration, unless the PR has the `ignore-db-change` label (for a change to queries only).
 - Warnings are errors for every Kotlin compile task (`build.gradle.kts`) except `compileIosMainKotlinMetadata`, where Compose Multiplatform and AndroidX libraries share names, so dependency bumps tend to break the build.
 
 ### Stack
@@ -138,6 +138,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
+:data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
 :games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
@@ -183,6 +184,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
+- **`:data:db:user` has migrations.** After a schema change, add `<current version>.sqm` under its `sqldelight/migrations`, then run `:data:db:user:generateCommonMainUserDatabaseSchema` and commit the new `databases/<version>.db`. Never change a dump or migration that is merged. `verifySqlDelightMigration` checks them, and `jvmTest` runs it. Migrations run with foreign keys off. Its tests use the real driver of each platform, with Robolectric on Android.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
