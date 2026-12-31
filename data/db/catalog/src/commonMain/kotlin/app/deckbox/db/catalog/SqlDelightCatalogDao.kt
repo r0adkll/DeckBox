@@ -102,11 +102,11 @@ class SqlDelightCatalogDao(
   }
 
   // The query listens to the pages, their rows and the cards. Saving a card or its prices always writes the card's row.
+  // No conflate() here: `asFlow` conflates by itself, and another would start listening only when it is dispatched.
   override fun resultChanges(request: ResultRequest): Flow<Unit> =
     database.resultPagesQueries.selectCards(request.game, request.language, request.request)
       .asFlow()
       .drop(1)
-      .conflate()
       .map { }
 
   override suspend fun saveResultPage(

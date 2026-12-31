@@ -24,7 +24,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The logic of a filter sheet that is built from a game's search fields: selections kept in saved state, the search they make and filtering of loaded cards. The app does not use it yet.
 - The filter sheet itself, with chips, symbols, number ranges, text and searchable lists. It works with the keyboard alone. The app does not use it yet.
 - The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
-- A repository for the expansions of every game, on top of the downloaded card database. It shows stored data at once and keeps it when a request fails. The app does not use it yet.
+- Repositories for expansions, cards, search results and prices of every game, on top of the downloaded card database. They show stored data at once and keep it when a request fails. The app does not use them yet.
 
 ### Changed
 

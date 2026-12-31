@@ -120,7 +120,10 @@ interface CatalogDao {
   /** Page [page] of [request], or null if it is not stored. */
   suspend fun resultPage(request: ResultRequest, page: Int): ResultPage?
 
-  /** Emits each time the stored pages of [request] or their cards may have changed, and not at the start. */
+  /**
+   * Emits each time the stored pages of [request] or their cards may have changed, and not at the start. It listens
+   * from the moment it is collected, before the collector first suspends.
+   */
   fun resultChanges(request: ResultRequest): Flow<Unit>
 
   /**
