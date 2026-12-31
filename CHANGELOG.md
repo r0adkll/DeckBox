@@ -19,6 +19,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Pokémon's deck sections, counters, tips with suggested Energy, card pickers and related cards as plain data, for the coming multi-game screens. The app does not use them yet.
 - Pokémon's symbols, card attributes and wording for those screens, with Japanese card text shown in English where it is translated. The app does not use them yet.
 - The user database for the multi-game card model (`:data:db:user`): decks, booster packs, the collection and favorites, with a snapshot of every card in them. Nothing uses it yet.
+- The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
 
 ### Changed
 
