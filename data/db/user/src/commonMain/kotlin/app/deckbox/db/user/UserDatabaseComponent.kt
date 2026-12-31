@@ -13,6 +13,10 @@ import kotlin.jvm.JvmInline
 /**
  * The stored id of the user's session, which names their database file. Design 0001, section 5, and design 0005,
  * section 2. The graph that uses this module provides it.
+ *
+ * Whoever creates a new id must have it on disk before providing it here. If the app ended after the database file was
+ * created and before the id was saved, the next start would use another id, and the user's data would seem lost. This
+ * module cannot check that.
  */
 @JvmInline
 value class UserDatabaseSessionId(val value: String) {

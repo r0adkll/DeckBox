@@ -138,11 +138,12 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
+:data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
 :data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
-:games:pokemon:impl             Pokémon's definition and deck rules; only :app:common depends on it, no feature yet
+:games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
+:games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :thirdparty:shimmer             vendored
 ```
@@ -218,7 +219,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

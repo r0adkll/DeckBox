@@ -1,0 +1,52 @@
+import app.deckbox.core.cards.CardImage;
+import app.deckbox.core.cards.CardKey;
+import app.deckbox.core.cards.Price;
+import app.deckbox.core.cards.VariantAttributes;
+import kotlin.Int;
+import kotlin.collections.List;
+import kotlin.time.Instant;
+
+CREATE TABLE card_variants (
+  card_key TEXT AS CardKey NOT NULL REFERENCES cards(key) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  position INTEGER AS Int NOT NULL,
+  images TEXT AS List<CardImage> NOT NULL,
+  attributes TEXT AS VariantAttributes NOT NULL,
+  -- NULL until a response includes raw prices. Written together with the two times below
+  raw_prices TEXT AS List<Price.Raw>,
+  -- NULL until a response includes graded prices
+  graded_prices TEXT AS List<Price.Graded>,
+  prices_fetched_at INTEGER AS Instant,
+  prices_refresh_not_before INTEGER AS Instant,
+  PRIMARY KEY (card_key, name)
+);
+
+-- Everything but the prices, which a response may leave out
+upsert:
+INSERT INTO card_variants(card_key, name, position, images, attributes)
+VALUES (:card_key, :name, :position, :images, :attributes)
+ON CONFLICT(card_key, name) DO UPDATE SET
+  position = excluded.position,
+  images = excluded.images,
+  attributes = excluded.attributes;
+
+updateRawPrices:
+UPDATE card_variants SET
+  raw_prices = :raw_prices,
+  prices_fetched_at = :prices_fetched_at,
+  prices_refresh_not_before = :prices_refresh_not_before
+WHERE card_key = :card_key AND name = :name;
+
+-- Graded prices have no fetch time of their own, so they are never stored without raw prices
+updateGradedPrices:
+UPDATE card_variants SET graded_prices = :graded_prices
+WHERE card_key = :card_key AND name = :name AND raw_prices IS NOT NULL;
+
+deleteOthers:
+DELETE FROM card_variants
+WHERE card_key = :card_key AND name NOT IN :names;
+
+selectByCards:
+SELECT * FROM card_variants
+WHERE card_key IN :card_keys
+ORDER BY card_key, position;
