@@ -1,0 +1,28 @@
+import app.deckbox.core.cards.CardKey;
+import kotlin.time.Instant;
+
+CREATE TABLE favorites (
+  card_key TEXT AS CardKey NOT NULL PRIMARY KEY REFERENCES user_cards(card_key) ON DELETE RESTRICT,
+  created_at INTEGER AS Instant NOT NULL,
+  updated_at INTEGER AS Instant NOT NULL,
+  deleted_at INTEGER AS Instant
+);
+
+-- A favorite that is already there, soft-deleted or not, keeps its `created_at`.
+upsert:
+INSERT INTO favorites VALUES ?
+ON CONFLICT(card_key) DO UPDATE SET
+  updated_at = excluded.updated_at,
+  deleted_at = excluded.deleted_at;
+
+selectAll:
+SELECT * FROM favorites WHERE deleted_at IS NULL ORDER BY created_at DESC, card_key;
+
+isFavorite:
+SELECT EXISTS(SELECT 1 FROM favorites WHERE card_key = ? AND deleted_at IS NULL);
+
+softDelete:
+UPDATE favorites SET deleted_at = :now, updated_at = :now WHERE card_key = :card_key AND deleted_at IS NULL;
+
+purge:
+DELETE FROM favorites WHERE deleted_at IS NOT NULL;

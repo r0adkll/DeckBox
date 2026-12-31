@@ -1,0 +1,45 @@
+import app.deckbox.core.games.Game;
+import kotlin.String;
+import kotlin.collections.Set;
+import kotlin.time.Instant;
+
+CREATE TABLE decks (
+  id TEXT NOT NULL PRIMARY KEY,
+  game TEXT AS Game NOT NULL,
+  name TEXT,
+  description TEXT,
+  tags TEXT AS Set<String> NOT NULL,
+  format TEXT,
+  created_at INTEGER AS Instant NOT NULL,
+  updated_at INTEGER AS Instant NOT NULL,
+  deleted_at INTEGER AS Instant
+);
+
+upsert:
+INSERT INTO decks VALUES ?
+ON CONFLICT(id) DO UPDATE SET
+  game = excluded.game,
+  name = excluded.name,
+  description = excluded.description,
+  tags = excluded.tags,
+  format = excluded.format,
+  created_at = excluded.created_at,
+  updated_at = excluded.updated_at,
+  deleted_at = excluded.deleted_at;
+
+selectAll:
+SELECT * FROM decks WHERE deleted_at IS NULL ORDER BY updated_at DESC, id;
+
+selectById:
+SELECT * FROM decks WHERE id = ? AND deleted_at IS NULL;
+
+-- For a change to the deck's cards.
+touch:
+UPDATE decks SET updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Leaves the deck's cards as they are. They are unreachable, and go with the deck when it is purged.
+softDelete:
+UPDATE decks SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+purge:
+DELETE FROM decks WHERE deleted_at IS NOT NULL;
