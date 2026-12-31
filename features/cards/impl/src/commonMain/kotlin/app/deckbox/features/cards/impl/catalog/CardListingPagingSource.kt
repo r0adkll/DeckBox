@@ -53,7 +53,7 @@ internal class CardListingPagingSource(
     while (next != null && next <= through) {
       val page = dao.resultPage(request, next) ?: break
       add(page)
-      next = page.page.next_page
+      next = page.page.next_page?.takeIf { it > page.page.page }
     }
   }
 }

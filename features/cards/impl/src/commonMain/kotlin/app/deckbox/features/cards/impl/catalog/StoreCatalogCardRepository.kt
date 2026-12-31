@@ -33,10 +33,12 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @SingleIn(AppScope::class)
@@ -64,6 +66,9 @@ class StoreCatalogCardRepository(
     },
   )
 
+  /** The cards that the last response about them called missing. Kept in memory: a new process asks once more. */
+  private val unknown = MutableStateFlow(emptySet<CardKey>())
+
   override fun observeCard(key: CardKey): Flow<StoredCard> = cards.observe(key)
 
   override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> =
@@ -74,7 +79,8 @@ class StoreCatalogCardRepository(
       .groupBy { it.game to it.language }
       .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
     for (batch in batches) {
-      val pricesOnly = withPrices && areStoredAndCurrent(batch)
+      // A card that does not exist is never stored, and must not keep graded prices from the others
+      val pricesOnly = withPrices && areStoredAndCurrent(batch - unknown.value)
       val result = if (pricesOnly) fetchPrices(batch) else fetchCards(batch)
       if (result.isFailure) return result
     }
@@ -90,7 +96,7 @@ class StoreCatalogCardRepository(
   private suspend fun fetchCards(batch: List<CardKey>): Result<Unit> {
     val (game, language) = batch.gameAndLanguage()
     return api.getCards(game, language, batch.map { it.id }).store { response ->
-      logMissing(game, language, response.missing)
+      noteMissing(batch, response.missing)
       dao.saveCards(response.items.toCatalogCards(fatherTime.nowInstant()))
     }
   }
@@ -98,7 +104,7 @@ class StoreCatalogCardRepository(
   private suspend fun fetchPrices(batch: List<CardKey>): Result<Unit> {
     val (game, language) = batch.gameAndLanguage()
     return api.getPrices(game, language, batch.map { it.id }).store { response ->
-      logMissing(game, language, response.missing)
+      noteMissing(batch, response.missing)
       dao.savePrices(response.toVariantPrices(game, language))
     }
   }
@@ -112,7 +118,7 @@ class StoreCatalogCardRepository(
   override fun pageCards(listing: CardListing): Flow<PagingData<Card>> = channelFlow {
     val request = listing.toResultRequest()
     val sources = InvalidatingPagingSourceFactory { CardListingPagingSource(dao, request) }
-    // Listening before the first page is read, so that no change is missed
+    // `resultChanges` listens as soon as it is collected, and undispatched that is before the pager reads anything
     launch(start = CoroutineStart.UNDISPATCHED) {
       dao.resultChanges(request).collect { sources.invalidate() }
     }
@@ -145,8 +151,10 @@ class StoreCatalogCardRepository(
 
   private fun List<CardKey>.gameAndLanguage(): Pair<Game, String> = first().let { it.game to it.language }
 
-  private fun logMissing(game: Game, language: String, ids: List<String>) {
-    if (ids.isNotEmpty()) bark { "Unknown ${game.slug} cards ($language): $ids" }
+  private fun noteMissing(batch: List<CardKey>, ids: List<String>) {
+    val missing = batch.filter { it.id in ids }.toSet()
+    unknown.update { it - batch.toSet() + missing }
+    if (missing.isNotEmpty()) bark { "Unknown cards: $missing" }
   }
 
   private companion object {

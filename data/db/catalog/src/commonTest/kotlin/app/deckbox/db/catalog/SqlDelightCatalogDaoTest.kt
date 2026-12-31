@@ -12,7 +12,12 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 
 class SqlDelightCatalogDaoTest {
 
@@ -308,6 +313,16 @@ class SqlDelightCatalogDaoTest {
       awaitItem()
       dao.savePrices(listOf(newPrices))
       awaitItem()
+    }
+  }
+
+  @Test
+  fun resultChangesListensAsSoonAsItIsCollected() = testCatalog {
+    coroutineScope {
+      val change = async(start = CoroutineStart.UNDISPATCHED) { dao.resultChanges(request).first() }
+      // Not through the DAO, which would suspend and give a late listener time to start
+      db.resultPagesQueries.deleteByRequest(request.game, request.language, request.request)
+      withTimeout(1.seconds) { change.await() }
     }
   }
 

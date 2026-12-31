@@ -39,7 +39,7 @@ interface CatalogCardRepository {
    *
    * @param withPrices whether graded prices are wanted too. Raw prices always come along. Up to 100 cards that are
    * stored and not stale are refreshed with a request for prices alone, which has both; any others with one for whole
-   * cards, which has raw prices only.
+   * cards, which has raw prices only. A card that the last response called unknown does not count as one of the others.
    */
   suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit>
 
@@ -48,6 +48,9 @@ interface CatalogCardRepository {
    *
    * A refresh through Paging, such as `LazyPagingItems.refresh()`, fetches the listing again from its first page
    * however fresh it is. The old pages are replaced only when that succeeds.
+   *
+   * The flow is cold, and each collector makes its own requests. Share it with `cachedIn` in the scope of the screen,
+   * so that collecting it again does not spend a request twice.
    */
   fun pageCards(listing: CardListing): Flow<PagingData<Card>>
 

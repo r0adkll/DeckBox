@@ -15,6 +15,11 @@ data class StoredCard(
   val details: Freshness,
   val prices: Freshness?,
 ) {
-  /** Whether the prices of every variant were fetched, even if there turned out to be none. */
+  /**
+   * Whether the prices of every variant were fetched, even if there turned out to be none.
+   *
+   * This relies on [CatalogApi][app.deckbox.network.catalog.CatalogApi] answering with an empty list for a variant that
+   * has no prices. Leaving the list out means it was not fetched, and the card would be requested each time it is opened.
+   */
   val hasAllPrices: Boolean get() = card.variants.none { it.rawPrices == null }
 }

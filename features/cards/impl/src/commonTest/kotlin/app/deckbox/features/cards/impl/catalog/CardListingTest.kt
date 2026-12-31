@@ -16,6 +16,9 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
+import app.deckbox.db.catalog.ResultRequest
+import app.deckbox.db.catalog.Result_pages
+import app.deckbox.db.mapping.saveResultPage
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.network.test.FakeCatalogApi
@@ -31,9 +34,11 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -244,6 +249,81 @@ class CardListingTest {
     runCurrent()
 
     assertThat(list.numbers()).isEqualTo((1..200).toList())
+  }
+
+  @Test
+  fun aDatabaseThatCannotBeReadIsReportedAndMakesNoCall() = listingTest { _, dao ->
+    answerPages()
+    var isBroken = true
+    val broken = object : CatalogDao by dao {
+      override fun observeResultPages(request: ResultRequest) =
+        if (isBroken) flow<List<Result_pages>> { throw offline } else dao.observeResultPages(request)
+
+      override suspend fun resultPage(request: ResultRequest, page: Int) =
+        if (isBroken) throw offline else dao.resultPage(request, page)
+    }
+
+    val list = present(StoreCatalogCardRepository(api, broken, CatalogMode.Direct, time, backgroundScope), expansion)
+
+    assertThat(list.states().refresh).isInstanceOf<LoadState.Error>().transform { it.error }.isSameInstanceAs(offline)
+    assertThat(api.calls).isEmpty()
+
+    isBroken = false
+    list.retry()
+    runCurrent()
+    assertThat(list.numbers()).isEqualTo((1..100).toList())
+  }
+
+  // Gaps in the stored pages
+
+  @Test
+  fun aPageThatLandsAfterAnotherListWasRefreshedLeavesNoLastingGap() = listingTest { repository, dao ->
+    answerPages()
+    val late = present(repository, expansion)
+    late.scrollToEnd()
+    val answer = api.onGetExpansionCards
+    val gate = CompletableDeferred<Unit>()
+    api.onGetExpansionCards = { call -> answer(call).also { if (call.page == 3) gate.await() } }
+    late.scrollToEnd()
+    present(repository, expansion).refresh()
+    runCurrent()
+    gate.complete(Unit)
+    runCurrent()
+    assertThat(dao.observeResultPages(expansion.toResultRequest()).first().map { it.page }).containsExactly(1, 3)
+
+    val reopened = present(repository, expansion)
+    repeat(3) { reopened.scrollToEnd() }
+
+    assertThat(reopened.numbers()).isEqualTo((1..250).toList())
+  }
+
+  @Test
+  fun aListingWithoutItsFirstPageIsFetchedAgain() = listingTest { repository, dao ->
+    answerPages()
+    // As when the stored pages are removed while the second is on its way
+    dao.saveResultPage(expansion.toResultRequest(), page(2, 101..200, total = 250, next = 3, at = now), now)
+
+    val list = present(repository, expansion)
+
+    assertThat(list.numbers()).isEqualTo((1..100).toList())
+    assertThat(api.calls).containsExactly(expansionPage(1))
+  }
+
+  @Test
+  fun aListingWithoutItsFirstPageCountsAsNotStored() = listingTest { repository, dao ->
+    dao.saveResultPage(expansion.toResultRequest(), page(2, 101..200, total = 250, next = 3, at = now), now)
+
+    assertThat(repository.observeListing(expansion).first()).isNull()
+  }
+
+  @Test
+  fun aNextPageThatDoesNotAdvanceIsNotFollowedForever() = listingTest { repository, _ ->
+    api.onGetExpansionCards = { Result.success(page(1, 1..100, total = 250, next = 1, at = now)) }
+
+    val list = present(repository, expansion)
+
+    assertThat(list.numbers()).isEqualTo((1..100).toList())
+    assertThat(repository.observeListing(expansion).first()?.totalCount).isEqualTo(250)
   }
 
   // Changes while a list is open

@@ -219,6 +219,41 @@ class StoreCatalogCardRepositoryTest {
   }
 
   @Test
+  fun anUnknownCardDoesNotKeepGradedPricesFromTheOthers() = repositoryTest { repository, dao ->
+    api.answerBatches(time)
+    val answerCards = api.onGetCards
+    val answerPrices = api.onGetPrices
+    api.onGetCards = { call ->
+      answerCards(call.copy(ids = call.ids - "base1-2")).map { it.copy(missing = listOf("base1-2")) }
+    }
+    api.onGetPrices = { call ->
+      answerPrices(call.copy(ids = call.ids - "base1-2")).map { it.copy(missing = listOf("base1-2")) }
+    }
+    val keys = listOf(key(1), key(2))
+    val ids = keys.map { it.id }
+
+    repository.refresh(keys, withPrices = true)
+    repository.refresh(keys, withPrices = true)
+    assertThat(api.calls).containsExactly(
+      Call.GetCards(Game.Pokemon, "en", ids),
+      Call.GetPrices(Game.Pokemon, "en", ids),
+    )
+    assertThat(dao.observeCards(keys).first().single().variants.single().graded_prices).isNotNull()
+
+    // Once the card exists, a price answer no longer calls it missing, and the next refresh fetches it
+    api.onGetCards = answerCards
+    api.onGetPrices = answerPrices
+    api.calls.clear()
+    repository.refresh(keys, withPrices = true)
+    repository.refresh(keys, withPrices = true)
+    assertThat(api.calls).containsExactly(
+      Call.GetPrices(Game.Pokemon, "en", ids),
+      Call.GetCards(Game.Pokemon, "en", ids),
+    )
+    assertThat(repository.observeCards(keys).first().size).isEqualTo(2)
+  }
+
+  @Test
   fun keysAreGroupedByGameAndLanguageAndSentAHundredAtATime() = repositoryTest { repository, _ ->
     api.answerBatches(time)
     val english = (1..250).map { key(it) }

@@ -38,9 +38,22 @@ private fun Card_variants.priceFreshness(mode: CatalogMode): Freshness? {
   }
 }
 
-/** What these pages of one listing amount to, or null if there are none. */
-internal fun List<Result_pages>.toStoredListing(window: Duration): StoredListing? = lastOrNull()?.let { last ->
-  StoredListing(totalCount = last.total_count, freshness = Freshness(minOf { it.fetched_at }, window))
+/**
+ * The pages that can be read one after the other from the first. A page can be stored behind a gap: when it was on its
+ * way while the listing was fetched again, or the catalog cleared. It counts again once the pages before it are stored.
+ */
+internal fun List<Result_pages>.withoutGaps(): List<Result_pages> {
+  val byNumber = associateBy { it.page }
+  return generateSequence(byNumber[FIRST_PAGE]) { page ->
+    // Only forwards, so that a bad response cannot make this endless
+    page.next_page?.takeIf { it > page.page }?.let(byNumber::get)
+  }.toList()
+}
+
+/** What these pages of one listing amount to, or null if its first page is not stored. */
+internal fun List<Result_pages>.toStoredListing(window: Duration): StoredListing? = withoutGaps().let { pages ->
+  val last = pages.lastOrNull() ?: return null
+  StoredListing(totalCount = last.total_count, freshness = Freshness(pages.minOf { it.fetched_at }, window))
 }
 
 internal fun CardListing.window(mode: CatalogMode): Duration = when (this) {

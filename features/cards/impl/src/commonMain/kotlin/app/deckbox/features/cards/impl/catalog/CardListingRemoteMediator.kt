@@ -33,18 +33,31 @@ internal class CardListingRemoteMediator(
 
   private val request = listing.toResultRequest()
 
-  override suspend fun initialize(): InitializeAction {
+  /** Reported once, so that a retry makes the request. */
+  private var initializeError: Exception? = null
+
+  /**
+   * An exception here would end the flow of pages, because Paging has no error result for it. The refresh that follows
+   * reports it instead, without a request: what that brought could not be stored either.
+   */
+  override suspend fun initialize(): InitializeAction = try {
     val stored = dao.observeResultPages(request).first().toStoredListing(listing.window(mode))
-    return if (stored == null || mode.refetches(stored.freshness, fatherTime.nowInstant())) {
+    if (stored == null || mode.refetches(stored.freshness, fatherTime.nowInstant())) {
       InitializeAction.LAUNCH_INITIAL_REFRESH
     } else {
       InitializeAction.SKIP_INITIAL_REFRESH
     }
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    initializeError = e
+    InitializeAction.LAUNCH_INITIAL_REFRESH
   }
 
   override suspend fun load(loadType: LoadType, state: PagingState<Int, Card>): MediatorResult = try {
     when (loadType) {
-      LoadType.REFRESH -> fetch(FIRST_PAGE)
+      LoadType.REFRESH -> initializeError?.let { MediatorResult.Error(it) }?.also { initializeError = null }
+        ?: fetch(FIRST_PAGE)
       LoadType.PREPEND -> MediatorResult.Success(endOfPaginationReached = true)
       LoadType.APPEND -> append(state)
     }
@@ -62,7 +75,7 @@ internal class CardListingRemoteMediator(
    * page has already made Paging read again, and that reading asks for itself.
    */
   private suspend fun append(state: PagingState<Int, Card>): MediatorResult {
-    val last = dao.observeResultPages(request).first().lastOrNull()
+    val last = dao.observeResultPages(request).first().withoutGaps().lastOrNull()
     val next = if (last == null) FIRST_PAGE else last.next_page
     val lacking = state.pages.mapNotNull { it.nextKey }.lastOrNull() ?: FIRST_PAGE
     return when (next) {
