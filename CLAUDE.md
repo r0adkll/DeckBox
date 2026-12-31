@@ -70,6 +70,9 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:desktop:packageDistributionForCurrentOS
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
+# The server alone, without the app or an Android SDK. No CI job builds it yet (#455).
+./gradlew -Pdeckbox.serverOnly=true :backend:server:build
+
 # The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job, on pull requests and on `modern`.
 # The Xcode build runs Gradle itself, on whatever JDK it finds.
 xcodebuild -project app/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
@@ -145,6 +148,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
 :games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
+:backend:server                 the Ktor server, a placeholder so far; not part of the app (app.deckbox.ktor.server)
 :thirdparty:shimmer             vendored
 ```
 
@@ -160,7 +164,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - The code in `:app:common`, and the desktop and iOS graphs, keep the package `app.deckbox.shared` from the old `:shared` module.
 - `:app:desktop` is not multiplatform, so its test task is `test`. Its build file adds a `jvmTest` alias, so `./gradlew jvmTest` runs the desktop graph tests too.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
-- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
+- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,ktor.server,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
 
 ### Dependency injection
 
@@ -219,7 +223,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:scrydex`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

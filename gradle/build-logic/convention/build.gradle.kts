@@ -74,6 +74,11 @@ gradlePlugin {
       implementationClass = "app.deckbox.convention.AndroidTestConventionPlugin"
     }
 
+    register("ktorServer") {
+      id = "app.deckbox.ktor.server"
+      implementationClass = "app.deckbox.convention.KtorServerConventionPlugin"
+    }
+
     register("parcelize") {
       id = "app.deckbox.parcelize"
       implementationClass = "app.deckbox.convention.ParcelizeConventionPlugin"
