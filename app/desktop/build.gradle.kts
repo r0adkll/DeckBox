@@ -12,6 +12,7 @@ dependencies {
   // Provides Dispatchers.Main, which Paging needs. Nothing else on desktop does.
   runtimeOnly(libs.kotlinx.coroutines.swing)
 
+  testImplementation(projects.features.settings.test)
   testImplementation(libs.bundles.test.common)
 }
 

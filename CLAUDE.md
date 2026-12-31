@@ -133,7 +133,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :app:desktop                    desktop app (plain JVM module): Main.kt, desktop DI graph and its tests
 :app:ios                        iOS framework (`app_ios`): view controller, iOS DI graph; the Xcode project is beside it
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
-:common:{screens,compose,settings}
+:common:{screens,compose}
 :common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
@@ -146,7 +146,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :thirdparty:shimmer             vendored
 ```
 
-Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`).
+Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`), `settings` (no `ui` yet; `:ui:settings` is still the mock).
 
 - `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
 - Every feature also has a `test` module with hand-written fakes of its `api` interfaces. Only test source sets may depend on `test` modules.
@@ -167,12 +167,13 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
   | Scope | Component | Holds |
   |---|---|---|
-  | `AppScope` | `AndroidAppComponent`, `DesktopApplicationComponent`, `IosApplicationComponent`, one `@DependencyGraph` per platform | Network client, database driver and `DeckBoxDatabase`, cards and expansions, deck rules, image loading, the preferences store, dispatchers |
-  | `UserScope` | `UserComponent` | Decks, booster packs, collection, `DeckBoxSettings`, deck export |
+  | `AppScope` | `AndroidAppComponent`, `DesktopApplicationComponent`, `IosApplicationComponent`, one `@DependencyGraph` per platform | Network client, database driver and `DeckBoxDatabase`, cards and expansions, deck rules, image loading, the preferences store, `ThemeSettings`, dispatchers |
+  | `UserScope` | `UserComponent` | Decks, booster packs, collection, `DisplaySettings`, deck export |
   | `UiScope` | `ActivityComponent`, `WindowComponent`, `HomeUiControllerComponent` | `Circuit`, every presenter and UI, `ShareManager`, the root content |
 
 - `UserComponent` and the `UiScope` components are `@GraphExtension`s whose factories are contributed to the parent scope. In Campfire the UI components are children of `AppScope`; here they are children of `UserScope`, because presenters need both `ShareManager`, which needs the activity, and user data.
-- `AppInitializers.initialize()` creates the `UserComponent` with `UserSession.Anonymous` before anything else runs, and `UserComponentManager` keeps it in `ComponentHolder`. Entry points get their component with `ComponentHolder.component<ActivityComponent.Factory>()`.
+- `AppInitializers.initialize()` creates the `UserComponent` with `UserSession.Anonymous` before anything else runs, using the session id that `SessionSettings` keeps in the app-wide store, and `UserComponentManager` keeps it in `ComponentHolder`. Entry points get their component with `ComponentHolder.component<ActivityComponent.Factory>()`.
+- **Two settings stores.** `ObservableSettings` and `CoroutineScope` are bound once per scope and injected with Metro's `@ForScope(AppScope::class)` or `@ForScope(UserScope::class)`. The `UserScope` store is the app-wide one with every key prefixed with `user:<sessionId>:`. Never call `clear()` on the app-wide store: it holds the session id. A per-user key is at most 38 characters, because desktop rejects keys over 80.
 - Favorites are still app-scoped, because they are part of `CardRepository` and `CardDao`. Design 0001 moves them.
 - `@CircuitInject(XScreen::class, UiScope::class)` goes on both the presenter and the UI function. Presenters are plain `@Inject` classes: the screen and `Navigator` are ordinary constructor parameters.
 - Each game contributes its `GameDefinition` into a `Map<Game, GameDefinition>` in `AppScope` with `@ContributesIntoMap` and `@GameKey`. The `:games:api` and `:games:<game>:impl` build files turn Metro's Circuit code generation off, because it adds the Compose runtime.
@@ -183,7 +184,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
-- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
+- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
@@ -216,7 +217,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:ui`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

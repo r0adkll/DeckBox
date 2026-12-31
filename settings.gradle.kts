@@ -28,7 +28,6 @@ include(":core")
 include(
   ":common:screens",
   ":common:compose",
-  ":common:settings",
   ":common:test",
 )
 include(
@@ -72,6 +71,11 @@ include(
   ":features:sharing:api",
   ":features:sharing:impl",
   ":features:sharing:test",
+)
+include(
+  ":features:settings:api",
+  ":features:settings:impl",
+  ":features:settings:test",
 )
 include(
   ":ui:browse",
