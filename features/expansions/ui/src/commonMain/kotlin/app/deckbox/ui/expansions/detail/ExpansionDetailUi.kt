@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.EditSquare
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
@@ -89,6 +90,10 @@ internal fun ExpansionDetail(
 
   var isFilterVisible by remember { mutableStateOf(false) }
   var isEditing by remember { mutableStateOf(false) }
+
+  PlatformBackHandler(enabled = isFilterVisible) {
+    isFilterVisible = false
+  }
 
   val lazyGridState = rememberLazyGridState()
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
