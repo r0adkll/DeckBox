@@ -9,6 +9,8 @@ plugins {
 dependencies {
   implementation(projects.app.common)
   implementation(compose.desktop.currentOs)
+  // Provides Dispatchers.Main, which Paging needs. Nothing else on desktop does.
+  runtimeOnly(libs.kotlinx.coroutines.swing)
 
   testImplementation(libs.bundles.test.common)
 }
