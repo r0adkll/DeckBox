@@ -3,7 +3,9 @@ package app.deckbox.features.collection.impl.user
 import app.cash.turbine.test
 import app.deckbox.common.test.db.TestDatabases
 import app.deckbox.common.test.db.breakSnapshot
+import app.deckbox.common.test.db.insertUnknownGameRows
 import app.deckbox.common.test.db.testDatabases
+import app.deckbox.common.test.db.unknownGameRows
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
@@ -28,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.LocalDateTime
 
 /** Design 0001, section 5.3. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,6 +86,34 @@ class DatabaseUserCollectionRepositoryTest {
     repository.quickAdd(charizard, "unlimited")
 
     assertThat(repository.held(charizard)).containsExactly("unlimited" to listOf(1))
+  }
+
+  @Test
+  fun anEntryAddedAgainComesLastWithinItsVariant() = collectionTest { repository, _ ->
+    repository.quickAdd(charizard, "unlimited", count = 2)
+    time.now = LocalDateTime(2024, 1, 2, 0, 0)
+    repository.refineToCondition(repository.entryId(charizard), count = 1, condition = "LP")
+    repository.quickRemove(charizard.key, "unlimited")
+
+    time.now = LocalDateTime(2024, 1, 3, 0, 0)
+    repository.quickAdd(charizard, "unlimited")
+
+    val entries = repository.observeCard(charizard.key).first().single().entries
+    assertThat(entries.map { it.identity.condition }).containsExactly("LP", null)
+  }
+
+  @Test
+  fun entriesOfAnUnknownGameAreSkippedAndKept() = collectionTest { repository, databases ->
+    databases.insertUnknownGameRows()
+    val before = databases.unknownGameRows()
+    repository.quickAdd(charizard, "unlimited", count = 3)
+
+    assertThat(repository.observeCounts().first()).isEqualTo(mapOf(charizard.key to 3))
+    assertThat(repository.observeExpansionCounts().first())
+      .isEqualTo(mapOf(charizard.expansion.key to CollectedCount(cards = 1, copies = 3)))
+    assertThat(repository.remove("future-1")).isFalse()
+    assertThat(repository.refineToCondition("future-1", count = 1, condition = "LP")).isFalse()
+    assertThat(databases.unknownGameRows()).isEqualTo(before)
   }
 
   @Test

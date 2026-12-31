@@ -28,6 +28,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A price card and a deck value summary for the coming Scrydex prices (`:ui:pricing`). Every amount is shown in full with the date it was checked, currencies are never added together, and a missing price is never counted as zero. The app does not use them yet.
 - Repositories for the collection and favorites of every game, kept in the user database. Copies can be split by condition or grade, and a variant that no longer exists keeps its copies. The app does not use them yet.
 - Repositories for decks and booster packs of every game. A deck opens, is checked against its game's rules and can be filtered without a connection, and both have a value at the stored prices. The app does not use them yet.
+- After a downgrade, decks, booster packs, favorites and collection entries of a game that only the newer version knows are kept and left out of the lists. Before, one of them stopped its whole list from loading. The app does not use these lists yet.
 
 ### Changed
 

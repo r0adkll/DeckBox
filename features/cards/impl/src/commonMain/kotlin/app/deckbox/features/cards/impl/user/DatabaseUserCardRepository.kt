@@ -13,6 +13,7 @@ import app.deckbox.core.time.nowInstant
 import app.deckbox.db.user.UserDatabaseMaintenance
 import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
+import app.deckbox.db.user.decodeAsList
 import app.deckbox.db.user.refreshSnapshot
 import app.deckbox.db.user.toCard
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
@@ -70,7 +71,7 @@ class DatabaseUserCardRepository(
   /** Replaces the snapshots among [keys] with the catalog's cards. Returns the keys that it could replace. */
   private suspend fun refreshFromCatalog(keys: List<CardKey>): Set<CardKey> =
     keys.chunked(BATCH_SIZE).flatMap { batch ->
-      val held = reader.read { userCardQueries.selectByKeys(batch).executeAsList() }.map { it.card_key }
+      val held = reader.read { userCardQueries.selectByKeys(batch).decodeAsList() }.map { it.card_key }
       if (held.isEmpty()) return@flatMap emptyList()
       refreshing.withLock {
         val cards = catalog.observeCards(held).first().map { it.card }
@@ -83,10 +84,10 @@ class DatabaseUserCardRepository(
 
   /** Design 0001, section 5.2, "Repaired". Every snapshot is decoded, because only that shows which ones fail. */
   private suspend fun repair() {
-    val unreadable = reader.read { userCardQueries.selectKeys().executeAsList() }
+    val unreadable = reader.read { userCardQueries.selectKeys().decodeAsList() }
       .chunked(BATCH_SIZE)
       .flatMap { batch ->
-        val rows = reader.read { userCardQueries.selectByKeys(batch).executeAsList() }
+        val rows = reader.read { userCardQueries.selectByKeys(batch).decodeAsList() }
         withContext(dispatcherProvider.computation) {
           rows.filter { it.toCard().attributes == CardAttributes.Unreadable }.map { it.card_key }
         }

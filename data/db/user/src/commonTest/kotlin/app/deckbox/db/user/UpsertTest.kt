@@ -138,7 +138,7 @@ class UpsertTest : UserDatabaseTestCase() {
 
     db.collectionEntryQueries.add(testEntry(Charizard, count = 1, id = "other", now = T2))
     assertThat(db.collectionEntryQueries.selectAll().executeAsList())
-      .containsExactly(testEntry(Charizard, count = 1).copy(updated_at = T2))
+      .containsExactly(testEntry(Charizard, count = 1, now = T2))
   }
 
   @Test

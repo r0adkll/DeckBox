@@ -20,6 +20,8 @@ import app.deckbox.db.user.UserDatabaseWriter
 import app.deckbox.db.user.User_cards
 import app.deckbox.db.user.after
 import app.deckbox.db.user.creationTimes
+import app.deckbox.db.user.decodeAsList
+import app.deckbox.db.user.decodeAsOneOrNull
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
@@ -53,7 +55,7 @@ class DatabaseUserDeckRepository(
 
   override fun observeDecks(): Flow<List<DeckSummary>> = reader.observe(
     queries = { listOf(deckQueries.selectAll(), deckCardQueries.selectCovers()) },
-    read = { deckQueries.selectAll().executeAsList() to deckCardQueries.selectCovers().executeAsList() },
+    read = { deckQueries.selectAll().decodeAsList() to deckCardQueries.selectCovers().executeAsList() },
     transform = { (decks, covers) ->
       val byDeck = covers.groupBy { it.deck_id }
       decks.map { deck ->
@@ -70,7 +72,7 @@ class DatabaseUserDeckRepository(
   override fun observeDeck(deckId: String): Flow<Deck?> = drafts.observe(deckId) { draft ->
     reader.observe(
       queries = { listOf(deckQueries.selectById(deckId)) },
-      read = { deckQueries.selectById(deckId).executeAsOneOrNull() },
+      read = { deckQueries.selectById(deckId).decodeAsOneOrNull() },
       transform = { (it ?: draft)?.toDomain() },
     )
   }
@@ -123,7 +125,7 @@ class DatabaseUserDeckRepository(
   }
 
   override suspend fun addBoosterPack(deckId: String, boosterPackId: String, board: String): Boolean = writer.write {
-    val pack = boosterPackQueries.selectById(boosterPackId).executeAsOneOrNull() ?: return@write false
+    val pack = boosterPackQueries.selectById(boosterPackId).decodeAsOneOrNull() ?: return@write false
     val deck = storedOrDraft(deckId) ?: return@write false
     require(pack.game == deck.game) { "A ${pack.game} pack cannot be added to a ${deck.game} deck" }
     // Their snapshots are there already
@@ -150,7 +152,7 @@ class DatabaseUserDeckRepository(
   }
 
   override suspend fun duplicate(deckId: String): String? = writer.write {
-    val deck = deckQueries.selectById(deckId).executeAsOneOrNull() ?: return@write null
+    val deck = deckQueries.selectById(deckId).decodeAsOneOrNull() ?: return@write null
     val now = fatherTime.nowInstant()
     val copy = deck.copy(id = newId(), created_at = now, updated_at = now)
     deckQueries.upsert(copy)
@@ -165,7 +167,7 @@ class DatabaseUserDeckRepository(
   }
 
   private fun UserDatabase.storedOrDraft(deckId: String): Decks? =
-    deckQueries.selectById(deckId).executeAsOneOrNull() ?: drafts[deckId]
+    deckQueries.selectById(deckId).decodeAsOneOrNull() ?: drafts[deckId]
 
   /**
    * Runs [block], storing [deck] first if it is a draft. Call it only if there is something to change. Returns false if
@@ -254,7 +256,7 @@ class DatabaseUserDeckRepository(
           )
         },
         read = {
-          deckQueries.selectById(deckId).executeAsOneOrNull()?.let { deck ->
+          deckQueries.selectById(deckId).decodeAsOneOrNull()?.let { deck ->
             val cards = deckCardQueries.selectByDeck(deckId).executeAsList()
             StoredDeck(deck, cards, snapshotsOf(cards.map { it.card_key }))
           }

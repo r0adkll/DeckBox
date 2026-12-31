@@ -1,5 +1,6 @@
 package app.deckbox.common.test.db
 
+import app.cash.sqldelight.db.SqlDriver
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.DispatcherProvider
@@ -20,9 +21,11 @@ import kotlinx.coroutines.test.runTest
 /**
  * The real user and catalog databases, in memory.
  *
+ * @property userDriver for SQL that [user] has no query for
  * @property catalogCleaner deletes the catalog and opens a new one, which the DAO then uses
  */
 class TestDatabases(
+  val userDriver: SqlDriver,
   val user: UserDatabase,
   val userReader: UserDatabaseReader,
   val userWriter: UserDatabaseWriter,
@@ -41,6 +44,7 @@ fun testDatabases(block: suspend TestScope.(TestDatabases) -> Unit): TestResult 
     val catalog = CatalogStorage(catalogFiles, dispatchers)
     block(
       TestDatabases(
+        userDriver = userDriver,
         user = user,
         userReader = UserDatabaseReader(user, dispatchers),
         userWriter = QueueingUserDatabaseWriter(user, dispatchers),

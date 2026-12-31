@@ -3,7 +3,9 @@ package app.deckbox.features.cards.impl.user
 import app.deckbox.backend.contract.CardDto
 import app.deckbox.common.test.db.TestDatabases
 import app.deckbox.common.test.db.breakSnapshot
+import app.deckbox.common.test.db.insertUnknownGameRows
 import app.deckbox.common.test.db.testDatabases
+import app.deckbox.common.test.db.unknownGameRows
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
@@ -281,6 +283,22 @@ class DatabaseUserCardRepositoryTest {
 
       assertThat(fixture.artist(4)).isEqualTo("Newer")
     }
+  }
+
+  @Test
+  fun aSnapshotOfAnUnknownGameIsKeptAndDoesNotStopTheRepair() = userCardsTest { fixture ->
+    fixture.databases.insertUnknownGameRows()
+    val before = fixture.databases.unknownGameRows()
+    (1..2).forEach { fixture.addBroken(card(it)) }
+    fixture.databases.catalog.saveCards(listOf(card(1)).toCatalogCards(now))
+    api.answerBatches(time)
+
+    fixture.repository.keepCurrent()
+    runCurrent()
+
+    (1..2).forEach { assertThat(fixture.repository.observeCard(key(it)).first()).isEqualTo(card(it).toCard()) }
+    assertThat(api.calls).containsExactly(Call.GetCards(key(2).game, "en", listOf("base1-2")))
+    assertThat(fixture.databases.unknownGameRows()).isEqualTo(before)
   }
 
   // Clean-up
