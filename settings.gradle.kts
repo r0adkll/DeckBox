@@ -98,6 +98,7 @@ if (serverOnly) {
   include(
     ":ui:browse",
     ":ui:filter",
+    ":ui:pricing",
   )
   include(
     ":thirdparty:shimmer",
