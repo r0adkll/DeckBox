@@ -51,6 +51,9 @@ SELECT * FROM user_cards WHERE card_key = ?;
 selectByKeys:
 SELECT * FROM user_cards WHERE card_key IN ?;
 
+selectKeys:
+SELECT card_key FROM user_cards ORDER BY card_key;
+
 -- Soft-deleted rows count as references: they still hold their foreign key until they are purged.
 deleteUnreferenced:
 DELETE FROM user_cards

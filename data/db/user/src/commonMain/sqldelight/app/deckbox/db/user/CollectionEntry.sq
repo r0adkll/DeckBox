@@ -63,6 +63,22 @@ SELECT variant, coalesce(sum(count), 0) AS count FROM collection_entries
 WHERE card_key = ? AND deleted_at IS NULL
 GROUP BY variant ORDER BY variant;
 
+countsByCard:
+SELECT card_key, coalesce(sum(count), 0) AS count FROM collection_entries
+WHERE deleted_at IS NULL
+GROUP BY card_key;
+
+-- By the expansion each card names as its own. `cards` counts each card once, and `copies` counts them all.
+countsByExpansion:
+SELECT
+  user_cards.expansion_key,
+  count(DISTINCT collection_entries.card_key) AS cards,
+  coalesce(sum(collection_entries.count), 0) AS copies
+FROM collection_entries
+JOIN user_cards ON user_cards.card_key = collection_entries.card_key
+WHERE collection_entries.deleted_at IS NULL
+GROUP BY user_cards.expansion_key;
+
 softDelete:
 UPDATE collection_entries SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
 

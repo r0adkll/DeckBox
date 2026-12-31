@@ -92,6 +92,12 @@ interface CatalogDao {
   /** Stores a response of the single expansion call. The row is marked `is_complete`; the list is no newer for it. */
   suspend fun saveExpansion(expansion: Expansions)
 
+  /**
+   * The keys of the cards of each [saveCards] and [saveResultPage], once they are stored. Not those of [savePrices],
+   * which changes nothing else of a card. A collector gets what is saved after it started.
+   */
+  val savedCards: Flow<List<CardKey>>
+
   /** The stored cards among [keys], in the order of [keys]. */
   fun observeCards(keys: List<CardKey>): Flow<List<CatalogCard>>
 

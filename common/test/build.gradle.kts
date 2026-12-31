@@ -10,6 +10,7 @@ kotlin {
         api(projects.core)
         api(projects.data.db)
         api(projects.data.db.catalog)
+        api(projects.data.db.user)
         api(libs.assertk)
         api(libs.kotlinx.coroutines.test)
         api(libs.turbine)
