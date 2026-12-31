@@ -217,14 +217,17 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
 
       # The Kotlin/Native distribution, its dependencies and its compiled library caches live outside
-      # ~/.gradle. Written by `modern` only, like the Gradle cache.
+      # ~/.gradle. Written by `modern` only, like the Gradle cache. A pull request that changes a library
+      # version starts from the cache of the old versions. `modern` does not, so its cache cannot grow.
       - name: Restore Kotlin/Native
         id: konan
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}
-          restore-keys: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+            ${{ github.event_name == 'pull_request' && format('konan-{0}-', runner.os) || '' }}
 
       - name: Size Gradle's memory to the runner
         run: cat .github/ci-macos.gradle.properties >> ~/.gradle/gradle.properties
@@ -284,14 +287,17 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
 
       # The Kotlin/Native distribution, its dependencies and its compiled library caches live outside
-      # ~/.gradle. Written by `modern` only, like the Gradle cache.
+      # ~/.gradle. Written by `modern` only, like the Gradle cache. A pull request that changes a library
+      # version starts from the cache of the old versions. `modern` does not, so its cache cannot grow.
       - name: Restore Kotlin/Native
         id: konan
         uses: actions/cache/restore@v6
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}
-          restore-keys: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+            ${{ github.event_name == 'pull_request' && format('konan-{0}-', runner.os) || '' }}
 
       - name: Size Gradle's memory to the runner
         run: cat .github/ci-macos.gradle.properties >> ~/.gradle/gradle.properties
