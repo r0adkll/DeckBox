@@ -13,6 +13,9 @@ CREATE TABLE booster_pack_cards (
   UNIQUE (booster_pack_id, card_key)
 );
 
+-- For deleting snapshots, which looks up the rows of a card. The unique key starts with the parent, so it does not help.
+CREATE INDEX booster_pack_cards_card_key ON booster_pack_cards(card_key);
+
 -- Sets the count. A row already in this slot, soft-deleted or not, keeps its `id` and `created_at`.
 upsert:
 INSERT INTO booster_pack_cards VALUES ?
