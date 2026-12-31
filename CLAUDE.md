@@ -24,6 +24,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
 - **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient: it does not build the iOS app.
+- **Renovate merges by itself.** Minor, patch and digest updates (`renovate.json`) merge without a human or agent review once the required checks pass. Those checks do not include the `desktop` job.
 
 ## Where to look
 
