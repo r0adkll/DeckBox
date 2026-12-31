@@ -18,6 +18,8 @@ compose-multiplatform = "1.13.0"
 coroutines = "1.11.0"
 datetime = "0.9.1-0.6.x-compat"
 desugar-jdk-libs = "2.1.5"
+embedded-postgres = "2.2.3"
+embedded-postgres-binaries = "17.12.0"
 flyway = "13.15.0"
 hikaricp = "7.1.0"
 immutable-collections = "0.5.2"
@@ -144,6 +146,10 @@ sqldelight-sqlite = { module = "app.cash.sqldelight:sqlite-driver", version.ref 
 
 # Testing
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
+embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embedded-postgres" }
+embedded-postgres-binaries-bom = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "embedded-postgres-binaries" }
+embedded-postgres-binaries-darwin-arm64 = { module = "io.zonky.test.postgres:embedded-postgres-binaries-darwin-arm64v8" }
+embedded-postgres-binaries-linux-arm64 = { module = "io.zonky.test.postgres:embedded-postgres-binaries-linux-arm64v8" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

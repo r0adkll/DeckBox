@@ -1,0 +1,87 @@
+-- The synced copy of the catalog and current prices. Design 0002, "How sync works", "Search" and "Prices on the wire".
+-- A Scrydex id is unique only within its game and language.
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE TABLE expansions (
+  game TEXT NOT NULL,
+  language TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  code TEXT,
+  series TEXT,
+  type TEXT,
+  total INTEGER,
+  printed_total INTEGER,
+  release_date DATE,
+  logo TEXT,
+  symbol TEXT,
+  is_online_only BOOLEAN NOT NULL,
+  attributes JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (game, language, id)
+);
+
+CREATE INDEX expansions_release ON expansions (game, language, release_date);
+
+-- The JSONB columns hold wire types of :backend:contract. What is searched is also in card_facets.
+CREATE TABLE cards (
+  game TEXT NOT NULL,
+  language TEXT NOT NULL,
+  id TEXT NOT NULL,
+  -- Stands for (game, language, id) in the tables with many rows per card.
+  card_key INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY UNIQUE,
+  expansion_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  number TEXT NOT NULL,
+  printed_number TEXT,
+  sort_order INTEGER,
+  rarity TEXT,
+  rarity_code TEXT,
+  artist TEXT,
+  rules JSONB NOT NULL,
+  images JSONB NOT NULL,
+  legalities JSONB NOT NULL,
+  attributes JSONB NOT NULL,
+  canonical_incomplete BOOLEAN NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (game, language, id),
+  FOREIGN KEY (game, language, expansion_id) REFERENCES expansions (game, language, id)
+);
+
+CREATE INDEX cards_expansion ON cards (game, language, expansion_id, sort_order);
+CREATE INDEX cards_name_trigram ON cards USING GIN (name gin_trgm_ops);
+CREATE INDEX cards_name_en_trigram ON cards USING GIN (name_en gin_trgm_ops);
+
+CREATE TABLE card_variants (
+  -- Also the variant_id of price_snapshots, so it must survive every upsert.
+  variant_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  card_key INTEGER NOT NULL REFERENCES cards (card_key) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  -- The place in Scrydex's list. The price sort reads the first priced variant.
+  position INTEGER NOT NULL,
+  images JSONB NOT NULL,
+  attributes JSONB NOT NULL,
+  -- NULL: never included in a response. An empty list: fetched, and there are none.
+  raw_prices JSONB,
+  graded_prices JSONB,
+  prices_fetched_at TIMESTAMPTZ,
+  next_price_refresh_not_before TIMESTAMPTZ,
+  UNIQUE (card_key, name),
+  CONSTRAINT raw_prices_have_a_time CHECK ((raw_prices IS NULL) = (prices_fetched_at IS NULL))
+);
+
+-- One row per value of a searchable field. `field` is an id of the game's search schema.
+CREATE TABLE card_facets (
+  card_key INTEGER NOT NULL REFERENCES cards (card_key) ON DELETE CASCADE,
+  field TEXT NOT NULL,
+  text_value TEXT,
+  number_value DOUBLE PRECISION,
+  CONSTRAINT facet_has_a_value CHECK (text_value IS NOT NULL OR number_value IS NOT NULL)
+);
+
+CREATE INDEX card_facets_card ON card_facets (card_key, field);
+CREATE INDEX card_facets_text ON card_facets (field, text_value);
+CREATE INDEX card_facets_number ON card_facets (field, number_value);

@@ -1,0 +1,30 @@
+-- One page of an expansion's cards is one job. Design 0002, "How sync works".
+
+CREATE TABLE sync_pages (
+  game TEXT NOT NULL,
+  language TEXT NOT NULL,
+  expansion_id TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  -- due: fetch it next. leased: a job has it until lease_expires_at. fetched: stored. failed: see last_error.
+  status TEXT NOT NULL DEFAULT 'due',
+  lease_expires_at TIMESTAMPTZ,
+  fetched_at TIMESTAMPTZ,
+  last_error TEXT,
+  PRIMARY KEY (game, language, expansion_id, page),
+  FOREIGN KEY (game, language, expansion_id) REFERENCES expansions (game, language, id),
+  CONSTRAINT known_status CHECK (status IN ('due', 'leased', 'fetched', 'failed')),
+  CONSTRAINT leased_has_an_expiry CHECK ((status = 'leased') = (lease_expires_at IS NOT NULL))
+);
+
+-- The latest body of each page as Scrydex sent it, gzip-compressed, to map again without spending credits.
+CREATE TABLE raw_pages (
+  game TEXT NOT NULL,
+  language TEXT NOT NULL,
+  expansion_id TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  body_gzip BYTEA NOT NULL,
+  fetched_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (game, language, expansion_id, page),
+  FOREIGN KEY (game, language, expansion_id, page)
+    REFERENCES sync_pages (game, language, expansion_id, page) ON DELETE CASCADE
+);

@@ -1,0 +1,16 @@
+-- A page that is already known keeps its state.
+insertPage:
+INSERT INTO sync_pages (game, language, expansion_id, page) VALUES (?, ?, ?, ?)
+ON CONFLICT (game, language, expansion_id, page) DO NOTHING;
+
+selectPage:
+SELECT * FROM sync_pages WHERE game = ? AND language = ? AND expansion_id = ? AND page = ?;
+
+upsertRawPage:
+INSERT INTO raw_pages (game, language, expansion_id, page, body_gzip, fetched_at) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (game, language, expansion_id, page) DO UPDATE SET
+  body_gzip = excluded.body_gzip,
+  fetched_at = excluded.fetched_at;
+
+selectRawPage:
+SELECT * FROM raw_pages WHERE game = ? AND language = ? AND expansion_id = ? AND page = ?;

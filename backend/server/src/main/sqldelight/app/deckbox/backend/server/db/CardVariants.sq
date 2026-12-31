@@ -1,0 +1,21 @@
+-- Returns the variant's id, which an update keeps. Prices that are NULL were not in the response, and leave the stored
+-- ones as they are.
+upsertVariant:
+INSERT INTO card_variants (
+  card_key, name, position, images, attributes, raw_prices, graded_prices, prices_fetched_at,
+  next_price_refresh_not_before
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (card_key, name) DO UPDATE SET
+  position = excluded.position,
+  images = excluded.images,
+  attributes = excluded.attributes,
+  raw_prices = COALESCE(excluded.raw_prices, card_variants.raw_prices),
+  graded_prices = COALESCE(excluded.graded_prices, card_variants.graded_prices),
+  prices_fetched_at = COALESCE(excluded.prices_fetched_at, card_variants.prices_fetched_at),
+  next_price_refresh_not_before =
+    COALESCE(excluded.next_price_refresh_not_before, card_variants.next_price_refresh_not_before)
+RETURNING variant_id;
+
+selectVariants:
+SELECT * FROM card_variants WHERE card_key = ? ORDER BY position;

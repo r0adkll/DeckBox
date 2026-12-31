@@ -1,0 +1,9 @@
+-- A card's facets are replaced as a whole: delete them, then insert the new ones in the same transaction.
+deleteFacets:
+DELETE FROM card_facets WHERE card_key = ?;
+
+insertFacet:
+INSERT INTO card_facets (card_key, field, text_value, number_value) VALUES (?, ?, ?, ?);
+
+selectFacets:
+SELECT * FROM card_facets WHERE card_key = ? ORDER BY field, text_value, number_value;

@@ -1,0 +1,12 @@
+-- The server's own record of raw prices. Design 0002, "Price snapshots".
+-- It has no foreign keys on purpose, so that one migration can drop it.
+
+CREATE TABLE price_snapshots (
+  variant_id INTEGER NOT NULL,
+  condition SMALLINT NOT NULL,
+  day DATE NOT NULL,
+  market NUMERIC(12, 2),
+  low NUMERIC(12, 2),
+  currency SMALLINT NOT NULL,
+  PRIMARY KEY (variant_id, condition, day)
+);

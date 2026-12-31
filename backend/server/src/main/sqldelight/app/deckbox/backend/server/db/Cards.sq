@@ -1,0 +1,27 @@
+-- Returns the card's key, which an update keeps.
+upsertCard:
+INSERT INTO cards (
+  game, language, id, expansion_id, name, name_en, number, printed_number, sort_order, rarity, rarity_code, artist,
+  rules, images, legalities, attributes, canonical_incomplete, updated_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (game, language, id) DO UPDATE SET
+  expansion_id = excluded.expansion_id,
+  name = excluded.name,
+  name_en = excluded.name_en,
+  number = excluded.number,
+  printed_number = excluded.printed_number,
+  sort_order = excluded.sort_order,
+  rarity = excluded.rarity,
+  rarity_code = excluded.rarity_code,
+  artist = excluded.artist,
+  rules = excluded.rules,
+  images = excluded.images,
+  legalities = excluded.legalities,
+  attributes = excluded.attributes,
+  canonical_incomplete = excluded.canonical_incomplete,
+  updated_at = excluded.updated_at
+RETURNING card_key;
+
+selectCard:
+SELECT * FROM cards WHERE game = ? AND language = ? AND id = ?;

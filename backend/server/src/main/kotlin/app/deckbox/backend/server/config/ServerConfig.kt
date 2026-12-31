@@ -73,7 +73,11 @@ data class ServerConfig(
   }
 }
 
-/** Not connected to yet. */
+/**
+ * Only the `migrate` command connects so far.
+ *
+ * @property url a JDBC URL, which can hold the user and password too
+ */
 data class DatabaseConfig(val url: Secret?, val user: Secret?, val password: Secret?)
 
 /** The project's Scrydex credentials. Not used yet. */
