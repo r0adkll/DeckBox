@@ -19,5 +19,11 @@ kotlin {
         implementation(libs.bundles.test.common)
       }
     }
+
+    jvmTest {
+      // Search queries as JSON, read by the JVM tests of every module that builds or answers one. Each adds this
+      // directory to its test resources. Design 0002, "Search" and design 0006, Appendix F.
+      resources.srcDir("src/queryFixtures/resources")
+    }
   }
 }
