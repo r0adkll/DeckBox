@@ -36,6 +36,7 @@ include(
   ":data:network:impl",
   ":data:network:test",
   ":data:db",
+  ":data:db:catalog",
 )
 include(
   ":features:expansions:api",
