@@ -220,6 +220,16 @@ class DefaultDeckTextParserTest {
   }
 
   @Test
+  fun `failure to load cards marks every number invalid`() = runTest {
+    val offline = FakeCardRepository { throw IllegalStateException("offline") }
+
+    val spec = parser(cards = offline).parse("3 Nest Ball SVI 181")
+
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("SVI", "181"))
+    assertThat(spec.canImport).isFalse()
+  }
+
+  @Test
   fun `lowercase set code is invalid - documents current behaviour`() = runTest {
     val spec = parser().parse("3 Nest Ball svi 181")
 

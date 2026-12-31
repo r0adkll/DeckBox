@@ -162,6 +162,8 @@ class KtorPokemonTcgApiTest {
 
     assertThat(api.getCards()).isFailure()
     assertThat(api.getExpansions()).isFailure()
+    assertThat(api.getRarities()).isFailure()
+    assertThat(api.getSubtypes()).isFailure()
   }
 
   //endregion

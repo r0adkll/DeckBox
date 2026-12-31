@@ -20,6 +20,7 @@ import io.ktor.client.request.header
 import io.ktor.http.appendPathSegments
 import io.ktor.http.isSuccess
 import io.ktor.http.parameters
+import kotlin.coroutines.cancellation.CancellationException
 
 typealias PokemonTcgApiKey = String
 
@@ -181,8 +182,15 @@ class KtorPokemonTcgApi(
     }
 
     return if (response.status.isSuccess()) {
-      val responseBody = response.body<SimpleResponse>()
-      Result.success(responseBody.data)
+      try {
+        val responseBody = response.body<SimpleResponse>()
+        Result.success(responseBody.data)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        bark(throwable = e) { "Error fetching rarities" }
+        Result.failure(e)
+      }
     } else {
       Result.failure(ApiException("Unable to fetch Rarities: ${response.status}"))
     }
@@ -197,8 +205,15 @@ class KtorPokemonTcgApi(
     }
 
     return if (response.status.isSuccess()) {
-      val responseBody = response.body<SimpleResponse>()
-      Result.success(responseBody.data)
+      try {
+        val responseBody = response.body<SimpleResponse>()
+        Result.success(responseBody.data)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        bark(throwable = e) { "Error fetching subtypes" }
+        Result.failure(e)
+      }
     } else {
       Result.failure(ApiException("Unable to fetch subtypes: ${response.status}"))
     }

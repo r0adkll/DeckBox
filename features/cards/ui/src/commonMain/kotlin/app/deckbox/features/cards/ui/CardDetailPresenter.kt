@@ -181,12 +181,14 @@ class CardDetailPresenter(
   @Composable
   private fun loadCard(id: String): State<LoadState<out Card>> {
     return rememberRetained {
-      flow {
+      flow<LoadState<out Card>> {
         val card = repository.getCard(id)
         emit(
           card?.let { LoadState.Loaded(card) }
             ?: LoadState.Error,
         )
+      }.catch {
+        emit(LoadState.Error)
       }
     }.collectAsRetainedState(LoadState.Loading)
   }
@@ -250,7 +252,7 @@ class CardDetailPresenter(
         } else {
           flowOf(LoadState.Loaded(emptyList()))
         }
-      } ?: emptyFlow()
+      } ?: if (loadState is LoadState.Error) flowOf(LoadState.Error) else emptyFlow()
     }.collectAsRetainedState(LoadState.Loading)
   }
 

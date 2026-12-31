@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
+import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
@@ -30,6 +31,7 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -61,6 +63,9 @@ class ExpansionDetailPresenter(
           val expansion = expansionRepository.getExpansion(screen.expansionId)
           emit(LoadState.Loaded(expansion))
         }
+      }.catch { e ->
+        // There is no error state to show, so the screen keeps loading
+        bark(throwable = e) { "Error loading expansion(${screen.expansionId})" }
       }
     }.collectAsState(LoadState.Loading)
 
@@ -145,10 +150,12 @@ class ExpansionDetailPresenter(
       cardRepository.observeCardsForFavorites()
         .map { LoadState.Loaded(it) }
     } else {
-      flow {
+      flow<LoadState<out List<Card>>> {
         val cards = expansionCardRepository.getCards(expansion)
           .sortedBy { it.number.toIntOrNull() ?: 1 }
         emit(LoadState.Loaded(cards))
+      }.catch {
+        emit(LoadState.Error)
       }
     }
   }

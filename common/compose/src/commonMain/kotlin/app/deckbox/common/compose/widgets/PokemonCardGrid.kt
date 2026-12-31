@@ -162,7 +162,7 @@ fun PokemonCardGrid(
       contentPadding = contentPadding,
       modifier = modifier.fillMaxSize(),
     )
-  } else if (isEmpty) {
+  } else if (isEmpty || cards is LoadState.Error) {
     emptyContent()
   }
 }

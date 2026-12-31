@@ -24,7 +24,6 @@ import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 
@@ -114,17 +113,16 @@ class ExpansionsPresenterTest {
     }
   }
 
-  // `.catch { ExpansionsLoadState.Error(..) }` builds the error but never emits it
   @Test
-  fun currentBehaviour_loadFailureStaysLoading() = runTest {
+  fun showsAnErrorWhenExpansionsFailToLoad() = runTest {
     presenter.test {
       assertThat(awaitItem().expansionState).isEqualTo(ExpansionState.Loading)
-      advanceUntilIdle()
-      assertThat(expansionsRepository.expansions.subscriptionCount.value).isEqualTo(1)
 
       expansionsRepository.expansions.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+      assertThat(awaitSettledItem(this@runTest).expansionState)
+        .isEqualTo(ExpansionState.Error("Unable to load expansions"))
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

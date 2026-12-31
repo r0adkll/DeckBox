@@ -41,12 +41,12 @@ class ExpansionsPresenter(
   override fun present(): ExpansionsUiState {
     val expansionsLoadState by remember {
       expansionsRepository.observeExpansions()
-        .map { expansions ->
+        .map<List<Expansion>, ExpansionsLoadState> { expansions ->
           val sorted = expansions.sortedByDescending { it.releaseDate }
           ExpansionsLoadState.Loaded(sorted)
         }
         .catch {
-          ExpansionsLoadState.Error("Unable to load expansions")
+          emit(ExpansionsLoadState.Error("Unable to load expansions"))
         }
     }.collectAsState(ExpansionsLoadState.Loading)
 

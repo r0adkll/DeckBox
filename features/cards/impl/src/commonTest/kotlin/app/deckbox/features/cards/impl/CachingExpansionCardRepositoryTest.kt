@@ -9,8 +9,10 @@ import app.deckbox.core.model.Expansion
 import app.deckbox.features.cards.impl.db.SqlDelightCardDao
 import app.deckbox.network.PagedResponse
 import app.deckbox.network.PokemonTcgApi
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasMessage
 import kotlin.test.Test
 
 class CachingExpansionCardRepositoryTest {
@@ -26,6 +28,24 @@ class CachingExpansionCardRepositoryTest {
     )
 
     assertThat(repository.getCards(expansion)).containsExactly(card)
+  }
+
+  @Test
+  fun returnsTheSavedCardsWhenTheFetchFails() = testDb { db ->
+    val expansion = testExpansion("sv3").copy(total = 2)
+    val card = testCard("sv3-1").copy(expansion = expansion)
+    val dao = SqlDelightCardDao(db, asTestDispatcherProvider())
+    dao.insert(card)
+
+    assertThat(CachingExpansionCardRepository(FailingPokemonTcgApi(), dao).getCards(expansion)).containsExactly(card)
+  }
+
+  @Test
+  fun failsWhenNothingIsSavedAndTheFetchFails() = testDb { db ->
+    val dao = SqlDelightCardDao(db, asTestDispatcherProvider())
+    val repository = CachingExpansionCardRepository(FailingPokemonTcgApi(), dao)
+
+    assertFailure { repository.getCards(testExpansion("sv3")) }.hasMessage("failed to load")
   }
 
   private class CardsApi(private val cards: List<Card>) : PokemonTcgApi {

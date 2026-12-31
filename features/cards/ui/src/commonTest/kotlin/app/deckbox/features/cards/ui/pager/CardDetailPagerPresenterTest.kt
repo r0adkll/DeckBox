@@ -16,7 +16,6 @@ import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.hasMessage
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isSameInstanceAs
@@ -163,15 +162,25 @@ class CardDetailPagerPresenterTest {
     }
   }
 
-  // Nothing is caught, so the failure ends the composition instead of keeping the initial card
   @Test
-  fun currentBehaviour_expansionFailureCrashesThePresenter() = testCrashes(asExpansion) {
+  fun keepsTheInitialCardWhenTheExpansionFailsToLoad() = testKeepsTheInitialCard(asExpansion) {
     expansionsRepository.expansion.value = Result.failure(IllegalStateException("failed to load"))
   }
 
   @Test
-  fun currentBehaviour_deckFailureCrashesThePresenter() = testCrashes(asDeck) {
+  fun keepsTheInitialCardWhenTheCardsOfTheExpansionFailToLoad() = testKeepsTheInitialCard(asExpansion) {
+    expansionsRepository.expansion.value = Result.success(expansion)
+    expansionCardRepository.cards.value = Result.failure(IllegalStateException("failed to load"))
+  }
+
+  @Test
+  fun keepsTheInitialCardWhenTheDeckFailsToLoad() = testKeepsTheInitialCard(asDeck) {
     cardRepository.deckCards.value = Result.failure(IllegalStateException("failed to load"))
+  }
+
+  @Test
+  fun keepsTheInitialCardWhenTheBoosterPackFailsToLoad() = testKeepsTheInitialCard(asBoosterPack) {
+    cardRepository.boosterPackCards.value = Result.failure(IllegalStateException("failed to load"))
   }
 
   @Test
@@ -214,13 +223,13 @@ class CardDetailPagerPresenterTest {
     }
   }
 
-  private fun testCrashes(pagedCards: PagedCards, fail: () -> Unit) = runTest {
+  private fun testKeepsTheInitialCard(pagedCards: PagedCards, fail: () -> Unit) = runTest {
     presenter(pagedCards).test {
       assertThat(awaitSettledItem(this@runTest).detailPage.size).isEqualTo(1)
 
       fail()
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
     }
   }
 
