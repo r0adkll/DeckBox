@@ -12,6 +12,8 @@ import app.deckbox.db.user.UserDatabase
 import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
 import app.deckbox.db.user.addToCollection
+import app.deckbox.db.user.decodeAsList
+import app.deckbox.db.user.decodeAsOneOrNull
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.refineCollectionEntry
 import app.deckbox.db.user.toCard
@@ -45,13 +47,13 @@ class DatabaseUserCollectionRepository(
 
   override fun observeCounts(): Flow<Map<CardKey, Int>> = reader.observe(
     queries = { listOf(collectionEntryQueries.countsByCard()) },
-    read = { collectionEntryQueries.countsByCard().executeAsList() },
+    read = { collectionEntryQueries.countsByCard().decodeAsList() },
     transform = { rows -> rows.associate { it.card_key to it.count.toInt() } },
   )
 
   override fun observeExpansionCounts(): Flow<Map<ExpansionKey, CollectedCount>> = reader.observe(
     queries = { listOf(collectionEntryQueries.countsByExpansion()) },
-    read = { collectionEntryQueries.countsByExpansion().executeAsList() },
+    read = { collectionEntryQueries.countsByExpansion().decodeAsList() },
     transform = { rows ->
       rows.associate { it.expansion_key to CollectedCount(it.cards.toInt(), it.copies.toInt()) }
     },
@@ -70,7 +72,7 @@ class DatabaseUserCollectionRepository(
   }
 
   override suspend fun remove(entryId: String, count: Int): Boolean = writer.write {
-    val entry = collectionEntryQueries.selectById(entryId).executeAsOneOrNull()
+    val entry = collectionEntryQueries.selectById(entryId).decodeAsOneOrNull()
     entry != null && subtract(entry, count)
   }
 

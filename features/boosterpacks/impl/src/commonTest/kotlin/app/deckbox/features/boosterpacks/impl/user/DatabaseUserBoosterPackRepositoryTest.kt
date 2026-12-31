@@ -2,7 +2,10 @@ package app.deckbox.features.boosterpacks.impl.user
 
 import app.cash.turbine.test
 import app.deckbox.common.test.db.TestDatabases
+import app.deckbox.common.test.db.UNKNOWN_GAME_ID
+import app.deckbox.common.test.db.insertUnknownGameRows
 import app.deckbox.common.test.db.testDatabases
+import app.deckbox.common.test.db.unknownGameRows
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.CardAttributes
@@ -152,6 +155,23 @@ class DatabaseUserBoosterPackRepositoryTest {
     assertThat(packs.map { it.cardCount }).containsExactly(1, 4)
     assertThat(packs.last().images).containsExactly("base1-58-s", "base1-4-s")
     assertThat(repository.duplicate("unknown")).isNull()
+  }
+
+  @Test
+  fun aPackOfAnUnknownGameIsSkippedAndCannotBeChanged() = packTest { repository, databases ->
+    databases.insertUnknownGameRows()
+    val before = databases.unknownGameRows()
+    val id = repository.createDraft(Game.Pokemon)
+    repository.addCards(id, listOf(pikachu.stack(1)))
+
+    assertThat(repository.observeBoosterPacks().first().map { it.boosterPack.id }).containsExactly(id)
+
+    val unknown = UNKNOWN_GAME_ID
+    assertThat(repository.observeBoosterPack(unknown).first()).isNull()
+    assertThat(repository.observeCards(unknown).first()).isEmpty()
+    assertThat(repository.rename(unknown, "Other")).isFalse()
+    assertThat(repository.duplicate(unknown)).isNull()
+    assertThat(databases.unknownGameRows()).isEqualTo(before)
   }
 
   @Test

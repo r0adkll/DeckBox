@@ -72,7 +72,7 @@ private object ExpansionKeyAdapter : ColumnAdapter<ExpansionKey, String> {
   override fun encode(value: ExpansionKey): String = value.value
 }
 
-/** Stores the slug, as [CardKey] does. */
+/** Stores the slug, as [CardKey] does. Like that, it refuses a game this build does not know; see [decodeAsList]. */
 private object GameAdapter : ColumnAdapter<Game, String> {
   override fun decode(databaseValue: String): Game =
     requireNotNull(Game.fromSlug(databaseValue)) { "Unknown game: '$databaseValue'" }

@@ -43,7 +43,7 @@ fun UserDatabase.refineCollectionEntry(
   grade: String? = null,
 ): Boolean = transactionWithResult {
   require(count > 0) { "Cannot move $count copies" }
-  val entry = collectionEntryQueries.selectById(entryId).executeAsOneOrNull()
+  val entry = collectionEntryQueries.selectById(entryId).decodeAsOneOrNull()
   if (entry == null || entry.count < count) return@transactionWithResult false
 
   val identity = CollectionEntry.Identity(entry.card_key, entry.variant, condition, gradeCompany, grade)

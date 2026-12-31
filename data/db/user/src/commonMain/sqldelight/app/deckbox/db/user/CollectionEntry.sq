@@ -22,19 +22,26 @@ CREATE UNIQUE INDEX collection_entries_identity ON collection_entries(
   card_key, variant, ifnull(condition, ''), ifnull(grade_company, ''), ifnull(grade, '')
 );
 
--- Sets the count. An entry with this identity, soft-deleted or not, keeps its `id` and `created_at`.
+-- Sets the count. An entry with this identity keeps its `id` and `created_at`. A soft-deleted one is revived with its
+-- `id` and takes the new `created_at`, as if the purge had removed it.
 upsert:
 INSERT INTO collection_entries VALUES ?
 ON CONFLICT(card_key, variant, ifnull(condition, ''), ifnull(grade_company, ''), ifnull(grade, '')) DO UPDATE SET
   count = excluded.count,
+  created_at = CASE
+    WHEN collection_entries.deleted_at IS NULL THEN collection_entries.created_at ELSE excluded.created_at
+  END,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at;
 
--- Adds to the count. A soft-deleted entry is revived and starts again from the added count.
+-- Adds to the count. A soft-deleted entry is revived as in `upsert`, and starts again from the added count.
 add:
 INSERT INTO collection_entries VALUES ?
 ON CONFLICT(card_key, variant, ifnull(condition, ''), ifnull(grade_company, ''), ifnull(grade, '')) DO UPDATE SET
   count = CASE WHEN collection_entries.deleted_at IS NULL THEN collection_entries.count ELSE 0 END + excluded.count,
+  created_at = CASE
+    WHEN collection_entries.deleted_at IS NULL THEN collection_entries.created_at ELSE excluded.created_at
+  END,
   updated_at = excluded.updated_at,
   deleted_at = NULL;
 
