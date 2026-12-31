@@ -1,0 +1,83 @@
+import app.deckbox.core.cards.ExpansionKey;
+import app.deckbox.core.games.Game;
+import kotlin.Boolean;
+import kotlin.Int;
+import kotlin.time.Instant;
+import kotlinx.datetime.LocalDate;
+
+CREATE TABLE expansions (
+  key TEXT AS ExpansionKey NOT NULL PRIMARY KEY,
+  game TEXT AS Game NOT NULL,
+  language TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  code TEXT,
+  series TEXT,
+  type TEXT,
+  total INTEGER AS Int,
+  printed_total INTEGER AS Int,
+  release_date TEXT AS LocalDate,
+  logo TEXT,
+  symbol TEXT,
+  is_online_only INTEGER AS Boolean NOT NULL DEFAULT 0,
+  -- JSON extras, stored as received
+  attributes TEXT NOT NULL DEFAULT '{}',
+  -- 0 while the row holds only the summary nested on a card
+  is_complete INTEGER AS Boolean NOT NULL DEFAULT 0,
+  fetched_at INTEGER AS Instant NOT NULL
+);
+
+CREATE INDEX expansions_game ON expansions(game, language, release_date);
+
+-- When the expansion list of a game and language was last fetched
+CREATE TABLE expansion_sync (
+  game TEXT AS Game NOT NULL,
+  language TEXT NOT NULL,
+  fetched_at INTEGER AS Instant NOT NULL,
+  PRIMARY KEY (game, language)
+);
+
+upsert:
+INSERT INTO expansions VALUES ?
+ON CONFLICT(key) DO UPDATE SET
+  game = excluded.game,
+  language = excluded.language,
+  id = excluded.id,
+  name = excluded.name,
+  name_en = excluded.name_en,
+  code = excluded.code,
+  series = excluded.series,
+  type = excluded.type,
+  total = excluded.total,
+  printed_total = excluded.printed_total,
+  release_date = excluded.release_date,
+  logo = excluded.logo,
+  symbol = excluded.symbol,
+  is_online_only = excluded.is_online_only,
+  attributes = excluded.attributes,
+  is_complete = excluded.is_complete,
+  fetched_at = excluded.fetched_at;
+
+-- For the summary nested on a card: it may create a row, never overwrite one
+insertIfAbsent:
+INSERT INTO expansions VALUES ?
+ON CONFLICT(key) DO NOTHING;
+
+selectByGame:
+SELECT * FROM expansions
+WHERE game = :game AND language = :language
+ORDER BY release_date DESC, name;
+
+selectByKeys:
+SELECT * FROM expansions
+WHERE key IN :keys;
+
+upsertSync:
+INSERT INTO expansion_sync VALUES ?
+ON CONFLICT(game, language) DO UPDATE SET
+  fetched_at = excluded.fetched_at;
+
+selectSync:
+SELECT * FROM expansion_sync
+WHERE game = :game AND language = :language;

@@ -1,0 +1,68 @@
+import app.deckbox.core.cards.CardKey;
+import app.deckbox.core.games.Game;
+import kotlin.Int;
+import kotlin.time.Instant;
+
+CREATE TABLE result_pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  game TEXT AS Game NOT NULL,
+  language TEXT NOT NULL,
+  -- The canonical form of a search or an expansion-cards request
+  request TEXT NOT NULL,
+  page INTEGER AS Int NOT NULL,
+  count INTEGER AS Int NOT NULL,
+  total_count INTEGER AS Int NOT NULL,
+  next_page INTEGER AS Int,
+  fetched_at INTEGER AS Instant NOT NULL,
+  UNIQUE (game, language, request, page)
+);
+
+CREATE TABLE result_page_cards (
+  page_id INTEGER NOT NULL REFERENCES result_pages(id) ON DELETE CASCADE,
+  card_key TEXT AS CardKey NOT NULL,
+  position INTEGER AS Int NOT NULL,
+  PRIMARY KEY (page_id, card_key)
+);
+
+upsert:
+INSERT INTO result_pages(game, language, request, page, count, total_count, next_page, fetched_at)
+VALUES (:game, :language, :request, :page, :count, :total_count, :next_page, :fetched_at)
+ON CONFLICT(game, language, request, page) DO UPDATE SET
+  count = excluded.count,
+  total_count = excluded.total_count,
+  next_page = excluded.next_page,
+  fetched_at = excluded.fetched_at;
+
+selectByRequest:
+SELECT * FROM result_pages
+WHERE game = :game AND language = :language AND request = :request
+ORDER BY page;
+
+selectPage:
+SELECT * FROM result_pages
+WHERE game = :game AND language = :language AND request = :request AND page = :page;
+
+deleteByRequest:
+DELETE FROM result_pages
+WHERE game = :game AND language = :language AND request = :request;
+
+upsertCard:
+INSERT INTO result_page_cards VALUES ?
+ON CONFLICT(page_id, card_key) DO UPDATE SET
+  position = excluded.position;
+
+deleteCards:
+DELETE FROM result_page_cards
+WHERE page_id = :page_id;
+
+selectCardKeys:
+SELECT * FROM result_page_cards
+WHERE page_id = :page_id
+ORDER BY position;
+
+selectCards:
+SELECT cards.* FROM result_pages
+INNER JOIN result_page_cards ON result_page_cards.page_id = result_pages.id
+INNER JOIN cards ON cards.key = result_page_cards.card_key
+WHERE result_pages.game = :game AND result_pages.language = :language AND result_pages.request = :request
+ORDER BY result_pages.page, result_page_cards.position;

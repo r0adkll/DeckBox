@@ -141,10 +141,11 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
+:data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
-:games:pokemon:impl             Pokémon's definition and deck rules; only :app:common depends on it, no feature yet
+:games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
+:games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :backend:server                 the Ktor server, a placeholder so far; not part of the app (app.deckbox.ktor.server)
 :thirdparty:shimmer             vendored

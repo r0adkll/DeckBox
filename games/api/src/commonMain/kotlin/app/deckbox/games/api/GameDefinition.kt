@@ -1,7 +1,10 @@
 package app.deckbox.games.api
 
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
+import app.deckbox.core.model.Stacked
 import dev.zacsweers.metro.MapKey
 
 /**
@@ -12,6 +15,7 @@ import dev.zacsweers.metro.MapKey
  *
  * @property rules every rule a deck must meet, in the order their issues are shown
  * @property filterPresentation by field id of the game's search schema
+ * @property pickers the pickers that are about no one card. See [picker]
  */
 interface GameDefinition {
   val game: Game
@@ -20,6 +24,29 @@ interface GameDefinition {
   val boards: List<DeckBoard>
   val rules: Set<Rule>
   val filterPresentation: Map<String, FilterPresentation>
+  val pickers: List<Picker>
+
+  /** The pickers about [card], such as the cards that evolve from it. */
+  fun pickers(card: Card): List<Picker>
+
+  /** The picker with [id], from [pickers] or about one card. Null when this build has none, as for a saved id. */
+  fun picker(id: String): Picker?
+
+  /**
+   * [cards] of [board], arranged for the builders and export. Every section is returned, also an empty one, and every
+   * card is in exactly one.
+   */
+  fun sections(board: DeckBoard, cards: List<Stacked<Card>>): List<DeckSection>
+
+  fun counters(contents: DeckContents): List<DeckCounter>
+
+  /** [expansions] in the order they are listed, whatever order they are given in. */
+  fun groupExpansions(expansions: List<Expansion>): List<ExpansionGroup>
+
+  fun related(card: Card): List<RelatedCards>
+
+  /** Splits rules text into plain text and symbols. */
+  fun parseText(text: String): List<TextPart>
 }
 
 /** The key of a [GameDefinition] in the map of definitions. */
