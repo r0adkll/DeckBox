@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - modern
+      # Integration branch: pushes run what pushes to `modern` run, but write no Gradle or ~/.konan cache
+      - phase3/switch-over
     tags:
       - v*
   pull_request:
@@ -12,10 +14,11 @@ on:
     - cron: '23 7 * * *'
   workflow_dispatch:
 
-# A new push to a pull request cancels the run it replaces. Runs on `modern` always finish.
+# A new push to a pull request or to the integration branch cancels the run it replaces. Runs on `modern` always
+# finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/phase3/switch-over')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/phase3/switch-over') }}
 
 # Jobs that need more ask for it themselves.
 permissions:
