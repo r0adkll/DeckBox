@@ -64,6 +64,7 @@ import app.deckbox.common.compose.widgets.PokemonCardGrid
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
+import app.deckbox.core.model.key
 import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
@@ -190,7 +191,7 @@ internal fun ExpansionDetail(
             },
             onLongClick = {
               coroutineScope.launch {
-                overlayHost.showBottomSheetScreen(CardCollectionEditorScreen(card), skipHalfExpanded = true)
+                overlayHost.showBottomSheetScreen(CardCollectionEditorScreen(card.key), skipHalfExpanded = true)
               }
             },
           )

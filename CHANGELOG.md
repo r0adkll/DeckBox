@@ -43,6 +43,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Each feature's `api` module now holds its own screen keys, which extend `BaseScreen`. Saved navigation state from earlier builds cannot be restored.
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
+- Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
 
 ### Deprecated
 

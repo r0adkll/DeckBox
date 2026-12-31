@@ -93,7 +93,7 @@ private fun CardDetailPager(
 ) {
   HorizontalPager(
     state = pagerState,
-    key = { detailPage.screens[it].cardId },
+    key = { detailPage.screens[it].key.value },
     modifier = modifier,
   ) { page ->
     val screen = detailPage.screens[page]
@@ -150,7 +150,7 @@ private fun CardPageIndicatorPager(
     beyondViewportPageCount = 10,
     flingBehavior = fling,
     pageSpacing = 4.dp,
-    key = { detailPage.screens[it].cardId },
+    key = { detailPage.screens[it].key.value },
     modifier = modifier
       .fillMaxWidth()
       .onSizeChanged { size = it }

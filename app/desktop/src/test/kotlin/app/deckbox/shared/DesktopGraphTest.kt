@@ -7,6 +7,8 @@ import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.common.screens.UrlScreen
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
@@ -54,17 +56,17 @@ class DesktopGraphTest {
 
   /** Screens the graph must provide a presenter and a UI for. */
   private val routedScreens: List<Screen> = listOf(
-    DecksScreen(),
-    DeckPickerScreen(),
+    DecksScreen(Game.Pokemon),
+    DeckPickerScreen(Game.Pokemon),
     DeckBuilderScreen(id = "deck-id"),
-    DeckTextImporterScreen(),
-    BoosterPackScreen(),
+    DeckTextImporterScreen(Game.Pokemon),
+    BoosterPackScreen(Game.Pokemon),
     BoosterPackBuilderScreen(id = "pack-id"),
-    BoosterPackPickerScreen(),
-    BrowseScreen(),
-    ExpansionsScreen(),
-    ExpansionDetailScreen(expansionId = "sv3"),
-    CardCollectionEditorScreen(cardId = "sv3-125", cardName = "Charizard ex", cardImageLarge = "large.png"),
+    BoosterPackPickerScreen(Game.Pokemon),
+    BrowseScreen(Game.Pokemon),
+    ExpansionsScreen(Game.Pokemon),
+    ExpansionDetailScreen(ExpansionKey.of(Game.Pokemon, "en", "sv3")),
+    CardCollectionEditorScreen(cardKey),
     cardDetailScreen,
     CardDetailPagerScreen(CardDetailPagerScreen.PagedCards.AsDeck(cardDetailScreen, deckId = "deck-id")),
     SettingsScreen(),
@@ -177,4 +179,5 @@ class DesktopGraphTest {
   private val Screen.name: String get() = this::class.java.simpleName
 }
 
-private val cardDetailScreen = CardDetailScreen(cardId = "sv3-125", cardName = "Charizard ex")
+private val cardKey = CardKey.of(Game.Pokemon, "en", "sv3-125")
+private val cardDetailScreen = CardDetailScreen(cardKey, cardName = "Charizard ex")

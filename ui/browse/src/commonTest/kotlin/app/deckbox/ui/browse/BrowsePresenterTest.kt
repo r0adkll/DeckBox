@@ -4,6 +4,7 @@ import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.stack
@@ -45,7 +46,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class BrowsePresenterTest {
 
-  private val navigator = FakeNavigator(BrowseScreen())
+  private val navigator = FakeNavigator(BrowseScreen(Game.Pokemon))
   private val cardRepository = FakeCardRepository()
   private val pagingSourceFactory = FakeCardPagingSourceFactory()
   private val remoteMediatorFactory = FakeCardRemoteMediatorFactory()
@@ -56,7 +57,7 @@ class BrowsePresenterTest {
   private val subtypeStore = FakeSubtypeStore(listOf("Basic", "Stage 1"))
   private val settings = FakeDisplaySettings()
 
-  private fun presenter(screen: BrowseScreen = BrowseScreen()) = BrowsePresenter(
+  private fun presenter(screen: BrowseScreen = BrowseScreen(Game.Pokemon)) = BrowsePresenter(
     navigator = navigator,
     screen = screen,
     cardRepository = cardRepository,
@@ -78,7 +79,7 @@ class BrowsePresenterTest {
   // region State
 
   @Test
-  fun browsesTheNewestCardsByDefault() = testState(BrowseScreen()) { state ->
+  fun browsesTheNewestCardsByDefault() = testState(BrowseScreen(Game.Pokemon)) { state ->
     assertThat(state.isEditing).isFalse()
     assertThat(state.query).isNull()
     assertThat(state.countState).isNull()
@@ -92,7 +93,7 @@ class BrowsePresenterTest {
     val expansion = testExpansion()
     expansionsRepository.expansions.value = Result.success(listOf(expansion))
 
-    testState(BrowseScreen()) { state ->
+    testState(BrowseScreen(Game.Pokemon)) { state ->
       assertThat(state.filterUiState.expansions).containsExactly(expansion)
       assertThat(state.filterUiState.rarities).containsExactly("Common", "Rare Holo")
       assertThat(state.filterUiState.subtypes).containsExactly("Basic", "Stage 1")
@@ -116,16 +117,17 @@ class BrowsePresenterTest {
   }
 
   @Test
-  fun startsFilteredByTheSuperTypeOfTheScreen() = testState(BrowseScreen(superType = SuperType.TRAINER)) { state ->
-    assertThat(state.filterUiState.filter).isEqualTo(trainers)
-    assertThat(remoteMediatorFactory.queries).containsExactly(defaultQuery.copy(filter = trainers))
-  }
+  fun startsFilteredByTheSuperTypeOfTheScreen() =
+    testState(BrowseScreen(Game.Pokemon, superType = SuperType.TRAINER)) { state ->
+      assertThat(state.filterUiState.filter).isEqualTo(trainers)
+      assertThat(remoteMediatorFactory.queries).containsExactly(defaultQuery.copy(filter = trainers))
+    }
 
   @Test
   fun showsTheCountsOfTheDeckWhenEditingIt() {
     cardRepository.deckCards.value = Result.success(listOf(card.stack(2)))
 
-    testState(BrowseScreen(deckId = "deck")) { state ->
+    testState(BrowseScreen(Game.Pokemon, deckId = "deck")) { state ->
       assertThat(state.isEditing).isTrue()
       assertThat(state.countState).isEqualTo(mapOf("base1-4" to card.stack(2)))
       assertThat(cardRepository.observedDeckIds).containsExactly("deck")
@@ -136,7 +138,7 @@ class BrowsePresenterTest {
   fun showsTheCountsOfTheBoosterPackWhenEditingIt() {
     cardRepository.boosterPackCards.value = Result.success(listOf(card.stack(3)))
 
-    testState(BrowseScreen(packId = "pack")) { state ->
+    testState(BrowseScreen(Game.Pokemon, packId = "pack")) { state ->
       assertThat(state.isEditing).isTrue()
       assertThat(state.countState).isEqualTo(mapOf("base1-4" to card.stack(3)))
       assertThat(cardRepository.observedBoosterPackIds).containsExactly("pack")
@@ -185,7 +187,7 @@ class BrowsePresenterTest {
   // The filter registry outlives a presenter, so this test has a screen of its own
   @Test
   fun filteringAppliesToTheSearch() = runTest {
-    presenter(BrowseScreen(deckId = "filter-search")).test {
+    presenter(BrowseScreen(Game.Pokemon, deckId = "filter-search")).test {
       awaitSettledItem(this@runTest).filterUiState.eventSink(addTrainers)
       val filtered = awaitSettledItem(this@runTest)
       assertThat(filtered.filterUiState.filter).isEqualTo(trainers)
@@ -208,7 +210,7 @@ class BrowsePresenterTest {
 
   @Test
   fun currentBehaviour_blankSearchWithAFilterSearchesForAWildcard() = runTest {
-    presenter(BrowseScreen(superType = SuperType.TRAINER)).test {
+    presenter(BrowseScreen(Game.Pokemon, superType = SuperType.TRAINER)).test {
       awaitSettledItem(this@runTest).eventSink(BrowseUiEvent.SearchUpdated(""))
       awaitSettledItem(this@runTest)
 
@@ -246,19 +248,19 @@ class BrowsePresenterTest {
   // region Events
 
   @Test
-  fun navigateBackPops() = testEvent(BrowseScreen(), BrowseUiEvent.NavigateBack) {
+  fun navigateBackPops() = testEvent(BrowseScreen(Game.Pokemon), BrowseUiEvent.NavigateBack) {
     navigator.awaitPop()
     navigator.expectNoGoToEvents()
   }
 
   @Test
-  fun clickingACardOpensIt() = testEvent(BrowseScreen(), BrowseUiEvent.CardClicked(card)) {
+  fun clickingACardOpensIt() = testEvent(BrowseScreen(Game.Pokemon), BrowseUiEvent.CardClicked(card)) {
     assertOpensCard(deckId = null, packId = null)
   }
 
   @Test
   fun clickingACardWhileEditingADeckAddsIt() = testEvent(
-    BrowseScreen(deckId = "deck"),
+    BrowseScreen(Game.Pokemon, deckId = "deck"),
     BrowseUiEvent.CardClicked(card),
   ) {
     assertThat(deckBuilderRepository.invocations)
@@ -268,7 +270,7 @@ class BrowsePresenterTest {
 
   @Test
   fun clickingACardWhileEditingABoosterPackAddsIt() = testEvent(
-    BrowseScreen(packId = "pack"),
+    BrowseScreen(Game.Pokemon, packId = "pack"),
     BrowseUiEvent.CardClicked(card),
   ) {
     assertThat(boosterPackRepository.invocations)
@@ -278,7 +280,7 @@ class BrowsePresenterTest {
 
   @Test
   fun longClickingACardWhileEditingADeckOpensIt() = testEvent(
-    BrowseScreen(deckId = "deck"),
+    BrowseScreen(Game.Pokemon, deckId = "deck"),
     BrowseUiEvent.CardLongClicked(card),
   ) {
     assertOpensCard(deckId = "deck", packId = null)
@@ -287,7 +289,7 @@ class BrowsePresenterTest {
 
   @Test
   fun longClickingACardWhileEditingABoosterPackOpensIt() = testEvent(
-    BrowseScreen(packId = "pack"),
+    BrowseScreen(Game.Pokemon, packId = "pack"),
     BrowseUiEvent.CardLongClicked(card),
   ) {
     assertOpensCard(deckId = null, packId = "pack")
@@ -308,8 +310,7 @@ class BrowsePresenterTest {
   // endregion
 
   private suspend fun assertOpensCard(deckId: String?, packId: String?) {
-    assertThat((navigator.awaitNextScreen() as CardDetailScreen).arguments)
-      .isEqualTo(CardDetailScreen(card, deckId, packId).arguments)
+    assertThat(navigator.awaitNextScreen()).isEqualTo(CardDetailScreen(card, deckId, packId))
   }
 
   private fun testState(screen: BrowseScreen, assertions: (BrowseUiState) -> Unit) = runTest {

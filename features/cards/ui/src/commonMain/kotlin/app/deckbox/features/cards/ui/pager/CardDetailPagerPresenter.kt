@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
+import app.deckbox.core.model.key
 import app.deckbox.core.util.sortCards
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.features.cards.api.CardRepository
@@ -70,13 +71,13 @@ class CardDetailPagerPresenter(
   private fun detailPageFromExpansion(asExpansion: PagedCards.AsExpansion): CardDetailPage {
     val cardScreens by remember {
       flow {
-        val cards = if (asExpansion.expansionId == Expansion.FAVORITES) {
+        val cards = if (asExpansion.expansionKey == Expansion.Favorites.key) {
           cardRepository.observeCardsForFavorites()
             .firstOrNull()
             ?.map { CardDetailScreen(it) }
             ?: listOf(asExpansion.initialCard)
         } else {
-          val expansion = expansionRepository.getExpansion(asExpansion.expansionId)
+          val expansion = expansionRepository.getExpansion(asExpansion.expansionKey.id)
           expansionCardRepository.getCards(expansion)
             .sortedBy { it.number.toIntOrNull() ?: 1 }
             .map { CardDetailScreen(it) }
@@ -92,7 +93,7 @@ class CardDetailPagerPresenter(
       initialScreen = asExpansion.initialCard,
       screens = cardScreens,
     ).apply {
-      bark { "CardDetailPage(initial=${asExpansion.initialCard.cardId}, index=${this.initialIndex})" }
+      bark { "CardDetailPage(initial=${asExpansion.initialCard.key.value}, index=${this.initialIndex})" }
     }
   }
 

@@ -3,6 +3,7 @@ package app.deckbox.ui.decks.picker
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.games.Game
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen.Response
 import app.deckbox.features.decks.test.FakeDeckRepository
@@ -20,7 +21,7 @@ import kotlinx.coroutines.test.runTest
 
 class DeckPickerPresenterTest {
 
-  private val navigator = FakeNavigator(DeckPickerScreen())
+  private val navigator = FakeNavigator(DeckPickerScreen(Game.Pokemon))
   private val repository = FakeDeckRepository()
   private val presenter = DeckPickerPresenter(navigator, repository)
 

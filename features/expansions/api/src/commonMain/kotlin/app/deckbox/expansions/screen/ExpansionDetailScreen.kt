@@ -2,14 +2,18 @@ package app.deckbox.expansions.screen
 
 import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.CommonIgnoredOnParcel
+import app.deckbox.common.screens.CommonTypeParceler
+import app.deckbox.common.screens.ExpansionKeyParceler
 import app.deckbox.common.screens.Presentation
+import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.parcelize.Parcelize
 
 @Parcelize
-class ExpansionDetailScreen(
-  val expansionId: String,
+@CommonTypeParceler<ExpansionKey, ExpansionKeyParceler>
+data class ExpansionDetailScreen(
+  val key: ExpansionKey,
 ) : BaseScreen(name = "ExpansionDetail()") {
-  override val arguments get() = mapOf("expansionId" to expansionId)
+  override val arguments get() = mapOf("key" to key.value)
 
   /*
    * This should push this screen during navigation into a sidePanel

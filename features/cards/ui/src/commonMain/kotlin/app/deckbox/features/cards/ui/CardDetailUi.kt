@@ -175,7 +175,7 @@ internal fun CardDetail(
             IconButton(
               onClick = {
                 coroutineScope.launch {
-                  when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen())) {
+                  when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen(state.game))) {
                     BoosterPackPickerScreen.Response.NewPack -> eventSink(NewBoosterPack)
                     is BoosterPackPickerScreen.Response.Pack -> eventSink(AddToBoosterPack(result.boosterPack))
                     null -> Unit // Do nothing
@@ -191,7 +191,7 @@ internal fun CardDetail(
             IconButton(
               onClick = {
                 coroutineScope.launch {
-                  when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen())) {
+                  when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen(state.game))) {
                     DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
                     is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result.deck))
                     null -> Unit // Do nothing

@@ -13,5 +13,12 @@ kotlin {
         api(libs.circuit.retained)
       }
     }
+
+    androidMain {
+      dependencies {
+        // The Parcelize plugin adds this for compiling only, and the key parcelers need it at runtime
+        implementation(libs.kotlin.parcelize.runtime)
+      }
+    }
   }
 }

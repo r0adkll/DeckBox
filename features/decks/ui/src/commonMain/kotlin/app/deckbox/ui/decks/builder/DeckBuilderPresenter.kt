@@ -20,6 +20,7 @@ import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
+import app.deckbox.core.model.OldModelGame
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
@@ -237,6 +238,7 @@ class DeckBuilderPresenter(
     }.collectAsState(LoadState.Loading)
 
     return DeckBuilderUiState(
+      game = OldModelGame,
       session = session,
       cards = uiModels,
       price = deckPrice,
@@ -251,7 +253,7 @@ class DeckBuilderPresenter(
   private fun onEvent(deckId: String, event: DeckBuilderUiEvent) {
     when (event) {
       NavigateBack -> navigator.pop()
-      is AddCards -> navigator.goTo(BrowseScreen(deckId = deckId, superType = event.superType))
+      is AddCards -> navigator.goTo(BrowseScreen(OldModelGame, deckId = deckId, superType = event.superType))
       is CardClick -> navigator.goTo(
         CardDetailPagerScreen(
           pagedCards = CardDetailPagerScreen.PagedCards.AsDeck(

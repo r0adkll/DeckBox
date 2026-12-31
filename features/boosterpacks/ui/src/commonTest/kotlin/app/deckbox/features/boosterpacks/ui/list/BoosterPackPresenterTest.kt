@@ -3,6 +3,7 @@ package app.deckbox.features.boosterpacks.ui.list
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
@@ -32,13 +33,15 @@ import kotlinx.datetime.LocalDateTime
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoosterPackPresenterTest {
 
-  private val navigator = FakeNavigator(BoosterPackScreen())
+  private val screen = BoosterPackScreen(Game.Lorcana)
+  private val navigator = FakeNavigator(screen)
   private val boosterPackRepository = FakeBoosterPackRepository()
   private val deckBuilderRepository = FakeDeckBuilderRepository()
   private val settings = FakeDisplaySettings()
 
   private val presenter = BoosterPackPresenter(
     navigator = navigator,
+    screen = screen,
     boosterPackRepository = boosterPackRepository,
     deckBuilderRepository = deckBuilderRepository,
     settings = settings,
@@ -54,6 +57,7 @@ class BoosterPackPresenterTest {
     presenter.test {
       val state = awaitItem()
 
+      assertThat(state.game).isEqualTo(Game.Lorcana)
       assertThat(state.packState).isEqualTo(BoosterPackLoadState.Loading)
       assertThat(state.sortOption).isEqualTo(SortOption.UpdatedAt)
       assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()

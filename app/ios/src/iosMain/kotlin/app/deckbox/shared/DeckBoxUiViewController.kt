@@ -12,8 +12,8 @@ import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
-import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.shared.root.DeckBoxContent
+import app.deckbox.shared.root.firstBackStack
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
 import com.slack.circuit.foundation.rememberDefaultCircuitSaver
@@ -33,7 +33,7 @@ private fun createUiViewController(
   deckBoxContent: DeckBoxContent,
 ): UIViewController = ComposeUIViewController {
   val backstack = rememberSaveableBackStack(
-    remember { listOf(DecksScreen()) },
+    remember { firstBackStack() },
     circuitSaver = rememberDefaultCircuitSaver(),
   )
   val navigator = rememberCircuitNavigator(backstack, onRootPop = { /* no-op */ })

@@ -7,7 +7,9 @@ import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
 import app.deckbox.core.model.Stacked
@@ -18,6 +20,7 @@ import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocati
 import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
@@ -226,20 +229,20 @@ class BoosterPackBuilderPresenterTest {
   @Test
   fun addCardsBrowsesForTheBoosterPack() = testEvent(BoosterPackBuilderUiEvent.AddCards(SuperType.TRAINER)) {
     assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(packId = "pack", superType = SuperType.TRAINER))
+      .isEqualTo(BrowseScreen(Game.Pokemon, packId = "pack", superType = SuperType.TRAINER))
   }
 
   @Test
   fun clickingACardOpensItInTheBoosterPackPager() = testEvent(BoosterPackBuilderUiEvent.CardClick(abra)) {
     val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsBoosterPack
     assertThat(pagedCards.packId).isEqualTo("pack")
-    assertThat(pagedCards.initialCard.arguments).isEqualTo(
-      mapOf(
-        "cardId" to "abra",
-        "cardName" to "Abra",
-        "cardImageLarge" to "abra-large",
-        "deckId" to null,
-        "packId" to "pack",
+    assertThat(pagedCards.initialCard).isEqualTo(
+      CardDetailScreen(
+        key = CardKey.of(Game.Pokemon, "en", "abra"),
+        cardName = "Abra",
+        cardImageLarge = "abra-large",
+        deckId = null,
+        packId = "pack",
       ),
     )
   }

@@ -13,6 +13,7 @@ import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.collected
+import app.deckbox.core.model.key
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
@@ -110,11 +111,11 @@ class ExpansionsPresenter(
       when (event) {
         is ExpansionsUiEvent.ChangeCardStyle -> settings.expansionCardStyle = event.style
         is ExpansionsUiEvent.ExpansionClicked -> {
-          navigator.goTo(ExpansionDetailScreen(event.expansion.id))
+          navigator.goTo(ExpansionDetailScreen(event.expansion.key))
         }
         is ExpansionsUiEvent.SearchUpdated -> searchQuery = event.query
         ExpansionsUiEvent.SearchCleared -> searchQuery = null
-        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(ExpansionDetailScreen(Expansion.FAVORITES))
+        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(ExpansionDetailScreen(Expansion.Favorites.key))
       }
     }
   }

@@ -4,9 +4,12 @@ import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SuperType
+import app.deckbox.core.model.key
 import app.deckbox.core.model.stack
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
@@ -38,8 +41,8 @@ class CardDetailPagerPresenterTest {
   private val unknown = testCard("base1-99", name = "Unknown").copy(supertype = SuperType.UNKNOWN)
 
   private val initial = CardDetailScreen(abra)
-  private val asExpansion = PagedCards.AsExpansion(initial, "base1")
-  private val asFavorites = PagedCards.AsExpansion(initial, Expansion.FAVORITES)
+  private val asExpansion = PagedCards.AsExpansion(initial, ExpansionKey.of(Game.Pokemon, "en", "base1"))
+  private val asFavorites = PagedCards.AsExpansion(initial, Expansion.Favorites.key)
   private val asDeck = PagedCards.AsDeck(CardDetailScreen(abra, deckId = "deck"), "deck")
   private val asBoosterPack = PagedCards.AsBoosterPack(CardDetailScreen(abra, packId = "pack"), "pack")
 
@@ -76,7 +79,11 @@ class CardDetailPagerPresenterTest {
     loadExpansion(potion, abra, zubat)
 
     testSettled(asExpansion) { page ->
-      assertThat(page.arguments()).containsExactly(arguments(zubat), arguments(abra), arguments(potion))
+      assertThat(page.screens).containsExactly(
+        CardDetailScreen(zubat),
+        CardDetailScreen(abra),
+        CardDetailScreen(potion),
+      )
       assertThat(page.initialIndex).isEqualTo(1)
       assertThat(expansionCardRepository.requestedExpansions).containsExactly(expansion)
     }
@@ -88,7 +95,11 @@ class CardDetailPagerPresenterTest {
     loadExpansion(abra, zubat, gallery)
 
     testSettled(asExpansion) { page ->
-      assertThat(page.arguments()).containsExactly(arguments(gallery), arguments(zubat), arguments(abra))
+      assertThat(page.screens).containsExactly(
+        CardDetailScreen(gallery),
+        CardDetailScreen(zubat),
+        CardDetailScreen(abra),
+      )
     }
   }
 
@@ -106,7 +117,11 @@ class CardDetailPagerPresenterTest {
     cardRepository.favoriteCards.value = Result.success(listOf(potion, abra, zubat))
 
     testSettled(asFavorites) { page ->
-      assertThat(page.arguments()).containsExactly(arguments(potion), arguments(abra), arguments(zubat))
+      assertThat(page.screens).containsExactly(
+        CardDetailScreen(potion),
+        CardDetailScreen(abra),
+        CardDetailScreen(zubat),
+      )
       assertThat(expansionsRepository.requestedIds).isEmpty()
     }
   }
@@ -129,11 +144,11 @@ class CardDetailPagerPresenterTest {
     cardRepository.deckCards.value = Result.success(listOf(energy, potion, zubat, abra).map { it.stack(2) })
 
     testSettled(asDeck) { page ->
-      assertThat(page.arguments()).containsExactly(
-        arguments(abra, deckId = "deck"),
-        arguments(zubat, deckId = "deck"),
-        arguments(potion, deckId = "deck"),
-        arguments(energy, deckId = "deck"),
+      assertThat(page.screens).containsExactly(
+        CardDetailScreen(abra, deckId = "deck"),
+        CardDetailScreen(zubat, deckId = "deck"),
+        CardDetailScreen(potion, deckId = "deck"),
+        CardDetailScreen(energy, deckId = "deck"),
       )
       assertThat(page.initialIndex).isEqualTo(0)
     }
@@ -144,11 +159,11 @@ class CardDetailPagerPresenterTest {
     cardRepository.boosterPackCards.value = Result.success(listOf(energy, potion, zubat, abra).map { it.stack(1) })
 
     testSettled(asBoosterPack) { page ->
-      assertThat(page.arguments()).containsExactly(
-        arguments(abra, packId = "pack"),
-        arguments(zubat, packId = "pack"),
-        arguments(potion, packId = "pack"),
-        arguments(energy, packId = "pack"),
+      assertThat(page.screens).containsExactly(
+        CardDetailScreen(abra, packId = "pack"),
+        CardDetailScreen(zubat, packId = "pack"),
+        CardDetailScreen(potion, packId = "pack"),
+        CardDetailScreen(energy, packId = "pack"),
       )
     }
   }
@@ -158,7 +173,7 @@ class CardDetailPagerPresenterTest {
     cardRepository.deckCards.value = Result.success(listOf(abra.stack(1), unknown.stack(1)))
 
     testSettled(asDeck) { page ->
-      assertThat(page.arguments()).containsExactly(arguments(abra, deckId = "deck"))
+      assertThat(page.screens).containsExactly(CardDetailScreen(abra, deckId = "deck"))
     }
   }
 
@@ -232,10 +247,4 @@ class CardDetailPagerPresenterTest {
       assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
     }
   }
-
-  // CardDetailScreen has no equals, so compare what it was created with
-  private fun CardDetailPage.arguments() = screens.map { it.arguments }
-
-  private fun arguments(card: Card, deckId: String? = null, packId: String? = null) =
-    CardDetailScreen(card, deckId, packId).arguments
 }
