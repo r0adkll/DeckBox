@@ -1,0 +1,84 @@
+<resources>
+  <string name="prices_title">Prices</string>
+  <string name="prices_checked">Checked %1$s</string>
+  <string name="prices_near_mint_market">Near Mint · Market price</string>
+  <string name="prices_none_for_card">Scrydex has no prices for this card.</string>
+  <string name="prices_none_for_variant">No prices for this variant.</string>
+  <string name="prices_other_variants">Other variants have prices.</string>
+  <string name="prices_loading">Loading prices…</string>
+  <string name="prices_not_loaded">Prices not loaded.</string>
+  <string name="prices_unavailable">Prices could not be loaded.</string>
+  <string name="prices_check_connection">Check your connection and try again.</string>
+  <string name="column_condition">Condition</string>
+  <string name="column_market">Market</string>
+  <string name="column_low">Low</string>
+
+  <!-- Read out in place of what is drawn -->
+  <string name="spoken_no_price">no price</string>
+  <string name="spoken_stale">Prices checked %1$s, more than two days ago</string>
+  <!-- A variant and its position, such as "Holofoil, 1 of 3". The screen reader adds whether it is selected. -->
+  <string name="spoken_variant">%1$s, %2$d of %3$d</string>
+  <string name="spoken_loading">Loading prices</string>
+
+  <!-- The first is a card's cost, the second an estimate for a deck or booster pack -->
+  <plurals name="refresh_cost">
+    <item quantity="one">Refresh prices · %1$d credit</item>
+    <item quantity="other">Refresh prices · %1$d credits</item>
+  </plurals>
+  <plurals name="refresh_about_cost">
+    <item quantity="one">Refresh prices · about %1$d credit</item>
+    <item quantity="other">Refresh prices · about %1$d credits</item>
+  </plurals>
+  <string name="retry">Retry</string>
+  <plurals name="retry_cost">
+    <item quantity="one">Retry · %1$d credit</item>
+    <item quantity="other">Retry · %1$d credits</item>
+  </plurals>
+  <plurals name="retry_about_cost">
+    <item quantity="one">Retry · about %1$d credit</item>
+    <item quantity="other">Retry · about %1$d credits</item>
+  </plurals>
+  <string name="refresh_never_automatic">Never refreshed automatically.</string>
+  <string name="refresh_uses_credits">Uses your Scrydex credits.</string>
+  <string name="limit_reached">Today's credit limit is reached.</string>
+  <string name="limit_change">Change it in Settings.</string>
+  <string name="open_settings">Open settings</string>
+
+  <string name="value_at_least">At least</string>
+  <string name="value_method">Cheapest near-mint market prices</string>
+  <string name="value_not_combined">Amounts in different currencies are not combined.</string>
+  <plurals name="value_cards">
+    <item quantity="one">%1$d card</item>
+    <item quantity="other">%1$d cards</item>
+  </plurals>
+  <plurals name="value_all_priced">
+    <item quantity="one">%1$d card priced.</item>
+    <item quantity="other">All %1$d cards priced.</item>
+  </plurals>
+  <plurals name="value_unpriced">
+    <item quantity="one">%1$d of %2$d cards has no price.</item>
+    <item quantity="other">%1$d of %2$d cards have no price.</item>
+  </plurals>
+  <plurals name="value_not_loaded">
+    <item quantity="one">Prices not loaded for %1$d card.</item>
+    <item quantity="other">Prices not loaded for %1$d cards.</item>
+  </plurals>
+  <plurals name="value_stale">
+    <item quantity="one">%1$d price older than 2 days · oldest %2$s</item>
+    <item quantity="other">%1$d prices older than 2 days · oldest %2$s</item>
+  </plurals>
+
+  <string name="condition_nm">Near Mint</string>
+  <string name="condition_lp">Lightly Played</string>
+  <string name="condition_mp">Moderately Played</string>
+  <string name="condition_hp">Heavily Played</string>
+  <string name="condition_dm">Damaged</string>
+
+  <string name="variant_normal">Normal</string>
+  <string name="variant_holofoil">Holofoil</string>
+  <string name="variant_reverse_holofoil">Reverse Holofoil</string>
+  <string name="variant_unlimited_holofoil">Unlimited Holofoil</string>
+  <string name="variant_unlimited_shadowless_holofoil">Unlimited Shadowless Holofoil</string>
+  <string name="variant_first_edition_holofoil">1st Edition Holofoil</string>
+  <string name="variant_first_edition_shadowless_holofoil">1st Edition Shadowless Holofoil</string>
+</resources>
