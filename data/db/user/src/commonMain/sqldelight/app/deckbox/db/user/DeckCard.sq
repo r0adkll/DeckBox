@@ -17,19 +17,22 @@ CREATE TABLE deck_cards (
 -- For deleting snapshots, which looks up the rows of a card. The unique key starts with the parent, so it does not help.
 CREATE INDEX deck_cards_card_key ON deck_cards(card_key);
 
--- Sets the count. A row already in this slot, soft-deleted or not, keeps its `id` and `created_at`.
+-- Sets the count. A row already in this slot keeps its `id` and `created_at`. A soft-deleted one is revived with its `id`
+-- and takes the new `created_at`, as if the purge had removed it.
 upsert:
 INSERT INTO deck_cards VALUES ?
 ON CONFLICT(deck_id, card_key, board) DO UPDATE SET
   count = excluded.count,
+  created_at = CASE WHEN deck_cards.deleted_at IS NULL THEN deck_cards.created_at ELSE excluded.created_at END,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at;
 
--- Adds to the count. A soft-deleted row is revived and starts again from the added count.
+-- Adds to the count. A soft-deleted row is revived as in `upsert`, and starts again from the added count.
 add:
 INSERT INTO deck_cards VALUES ?
 ON CONFLICT(deck_id, card_key, board) DO UPDATE SET
   count = CASE WHEN deck_cards.deleted_at IS NULL THEN deck_cards.count ELSE 0 END + excluded.count,
+  created_at = CASE WHEN deck_cards.deleted_at IS NULL THEN deck_cards.created_at ELSE excluded.created_at END,
   updated_at = excluded.updated_at,
   deleted_at = NULL;
 

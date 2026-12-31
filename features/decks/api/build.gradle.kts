@@ -11,6 +11,7 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
+        api(projects.games.api)
         implementation(projects.common.screens)
         implementation(libs.compose.runtime)
         implementation(libs.compose.ui)

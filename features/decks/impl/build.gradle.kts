@@ -12,6 +12,7 @@ kotlin {
       dependencies {
         implementation(projects.core)
         implementation(projects.data.db)
+        implementation(projects.data.db.user)
 
         api(projects.features.decks.api)
         api(projects.features.cards.api)
@@ -30,6 +31,12 @@ kotlin {
     commonTest {
       dependencies {
         implementation(projects.common.test)
+        implementation(projects.data.db.mapping)
+        implementation(projects.data.network.test)
+        // The tests of decks without a catalog use the real catalog repository, rules and in-deck filter
+        implementation(projects.features.cards.impl)
+        implementation(projects.games.pokemon.impl)
+        implementation(projects.ui.filter)
         implementation(libs.bundles.test.common)
         implementation(libs.bundles.test.impl)
       }
