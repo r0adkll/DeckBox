@@ -1,7 +1,6 @@
 package app.deckbox.ui.decks.list
 
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.model.Deck
@@ -20,6 +19,7 @@ import app.deckbox.features.decks.test.FakeDeckCardConfigurator
 import app.deckbox.features.decks.test.FakeDeckRepository
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
+import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.sharing.test.FakeShareManager
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -46,7 +46,7 @@ class DecksPresenterTest {
   private val deckBuilderRepository = FakeDeckBuilderRepository()
   private val deckCardConfigurator = FakeDeckCardConfigurator()
   private val shareManager = FakeShareManager()
-  private val settings = FakeDeckBoxSettings()
+  private val settings = FakeDisplaySettings()
 
   private val presenter = DecksPresenter(
     navigator = navigator,
@@ -54,7 +54,7 @@ class DecksPresenterTest {
     deckBuilderRepository = deckBuilderRepository,
     deckCardConfigurator = deckCardConfigurator,
     shareManager = shareManager,
-    deckBoxSettings = settings,
+    settings = settings,
   )
 
   // Alphabetical, creation and update orders all differ

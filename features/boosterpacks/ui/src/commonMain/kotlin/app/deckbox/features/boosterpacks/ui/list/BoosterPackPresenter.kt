@@ -7,14 +7,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.settings.SortOption
 import app.deckbox.core.settings.orderBoosterPacksBy
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.settings.api.DisplaySettings
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
@@ -28,7 +27,7 @@ class BoosterPackPresenter(
   private val navigator: Navigator,
   private val boosterPackRepository: BoosterPackRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
-  private val settings: DeckBoxSettings,
+  private val settings: DisplaySettings,
 ) : Presenter<BoosterPackUiState> {
 
   @Composable
@@ -47,7 +46,7 @@ class BoosterPackPresenter(
 
     val packSortOrder by remember {
       settings.observeBoosterPackSortOrder()
-    }.collectAsState(SortOption.UpdatedAt)
+    }.collectAsState()
 
     val sortedPacks by remember {
       snapshotFlow {

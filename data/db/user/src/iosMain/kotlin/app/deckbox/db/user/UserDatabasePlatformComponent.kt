@@ -3,6 +3,7 @@ package app.deckbox.db.user
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.deckbox.core.di.UserScope
+import app.deckbox.core.session.UserSession
 import co.touchlab.sqliter.DatabaseConfiguration
 import co.touchlab.sqliter.longForQuery
 import dev.zacsweers.metro.Provides
@@ -13,8 +14,8 @@ actual interface UserDatabasePlatformComponent {
   @SingleIn(UserScope::class)
   @Provides
   fun provideUserDatabaseDriver(
-    sessionId: UserDatabaseSessionId,
-  ): UserDatabaseDriver = UserDatabaseDriver(openUserDatabase(sessionId.fileName))
+    userSession: UserSession,
+  ): UserDatabaseDriver = UserDatabaseDriver(openUserDatabase(userSession.databaseFileName))
 }
 
 /** @param configure changes the configuration of every connection; for tests */

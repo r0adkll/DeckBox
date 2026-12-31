@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
@@ -19,7 +18,7 @@ import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.collection.api.CollectionRepository
-import app.deckbox.ui.expansions.list.extensions.collectExpansionCardStyle
+import app.deckbox.features.settings.api.DisplaySettings
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
@@ -34,7 +33,7 @@ class ExpansionsPresenter(
   private val expansionsRepository: ExpansionsRepository,
   private val cardRepository: CardRepository,
   private val collectionRepository: CollectionRepository,
-  private val settings: DeckBoxSettings,
+  private val settings: DisplaySettings,
 ) : Presenter<ExpansionsUiState> {
 
   @Composable
@@ -54,7 +53,9 @@ class ExpansionsPresenter(
       collectionRepository.observeCollection()
     }.collectAsState(Collection.empty())
 
-    val expansionCardStyle by settings.collectExpansionCardStyle()
+    val expansionCardStyle by remember {
+      settings.observeExpansionCardStyle()
+    }.collectAsState()
 
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     val filteredLoadState by remember {

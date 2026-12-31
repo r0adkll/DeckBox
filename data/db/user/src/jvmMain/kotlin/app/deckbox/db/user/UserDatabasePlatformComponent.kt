@@ -6,6 +6,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.deckbox.core.di.UserScope
+import app.deckbox.core.session.UserSession
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import java.io.File
@@ -24,8 +25,8 @@ actual interface UserDatabasePlatformComponent {
   @Provides
   fun provideUserDatabaseDriver(
     directory: DesktopUserDatabaseDirectory,
-    sessionId: UserDatabaseSessionId,
-  ): UserDatabaseDriver = UserDatabaseDriver(openUserDatabase(File(directory.directory, sessionId.fileName)))
+    userSession: UserSession,
+  ): UserDatabaseDriver = UserDatabaseDriver(openUserDatabase(File(directory.directory, userSession.databaseFileName)))
 }
 
 /**

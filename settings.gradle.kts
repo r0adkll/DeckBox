@@ -42,7 +42,6 @@ if (serverOnly) {
   include(
     ":common:screens",
     ":common:compose",
-    ":common:settings",
     ":common:test",
   )
   include(
@@ -88,6 +87,11 @@ if (serverOnly) {
     ":features:sharing:api",
     ":features:sharing:impl",
     ":features:sharing:test",
+  )
+  include(
+    ":features:settings:api",
+    ":features:settings:impl",
+    ":features:settings:test",
   )
   include(
     ":ui:browse",

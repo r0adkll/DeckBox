@@ -3,6 +3,7 @@ package app.deckbox.db.user
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.UserScope
+import app.deckbox.core.session.UserSession
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -23,7 +24,7 @@ class UserDatabaseGraphTest {
   fun aSessionHasOneDatabaseInAFileNamedByItsId() = runTest {
     val directory = Files.createTempDirectory("deckbox-user-graph").toFile()
     val graph = createGraphFactory<TestGraph.Factory>().create(
-      sessionId = UserDatabaseSessionId("0a1b-2C"),
+      userSession = UserSession.Anonymous("0a1b-2C"),
       directory = DesktopUserDatabaseDirectory(directory),
       dispatcherProvider = asTestDispatcherProvider(),
     )
@@ -43,8 +44,8 @@ class UserDatabaseGraphTest {
 
   @Test
   fun aSessionIdThatIsNotSafeInAFileNameIsRefused() {
-    assertFailure { UserDatabaseSessionId("") }
-    assertFailure { UserDatabaseSessionId("../other") }
+    assertFailure { UserSession.Anonymous("").databaseFileName }
+    assertFailure { UserSession.Anonymous("../other").databaseFileName }
   }
 
   @DependencyGraph(UserScope::class)
@@ -57,7 +58,7 @@ class UserDatabaseGraphTest {
     @DependencyGraph.Factory
     interface Factory {
       fun create(
-        @Provides sessionId: UserDatabaseSessionId,
+        @Provides userSession: UserSession,
         @Provides directory: DesktopUserDatabaseDirectory,
         @Provides dispatcherProvider: DispatcherProvider,
       ): TestGraph

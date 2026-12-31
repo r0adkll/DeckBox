@@ -5,29 +5,24 @@ import app.cash.sqldelight.db.SqlDriver
 import app.deckbox.core.di.UserScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
+import app.deckbox.core.session.UserSession
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import kotlin.jvm.JvmInline
 
 /**
- * The stored id of the user's session, which names their database file. Design 0001, section 5, and design 0005,
- * section 2. The graph that uses this module provides it.
+ * The name of the session's database file. Design 0001, section 5.
  *
- * Whoever creates a new id must have it on disk before providing it here. If the app ended after the database file was
- * created and before the id was saved, the next start would use another id, and the user's data would seem lost. This
- * module cannot check that.
+ * The session id must be on disk before this file is created. If the app ended in between, the next start would use
+ * another id, and the user's data would seem lost. That is up to whoever creates the id: this module cannot check it.
  */
-@JvmInline
-value class UserDatabaseSessionId(val value: String) {
-  init {
-    require(value.isNotEmpty() && value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }) {
-      "Not usable in a file name: '$value'"
+internal val UserSession.databaseFileName: String
+  get() {
+    require(id.isNotEmpty() && id.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }) {
+      "Session id not usable in a file name: '$id'"
     }
+    return "user-$id.db"
   }
-
-  internal val fileName: String get() = "user-$value.db"
-}
 
 /** The driver of the user database. A type of its own, because `AppScope` binds a [SqlDriver] for other data. */
 class UserDatabaseDriver(val driver: SqlDriver)
