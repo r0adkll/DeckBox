@@ -5,6 +5,9 @@
     </encoder>
   </appender>
 
+  <!-- Its INFO output includes the database URL. -->
+  <logger name="org.flywaydb" level="WARN"/>
+
   <!-- Above DEBUG on purpose: the server engine's debug output can include what a request carried. -->
   <root level="INFO">
     <appender-ref ref="STDOUT"/>

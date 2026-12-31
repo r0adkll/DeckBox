@@ -1,0 +1,48 @@
+-- Runtime settings, the credit ledger and the admin page's audit trail. Design 0002, "Credit ledger" and "Admin page".
+
+-- A setting without a row has its default, which is in code.
+CREATE TABLE settings (
+  name TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+-- A NULL value means that the setting had, or went back to, its default.
+CREATE TABLE settings_changes (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  old_value TEXT,
+  new_value TEXT,
+  changed_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX settings_changes_time ON settings_changes (changed_at);
+
+CREATE TABLE credit_cycles (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  started_at TIMESTAMPTZ NOT NULL UNIQUE,
+  -- What the server believes it may still spend. A reconcile can take it below zero.
+  remaining INTEGER NOT NULL
+);
+
+CREATE TABLE credit_debits (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cycle_id INTEGER NOT NULL REFERENCES credit_cycles (id),
+  credits INTEGER NOT NULL,
+  -- What was paid for, for a person to read.
+  reason TEXT NOT NULL,
+  debited_at TIMESTAMPTZ NOT NULL,
+  CONSTRAINT debit_is_positive CHECK (credits > 0)
+);
+
+CREATE INDEX credit_debits_time ON credit_debits (debited_at);
+
+CREATE TABLE audit_log (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  detail JSONB NOT NULL,
+  happened_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX audit_log_time ON audit_log (happened_at);

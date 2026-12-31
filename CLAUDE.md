@@ -151,7 +151,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels (keys, arguments, tips) and PokemonIssueCodes.all list what the game's ui module must word
 :games:pokemon:ui               Pokémon's GameUi: symbols, the attributes block and wording; only :app:common depends on it, and nothing draws it yet
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far. `src/queryFixtures` has the search queries that every query builder and search is tested against
-:backend:server                 the Ktor server, `/healthz` and `/v1/config` so far; not part of the app (app.deckbox.ktor.server)
+:backend:server                 the Ktor server, `/healthz` and `/v1/config` so far, and its Postgres schema, whose migrations are never edited once merged (see its README); not part of the app (app.deckbox.ktor.server)
 :thirdparty:shimmer             vendored
 ```
 

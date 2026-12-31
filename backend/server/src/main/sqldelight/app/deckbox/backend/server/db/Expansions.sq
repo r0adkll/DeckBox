@@ -1,0 +1,23 @@
+upsertExpansion:
+INSERT INTO expansions (
+  game, language, id, name, name_en, code, series, type, total, printed_total, release_date, logo, symbol,
+  is_online_only, attributes, updated_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (game, language, id) DO UPDATE SET
+  name = excluded.name,
+  name_en = excluded.name_en,
+  code = excluded.code,
+  series = excluded.series,
+  type = excluded.type,
+  total = excluded.total,
+  printed_total = excluded.printed_total,
+  release_date = excluded.release_date,
+  logo = excluded.logo,
+  symbol = excluded.symbol,
+  is_online_only = excluded.is_online_only,
+  attributes = excluded.attributes,
+  updated_at = excluded.updated_at;
+
+selectExpansion:
+SELECT * FROM expansions WHERE game = ? AND language = ? AND id = ?;
