@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392 to #408 and #412 are done. #408 was hop 3: Gradle 9, AGP 9 and the Android KMP library plugin. Libraries are still at the versions Kotlin 2.2 could read; hop 4 (#409) moves them. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #409 and #412 are done. #409 was hop 4: every library is at Campfire's version. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -79,7 +79,7 @@ Run Gradle on JDK 21.
 Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
-- After a module is removed or renamed, an iOS link can fail with `Unknown dependent library DeckBox...`. Delete the `build/kotlin-native-ic-cache` directories and build again.
+- Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
 - Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:androidApp` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
 - The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
@@ -95,20 +95,31 @@ Known problems with these commands:
 |---|---|
 | Gradle / AGP | 9.9.4 / 9.5.3. Library modules use `com.android.kotlin.multiplatform.library`; AGP compiles Kotlin itself, so there is no `kotlin-android` plugin |
 | Kotlin | 2.5.0. There is no KSP |
-| Compose Multiplatform | 1.10.3 and Material 3 1.9.0 (versioned separately since 1.9), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin |
+| Compose Multiplatform | 1.13.0 and Material 3 1.13.0 (its own catalog version, since the two can be released apart), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin. `compose-stability.conf` lists the model classes the compiler treats as stable |
 | JDK toolchain | 21 |
 | Android SDK | compile 37.1, target 36, min 31. Gradle downloads the platform if it is missing |
-| Presentation | Circuit 0.31.0. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
-| Paging | AndroidX Paging 3.4.2 (multiplatform) |
-| Dates | kotlinx-datetime 0.7.1, with `Instant` and `Clock` from `kotlin.time` |
+| Presentation | Circuit 0.40.0. Screens extend `DeckBoxScreen`, which is a `ParcelableScreen`; Circuit throws when it saves a screen or result that is not one. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
+| Paging | AndroidX Paging 3.5.3 (multiplatform) |
+| Dates | kotlinx-datetime 0.9.1-0.6.x-compat, with `Instant` and `Clock` from `kotlin.time` |
 | DI | Metro 1.6.1, a compiler plugin that also generates the Circuit factories. See "Dependency injection" below |
-| Network | Ktor 3.3.5 with OkHttp 5.2.1 |
-| Database | SQLDelight 2.0.2, Store5 |
-| Images | Coil 3.3.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer` |
+| Network | Ktor 3.6.3 with OkHttp 5.5.1 |
+| Database | SQLDelight 2.4.1 with synchronous generated code (no `generateAsync`; it would mean rewriting the DAOs), Store5 5.0.0 |
+| Images | Coil 3.7.0 with its Ktor 3 fetcher, configured in `CoilAppInitializer` |
 | Strings | Compose Multiplatform resources, one `composeResources/values/<module_path>_strings.xml` per module (`decks_ui_strings.xml`, `common_compose_strings.xml`). The generated `Res` class is internal, so a string that two modules need is declared in both, as in Campfire |
 | Formatting | ktlint 0.49.1 through `scripts/ktlint` |
 
 Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
+
+Versions are in `gradle/libs.versions.toml`: kebab-case keys, every entry uses `version.ref`, and no comments on dependency lines. The reasons for a version go here:
+
+- **kotlinx-datetime:** skip 0.9.0, which breaks R8 on Android. 0.9.1 fixed it. The `-0.6.x-compat` variant is the one Campfire uses.
+- **material-icons-extended:** 1.7.3 is its last release, so it has its own version.
+- **Circuit:** Metro adds `circuit-codegen-annotations` 0.33.0, which holds only annotations. Everything else from Circuit is at the catalog version.
+- **target SDK:** stays at 36. Moving to 37 is a separate decision.
+
+Two Compose APIs are deprecated but still used, with `@Suppress("DEPRECATION")`: the `headlineContent` overload of `ListItem`, because its replacement changes the layout, and the value-based `BasicTextField`, because its replacement needs a `TextFieldState`.
+
+Add a class to `compose-stability.conf` only if it is immutable data. `Evolution` is left out because it holds mutable lists.
 
 ### Module layout
 
@@ -160,6 +171,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 ### Things that will surprise you
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
+- **Browse crashes on desktop.** Paging needs `Dispatchers.Main`, and the desktop app has no module that provides it (`kotlinx-coroutines-swing`).
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
@@ -171,7 +183,7 @@ DeckBox follows Campfire. When this section is not specific enough, read Campfir
 
 ### Toolchain
 
-Track Campfire's `gradle/libs.versions.toml` on GitHub `main`. At the time of writing: Gradle 9.9.4, Kotlin 2.5.0, AGP 9.5.3, Compose Multiplatform 1.13.0, JDK 21, Metro 1.6.1, Circuit 0.40.0, SQLDelight 2.4.1, Store5 5.0.0, Ktor 3.6.3, Coil 3.7.0. kotlinx-datetime is held below 0.9.0 because 0.9.0 breaks R8 on Android. There is no KSP.
+Track Campfire's `gradle/libs.versions.toml` on GitHub `main`. At the time of writing: Gradle 9.9.4, Kotlin 2.5.0, AGP 9.5.3, Compose Multiplatform 1.13.0, JDK 21, Metro 1.6.1, Circuit 0.40.0, SQLDelight 2.4.1, Store5 5.0.0, Ktor 3.6.3, Coil 3.7.0. kotlinx-datetime 0.9.1; 0.9.0 is skipped because it breaks R8 on Android. There is no KSP.
 
 Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 is dropped.
 
