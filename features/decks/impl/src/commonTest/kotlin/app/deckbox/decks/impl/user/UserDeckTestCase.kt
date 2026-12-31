@@ -63,10 +63,11 @@ abstract class UserDeckTestCase {
   protected fun TestScope.repository(
     databases: TestDatabases,
     definitions: Map<Game, GameDefinition> = mapOf(Game.Pokemon to rules),
+    mode: CatalogMode = CatalogMode.Backend,
   ): UserDeckRepository = DatabaseUserDeckRepository(
     reader = databases.userReader,
     writer = databases.userWriter,
-    catalog = StoreCatalogCardRepository(api, databases.catalog, CatalogMode.Backend, time, backgroundScope),
+    catalog = StoreCatalogCardRepository(api, databases.catalog, mode, time, backgroundScope),
     checks = DeckChecks(definitions),
     fatherTime = time,
   )

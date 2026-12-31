@@ -8,6 +8,7 @@ import app.deckbox.core.di.UserScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.stack
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
@@ -26,7 +27,9 @@ import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.observePriceRefresh
 import app.deckbox.features.cards.api.catalog.observeValue
+import app.deckbox.features.cards.api.catalog.refreshPrices
 import app.deckbox.features.decks.api.user.DeckSummary
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.games.api.Validation
@@ -92,9 +95,18 @@ class DatabaseUserDeckRepository(
     }
 
   override fun observeValue(deckId: String): Flow<Valuation> = catalog.observeValue(
-    cards = observeContents(deckId).map { it?.cards?.values?.flatten().orEmpty() }.distinctUntilChanged(),
+    cards = observeCards(deckId),
     now = fatherTime::nowInstant,
   )
+
+  override fun observePriceRefresh(deckId: String): Flow<PriceRefresh> =
+    catalog.observePriceRefresh(observeCards(deckId))
+
+  override suspend fun refreshPrices(deckId: String): Result<Unit> = catalog.refreshPrices(observeCards(deckId))
+
+  /** The cards of every board. */
+  private fun observeCards(deckId: String): Flow<List<Stacked<Card>>> =
+    observeContents(deckId).map { it?.cards?.values?.flatten().orEmpty() }.distinctUntilChanged()
 
   override fun createDraft(game: Game): String {
     val id = newId()

@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.catalog.StoredCard
@@ -44,6 +45,19 @@ class FakeCatalogCardRepository : CatalogCardRepository {
     val refresh = Refresh(keys, withPrices)
     refreshes += refresh
     return onRefresh(refresh)
+  }
+
+  /** Whatever cards are asked for. */
+  val priceRefresh = MutableStateFlow<PriceRefresh>(PriceRefresh.None)
+  override fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh> = priceRefresh
+
+  var onRefreshPrices: suspend (List<CardKey>) -> Result<Unit> = { Result.success(Unit) }
+
+  /** The cards of each [refreshPrices], whatever [priceRefresh] says. */
+  val priceRefreshes = mutableListOf<List<CardKey>>()
+  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> {
+    priceRefreshes += keys
+    return onRefreshPrices(keys)
   }
 
   /** The cards of every listing, on one page. */
