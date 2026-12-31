@@ -10,8 +10,10 @@ import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.nearMint
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -19,12 +21,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
-@Inject
+@SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
+@Inject
 class SqlDelightCatalogDao(
   private val database: CatalogDatabase,
   private val dispatchers: DispatcherProvider,
 ) : CatalogDao {
+
+  // Unlimited, so that a save never waits for a collector. With no collector nothing is kept.
+  private val saved = MutableSharedFlow<List<CardKey>>(extraBufferCapacity = Int.MAX_VALUE)
+  override val savedCards: Flow<List<CardKey>> = saved
 
   override fun observeExpansions(game: Game, language: String): Flow<ExpansionList> {
     val expansions = database.expansionsQueries.selectByGame(game, language)
@@ -63,7 +70,7 @@ class SqlDelightCatalogDao(
       keys.distinct().mapNotNull(byKey::get)
     }
 
-  override suspend fun saveCards(cards: List<CatalogCard>) = write { cards.forEach(::saveCard) }
+  override suspend fun saveCards(cards: List<CatalogCard>) = write(cards) { cards.forEach(::saveCard) }
 
   override suspend fun savePrices(prices: List<VariantPrices>) = write {
     val variants = database.cardVariantsQueries
@@ -118,7 +125,7 @@ class SqlDelightCatalogDao(
     fetchedAt: Instant,
     cards: List<CatalogCard>,
     removeOthers: Boolean,
-  ) = write {
+  ) = write(cards) {
     val queries = database.resultPagesQueries
     if (removeOthers) queries.deleteByRequest(request.game, request.language, request.request)
     cards.forEach(::saveCard)
@@ -215,7 +222,14 @@ class SqlDelightCatalogDao(
     database.transactionWithResult { block() }
   }
 
-  private suspend fun write(block: () -> Unit) = withContext(dispatchers.databaseWrite) {
+  /** @param cards the cards that [block] saves, for [savedCards] */
+  private suspend fun write(
+    cards: List<CatalogCard> = emptyList(),
+    block: () -> Unit,
+  ) = withContext(dispatchers.databaseWrite) {
     database.transaction { block() }
+    // In here, so that a caller cancelled after the commit does not lose it
+    if (cards.isNotEmpty()) saved.tryEmit(cards.map { it.card.key })
+    Unit
   }
 }

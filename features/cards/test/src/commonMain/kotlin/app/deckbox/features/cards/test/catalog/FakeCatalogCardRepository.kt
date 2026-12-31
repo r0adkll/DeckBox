@@ -9,6 +9,7 @@ import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.catalog.StoredListing
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -26,6 +27,9 @@ class FakeCatalogCardRepository : CatalogCardRepository {
     observedCards += key
     return card.filterNotNull().map { it.getOrThrow() }
   }
+
+  /** Emits only what a test emits. */
+  override val fetchedCards = MutableSharedFlow<List<CardKey>>()
 
   /** The stored cards, of which [observeCards] serves those asked for. */
   val storedCards = MutableStateFlow<List<StoredCard>>(emptyList())

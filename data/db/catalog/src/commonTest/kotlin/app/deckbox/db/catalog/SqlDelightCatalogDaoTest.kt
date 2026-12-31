@@ -106,6 +106,25 @@ class SqlDelightCatalogDaoTest {
     assertThat(db.resultPagesQueries.selectCardKeys(row.page_id).executeAsList()).containsExactly(row)
   }
 
+  @Test
+  fun savedCardsAreAnnouncedOnceTheyAreStoredAndPricesAreNot() = testCatalog {
+    val (a, b, c) = listOf("a", "b", "c").map(::catalogCard)
+    dao.saveCards(listOf(a))
+
+    dao.savedCards.test {
+      dao.saveCards(listOf(a, b))
+      assertThat(awaitItem()).containsExactly(a.card.key, b.card.key)
+      assertThat(dao.observeCards(listOf(b.card.key)).first().size).isEqualTo(1)
+
+      dao.saveResultPage(request, 1, count = 1, totalCount = 1, nextPage = null, fetchedAt = time1, cards = listOf(c))
+      assertThat(awaitItem()).containsExactly(c.card.key)
+
+      dao.saveCards(emptyList())
+      dao.savePrices(listOf(VariantPrices(a.card.key, "a", emptyList(), null, time2, null)))
+      expectNoEvents()
+    }
+  }
+
   // Expansion summaries
 
   @Test

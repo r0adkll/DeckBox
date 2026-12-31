@@ -28,6 +28,12 @@ interface CatalogCardRepository {
   fun observeCard(key: CardKey): Flow<StoredCard>
 
   /**
+   * The keys of cards that were just fetched, by any request that returns whole cards. A collector gets what is fetched
+   * after it started.
+   */
+  val fetchedCards: Flow<List<CardKey>>
+
+  /**
    * The stored cards among [keys], in that order. Never makes a request: a card that is not stored is absent until
    * [refresh] fetches it.
    */

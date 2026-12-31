@@ -69,6 +69,8 @@ class StoreCatalogCardRepository(
   /** The cards that the last response about them called missing. Kept in memory: a new process asks once more. */
   private val unknown = MutableStateFlow(emptySet<CardKey>())
 
+  override val fetchedCards: Flow<List<CardKey>> = dao.savedCards
+
   override fun observeCard(key: CardKey): Flow<StoredCard> = cards.observe(key)
 
   override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> =

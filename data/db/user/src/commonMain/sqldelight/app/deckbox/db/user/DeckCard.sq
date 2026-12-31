@@ -39,6 +39,14 @@ JOIN decks ON decks.id = deck_cards.deck_id
 WHERE deck_cards.deck_id = ? AND deck_cards.deleted_at IS NULL AND decks.deleted_at IS NULL
 ORDER BY deck_cards.created_at, deck_cards.id;
 
+-- What a list of decks shows of their cards.
+selectCovers:
+SELECT deck_cards.deck_id, deck_cards.count, user_cards.image_small FROM deck_cards
+JOIN decks ON decks.id = deck_cards.deck_id
+JOIN user_cards ON user_cards.card_key = deck_cards.card_key
+WHERE deck_cards.deleted_at IS NULL AND decks.deleted_at IS NULL
+ORDER BY deck_cards.created_at, deck_cards.id;
+
 softDelete:
 UPDATE deck_cards SET deleted_at = :now, updated_at = :now
 WHERE deck_id = :deck_id AND card_key = :card_key AND board = :board AND deleted_at IS NULL;
