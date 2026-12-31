@@ -1,0 +1,21 @@
+import kotlin.Boolean;
+
+-- At most one row: every other table was emptied, and the later steps of "Delete my data" are not done. Only design
+-- 0007's `UserDataEraser` writes or clears it.
+CREATE TABLE pending_erase (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  resumed INTEGER AS Boolean NOT NULL DEFAULT 0
+);
+
+select:
+SELECT resumed FROM pending_erase;
+
+insert:
+INSERT INTO pending_erase(id) VALUES (1);
+
+-- Before the later steps run again at an app start.
+setResumed:
+UPDATE pending_erase SET resumed = 1;
+
+clear:
+DELETE FROM pending_erase;

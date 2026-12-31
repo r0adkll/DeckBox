@@ -17,6 +17,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A database for downloaded card data of every game, which can be cleared at any time. The app does not use it yet.
 - Pokémon's deck sections, counters, tips with suggested Energy, card pickers and related cards as plain data, for the coming multi-game screens. The app does not use them yet.
 - Pokémon's symbols, card attributes and wording for those screens, with Japanese card text shown in English where it is translated. The app does not use them yet.
+- The user database for the multi-game card model (`:data:db:user`): decks, booster packs, the collection and favorites, with a snapshot of every card in them. Nothing uses it yet.
 
 ### Changed
 

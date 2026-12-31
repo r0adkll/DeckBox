@@ -5,8 +5,11 @@ import com.gianluz.dangerkotlin.androidlint.androidLint
 import systems.danger.kotlin.*
 import systems.danger.kotlin.models.github.GitHubUserType
 
-// Off until the user database of design 0001 lands with its first `.sqm` migration: today's schema has none.
-private val CHECK_MIGRATIONS = false
+// The one database whose schema changes need a migration. The others are replaced, not migrated (design 0001).
+private val MIGRATED_DATABASE = "data/db/user/src/commonMain/sqldelight/"
+
+// The dump of its first version, which is added once, together with a schema that has nothing to migrate from.
+private val FIRST_SCHEMA = "${MIGRATED_DATABASE}databases/1.db"
 
 private val MIGRATION_VERSION_REGEX = "([0-9]+)\\.sqm\$".toRegex()
 
@@ -121,25 +124,24 @@ danger(args) {
     }
 
     // Database migrations
-    if (CHECK_MIGRATIONS) {
-      val ignoreDbChanges = issue.labels.any { it.name == "ignore-db-change" }
-      val hasSchemaChanges = allSourceFiles.any { it.endsWith(".sq") }
-      if (hasSchemaChanges && !ignoreDbChanges) {
-        val migration = allSourceFiles.find { it.endsWith(".sqm") }
-        if (migration == null) {
-          fail(
-            "Changes have been made to the DB schema, but no migration has been found. " +
-              "Please create one using the [SQLDelight Migration Documentation]" +
-              "(https://sqldelight.github.io/sqldelight/2.0.2/multiplatform_sqlite/migrations/)",
-          )
-        } else {
-          val oldVersion = MIGRATION_VERSION_REGEX.find(migration)?.groupValues?.getOrNull(1)?.toIntOrNull()
-          if (oldVersion != null) {
-            message("Migrating Database from `$oldVersion` to `${oldVersion + 1}`")
-          }
-        }
-      } else if (ignoreDbChanges) {
+    val databaseFiles = (allSourceFiles + git.deletedFiles).filter { it.startsWith(MIGRATED_DATABASE) }
+    val hasSchemaChanges = databaseFiles.any { it.endsWith(".sq") } && FIRST_SCHEMA !in git.createdFiles
+    if (hasSchemaChanges) {
+      val migration = git.createdFiles.find { it.startsWith(MIGRATED_DATABASE) && it.endsWith(".sqm") }
+      if (issue.labels.any { it.name == "ignore-db-change" }) {
         warn("Ignoring DB schema changes due to `ignore-db-change` label")
+      } else if (migration == null) {
+        fail(
+          "Changes have been made to the user database's `.sq` files, but no migration has been found. " +
+            "Please create one using the [SQLDelight Migration Documentation]" +
+            "(https://sqldelight.github.io/sqldelight/2.0.2/multiplatform_sqlite/migrations/), " +
+            "or add the `ignore-db-change` label if only queries changed.",
+        )
+      } else {
+        val oldVersion = MIGRATION_VERSION_REGEX.find(migration)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (oldVersion != null) {
+          message("Migrating Database from `$oldVersion` to `${oldVersion + 1}`")
+        }
       }
     }
   }
