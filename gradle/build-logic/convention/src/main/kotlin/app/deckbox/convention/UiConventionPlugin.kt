@@ -7,7 +7,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.get
-import org.jetbrains.compose.ComposePlugin
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class UiConventionPlugin : Plugin<Project> {
@@ -29,10 +28,9 @@ class UiConventionPlugin : Plugin<Project> {
          */
         implementation(project(":common:compose"))
 
-        val compose = ComposePlugin.Dependencies(project)
-        implementation(compose.runtime)
-        implementation(compose.ui)
-        implementation(compose.components.resources)
+        libs.findLibrary("compose-runtime").ifPresent { implementation(it) }
+        libs.findLibrary("compose-ui").ifPresent { implementation(it) }
+        libs.findLibrary("compose-components-resources").ifPresent { implementation(it) }
 
         libs.findLibrary("circuit-runtime").ifPresent { implementation(it) }
       }

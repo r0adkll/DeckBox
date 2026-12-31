@@ -16,6 +16,7 @@ import app.deckbox.common.screens.DecksScreen
 import app.deckbox.shared.root.DeckBoxContent
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
+import com.slack.circuit.foundation.rememberDefaultCircuitSaver
 import dev.zacsweers.metro.Inject
 import platform.Foundation.NSURL
 import platform.SafariServices.SFSafariViewController
@@ -31,7 +32,10 @@ class DeckBoxUiViewController(
 private fun createUiViewController(
   deckBoxContent: DeckBoxContent,
 ): UIViewController = ComposeUIViewController {
-  val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
+  val backstack = rememberSaveableBackStack(
+    remember { listOf(DecksScreen()) },
+    circuitSaver = rememberDefaultCircuitSaver(),
+  )
   val navigator = rememberCircuitNavigator(backstack, onRootPop = { /* no-op */ })
 
   val uiViewController = LocalUIViewController.current

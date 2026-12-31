@@ -11,7 +11,7 @@ kotlin {
         implementation(projects.features.decks.publicUi)
         implementation(projects.features.sharing.api)
 
-        implementation(compose.components.resources)
+        implementation(libs.compose.components.resources)
       }
     }
 

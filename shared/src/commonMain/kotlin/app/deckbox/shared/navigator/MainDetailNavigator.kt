@@ -3,6 +3,7 @@ package app.deckbox.shared.navigator
 import app.deckbox.common.screens.DeckBoxScreen
 import app.deckbox.common.screens.RootScreen
 import com.slack.circuit.runtime.Navigator
+import com.slack.circuit.runtime.navigation.NavStackList
 import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 
@@ -30,6 +31,14 @@ class MainDetailNavigator(
     }
   }
 
+  override fun forward(): Boolean {
+    return mainNavigator.forward()
+  }
+
+  override fun backward(): Boolean {
+    return mainNavigator.backward()
+  }
+
   override fun pop(result: PopResult?): Screen? {
     return mainNavigator.pop(result)
   }
@@ -47,5 +56,9 @@ class MainDetailNavigator(
 
   override fun peekBackStack(): List<Screen> {
     return mainNavigator.peekBackStack()
+  }
+
+  override fun peekNavStack(): NavStackList<Screen>? {
+    return mainNavigator.peekNavStack()
   }
 }

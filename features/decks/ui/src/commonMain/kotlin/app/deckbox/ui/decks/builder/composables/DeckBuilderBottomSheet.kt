@@ -34,6 +34,7 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiEvent
 import app.deckbox.ui.decks.builder.DeckBuilderUiState
 import app.deckbox.ui.decks.builder.DeckPriceState
 
+@Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
 internal fun ColumnScope.DeckBuilderBottomSheet(
   state: DeckBuilderUiState,

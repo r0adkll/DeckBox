@@ -48,6 +48,7 @@ object RarityFilterSpec : FilterSpec() {
 
   override val title: String = "Rarity"
 
+  @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
   override fun LazyListScope.buildContent(
     uiState: FilterUiState,
     actionEmitter: (FilterUiEvent) -> Unit,

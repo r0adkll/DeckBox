@@ -9,14 +9,14 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
-        api(libs.multiplatformsettings.core)
-        api(libs.multiplatformsettings.coroutines)
+        api(libs.multiplatform.settings.core)
+        api(libs.multiplatform.settings.coroutines)
       }
     }
 
     androidMain {
       dependencies {
-        implementation(libs.androidx.preferences)
+        implementation(libs.androidx.preference)
       }
     }
   }

@@ -15,8 +15,8 @@ kotlin {
         api(projects.features.sharing.api)
         api(projects.features.decks.api)
 
-        api(compose.runtime)
-        api(compose.ui)
+        api(libs.compose.runtime)
+        api(libs.compose.ui)
       }
     }
 

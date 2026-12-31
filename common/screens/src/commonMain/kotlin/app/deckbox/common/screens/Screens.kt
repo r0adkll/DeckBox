@@ -6,7 +6,7 @@ import app.deckbox.core.model.Deck as DeckModel
 import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.parcelize.Parcelize
-import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.runtime.screen.ParcelableScreen
 
 /**
  * This is a dummy screen to fill a blank detail side content since the backstack/navigator requires a
@@ -207,13 +207,13 @@ data class UrlScreen(val url: String) : DeckBoxScreen(name = "UrlScreen()") {
 @Parcelize
 data class OverlayResultScreen<T>(
   @CommonIgnoredOnParcel val result: T? = null,
-) : Screen
+) : ParcelableScreen
 
 //endregion
 
 abstract class OverlayDeckBoxScreen<ResponseT>(name: String) : DeckBoxScreen(name)
 
-abstract class DeckBoxScreen(val name: String) : Screen {
+abstract class DeckBoxScreen(val name: String) : ParcelableScreen {
   open val arguments: Map<String, *>? = null
   open val presentation: Presentation = Presentation()
 }

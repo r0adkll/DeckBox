@@ -4,7 +4,7 @@ plugins {
   id("app.deckbox.android.application")
   id("app.deckbox.kotlin.android")
   id("app.deckbox.di")
-  alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.compose.compiler)
 }
 
 android {

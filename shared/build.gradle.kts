@@ -51,19 +51,18 @@ kotlin {
         api(projects.ui.filter)
         api(projects.ui.settings)
 
-        api(compose.runtime)
-        api(compose.foundation)
-        api(compose.material)
-        api(libs.compose.material3.material3)
-        api(compose.materialIconsExtended)
-        @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-        api(compose.components.resources)
-        api(compose.ui)
+        api(libs.compose.runtime)
+        api(libs.compose.foundation)
+        api(libs.compose.material)
+        api(libs.compose.material3)
+        api(libs.compose.material.icons.extended)
+        api(libs.compose.components.resources)
+        api(libs.compose.ui)
 
         api(libs.circuit.foundation)
         api(libs.circuit.overlay)
         api(libs.circuit.runtime)
-        api(libs.circuitx.gesturenav)
+        api(libs.circuitx.gesture.navigation)
       }
     }
 

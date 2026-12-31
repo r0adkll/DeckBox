@@ -2,7 +2,7 @@ package app.deckbox.core.time
 
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 interface FatherTime {
@@ -15,7 +15,7 @@ object GrandFatherTime : FatherTime {
 
   override fun now(): LocalDateTime {
     return Clock.System.now()
-      .toLocalDateTime(TimeZone.currentSystemDefault())
+      .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
   }
 
   override fun nowInEpochMillis(): Long {

@@ -31,6 +31,7 @@ import deckbox.features.decks.ui.generated.resources.deck_last_updated
 import deckbox.features.decks.ui.generated.resources.deck_no_name
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
 fun DeckPickerItem(
   deck: Deck,

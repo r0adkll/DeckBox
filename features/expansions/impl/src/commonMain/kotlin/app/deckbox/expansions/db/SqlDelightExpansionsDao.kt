@@ -71,11 +71,11 @@ class SqlDelightExpansionsDao(
     }
   }
 
-  override suspend fun deleteExpansion(id: String) = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun deleteExpansion(id: String): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.expansionQueries.deleteById(id)
   }
 
-  override suspend fun deleteExpansions() = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun deleteExpansions(): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.expansionQueries.deleteAll()
   }
 }

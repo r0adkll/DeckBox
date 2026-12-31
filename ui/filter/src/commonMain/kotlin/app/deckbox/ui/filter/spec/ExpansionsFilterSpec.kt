@@ -108,6 +108,7 @@ sealed interface ExpansionsFilterAction : FilterAction {
 object ExpansionsFilterSpec : FilterSpec() {
   override val title: String = "Expansions"
 
+  @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
   @OptIn(ExperimentalMaterial3Api::class)
   override fun LazyListScope.buildContent(
     uiState: FilterUiState,
@@ -225,6 +226,7 @@ object ExpansionsFilterSpec : FilterSpec() {
     }
   }
 
+  @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
   @Composable
   private fun ExpansionFilterItem(
     expansion: Expansion,

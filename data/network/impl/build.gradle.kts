@@ -3,7 +3,7 @@ plugins {
   id("app.deckbox.multiplatform")
   id("app.deckbox.di")
   alias(libs.plugins.kotlin.serialization)
-  alias(libs.plugins.buildConfig)
+  alias(libs.plugins.build.config)
 }
 
 buildConfig {
@@ -29,7 +29,7 @@ kotlin {
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.kotlinx.datetime)
         implementation(libs.kotlinx.serialization.json)
-        implementation(libs.ktor.client.contentnegotiation)
+        implementation(libs.ktor.client.content.negotiation)
         implementation(libs.ktor.client.logging)
         implementation(libs.ktor.client.serialization.json)
       }

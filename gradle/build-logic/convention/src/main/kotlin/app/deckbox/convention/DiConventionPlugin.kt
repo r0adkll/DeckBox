@@ -34,14 +34,5 @@ class DiConventionPlugin : Plugin<Project> {
     tasks.withType<KotlinCompilationTask<*>>().configureEach {
       compilerOptions.freeCompilerArgs.add("-Xwarning-level=CONTRIBUTES_TO_COULD_BE_BINDING_CONTAINER:disabled")
     }
-
-    // Metro adds circuit-codegen-annotations 0.33.0, which would raise circuit-runtime-screen above the rest of
-    // Circuit. Remove once the catalog's Circuit is 0.33 or newer: https://github.com/r0adkll/DeckBox/issues/409
-    val circuitVersion = libs.findVersion("circuit").get().requiredVersion
-    configurations.configureEach {
-      resolutionStrategy.eachDependency {
-        if (requested.group == "com.slack.circuit") useVersion(circuitVersion)
-      }
-    }
   }
 }

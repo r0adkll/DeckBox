@@ -10,8 +10,8 @@ kotlin {
         api(projects.core)
         api(projects.features.decks.api)
 
-        implementation(compose.runtime)
-        implementation(compose.ui)
+        implementation(libs.compose.runtime)
+        implementation(libs.compose.ui)
       }
     }
   }

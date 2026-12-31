@@ -15,13 +15,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 val LocalDateTime.timeAgo: String
   @Composable get() {
-    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+    val now = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     val nowMs = now.toInstant(TimeZone.UTC).toEpochMilliseconds()
     val thisMs = toInstant(TimeZone.UTC).toEpochMilliseconds()
     val elapsedMs = nowMs - thisMs

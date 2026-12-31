@@ -231,7 +231,9 @@ class ContractJsonTest {
   @Test
   fun `attributes without a game do not decode`() {
     val json = JsonObject(encodeToObject<CardAttributesDto>(FullPokemon) - "game").toString()
-    assertFailure { ContractJson.decodeFromString<CardAttributesDto>(json) }.isInstanceOf<SerializationException>()
+    assertFailure {
+      val _ = ContractJson.decodeFromString<CardAttributesDto>(json)
+    }.isInstanceOf<SerializationException>()
   }
 
   @Test

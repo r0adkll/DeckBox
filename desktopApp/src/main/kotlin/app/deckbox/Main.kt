@@ -18,6 +18,7 @@ import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
+import com.slack.circuit.foundation.rememberDefaultCircuitSaver
 import dev.zacsweers.metro.createGraphFactory
 import java.awt.Desktop
 import java.net.URI
@@ -38,7 +39,10 @@ fun main() = application {
       ComponentHolder.component<WindowComponent.Factory>().create()
     }
 
-    val backstack = rememberSaveableBackStack(remember { listOf(DecksScreen()) })
+    val backstack = rememberSaveableBackStack(
+      remember { listOf(DecksScreen()) },
+      circuitSaver = rememberDefaultCircuitSaver(),
+    )
     val navigator = rememberCircuitNavigator(backstack) { /* no-op */ }
 
     component.deckBoxContent(

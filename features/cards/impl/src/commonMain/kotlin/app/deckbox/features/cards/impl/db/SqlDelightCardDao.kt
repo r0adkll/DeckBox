@@ -249,7 +249,7 @@ class SqlDelightCardDao(
     }
   }
 
-  override suspend fun favorite(id: String, value: Boolean) = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun favorite(id: String, value: Boolean): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.cardFavoriteQueries.favorite(
       favorited = value,
       cardId = id,
@@ -314,15 +314,15 @@ class SqlDelightCardDao(
     }
   }
 
-  override suspend fun delete(id: String) = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun delete(id: String): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.cardQueries.delete(id)
   }
 
-  override suspend fun delete(ids: List<String>) = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun delete(ids: List<String>): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.cardQueries.deleteMany(ids)
   }
 
-  override suspend fun deleteAll() = withContext(dispatcherProvider.databaseWrite) {
+  override suspend fun deleteAll(): Unit = withContext(dispatcherProvider.databaseWrite) {
     database.cardQueries.deleteAll()
   }
 

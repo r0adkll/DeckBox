@@ -8,7 +8,7 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
-        api(compose.foundation)
+        api(libs.compose.foundation)
         api(libs.kotlinx.coroutines.core)
       }
     }

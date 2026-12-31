@@ -161,7 +161,7 @@ class CardQueryTest {
       """{"clauses":[{"type":"near","field":"hp"}]}""",
       """{"sort":"popularity"}""",
     ).forEach { json ->
-      assertFailure { ContractJson.decodeFromString<CardQuery>(json) }.isInstanceOf<SerializationException>()
+      assertFailure { val _ = ContractJson.decodeFromString<CardQuery>(json) }.isInstanceOf<SerializationException>()
     }
   }
 }

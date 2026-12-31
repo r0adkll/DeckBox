@@ -53,6 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val LimitlessTcgUrl = "https://limitlesstcg.com"
 
+@Suppress("DEPRECATION") // BasicTextField: its replacement needs a TextFieldState
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(DeckTextImporterScreen::class, UiScope::class)
 @Composable

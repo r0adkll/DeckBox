@@ -41,7 +41,7 @@ internal fun Project.configureAndroid(computeNamespace: Boolean = true) {
 
   dependencies {
     // https://developer.android.com/studio/write/java8-support
-    "coreLibraryDesugaring"(libs.findLibrary("tools.desugarjdklibs").get())
+    "coreLibraryDesugaring"(libs.findLibrary("desugar-jdk-libs").get())
   }
 }
 
