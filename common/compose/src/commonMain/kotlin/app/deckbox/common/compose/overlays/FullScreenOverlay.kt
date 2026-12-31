@@ -51,9 +51,7 @@ private class DispatchingOverlayNavigator(
     TODO("Not yet implemented")
   }
 
-  override fun peekNavStack(): NavStackList<Screen>? {
-    TODO("Not yet implemented")
-  }
+  override fun peekNavStack(): NavStackList<Screen>? = null
 
   override fun forward(): Boolean = false
 
