@@ -140,8 +140,8 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:db                        SQLDelight schema, adapters, mappers
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
-:games:pokemon:impl             Pokémon's definition and deck rules; only :app:common depends on it, no feature yet
+:games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
+:games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :thirdparty:shimmer             vendored
 ```

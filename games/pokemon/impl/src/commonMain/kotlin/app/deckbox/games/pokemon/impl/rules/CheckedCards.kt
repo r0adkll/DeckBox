@@ -9,6 +9,7 @@ import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.ValidationIssue
 
 internal const val SUPERTYPE_POKEMON = "Pokémon"
+internal const val SUPERTYPE_TRAINER = "Trainer"
 internal const val SUPERTYPE_ENERGY = "Energy"
 internal const val SUBTYPE_BASIC = "Basic"
 
