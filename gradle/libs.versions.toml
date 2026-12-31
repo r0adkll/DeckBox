@@ -8,6 +8,7 @@ androidx-preference = "1.2.1"
 assertk = "0.28.1"
 atomicfu = "0.33.0"
 build-config = "6.1.2"
+burst = "2.15.0"
 cache-fix = "3.0.3"
 circuit = "0.40.0"
 coil = "3.7.0"
@@ -42,6 +43,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 android-lint = { id = "com.android.lint", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 build-config = { id = "com.github.gmazzo.buildconfig", version.ref = "build-config" }
+burst = { id = "app.cash.burst", version.ref = "burst" }
 cache-fix = { id = "org.gradle.android.cache-fix", version.ref = "cache-fix" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
@@ -80,6 +82,7 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 compose-material3-window-size = { module = "org.jetbrains.compose.material3:material3-window-size-class", version.ref = "compose-material3" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 material-color-utilities = { module = "dev.sasikanth:material-color-utilities", version.ref = "material-color-utilities" }
 

@@ -144,7 +144,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
 :data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
-:ui:{browse,filter,settings}
+:ui:{browse,filter}
 :games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
 :games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
@@ -152,12 +152,12 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :thirdparty:shimmer             vendored
 ```
 
-Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`), `settings` (no `ui` yet; `:ui:settings` is still the mock).
+Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `collection`, `sharing` (no `ui`), `settings`.
 
 - `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
 - Every feature also has a `test` module with hand-written fakes of its `api` interfaces. Only test source sets may depend on `test` modules.
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
-- A Circuit screen key lives in the `api` module of the feature that owns it, in the `screen` package. `Screens.kt` in `:common:screens` holds the base classes and the cross-feature keys: `RootScreen`, `UrlScreen` and `OverlayResultScreen`, which no feature owns; `BrowseScreen` and `SettingsScreen`, whose modules have no `api`; and `BoosterPackBuilderScreen` and `BoosterPackPickerScreen`, because `:features:decks:ui` opens them and does not otherwise depend on `:features:boosterpacks:api`.
+- A Circuit screen key lives in the `api` module of the feature that owns it, in the `screen` package. `Screens.kt` in `:common:screens` holds the base classes and the cross-feature keys: `RootScreen`, `UrlScreen` and `OverlayResultScreen`, which no feature owns; `BrowseScreen`, whose module has no `api`; and `BoosterPackBuilderScreen` and `BoosterPackPickerScreen`, because `:features:decks:ui` opens them and does not otherwise depend on `:features:boosterpacks:api`.
 - A module with screen keys applies `app.deckbox.android.library` and `app.deckbox.parcelize`. Without an Android target its keys would not be `Parcelable`, and Circuit would throw when it saves them.
 - `.idea/fileTemplates` has "Circuit Screen" and "Store Object" templates, which Android Studio lists in its New menu. The Circuit one imports its key from `:common:screens`; change that to the feature's `api` package.
 - A new `impl` or `ui` module is added to `app/common/build.gradle.kts`.
@@ -191,8 +191,10 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
 - **`:data:db:user` has migrations.** After a schema change, add `<current version>.sqm` under its `sqldelight/migrations`, then run `:data:db:user:generateCommonMainUserDatabaseSchema` and commit the new `databases/<version>.db`. Never change a dump or migration that is merged. `verifySqlDelightMigration` checks them, and `jvmTest` runs it. Migrations run with foreign keys off. Its tests use the real driver of each platform, with Robolectric on Android.
-- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
-- **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
+- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl` and `:features:settings:ui` (its `jvmTest` has Compose UI tests), deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
+- **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history.
+- **Settings has no panes yet.** It shows the app version only. A pane is an entry in `SettingsPanes` plus its content in `SettingsUi`; what a platform supports comes from `SettingsCapabilities`, which each app graph provides. State that costs I/O goes through `ShownPage.collectWhileShown`.
+- **Escape goes back only in settings.** On desktop `PlatformBackHandler` does nothing, so `Main.kt` turns Circuit's back handler on for `SettingsScreen` alone; elsewhere Escape would skip an open filter or sheet.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
 ## Target standard
@@ -224,7 +226,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:scrydex`, `:features:settings:ui`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:scrydex`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

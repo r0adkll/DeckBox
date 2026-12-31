@@ -1,5 +1,7 @@
 plugins {
+  id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
+  id("app.deckbox.parcelize")
 }
 
 kotlin {
@@ -7,6 +9,7 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
+        implementation(projects.common.screens)
       }
     }
   }

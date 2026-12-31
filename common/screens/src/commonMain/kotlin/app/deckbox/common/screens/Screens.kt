@@ -53,9 +53,6 @@ data class BrowseScreen(
   )
 }
 
-@Parcelize
-class SettingsScreen : BaseScreen(name = "Settings()")
-
 //region Utility Screens
 
 @Parcelize
