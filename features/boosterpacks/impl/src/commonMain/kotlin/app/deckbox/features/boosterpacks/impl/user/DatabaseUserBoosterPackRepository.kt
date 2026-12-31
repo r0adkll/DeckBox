@@ -17,6 +17,7 @@ import app.deckbox.db.user.UserDatabase
 import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
 import app.deckbox.db.user.after
+import app.deckbox.db.user.creationTimes
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
@@ -96,28 +97,34 @@ class DatabaseUserBoosterPackRepository(
   override fun clearDrafts() = drafts.clear()
 
   override suspend fun rename(id: String, name: String): Boolean = writer.write {
-    changePack(id) { pack, now -> boosterPackQueries.upsert(pack.copy(name = name, updated_at = now)) }
+    val pack = storedOrDraft(id) ?: return@write false
+    if (pack.name == name) return@write false
+    changePack(pack) { now -> boosterPackQueries.upsert(pack.copy(name = name, updated_at = now)) }
   }
 
   override suspend fun addCards(id: String, cards: List<Stacked<Card>>): Boolean = writer.write {
-    changePack(id) { pack, now ->
+    val pack = storedOrDraft(id) ?: return@write false
+    if (cards.isEmpty()) return@write false
+    changePack(pack) { now ->
       cards.forEach { (card, count) ->
         require(card.game == pack.game) { "${card.key.value} cannot be added to a ${pack.game} pack" }
         require(count > 0) { "Cannot add $count copies of ${card.key.value}" }
         ensureSnapshot(card, now)
-        boosterPackCardQueries.add(newCard(pack.id, card.key, count, now))
       }
+      addRows(id, cards.map { (card, count) -> card.key to count }, now)
     }
   }
 
   override suspend fun removeCopies(id: String, card: CardKey, count: Int): Boolean = writer.write {
     require(count > 0) { "Cannot remove $count copies" }
-    changePack(id) { pack, now ->
-      val held = boosterPackCardQueries.selectByBoosterPack(pack.id).executeAsList().find { it.card_key == card }
-      if (held != null && held.count > count) {
+    val pack = storedOrDraft(id) ?: return@write false
+    val held = boosterPackCardQueries.selectByBoosterPack(id).executeAsList().find { it.card_key == card }
+      ?: return@write false
+    changePack(pack) { now ->
+      if (held.count > count) {
         boosterPackCardQueries.upsert(held.copy(count = held.count - count, updated_at = now))
       } else {
-        boosterPackCardQueries.softDelete(now = now, booster_pack_id = pack.id, card_key = card)
+        boosterPackCardQueries.softDelete(now = now, booster_pack_id = id, card_key = card)
       }
     }
   }
@@ -127,9 +134,8 @@ class DatabaseUserBoosterPackRepository(
     val now = fatherTime.nowInstant()
     val copy = pack.copy(id = newId(), created_at = now, updated_at = now)
     boosterPackQueries.upsert(copy)
-    boosterPackCardQueries.selectByBoosterPack(id).executeAsList().forEach {
-      boosterPackCardQueries.add(newCard(copy.id, it.card_key, it.count, now))
-    }
+    val cards = boosterPackCardQueries.selectByBoosterPack(id).executeAsList()
+    addRows(copy.id, cards.map { it.card_key to it.count }, now)
     copy.id
   }
 
@@ -138,15 +144,39 @@ class DatabaseUserBoosterPackRepository(
     drafts.remove(id)
   }
 
-  /** Runs [block] on the stored pack, storing it first if it is a draft. Returns false if it is neither. */
-  private fun UserDatabase.changePack(id: String, block: UserDatabase.(Booster_packs, Instant) -> Unit): Boolean {
-    val pack = boosterPackQueries.selectById(id).executeAsOneOrNull()
-      ?: drafts.store(this, id) { boosterPackQueries.upsert(it) }
-      ?: return false
+  private fun UserDatabase.storedOrDraft(id: String): Booster_packs? =
+    boosterPackQueries.selectById(id).executeAsOneOrNull() ?: drafts[id]
+
+  /**
+   * Runs [block], storing [pack] first if it is a draft. Call it only if there is something to change. Returns false if
+   * the draft was cleared meanwhile.
+   */
+  private fun UserDatabase.changePack(pack: Booster_packs, block: UserDatabase.(Instant) -> Unit): Boolean {
+    if (boosterPackQueries.selectById(pack.id).executeAsOneOrNull() == null) {
+      drafts.store(this, pack.id) { boosterPackQueries.upsert(it) } ?: return false
+    }
     val now = fatherTime.nowInstant().after(pack.updated_at)
-    block(pack, now)
-    boosterPackQueries.touch(now = now, id = id)
+    block(now)
+    boosterPackQueries.touch(now = now, id = pack.id)
     return true
+  }
+
+  private fun UserDatabase.addRows(packId: String, cards: List<Pair<CardKey, Int>>, now: Instant) {
+    val existing = boosterPackCardQueries.selectByBoosterPack(packId).executeAsList().map { it.created_at }
+    cards.zip(creationTimes(cards.size, now, existing)).forEach { (added, createdAt) ->
+      val (card, count) = added
+      boosterPackCardQueries.add(
+        Booster_pack_cards(
+          id = newId(),
+          booster_pack_id = packId,
+          card_key = card,
+          count = count,
+          created_at = createdAt,
+          updated_at = now,
+          deleted_at = null,
+        ),
+      )
+    }
   }
 }
 
@@ -158,16 +188,5 @@ private fun Booster_packs.toDomain() = BoosterPack(
   updatedAt = updated_at,
 )
 
-private fun newCard(packId: String, card: CardKey, count: Int, now: Instant) = Booster_pack_cards(
-  id = newId(),
-  booster_pack_id = packId,
-  card_key = card,
-  count = count,
-  created_at = now,
-  updated_at = now,
-  deleted_at = null,
-)
-
-/** Version 7 ids sort by when they were made, which keeps the order of cards that are added together. */
 @OptIn(ExperimentalUuidApi::class)
-private fun newId(): String = Uuid.generateV7().toString()
+private fun newId(): String = Uuid.random().toString()

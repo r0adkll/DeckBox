@@ -8,10 +8,12 @@ CREATE TABLE favorites (
   deleted_at INTEGER AS Instant
 );
 
--- A favorite that is already there, soft-deleted or not, keeps its `created_at`.
+-- A favorite that is already there keeps its `created_at`. A soft-deleted one is revived and takes the new one, as if the
+-- purge had removed it.
 upsert:
 INSERT INTO favorites VALUES ?
 ON CONFLICT(card_key) DO UPDATE SET
+  created_at = CASE WHEN favorites.deleted_at IS NULL THEN favorites.created_at ELSE excluded.created_at END,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at;
 

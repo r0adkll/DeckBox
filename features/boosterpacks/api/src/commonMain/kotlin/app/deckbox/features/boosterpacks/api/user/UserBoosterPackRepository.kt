@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.Flow
  * It reads the snapshots in the user database, so a pack opens without the catalog. Nothing here makes a request.
  *
  * A write returns once it is stored, and is carried out even if the caller is cancelled. One that arrives while the
- * user's data is being deleted fails and is not retried. A write to a pack that is neither stored nor a draft does
- * nothing and returns false.
+ * user's data is being deleted fails and is not retried. A write that changes nothing, or to a pack that is neither
+ * stored nor a draft, stores nothing and returns false. So a draft stays one until something in it changes.
  */
 interface UserBoosterPackRepository {
 
@@ -32,7 +32,7 @@ interface UserBoosterPackRepository {
   fun observeValue(id: String): Flow<Valuation>
 
   /**
-   * Starts a pack and returns its id. It is kept in memory, and stored by the first write to it, so that opening the
+   * Starts a pack and returns its id. It is kept in memory, and stored by the first change to it, so that opening the
    * builder and leaving again does not leave an empty pack behind.
    */
   fun createDraft(game: Game): String

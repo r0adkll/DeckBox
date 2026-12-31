@@ -132,6 +132,45 @@ class DatabaseUserDeckRepositoryTest : UserDeckTestCase() {
   }
 
   @Test
+  fun aCardAddedAgainComesLast_alsoTogetherWithANewOne() = deckTest { repository, _ ->
+    val id = repository.createDraft(Game.Pokemon)
+    repository.addCards(id, listOf(switch.toCard().stack(1), charmander.toCard().stack(1)))
+
+    repository.removeCard(id, switch.toCard().key)
+    repository.addCards(id, listOf(switch.toCard().stack(1)))
+    assertThat(repository.counts(id)).containsExactly("Charmander" to 1, "Switch" to 1)
+
+    repository.removeCard(id, charmander.toCard().key)
+    repository.addCards(id, listOf(fireEnergy.toCard().stack(1), charmander.toCard().stack(1)))
+    assertThat(repository.counts(id)).containsExactly("Switch" to 1, "Basic Fire Energy" to 1, "Charmander" to 1)
+    assertThat(repository.observeDecks().first().single().images)
+      .containsExactly("sv1-194-small", "sve-2-small", "sv3-26-small")
+  }
+
+  @Test
+  fun aChangeThatChangesNothingStoresNothing() = deckTest { repository, databases ->
+    databases.userWriter.write {
+      boosterPackQueries.upsert(Booster_packs("empty", Game.Pokemon, "Pack", now, now, null))
+    }
+    val draft = repository.createDraft(Game.Pokemon)
+    val stored = repository.import(Game.Pokemon, "Deck", listOf(switch.toCard().stack(1)))
+    val before = repository.observeDeck(stored).first()
+    pass(1.minutes)
+
+    listOf(draft, stored).forEach { id ->
+      assertThat(repository.edit(id) { it.copy(id = "other") }).isFalse()
+      assertThat(repository.addCards(id, emptyList())).isFalse()
+      assertThat(repository.addBoosterPack(id, "empty")).isFalse()
+      assertThat(repository.removeCopies(id, charmander.toCard().key)).isFalse()
+      assertThat(repository.removeCard(id, charmander.toCard().key)).isFalse()
+      assertThat(repository.removeCard(id, switch.toCard().key, board = "sideboard")).isFalse()
+    }
+
+    assertThat(repository.observeDecks().first().map { it.deck }).containsExactly(before)
+    assertThat(repository.observeDeck(draft).first()).isNotNull()
+  }
+
+  @Test
   fun copiesAreRemovedFromOneBoardAndACardCanBeAddedAgain() = deckTest { repository, _ ->
     val id = repository.createDraft(Game.Pokemon)
     val card = charmander.toCard()

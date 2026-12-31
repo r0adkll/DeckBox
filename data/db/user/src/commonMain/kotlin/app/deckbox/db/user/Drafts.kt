@@ -29,6 +29,8 @@ class Drafts<T : Any> {
     .flatMapLatest(observeStored)
     .distinctUntilChanged()
 
+  operator fun get(id: String): T? = rows.value[id]
+
   fun add(id: String, row: T) = rows.update { it + (id to row) }
 
   fun remove(id: String) = rows.update { it - id }
@@ -48,6 +50,15 @@ class Drafts<T : Any> {
     }
     return row
   }
+}
+
+/**
+ * When each of [size] cards that are added now was created: after [existing], and each later than the one before. Cards
+ * are listed by it, and their ids cannot order them, because a card that is added again keeps its id.
+ */
+fun creationTimes(size: Int, now: Instant, existing: List<Instant>): List<Instant> {
+  val first = existing.maxOrNull()?.let(now::after) ?: now
+  return List(size) { first + it.milliseconds }
 }
 
 /** This time, or just after [previous] if the clock has not moved on since, so that two changes never share a time. */

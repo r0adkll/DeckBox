@@ -91,7 +91,7 @@ class UpsertTest : UserDatabaseTestCase() {
 
     db.deckCardQueries.add(testDeckCard(Charizard, count = 1, id = "third", now = T2))
     assertThat(db.deckCardQueries.selectByDeck("deck").executeAsList())
-      .containsExactly(testDeckCard(Charizard, count = 1).copy(updated_at = T2))
+      .containsExactly(testDeckCard(Charizard, count = 1, now = T2))
   }
 
   @Test
@@ -116,7 +116,7 @@ class UpsertTest : UserDatabaseTestCase() {
 
     db.boosterPackCardQueries.add(testPackCard(Charizard, count = 1, id = "third", now = T2))
     assertThat(db.boosterPackCardQueries.selectByBoosterPack("pack").executeAsList())
-      .containsExactly(testPackCard(Charizard, count = 1).copy(updated_at = T2))
+      .containsExactly(testPackCard(Charizard, count = 1, now = T2))
   }
 
   @Test
@@ -153,7 +153,7 @@ class UpsertTest : UserDatabaseTestCase() {
 
     db.favoriteQueries.upsert(testFavorite(Charizard, now = T2))
     assertThat(db.favoriteQueries.selectAll().executeAsList())
-      .containsExactly(testFavorite(Charizard).copy(updated_at = T2))
+      .containsExactly(testFavorite(Charizard, now = T2))
   }
 
   @Test

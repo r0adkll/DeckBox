@@ -88,6 +88,40 @@ class DatabaseUserBoosterPackRepositoryTest {
   }
 
   @Test
+  fun aCardAddedAgainComesLast_alsoTogetherWithANewOne() = packTest { repository, _ ->
+    val mew = testPokemonCard("base1-151", "Mew")
+    val id = repository.createDraft(Game.Pokemon)
+    repository.addCards(id, listOf(pikachu.stack(1), charizard.stack(1)))
+
+    repository.removeCopies(id, pikachu.key)
+    repository.addCards(id, listOf(pikachu.stack(1)))
+    assertThat(repository.observeCards(id).first()).containsExactly(charizard.stack(1), pikachu.stack(1))
+
+    repository.removeCopies(id, charizard.key)
+    repository.addCards(id, listOf(mew.stack(1), charizard.stack(1)))
+    assertThat(repository.observeCards(id).first())
+      .containsExactly(pikachu.stack(1), mew.stack(1), charizard.stack(1))
+  }
+
+  @Test
+  fun aChangeThatChangesNothingStoresNothing() = packTest { repository, _ ->
+    val draft = repository.createDraft(Game.Pokemon)
+    val stored = repository.createDraft(Game.Pokemon)
+    repository.rename(stored, "Starters")
+    val before = repository.observeBoosterPack(stored).first()
+    time.now = LocalDateTime(2024, 1, 2, 0, 0)
+
+    assertThat(repository.rename(stored, "Starters")).isFalse()
+    listOf(draft, stored).forEach { id ->
+      assertThat(repository.addCards(id, emptyList())).isFalse()
+      assertThat(repository.removeCopies(id, pikachu.key)).isFalse()
+    }
+
+    assertThat(repository.observeBoosterPacks().first().map { it.boosterPack }).containsExactly(before)
+    assertThat(repository.observeBoosterPack(draft).first()).isNotNull()
+  }
+
+  @Test
   fun cardsAreAddedTogetherOrNotAtAll() = packTest { repository, databases ->
     val id = repository.createDraft(Game.Pokemon)
     val unreadable = charizard.copy(attributes = CardAttributes.Unreadable)

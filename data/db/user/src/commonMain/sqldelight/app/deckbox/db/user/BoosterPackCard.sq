@@ -16,19 +16,22 @@ CREATE TABLE booster_pack_cards (
 -- For deleting snapshots, which looks up the rows of a card. The unique key starts with the parent, so it does not help.
 CREATE INDEX booster_pack_cards_card_key ON booster_pack_cards(card_key);
 
--- Sets the count. A row already in this slot, soft-deleted or not, keeps its `id` and `created_at`.
+-- Sets the count. A row already in this slot keeps its `id` and `created_at`. A soft-deleted one is revived with its `id`
+-- and takes the new `created_at`, as if the purge had removed it.
 upsert:
 INSERT INTO booster_pack_cards VALUES ?
 ON CONFLICT(booster_pack_id, card_key) DO UPDATE SET
   count = excluded.count,
+  created_at = CASE WHEN booster_pack_cards.deleted_at IS NULL THEN booster_pack_cards.created_at ELSE excluded.created_at END,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at;
 
--- Adds to the count. A soft-deleted row is revived and starts again from the added count.
+-- Adds to the count. A soft-deleted row is revived as in `upsert`, and starts again from the added count.
 add:
 INSERT INTO booster_pack_cards VALUES ?
 ON CONFLICT(booster_pack_id, card_key) DO UPDATE SET
   count = CASE WHEN booster_pack_cards.deleted_at IS NULL THEN booster_pack_cards.count ELSE 0 END + excluded.count,
+  created_at = CASE WHEN booster_pack_cards.deleted_at IS NULL THEN booster_pack_cards.created_at ELSE excluded.created_at END,
   updated_at = excluded.updated_at,
   deleted_at = NULL;
 

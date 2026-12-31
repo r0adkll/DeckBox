@@ -52,6 +52,23 @@ class DatabaseFavoriteRepositoryTest {
   }
 
   @Test
+  fun aCardMarkedAgainIsTheNewest() = favoritesTest { repository, _ ->
+    listOf(charizard, pikachu).forEach {
+      repository.add(it)
+      time.pass(1.minutes)
+    }
+
+    repository.remove(charizard.key)
+    repository.add(charizard)
+    assertThat(repository.observeFavorites().first()).containsExactly(charizard, pikachu)
+
+    // Marking a card that is marked does not move it
+    time.pass(1.minutes)
+    repository.add(pikachu)
+    assertThat(repository.observeFavorites().first()).containsExactly(charizard, pikachu)
+  }
+
+  @Test
   fun moreFavoritesThanOneStatementTakesAreAllListed() = favoritesTest { repository, _ ->
     val cards = (1..1_001).map { testPokemonCard("base1-$it") }
     cards.forEach { repository.add(it) }

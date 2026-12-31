@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @SingleIn(UserScope::class)
@@ -45,6 +47,9 @@ class DatabaseUserCardRepository(
 ) : UserCardRepository {
 
   private val isKeeping = MutableStateFlow(false)
+
+  /** Makes reading the catalog and writing the snapshots one step, so that an older read is never written last. */
+  private val refreshing = Mutex()
 
   override fun observeCard(key: CardKey): Flow<Card?> = reader.observeCard(key)
 
@@ -67,10 +72,12 @@ class DatabaseUserCardRepository(
     keys.chunked(BATCH_SIZE).flatMap { batch ->
       val held = reader.read { userCardQueries.selectByKeys(batch).executeAsList() }.map { it.card_key }
       if (held.isEmpty()) return@flatMap emptyList()
-      val cards = catalog.observeCards(held).first().map { it.card }
-      writer.write {
-        val now = fatherTime.nowInstant()
-        cards.filter { refreshSnapshot(it, now) }.map { it.key }
+      refreshing.withLock {
+        val cards = catalog.observeCards(held).first().map { it.card }
+        writer.write {
+          val now = fatherTime.nowInstant()
+          cards.filter { refreshSnapshot(it, now) }.map { it.key }
+        }
       }
     }.toSet()
 

@@ -19,6 +19,7 @@ import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
 import app.deckbox.db.user.User_cards
 import app.deckbox.db.user.after
+import app.deckbox.db.user.creationTimes
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
@@ -103,51 +104,41 @@ class DatabaseUserDeckRepository(
   override fun clearDrafts() = drafts.clear()
 
   override suspend fun edit(deckId: String, change: (Deck) -> Deck): Boolean = writer.write {
-    changeDeck(deckId) { deck, now ->
-      val changed = change(deck.toDomain())
-      deckQueries.upsert(
-        deck.copy(
-          name = changed.name,
-          description = changed.description,
-          tags = changed.tags,
-          format = changed.format,
-          updated_at = now,
-        ),
-      )
-    }
+    val deck = storedOrDraft(deckId) ?: return@write false
+    val changed = change(deck.toDomain())
+    val edited = deck.copy(
+      name = changed.name,
+      description = changed.description,
+      tags = changed.tags,
+      format = changed.format,
+    )
+    if (edited == deck) return@write false
+    changeDeck(deck) { now -> deckQueries.upsert(edited.copy(updated_at = now)) }
   }
 
   override suspend fun addCards(deckId: String, cards: List<Stacked<Card>>, board: String): Boolean = writer.write {
-    changeDeck(deckId) { deck, now -> add(deck, cards, board, now) }
+    val deck = storedOrDraft(deckId) ?: return@write false
+    if (cards.isEmpty()) return@write false
+    changeDeck(deck) { now -> add(deck, cards, board, now) }
   }
 
   override suspend fun addBoosterPack(deckId: String, boosterPackId: String, board: String): Boolean = writer.write {
     val pack = boosterPackQueries.selectById(boosterPackId).executeAsOneOrNull() ?: return@write false
-    changeDeck(deckId) { deck, now ->
-      require(pack.game == deck.game) { "A ${pack.game} pack cannot be added to a ${deck.game} deck" }
-      // The pack's cards have snapshots already
-      boosterPackCardQueries.selectByBoosterPack(boosterPackId).executeAsList().forEach {
-        deckCardQueries.add(newCard(deck.id, it.card_key, board, it.count, now))
-      }
-    }
+    val deck = storedOrDraft(deckId) ?: return@write false
+    require(pack.game == deck.game) { "A ${pack.game} pack cannot be added to a ${deck.game} deck" }
+    // Their snapshots are there already
+    val cards = boosterPackCardQueries.selectByBoosterPack(boosterPackId).executeAsList()
+    if (cards.isEmpty()) return@write false
+    changeDeck(deck) { now -> addRows(deckId, cards.map { NewCard(it.card_key, board, it.count) }, now) }
   }
 
   override suspend fun removeCopies(deckId: String, card: CardKey, count: Int, board: String): Boolean = writer.write {
     require(count > 0) { "Cannot remove $count copies" }
-    changeDeck(deckId) { deck, now ->
-      val held = deckCardQueries.selectByDeck(deck.id).executeAsList().find { it.card_key == card && it.board == board }
-      if (held != null && held.count > count) {
-        deckCardQueries.upsert(held.copy(count = held.count - count, updated_at = now))
-      } else {
-        deckCardQueries.softDelete(now = now, deck_id = deck.id, card_key = card, board = board)
-      }
-    }
+    remove(deckId, card, count, board)
   }
 
   override suspend fun removeCard(deckId: String, card: CardKey, board: String): Boolean = writer.write {
-    changeDeck(deckId) { deck, now ->
-      deckCardQueries.softDelete(now = now, deck_id = deck.id, card_key = card, board = board)
-    }
+    remove(deckId, card, count = Int.MAX_VALUE, board)
   }
 
   override suspend fun import(game: Game, name: String, cards: List<Stacked<Card>>): String = writer.write {
@@ -163,9 +154,8 @@ class DatabaseUserDeckRepository(
     val now = fatherTime.nowInstant()
     val copy = deck.copy(id = newId(), created_at = now, updated_at = now)
     deckQueries.upsert(copy)
-    deckCardQueries.selectByDeck(deckId).executeAsList().forEach {
-      deckCardQueries.add(newCard(copy.id, it.card_key, it.board, it.count, now))
-    }
+    val cards = deckCardQueries.selectByDeck(deckId).executeAsList()
+    addRows(copy.id, cards.map { NewCard(it.card_key, it.board, it.count) }, now)
     copy.id
   }
 
@@ -174,19 +164,36 @@ class DatabaseUserDeckRepository(
     drafts.remove(deckId)
   }
 
+  private fun UserDatabase.storedOrDraft(deckId: String): Decks? =
+    deckQueries.selectById(deckId).executeAsOneOrNull() ?: drafts[deckId]
+
   /**
-   * Runs [block] on the stored deck, storing it first if it is a draft. Returns false if it is neither.
+   * Runs [block], storing [deck] first if it is a draft. Call it only if there is something to change. Returns false if
+   * the draft was cleared meanwhile.
    *
    * The time is always later than the deck's last change, because results are kept by it. See [DeckChecks.Version].
    */
-  private fun UserDatabase.changeDeck(deckId: String, block: UserDatabase.(Decks, Instant) -> Unit): Boolean {
-    val deck = deckQueries.selectById(deckId).executeAsOneOrNull()
-      ?: drafts.store(this, deckId) { deckQueries.upsert(it) }
-      ?: return false
+  private fun UserDatabase.changeDeck(deck: Decks, block: UserDatabase.(Instant) -> Unit): Boolean {
+    if (deckQueries.selectById(deck.id).executeAsOneOrNull() == null) {
+      drafts.store(this, deck.id) { deckQueries.upsert(it) } ?: return false
+    }
     val now = fatherTime.nowInstant().after(deck.updated_at)
-    block(deck, now)
-    deckQueries.touch(now = now, id = deckId)
+    block(now)
+    deckQueries.touch(now = now, id = deck.id)
     return true
+  }
+
+  private fun UserDatabase.remove(deckId: String, card: CardKey, count: Int, board: String): Boolean {
+    val deck = storedOrDraft(deckId) ?: return false
+    val held = deckCardQueries.selectByDeck(deckId).executeAsList().find { it.card_key == card && it.board == board }
+      ?: return false
+    return changeDeck(deck) { now ->
+      if (held.count > count) {
+        deckCardQueries.upsert(held.copy(count = held.count - count, updated_at = now))
+      } else {
+        deckCardQueries.softDelete(now = now, deck_id = deckId, card_key = card, board = board)
+      }
+    }
   }
 
   private fun UserDatabase.add(deck: Decks, cards: List<Stacked<Card>>, board: String, now: Instant) {
@@ -194,9 +201,29 @@ class DatabaseUserDeckRepository(
       require(card.game == deck.game) { "${card.key.value} cannot be added to a ${deck.game} deck" }
       require(count > 0) { "Cannot add $count copies of ${card.key.value}" }
       ensureSnapshot(card, now)
-      deckCardQueries.add(newCard(deck.id, card.key, board, count, now))
+    }
+    addRows(deck.id, cards.map { (card, count) -> NewCard(card.key, board, count) }, now)
+  }
+
+  private fun UserDatabase.addRows(deckId: String, cards: List<NewCard>, now: Instant) {
+    val existing = deckCardQueries.selectByDeck(deckId).executeAsList().map { it.created_at }
+    cards.zip(creationTimes(cards.size, now, existing)).forEach { (card, createdAt) ->
+      deckCardQueries.add(
+        Deck_cards(
+          id = newId(),
+          deck_id = deckId,
+          card_key = card.key,
+          board = card.board,
+          count = card.count,
+          created_at = createdAt,
+          updated_at = now,
+          deleted_at = null,
+        ),
+      )
     }
   }
+
+  private class NewCard(val key: CardKey, val board: String, val count: Int)
 
   /** A deck with its cards, read in one transaction. A draft has no cards. */
   private class StoredDeck(
@@ -260,17 +287,5 @@ private fun newDeck(id: String, game: Game, name: String?, now: Instant) = Decks
   deleted_at = null,
 )
 
-private fun newCard(deckId: String, card: CardKey, board: String, count: Int, now: Instant) = Deck_cards(
-  id = newId(),
-  deck_id = deckId,
-  card_key = card,
-  board = board,
-  count = count,
-  created_at = now,
-  updated_at = now,
-  deleted_at = null,
-)
-
-/** Version 7 ids sort by when they were made, which keeps the order of cards that are added together. */
 @OptIn(ExperimentalUuidApi::class)
-private fun newId(): String = Uuid.generateV7().toString()
+private fun newId(): String = Uuid.random().toString()
