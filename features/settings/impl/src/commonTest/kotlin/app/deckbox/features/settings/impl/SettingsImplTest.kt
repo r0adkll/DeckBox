@@ -28,7 +28,7 @@ class SettingsImplTest {
 
   private val scope = CoroutineScope(Dispatchers.Unconfined + Job())
   private val app = MapSettings()
-  private val session = SessionSettingsImpl(app, scope)
+  private val session = SessionSettingsImpl(app, scope, flusher = {})
   private val theme = ThemeSettingsImpl(app, scope)
   private val display = displaySettings()
 
@@ -45,8 +45,8 @@ class SettingsImplTest {
     val id = session.anonymousSessionId
 
     assertThat(session.anonymousSessionId).isEqualTo(id)
-    assertThat(SessionSettingsImpl(app, scope).anonymousSessionId).isEqualTo(id)
-    assertThat(SessionSettingsImpl(MapSettings(), scope).anonymousSessionId).isNotEqualTo(id)
+    assertThat(SessionSettingsImpl(app, scope, flusher = {}).anonymousSessionId).isEqualTo(id)
+    assertThat(SessionSettingsImpl(MapSettings(), scope, flusher = {}).anonymousSessionId).isNotEqualTo(id)
   }
 
   @Test
