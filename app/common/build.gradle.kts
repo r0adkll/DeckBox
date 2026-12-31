@@ -35,6 +35,8 @@ kotlin {
 
         api(projects.features.sharing.impl)
 
+        api(projects.features.settings.impl)
+
         // Game Modules
         api(projects.games.pokemon.impl)
         api(projects.games.pokemon.ui)

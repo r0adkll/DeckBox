@@ -3,12 +3,11 @@ package app.deckbox.ui.browse
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
-import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.stack
-import app.deckbox.core.settings.PokemonGridStyle
+import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.cards.api.model.CardQuery
@@ -19,6 +18,7 @@ import app.deckbox.features.cards.test.FakeSubtypeStore
 import app.deckbox.features.cards.test.paging.FakeCardPagingSourceFactory
 import app.deckbox.features.cards.test.paging.FakeCardRemoteMediatorFactory
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
+import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.ui.filter.BrowseFilterPresenter
 import app.deckbox.ui.filter.FilterUiEvent
 import app.deckbox.ui.filter.spec.Attribute
@@ -54,7 +54,7 @@ class BrowsePresenterTest {
   private val expansionsRepository = FakeExpansionsRepository()
   private val rarityStore = FakeRarityStore(listOf("Common", "Rare Holo"))
   private val subtypeStore = FakeSubtypeStore(listOf("Basic", "Stage 1"))
-  private val settings = FakeDeckBoxSettings()
+  private val settings = FakeDisplaySettings()
 
   private fun presenter(screen: BrowseScreen = BrowseScreen()) = BrowsePresenter(
     navigator = navigator,
@@ -82,7 +82,7 @@ class BrowsePresenterTest {
     assertThat(state.isEditing).isFalse()
     assertThat(state.query).isNull()
     assertThat(state.countState).isNull()
-    assertThat(state.cardGridStyle).isEqualTo(PokemonGridStyle.Small)
+    assertThat(state.cardGridStyle).isEqualTo(CardGridStyle.Small)
     assertThat(state.filterUiState.filter).isEqualTo(SearchFilter())
     assertThat(remoteMediatorFactory.queries).containsExactly(defaultQuery)
   }
@@ -106,10 +106,10 @@ class BrowsePresenterTest {
 
       expansionsRepository.expansions.value = Result.failure(IllegalStateException("failed to load"))
       advanceUntilIdle()
-      state.eventSink(BrowseUiEvent.GridStyleChanged(PokemonGridStyle.Large))
+      state.eventSink(BrowseUiEvent.GridStyleChanged(CardGridStyle.Large))
 
       val updated = awaitSettledItem(this@runTest)
-      assertThat(updated.cardGridStyle).isEqualTo(PokemonGridStyle.Large)
+      assertThat(updated.cardGridStyle).isEqualTo(CardGridStyle.Large)
       assertThat(updated.filterUiState.expansions).isEmpty()
       cancelAndIgnoreRemainingEvents()
     }
@@ -234,7 +234,7 @@ class BrowsePresenterTest {
   fun keepsThePagerWhenTheQueryIsUnchanged() = runTest {
     presenter().test {
       val state = awaitSettledItem(this@runTest)
-      state.eventSink(BrowseUiEvent.GridStyleChanged(PokemonGridStyle.Large))
+      state.eventSink(BrowseUiEvent.GridStyleChanged(CardGridStyle.Large))
 
       assertThat(awaitSettledItem(this@runTest).cardsPager).isSameInstanceAs(state.cardsPager)
       cancelAndIgnoreRemainingEvents()
@@ -297,10 +297,10 @@ class BrowsePresenterTest {
   @Test
   fun changingTheGridStyleSavesAndShowsIt() = runTest {
     presenter().test {
-      awaitSettledItem(this@runTest).eventSink(BrowseUiEvent.GridStyleChanged(PokemonGridStyle.Compact))
+      awaitSettledItem(this@runTest).eventSink(BrowseUiEvent.GridStyleChanged(CardGridStyle.Compact))
 
-      assertThat(awaitSettledItem(this@runTest).cardGridStyle).isEqualTo(PokemonGridStyle.Compact)
-      assertThat(settings.browseCardGridStyle).isEqualTo(PokemonGridStyle.Compact)
+      assertThat(awaitSettledItem(this@runTest).cardGridStyle).isEqualTo(CardGridStyle.Compact)
+      assertThat(settings.browseCardGridStyle).isEqualTo(CardGridStyle.Compact)
       cancelAndIgnoreRemainingEvents()
     }
   }

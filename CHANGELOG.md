@@ -30,6 +30,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The app entry points moved to `app/android`, `app/desktop` and `app/ios`, with their shared code in `app/common`
 - The iOS app now requires iOS 17.5 or newer
 - Each feature's `api` module now holds its own screen keys, which extend `BaseScreen`. Saved navigation state from earlier builds cannot be restored.
+- Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 
 ### Deprecated
 

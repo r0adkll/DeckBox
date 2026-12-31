@@ -8,11 +8,14 @@ import app.deckbox.core.time.GrandFatherTime
 import app.deckbox.games.api.GameDefinition
 import app.deckbox.games.api.ui.GameUi
 import app.deckbox.shared.initializer.AppInitializers
+import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 
 interface SharedAppComponent : CoreComponent
 
@@ -37,6 +40,13 @@ interface CoreComponent {
     computation = Dispatchers.Default,
     main = Dispatchers.Main,
   )
+
+  @ForScope(AppScope::class)
+  @SingleIn(AppScope::class)
+  @Provides
+  fun provideApplicationCoroutineScope(
+    dispatcherProvider: DispatcherProvider,
+  ): CoroutineScope = CoroutineScope(SupervisorJob() + dispatcherProvider.computation)
 
   @SingleIn(AppScope::class)
   @Provides

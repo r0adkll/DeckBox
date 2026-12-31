@@ -7,12 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.Stacked
-import app.deckbox.core.settings.PokemonGridStyle
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery
@@ -20,6 +18,7 @@ import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.ui.filter.BrowseFilterPresenter
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
@@ -46,7 +45,7 @@ class BrowsePresenter(
   private val deckBuilderRepository: DeckBuilderRepository,
   private val boosterPackRepository: BoosterPackRepository,
   private val filterPresenter: BrowseFilterPresenter,
-  private val settings: DeckBoxSettings,
+  private val settings: DisplaySettings,
 ) : Presenter<BrowseUiState> {
 
   @OptIn(FlowPreview::class)
@@ -109,7 +108,7 @@ class BrowsePresenter(
 
     val gridStyle by remember {
       settings.observeBrowseCardGridStyle()
-    }.collectAsRetainedState(PokemonGridStyle.Small)
+    }.collectAsRetainedState()
 
     return BrowseUiState(
       isEditing = screen.deckId != null || screen.packId != null,

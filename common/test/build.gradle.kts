@@ -8,7 +8,6 @@ kotlin {
     commonMain {
       dependencies {
         api(projects.core)
-        api(projects.common.settings)
         api(projects.data.db)
         api(libs.assertk)
         api(libs.kotlinx.coroutines.test)

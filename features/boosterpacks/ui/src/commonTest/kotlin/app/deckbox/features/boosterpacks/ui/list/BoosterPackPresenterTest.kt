@@ -2,7 +2,6 @@ package app.deckbox.features.boosterpacks.ui.list
 
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.model.BoosterPack
@@ -16,6 +15,7 @@ import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
+import app.deckbox.features.settings.test.FakeDisplaySettings
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -35,7 +35,7 @@ class BoosterPackPresenterTest {
   private val navigator = FakeNavigator(BoosterPackScreen())
   private val boosterPackRepository = FakeBoosterPackRepository()
   private val deckBuilderRepository = FakeDeckBuilderRepository()
-  private val settings = FakeDeckBoxSettings()
+  private val settings = FakeDisplaySettings()
 
   private val presenter = BoosterPackPresenter(
     navigator = navigator,

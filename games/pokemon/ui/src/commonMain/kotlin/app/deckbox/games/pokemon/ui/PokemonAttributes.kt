@@ -181,7 +181,8 @@ private fun Fact(name: String, content: @Composable () -> Unit) {
 /** Symbols that grow with the user's font size, as the text beside them does. */
 @Composable
 private fun SymbolRow(tokens: List<String>) {
-  val size = with(LocalDensity.current) { 20.sp.toDp() }
+  // By way of pixels, because lint takes the direct conversion for a library-internal one
+  val size = with(LocalDensity.current) { 20.sp.toPx().toDp() }
   Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
     tokens.forEach { PokemonSymbol(it, Modifier.size(size)) }
   }
