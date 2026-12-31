@@ -25,9 +25,12 @@ buildCache {
 }
 
 rootProject.name = "DeckBox"
-include(":androidApp")
-include(":desktopApp")
-include(":shared")
+include(
+  ":app:android",
+  ":app:common",
+  ":app:desktop",
+  ":app:ios",
+)
 include(":core")
 include(
   ":common:screens",

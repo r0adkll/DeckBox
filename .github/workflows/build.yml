@@ -85,11 +85,11 @@ jobs:
       - name: Build Android App (skipping benchmark variant)
         run: |
           ./gradlew \
-            :androidApp:bundle \
-            :androidApp:build \
+            :app:android:bundle \
+            :app:android:build \
             lint \
-            -x :androidApp:assemble \
-            -x :androidApp:bundle
+            -x :app:android:assemble \
+            -x :app:android:bundle
 
       - name: Run Android host tests
         run: ./gradlew testAndroidHostTest
@@ -121,7 +121,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-build-outputs
-          path: androidApp/build/outputs
+          path: app/android/build/outputs
 
       - name: Upload reports
         if: always()
@@ -165,14 +165,14 @@ jobs:
           cache-disabled: true
 
       - name: Build Desktop App
-        run: ./gradlew jvmTest :desktopApp:packageDistributionForCurrentOS
+        run: ./gradlew jvmTest :app:desktop:packageDistributionForCurrentOS
 
       - name: Upload build outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-build-binaries
-          path: desktopApp/build/compose/binaries
+          path: app/desktop/build/compose/binaries
 
       - name: Upload reports
         if: always()
@@ -216,7 +216,7 @@ jobs:
           cache-disabled: true
 
       - name: Run iOS simulator tests and link the framework
-        run: ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+        run: ./gradlew iosSimulatorArm64Test :app:ios:linkDebugFrameworkIosSimulatorArm64
 
       - name: Upload reports
         if: always()

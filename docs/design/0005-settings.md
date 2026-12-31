@@ -561,7 +561,7 @@ All of this is *unverified* until the checks below are run on real machines.
 
 **Packaging and signing**
 
-- The desktop app is built with the Compose Gradle plugin's native distributions (`jpackage` underneath). `desktopApp/build.gradle.kts` configures no signing today.
+- The desktop app is built with the Compose Gradle plugin's native distributions (`jpackage` underneath). `app/desktop/build.gradle.kts` configures no signing today.
 - **A Keychain item is tied to the program that created it.** For a build signed with a stable Developer ID identity, updates of the app keep access without a prompt. An unsigned or ad-hoc-signed build is identified by its code hash, so every new build makes macOS ask again *(unverified on this app)*.
 - **So the macOS store needs a signed build.** The Compose plugin can sign and notarise (`nativeDistributions.macOS.signing` and `notarization`), given a Developer ID Application certificate and an Apple developer account. The maintainer has both available (round 8). Setting them up is a maintainer action, item D6 on the switch-over scope list.
 - **A setup wizard comes first.** An interactive script, prepared for the maintainer, walks through creating and exporting the certificate, storing the notarisation credentials, the Gradle signing configuration and the CI secrets. It is a deliverable that precedes D6, and it writes no secret into the repository.

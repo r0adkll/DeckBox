@@ -4,6 +4,8 @@ Surveyed 2026-12-29 on branch `modern` at commit `e7274cad`, before the moderniz
 
 **Note, 2026-12-29.** Two later changes make paths in this snapshot differ from the code. #420 removed the tournaments and playtest features. #421 renamed the `public` modules to `api` and moved the source directories with literal dots in their names to ordinary package paths. The snapshot below is left as it was taken.
 
+**Note, 2026-12-30.** #410 moved `androidApp` to `app/android`, `desktopApp` to `app/desktop`, `shared` to `app/common` and `app/ios`, and `iosApp` to `app/ios`. The snapshot still uses the old paths.
+
 **How to read this.** No builds were run and nothing was changed. Read-only `gh` queries were used for CI, PRs and issues. Markings:
 
 - **[V]**: read in source or CI output.
