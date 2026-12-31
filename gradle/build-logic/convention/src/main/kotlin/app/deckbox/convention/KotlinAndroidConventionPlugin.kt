@@ -6,13 +6,10 @@ package app.deckbox.convention
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
+/** AGP 9 compiles Kotlin itself, so there is no Kotlin Android plugin to apply. */
 class KotlinAndroidConventionPlugin : Plugin<Project> {
   override fun apply(target: Project) {
     with(target) {
-      with(pluginManager) {
-        apply("org.jetbrains.kotlin.android")
-      }
-
       configureKotlin()
     }
   }

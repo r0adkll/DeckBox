@@ -3,6 +3,7 @@
 
 package app.deckbox.convention
 
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -24,8 +25,22 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
       applyDefaultHierarchyTemplate()
 
       jvm()
-      if (pluginManager.hasPlugin("com.android.library")) {
-        androidTarget()
+      if (pluginManager.hasPlugin("com.android.kotlin.multiplatform.library")) {
+        extensions.configure<KotlinMultiplatformAndroidLibraryExtension>("android") {
+          namespace = androidNamespace(target.path)
+          compileSdk {
+            version = release(Versions.compileSdk) { minorApiLevel = Versions.compileSdkMinor }
+          }
+          minSdk = Versions.minSdk
+          // Compose Multiplatform resources need this on Android
+          androidResources { enable = true }
+
+          // Runs commonTest on Android too, with the testAndroidHostTest task. Host tests are off by default.
+          withHostTest {
+            // The Compose runtime calls android.os.Trace, which is not implemented in host tests
+            isReturnDefaultValues = true
+          }
+        }
       }
 
       listOf(
@@ -80,6 +95,8 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
               // https://youtrack.jetbrains.com/issue/KT-57914
               val projectPath = this@with.path.substring(1).replace(":", "_")
               this as KotlinCompileCommon
+              // Deprecated without a replacement for metadata compilations
+              @Suppress("DEPRECATION")
               moduleName.set("${projectPath}_commonMain")
             }
           }

@@ -11,19 +11,14 @@ java {
   }
 }
 
-kotlin {
-  compilerOptions {
-    // Gradle 8.14 compiles this build with its own Kotlin 2.0, which refuses to read the metadata of Metro's and
-    // Kotlin's Gradle plugins. Gradle 9 does not need this: https://github.com/r0adkll/DeckBox/issues/408
-    freeCompilerArgs.add("-Xskip-metadata-version-check")
-  }
-}
-
 dependencies {
   compileOnly(libs.android.gradlePlugin)
   compileOnly(libs.composeMultiplatform.gradlePlugin)
   compileOnly(libs.kotlin.gradlePlugin)
   implementation(libs.metro.gradlePlugin)
+
+  testImplementation(libs.junit)
+  testImplementation(libs.kotlin.test)
 }
 
 gradlePlugin {
@@ -76,6 +71,11 @@ gradlePlugin {
     register("androidTest") {
       id = "app.deckbox.android.test"
       implementationClass = "app.deckbox.convention.AndroidTestConventionPlugin"
+    }
+
+    register("parcelize") {
+      id = "app.deckbox.parcelize"
+      implementationClass = "app.deckbox.convention.ParcelizeConventionPlugin"
     }
   }
 }

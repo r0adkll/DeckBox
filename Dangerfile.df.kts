@@ -45,7 +45,7 @@ danger(args) {
     val moduleLintFilesPaths = find(
       projectDir = ".",
       "lint-results-debug.xml",
-      "lint-results-release.xml",
+      "lint-results-androidMain.xml",
     ).toTypedArray()
 
     reportDistinct(*moduleLintFilesPaths)

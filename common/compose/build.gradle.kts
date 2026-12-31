@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
   sourceSets {
-    val commonMain by getting {
+    commonMain {
       dependencies {
         api(projects.core)
         api(projects.common.screens)
@@ -37,14 +37,11 @@ kotlin {
       }
     }
 
-    val jvmCommon by creating {
-      dependsOn(commonMain)
-
-      dependencies {
-      }
+    val jvmCommon = create("jvmCommon") {
+      dependsOn(commonMain.get())
     }
 
-    val jvmMain by getting {
+    jvmMain {
       dependsOn(jvmCommon)
     }
 
@@ -54,7 +51,7 @@ kotlin {
       }
     }
 
-    val androidMain by getting {
+    androidMain {
       dependsOn(jvmCommon)
 
       dependencies {

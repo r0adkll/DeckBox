@@ -3,33 +3,40 @@
 
 package app.deckbox.convention
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.ApplicationBaseFlavor
+import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 
-fun Project.configureAndroid(computeNamespace: Boolean = true) {
-  android {
+/**
+ * Configures the Android application and test plugins. Library modules use the Android KMP library plugin, which has no
+ * [CommonExtension] and is configured in [KotlinMultiplatformConventionPlugin].
+ */
+internal fun Project.configureAndroid(computeNamespace: Boolean = true) {
+  extensions.configure<CommonExtension> {
     if (computeNamespace) {
-      namespace = "app.deckbox.${path.substring(1).replace(':', '.').replace("-", "_")}"
+      namespace = androidNamespace(path)
     }
-    compileSdkVersion(Versions.compileSdk)
+    compileSdk {
+      version = release(Versions.compileSdk) { minorApiLevel = Versions.compileSdkMinor }
+    }
 
-    defaultConfig {
+    with(defaultConfig) {
       minSdk = Versions.minSdk
-      targetSdk = Versions.targetSdk
+      if (this is ApplicationBaseFlavor) {
+        targetSdk = Versions.targetSdk
+      }
     }
 
     // Source and target compatibility follow the Java toolchain, see Java.kt
-    compileOptions {
+    with(compileOptions) {
       // https://developer.android.com/studio/write/java8-support
       isCoreLibraryDesugaringEnabled = true
     }
 
-    testOptions {
-      // The Compose runtime calls android.os.Trace, which is not implemented in local unit tests
-      unitTests.isReturnDefaultValues = true
-    }
+    // The Compose runtime calls android.os.Trace, which is not implemented in local unit tests
+    testOptions.unitTests.isReturnDefaultValues = true
   }
 
   dependencies {
@@ -38,4 +45,6 @@ fun Project.configureAndroid(computeNamespace: Boolean = true) {
   }
 }
 
-private fun Project.android(action: BaseExtension.() -> Unit) = extensions.configure<BaseExtension>(action)
+/** The namespace of the module at the Gradle [path], for example `app.deckbox.features.decks.public_ui`. */
+internal fun androidNamespace(path: String): String =
+  "app.deckbox.${path.removePrefix(":").replace(':', '.').replace('-', '_')}"

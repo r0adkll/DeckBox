@@ -79,6 +79,9 @@ jobs:
 #        env:
 #          ENCRYPT_KEY: ${{ secrets.ENCRYPT_KEY }}
 
+      - name: Build-logic tests
+        run: ./gradlew -p gradle/build-logic :convention:test
+
       - name: Build Android App (skipping benchmark variant)
         run: |
           ./gradlew \
@@ -87,6 +90,9 @@ jobs:
             lint \
             -x :androidApp:assemble \
             -x :androidApp:bundle
+
+      - name: Run Android host tests
+        run: ./gradlew testAndroidHostTest
 
       - name: Danger Lint
         if: ${{ github.event_name == 'pull_request' }}
