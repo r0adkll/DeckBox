@@ -36,6 +36,7 @@ kotlin {
         api(projects.features.sharing.impl)
 
         api(projects.features.settings.impl)
+        api(projects.features.settings.ui)
 
         // Game Modules
         api(projects.games.pokemon.impl)
@@ -44,7 +45,6 @@ kotlin {
         // UI Modules
         api(projects.ui.browse)
         api(projects.ui.filter)
-        api(projects.ui.settings)
 
         api(libs.compose.runtime)
         api(libs.compose.foundation)

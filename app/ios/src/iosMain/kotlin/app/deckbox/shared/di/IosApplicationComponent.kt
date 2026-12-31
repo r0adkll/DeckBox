@@ -7,6 +7,8 @@ import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
+import app.deckbox.features.settings.api.DataSource
+import app.deckbox.features.settings.api.SettingsCapabilities
 import coil3.PlatformContext
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -39,6 +41,14 @@ interface IosApplicationComponent : SharedAppComponent {
       )
       ?.toIntOrNull()
       ?: 0,
+  )
+
+  @Provides
+  fun provideSettingsCapabilities(): SettingsCapabilities = SettingsCapabilities(
+    dynamicColor = false,
+    dataSource = DataSource.Backend(host = "api.deckboxtcg.app"),
+    keyEntry = false,
+    shareExport = true,
   )
 
   @Provides

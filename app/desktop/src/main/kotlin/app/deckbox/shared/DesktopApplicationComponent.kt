@@ -9,6 +9,8 @@ import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.features.settings.api.DataSource
+import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
 import dev.zacsweers.metro.DependencyGraph
@@ -27,6 +29,14 @@ interface DesktopApplicationComponent : SharedAppComponent {
     flavor = Flavor.Standard,
     versionName = "1.0.0",
     versionCode = 1,
+  )
+
+  @Provides
+  fun provideSettingsCapabilities(): SettingsCapabilities = SettingsCapabilities(
+    dynamicColor = false,
+    dataSource = DataSource.Direct,
+    keyEntry = true,
+    shareExport = false,
   )
 
   @SingleIn(AppScope::class)

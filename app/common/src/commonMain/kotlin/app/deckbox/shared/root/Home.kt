@@ -57,14 +57,15 @@ import app.deckbox.common.compose.navigation.LocalDetailNavigation
 import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.screens.RootScreen
-import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.extensions.fluentIf
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.shared.navigator.MainDetailNavigator
 import app.deckbox.shared.navigator.OpenUrlNavigator
+import app.deckbox.shared.navigator.openSettings
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.NavigableCircuitContent
@@ -122,6 +123,10 @@ internal fun Home(
 
   val rootScreen by remember(backstack) {
     derivedStateOf { backstack.last().screen }
+  }
+
+  val isSettingsOpen by remember(backstack) {
+    derivedStateOf { backstack.topRecord?.screen is SettingsScreen }
   }
 
   val rootDetailScreen by remember(detailBackStack) {
@@ -196,9 +201,11 @@ internal fun Home(
         ) {
           if (navigationType == NavigationType.RAIL) {
             HomeNavigationRail(
-              selectedNavigation = rootScreen,
+              selectedNavigation = rootScreen.takeUnless { isSettingsOpen },
               navigationItems = navigationItems,
               onNavigationSelected = { mainDetailNavigator.resetRoot(it) },
+              isSettingsSelected = isSettingsOpen,
+              onSettingsSelected = { mainDetailNavigator.openSettings() },
               onCreateSelected = {
                 // TODO: Nav to deck builder screen
               },
@@ -273,9 +280,11 @@ private fun HomeNavigationBar(
 
 @Composable
 private fun HomeNavigationRail(
-  selectedNavigation: Screen,
+  selectedNavigation: Screen?,
   navigationItems: List<HomeNavigationItem>,
   onNavigationSelected: (Screen) -> Unit,
+  isSettingsSelected: Boolean,
+  onSettingsSelected: () -> Unit,
   onCreateSelected: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -316,8 +325,8 @@ private fun HomeNavigationRail(
         )
       },
       label = { Text(text = stringResource(Res.string.settings)) },
-      selected = false,
-      onClick = { onNavigationSelected(SettingsScreen()) },
+      selected = isSettingsSelected,
+      onClick = onSettingsSelected,
     )
   }
 }

@@ -6,7 +6,6 @@ import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.screens.RootScreen
-import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.games.Game
 import app.deckbox.expansions.screen.ExpansionDetailScreen
@@ -19,6 +18,7 @@ import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import assertk.assertThat
