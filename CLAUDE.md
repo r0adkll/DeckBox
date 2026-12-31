@@ -24,7 +24,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
 - **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient.
-- **Renovate merges by itself.** Minor, patch and digest updates (`renovate.json`) merge without a human or agent review once the required checks pass. Those checks are `code-style`, `android`, `ios-test`, `desktop` and `danger-pr`.
+- **Renovate merges by itself.** Minor, patch and digest updates (`renovate.json`) merge without a human or agent review once the required checks pass. Those checks are `code-style`, `android`, `ios`, `desktop` and `danger-pr`. `ios-test` is not one of them, so an update that breaks only the iOS tests shows up after it merges.
 
 ## Where to look
 
@@ -70,7 +70,7 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:desktop:packageDistributionForCurrentOS
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
-# The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job.
+# The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job, on pull requests and on `modern`.
 # The Xcode build runs Gradle itself, on whatever JDK it finds.
 xcodebuild -project app/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
@@ -80,9 +80,11 @@ Run Gradle on JDK 21.
 
 Known problems with these commands:
 
-- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. The `ios` job builds the simulator app with `xcodebuild` (Debug, unsigned). CI does not link the release framework, build for a device or launch the app.
+- **iOS CI is split.** Pull requests run only `ios`, which builds the simulator app with `xcodebuild` (Debug, unsigned): it compiles the shared main code for iOS and links it, but does not compile or run any iOS test. `ios-test` runs `iosSimulatorArm64Test` and links the debug simulator framework. It runs on every push to `modern`, nightly, and when CI is started by hand. A failure there turns the `modern` run red and opens an issue, or comments on the open one. If you change `iosMain`, or add shared code or tests that may behave differently on Kotlin/Native, run `./gradlew iosSimulatorArm64Test` yourself, or run `gh workflow run build.yml --ref <branch>`.
+- CI does not link the release framework, build for a device or launch the app.
 - Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
 - Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:app:android` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
+- Only runs on `modern` write the CI caches (the Gradle user home with its build cache, and `~/.konan`). Pull requests restore them. The macOS jobs append `.github/ci-macos.gradle.properties` to the runner's Gradle properties, because those runners have 7 GB of memory and the values in `gradle.properties` are for developer machines.
 - The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
