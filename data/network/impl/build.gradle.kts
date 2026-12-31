@@ -12,7 +12,7 @@ buildConfig {
   buildConfigField(
     type = "String",
     name = "POKEMON_TCG_API_KEY",
-    value = "\"${properties["POKEMONTCG_API_KEY"]?.toString() ?: ""}\"",
+    value = "\"${providers.gradleProperty("POKEMONTCG_API_KEY").getOrElse("")}\"",
   )
 }
 

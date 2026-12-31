@@ -23,7 +23,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **Spawned agents.** Agents spawned for this workstream state what they could not verify. They never merge a PR, and they mark a design Accepted only when the coordinator tells them the maintainer has approved it.
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
-- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient: it does not run the Android unit tests or build the iOS app.
+- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient: it does not build the iOS app.
 
 ## Where to look
 
@@ -49,7 +49,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392 to #407 and #412 are done. #407 was hop 2: Kotlin 2.5 and Metro. Libraries are still at the versions Kotlin 2.2 could read; hop 4 (#409) moves them. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #408 and #412 are done. #408 was hop 3: Gradle 9, AGP 9 and the Android KMP library plugin. Libraries are still at the versions Kotlin 2.2 could read; hop 4 (#409) moves them. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -61,7 +61,8 @@ scripts/ktlint --format    # fix in place
 # Tests. See "There are few tests" below for where they are.
 ./gradlew jvmTest
 ./gradlew iosSimulatorArm64Test                       # needs a Mac with an iOS simulator runtime
-./gradlew testDebugUnitTest testReleaseUnitTest       # the shared tests on Android; CI does not run these
+./gradlew testAndroidHostTest                         # the shared tests on Android
+./gradlew -p gradle/build-logic :convention:test       # the convention plugins
 
 # Builds, as CI runs them
 ./gradlew :androidApp:build lint -x :androidApp:assemble -x :androidApp:bundle
@@ -79,8 +80,8 @@ Known problems with these commands:
 
 - The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
 - After a module is removed or renamed, an iOS link can fail with `Unknown dependent library DeckBox...`. Delete the `build/kotlin-native-ic-cache` directories and build again.
-- AGP 8.13's lint and D8 only know Kotlin 2.2 metadata. Lint prints `e: ... Module was compiled with an incompatible version of Kotlin` and D8 warns about `rewriting of Kotlin metadata`, but both succeed, and lint still reports problems. AGP 9 (#408) should end it.
-- The build logic is compiled by Gradle 8.14's own Kotlin 2.0, which needs `-Xskip-metadata-version-check` to read Metro's Gradle plugin. Hop 3 (#408) removes the need for it.
+- Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:androidApp` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
+- The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.
 - `scripts/ktlint` covers `**/src/**/*.kt` and every `*.kts`, including `gradle/build-logic`. It skips `thirdparty/` and `*PagingSource.kt` files under an `impl` directory, as Spotless did. It needs a JDK on the `PATH` and network access on first use.
 - `scripts/pre-push` only runs `scripts/ktlint --check`. It does not stash, reformat or commit, so it is safe with shared worktrees. `./gradlew bootstrap` copies it into `.git/hooks`, which works in the main checkout only, not in a linked worktree. The hook is installed in the shared git directory, so it applies to every linked worktree. Agents do not need the hook: run `scripts/ktlint --check` before pushing.
 - The CI `code-style` job is check-only. It never pushes formatting fixes to a branch.
@@ -92,11 +93,11 @@ Known problems with these commands:
 
 | Area | Today |
 |---|---|
-| Gradle / AGP | 8.14.9 / 8.13.2 |
+| Gradle / AGP | 9.9.4 / 9.5.3. Library modules use `com.android.kotlin.multiplatform.library`; AGP compiles Kotlin itself, so there is no `kotlin-android` plugin |
 | Kotlin | 2.5.0. There is no KSP |
 | Compose Multiplatform | 1.10.3 and Material 3 1.9.0 (versioned separately since 1.9), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin |
 | JDK toolchain | 21 |
-| Android SDK | compile 36, target 36, min 31 |
+| Android SDK | compile 37.1, target 36, min 31. Gradle downloads the platform if it is missing |
 | Presentation | Circuit 0.31.0. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
 | Paging | AndroidX Paging 3.4.2 (multiplatform) |
 | Dates | kotlinx-datetime 0.7.1, with `Instant` and `Clock` from `kotlin.time` |
@@ -132,7 +133,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
 - All Circuit screen keys live in one file in `:common:screens`.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
-- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test}`.
+- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
 
 ### Dependency injection
 
