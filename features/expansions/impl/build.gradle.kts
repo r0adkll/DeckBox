@@ -11,6 +11,7 @@ kotlin {
       dependencies {
         implementation(projects.core)
         implementation(projects.data.db)
+        implementation(projects.data.db.mapping)
         implementation(projects.data.network.api)
 
         api(projects.features.expansions.api)
@@ -23,6 +24,7 @@ kotlin {
     commonTest {
       dependencies {
         implementation(projects.common.test)
+        implementation(projects.data.network.test)
         implementation(libs.bundles.test.common)
         implementation(libs.bundles.test.impl)
       }

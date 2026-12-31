@@ -3,7 +3,7 @@ package app.deckbox.core.pricing
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardVariant
 import app.deckbox.core.cards.Price
-import kotlin.time.Duration.Companion.hours
+import app.deckbox.core.catalog.CatalogFreshness
 import kotlin.time.Instant
 
 /**
@@ -57,10 +57,7 @@ fun Card.cheapestPrice(): CardPrice? {
  *
  * A fetch time after [now], from a device clock that is behind, is not stale.
  */
-fun isStale(fetchedAt: Instant, now: Instant): Boolean = now - fetchedAt > STALE_PRICE_AGE
-
-// Moves to the freshness constants object when #437 adds it.
-private val STALE_PRICE_AGE = 48.hours
+fun isStale(fetchedAt: Instant, now: Instant): Boolean = now - fetchedAt > CatalogFreshness.PriceAgeLabel
 
 private const val NEAR_MINT = "NM"
 

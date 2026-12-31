@@ -1,6 +1,8 @@
 package app.deckbox.db.catalog
 
+import app.cash.turbine.test
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Price
 import app.deckbox.core.games.Game
 import assertk.assertFailure
 import assertk.assertThat
@@ -25,19 +27,38 @@ class SqlDelightCatalogDaoTest {
 
     dao.saveExpansions(Game.Pokemon, "en", listOf(changedExpansionRow), time2)
 
-    assertThat(dao.observeExpansions(Game.Pokemon, "en").first()).containsExactly(changedExpansionRow)
+    assertThat(dao.observeExpansions(Game.Pokemon, "en").first().expansions).containsExactly(changedExpansionRow)
   }
 
   @Test
   fun expansionSyncUpsertChangesItsTime() = testCatalog {
-    assertThat(dao.expansionsFetchedAt(Game.Pokemon, "en")).isNull()
+    assertThat(dao.observeExpansions(Game.Pokemon, "en").first().fetchedAt).isNull()
 
     dao.saveExpansions(Game.Pokemon, "en", emptyList(), time1)
     dao.saveExpansions(Game.Pokemon, "ja", emptyList(), time1)
     dao.saveExpansions(Game.Pokemon, "en", emptyList(), time2)
 
-    assertThat(dao.expansionsFetchedAt(Game.Pokemon, "en")).isEqualTo(time2)
-    assertThat(dao.expansionsFetchedAt(Game.Pokemon, "ja")).isEqualTo(time1)
+    assertThat(dao.observeExpansions(Game.Pokemon, "en").first().fetchedAt).isEqualTo(time2)
+    assertThat(dao.observeExpansions(Game.Pokemon, "ja").first().fetchedAt).isEqualTo(time1)
+  }
+
+  @Test
+  fun aSingleExpansionIsCompleteAndLeavesTheListsTime() = testCatalog {
+    dao.saveExpansions(Game.Pokemon, "en", emptyList(), time1)
+
+    dao.saveExpansion(expansionRow.copy(is_complete = false, fetched_at = time2))
+
+    assertThat(dao.observeExpansion(expansionRow.key).first()).isEqualTo(expansionRow.copy(fetched_at = time2))
+    assertThat(dao.observeExpansions(Game.Pokemon, "en").first().fetchedAt).isEqualTo(time1)
+  }
+
+  @Test
+  fun anEmptyExpansionListIsObservedWhenItIsStored() = testCatalog {
+    dao.observeExpansions(Game.Pokemon, "en").test {
+      assertThat(awaitItem()).isEqualTo(ExpansionList(emptyList(), fetchedAt = null))
+      dao.saveExpansions(Game.Pokemon, "en", emptyList(), time1)
+      assertThat(awaitItem()).isEqualTo(ExpansionList(emptyList(), fetchedAt = time1))
+    }
   }
 
   @Test
@@ -141,6 +162,77 @@ class SqlDelightCatalogDaoTest {
     assertThat(dao.observeCards(listOf(cardRow.key)).first()).isEmpty()
   }
 
+  // Prices without cards
+
+  private val newPrices = VariantPrices(
+    card = cardRow.key,
+    variant = variantRow.name,
+    rawPrices = checkNotNull(changedVariantRow.raw_prices),
+    gradedPrices = emptyList(),
+    fetchedAt = time2,
+    refreshNotBefore = changedVariantRow.prices_refresh_not_before,
+  )
+
+  @Test
+  fun pricesAloneChangeOnlyThePriceColumns() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+
+    dao.savePrices(listOf(newPrices))
+
+    assertThat(db.variants()).containsExactly(
+      variantRow.copy(
+        raw_prices = changedVariantRow.raw_prices,
+        graded_prices = emptyList(),
+        prices_fetched_at = time2,
+        prices_refresh_not_before = changedVariantRow.prices_refresh_not_before,
+      ),
+    )
+    // The new prices hold no unflagged near-mint price
+    assertThat(db.cardsQueries.selectByKeys(listOf(cardRow.key)).executeAsOne())
+      .isEqualTo(cardRow.copy(headline_price = null, headline_currency = null))
+  }
+
+  @Test
+  fun absentGradedPricesKeepTheStoredOnes() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+
+    dao.savePrices(listOf(newPrices.copy(gradedPrices = null)))
+
+    assertThat(db.variants().single().graded_prices).isEqualTo(variantRow.graded_prices)
+    assertThat(db.variants().single().prices_fetched_at).isEqualTo(time2)
+  }
+
+  @Test
+  fun theHeadlinePriceIsOfTheFirstStoredVariantThatHasOne() = testCatalog {
+    val second = variantRow(cardRow.key, "normal", 1).withRaw(50.0)
+    dao.saveCards(listOf(catalogCard.copy(variants = listOf(variantRow.withRaw(null), second))))
+    suspend fun headline() = dao.observeCards(listOf(cardRow.key)).first().single().card.headline_price
+
+    dao.savePrices(listOf(newPrices.copy(variant = "normal", rawPrices = second.withRaw(60.0).raw_prices!!)))
+    assertThat(headline()).isEqualTo(60.0)
+
+    dao.savePrices(listOf(newPrices.copy(rawPrices = variantRow.withRaw(90.0).raw_prices!!)))
+    assertThat(headline()).isEqualTo(90.0)
+
+    // The response lacks the first variant, whose stored price still comes first
+    dao.savePrices(listOf(newPrices.copy(variant = "normal", rawPrices = second.withRaw(70.0).raw_prices!!)))
+    assertThat(headline()).isEqualTo(90.0)
+  }
+
+  @Test
+  fun pricesOfWhatIsNotStoredAreDropped() = testCatalog {
+    val keys = listOf(cardRow.key, CardKey("pokemon:en:other"))
+    dao.saveCards(listOf(catalogCard))
+    val before = dao.observeCards(keys).first()
+
+    dao.savePrices(listOf(newPrices.copy(card = keys.last()), newPrices.copy(variant = "other")))
+
+    assertThat(dao.observeCards(keys).first()).isEqualTo(before)
+  }
+
+  private fun Card_variants.withRaw(market: Double?) =
+    copy(raw_prices = listOf(Price.Raw("NM", market = market, low = null, currency = "USD")))
+
   // Reading cards
 
   @Test
@@ -178,6 +270,47 @@ class SqlDelightCatalogDaoTest {
     assertThat(dao.observeResultCards(request).first().map { it.card.id }).containsExactly("c", "b", "a")
   }
 
+  @Test
+  fun aResultPageIsReadWithoutTheCardsOfEarlierPages() = testCatalog {
+    val (a, b, c) = listOf("a", "b", "c").map(::catalogCard)
+    assertThat(dao.resultPage(request, 1)).isNull()
+
+    dao.saveResultPage(request, 1, 2, 4, 2, time1, listOf(b, a))
+    dao.saveResultPage(request, 2, 2, 4, null, time1, listOf(a, c))
+    dao.saveResultPage(request.copy(language = "ja"), 1, 1, 1, null, time1, listOf(c))
+
+    assertThat(dao.resultPage(request, 1)?.cards?.map { it.card.id }).isEqualTo(listOf("b", "a"))
+    assertThat(dao.resultPage(request, 2)?.cards?.map { it.card.id }).isEqualTo(listOf("c"))
+  }
+
+  @Test
+  fun aFirstPageCanReplaceTheWholeSet() = testCatalog {
+    val (a, b) = listOf("a", "b").map(::catalogCard)
+    val japanese = request.copy(language = "ja")
+    dao.saveResultPage(request, 1, 1, 2, 2, time1, listOf(a))
+    dao.saveResultPage(request, 2, 1, 2, null, time1, listOf(b))
+    dao.saveResultPage(japanese, 2, 1, 2, null, time1, listOf(b))
+
+    dao.saveResultPage(request, 1, 1, 2, 2, time2, listOf(b), removeOthers = true)
+
+    assertThat(dao.observeResultPages(request).first().map { it.page to it.fetched_at }).containsExactly(1 to time2)
+    assertThat(dao.observeResultPages(japanese).first().size).isEqualTo(1)
+  }
+
+  @Test
+  fun resultChangesReportsPagesCardsAndPricesButNotTheStart() = testCatalog {
+    dao.saveResultPage(request, 1, 1, 2, 2, time1, listOf(catalogCard))
+
+    dao.resultChanges(request).test {
+      expectNoEvents()
+
+      dao.saveResultPage(request, 2, 1, 2, null, time1, listOf(catalogCard("b")))
+      awaitItem()
+      dao.savePrices(listOf(newPrices))
+      awaitItem()
+    }
+  }
+
   // Undecodable rows
 
   @Test
@@ -213,7 +346,7 @@ class SqlDelightCatalogDaoTest {
 
     driver.update("UPDATE expansions SET release_date = 'soon'")
     assertThat(dao.observeCards(keys).first()).isEmpty()
-    assertThat(dao.observeExpansions(Game.Pokemon, "en").first()).isEmpty()
+    assertThat(dao.observeExpansions(Game.Pokemon, "en").first().expansions).isEmpty()
   }
 
   @Test

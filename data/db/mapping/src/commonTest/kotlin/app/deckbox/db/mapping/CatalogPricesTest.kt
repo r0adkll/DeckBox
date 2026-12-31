@@ -6,6 +6,7 @@ import app.deckbox.backend.contract.RawPriceDto
 import app.deckbox.backend.contract.TrendDto
 import app.deckbox.backend.contract.TrendsDto
 import app.deckbox.backend.contract.VariantDto
+import app.deckbox.common.test.db.testCatalog
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Price
 import app.deckbox.core.cards.PriceTrend

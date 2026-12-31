@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - Sharing a deck on desktop copies its text or image to the clipboard
+- A Games and languages pane in Settings, to switch on Japanese cards and choose the text shown on them. Browse and Expansions do not use it yet.
 - The server's first routes, `/healthz` and `/v1/config`, with its configuration and error format. The app does not call it yet.
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK
 - `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and `-Pdeckbox.desktop.sign=true` to sign a build. Builds are unsigned without that flag.
@@ -21,7 +22,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The user database for the multi-game card model (`:data:db:user`): decks, booster packs, the collection and favorites, with a snapshot of every card in them. Nothing uses it yet.
 - The logic of a filter sheet that is built from a game's search fields: selections kept in saved state, the search they make and filtering of loaded cards. The app does not use it yet.
 - The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
-- A Games and languages pane in Settings, to switch on Japanese cards and choose the text shown on them. Browse and Expansions do not use it yet.
+- A repository for the expansions of every game, on top of the downloaded card database. It shows stored data at once and keeps it when a request fails. The app does not use it yet.
 
 ### Changed
 

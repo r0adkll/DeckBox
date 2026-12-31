@@ -122,13 +122,13 @@ class CatalogDriverTest {
     dao.saveExpansions(Game.Pokemon, "en", listOf(expansionRow), time1)
 
     dao.observeExpansions(Game.Pokemon, "en").test {
-      assertThat(awaitItem()).containsExactly(expansionRow)
+      assertThat(awaitItem().expansions).containsExactly(expansionRow)
 
       driver.clear()
-      assertThat(awaitItem()).isEmpty()
+      assertThat(awaitItem().expansions).isEmpty()
 
       dao.saveExpansions(Game.Pokemon, "en", listOf(changedExpansionRow), time2)
-      assertThat(awaitItem()).containsExactly(changedExpansionRow)
+      assertThat(awaitItem().expansions).containsExactly(changedExpansionRow)
     }
   }
 

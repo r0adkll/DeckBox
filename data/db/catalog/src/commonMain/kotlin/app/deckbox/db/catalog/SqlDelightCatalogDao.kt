@@ -7,12 +7,14 @@ import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.nearMint
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
@@ -24,17 +26,21 @@ class SqlDelightCatalogDao(
   private val dispatchers: DispatcherProvider,
 ) : CatalogDao {
 
-  override fun observeExpansions(game: Game, language: String): Flow<List<Expansions>> {
-    val query = database.expansionsQueries.selectByGame(game, language)
-    return observe(query) { query.decodeAsList() }
+  override fun observeExpansions(game: Game, language: String): Flow<ExpansionList> {
+    val expansions = database.expansionsQueries.selectByGame(game, language)
+    val sync = database.expansionsQueries.selectSync(game, language)
+    return observe(expansions, sync) {
+      ExpansionList(expansions.decodeAsList(), sync.decodeAsList().singleOrNull()?.fetched_at)
+    }
+  }
+
+  override fun observeExpansion(key: ExpansionKey): Flow<Expansions?> {
+    val query = database.expansionsQueries.selectByKeys(listOf(key))
+    return observe(query) { query.decodeAsList().singleOrNull() }
   }
 
   override suspend fun expansion(key: ExpansionKey): Expansions? = read {
     database.expansionsQueries.selectByKeys(listOf(key)).decodeAsList().singleOrNull()
-  }
-
-  override suspend fun expansionsFetchedAt(game: Game, language: String): Instant? = read {
-    database.expansionsQueries.selectSync(game, language).decodeAsList().singleOrNull()?.fetched_at
   }
 
   override suspend fun saveExpansions(
@@ -47,6 +53,10 @@ class SqlDelightCatalogDao(
     database.expansionsQueries.upsertSync(Expansion_sync(game, language, fetchedAt))
   }
 
+  override suspend fun saveExpansion(expansion: Expansions) = write {
+    database.expansionsQueries.upsert(expansion.copy(is_complete = true))
+  }
+
   override fun observeCards(keys: List<CardKey>): Flow<List<CatalogCard>> =
     observeCards(database.cardsQueries.selectByKeys(keys)) { cards ->
       val byKey = cards.associateBy { it.key }
@@ -54,6 +64,26 @@ class SqlDelightCatalogDao(
     }
 
   override suspend fun saveCards(cards: List<CatalogCard>) = write { cards.forEach(::saveCard) }
+
+  override suspend fun savePrices(prices: List<VariantPrices>) = write {
+    val variants = database.cardVariantsQueries
+    prices.forEach {
+      variants.updateRawPrices(
+        raw_prices = it.rawPrices,
+        prices_fetched_at = it.fetchedAt,
+        prices_refresh_not_before = it.refreshNotBefore,
+        card_key = it.card,
+        name = it.variant,
+      )
+      if (it.gradedPrices != null) variants.updateGradedPrices(it.gradedPrices, it.card, it.variant)
+    }
+    prices.map { it.card }.distinct().forEach { card ->
+      // From the stored variants, because the response has no order and may lack some of them
+      val headline = variants.selectByCards(listOf(card)).decodeAsList()
+        .firstNotNullOfOrNull { it.raw_prices?.nearMint() }
+      database.cardsQueries.updateHeadlinePrice(headline?.market, headline?.currency, card)
+    }
+  }
 
   override fun observeResultPages(request: ResultRequest): Flow<List<Result_pages>> {
     val query = database.resultPagesQueries.selectByRequest(request.game, request.language, request.request)
@@ -63,6 +93,22 @@ class SqlDelightCatalogDao(
   override fun observeResultCards(request: ResultRequest): Flow<List<CatalogCard>> =
     observeCards(database.resultPagesQueries.selectCards(request.game, request.language, request.request))
 
+  override suspend fun resultPage(request: ResultRequest, page: Int): ResultPage? = read {
+    val queries = database.resultPagesQueries
+    queries.selectPage(request.game, request.language, request.request, page).decodeAsList().singleOrNull()?.let {
+      val cards = queries.selectPageCards(request.game, request.language, request.request, page).decodeAsList()
+      ResultPage(it, hydrate(cards))
+    }
+  }
+
+  // The query listens to the pages, their rows and the cards. Saving a card or its prices always writes the card's row.
+  override fun resultChanges(request: ResultRequest): Flow<Unit> =
+    database.resultPagesQueries.selectCards(request.game, request.language, request.request)
+      .asFlow()
+      .drop(1)
+      .conflate()
+      .map { }
+
   override suspend fun saveResultPage(
     request: ResultRequest,
     page: Int,
@@ -71,8 +117,10 @@ class SqlDelightCatalogDao(
     nextPage: Int?,
     fetchedAt: Instant,
     cards: List<CatalogCard>,
+    removeOthers: Boolean,
   ) = write {
     val queries = database.resultPagesQueries
+    if (removeOthers) queries.deleteByRequest(request.game, request.language, request.request)
     cards.forEach(::saveCard)
     queries.upsert(
       game = request.game,

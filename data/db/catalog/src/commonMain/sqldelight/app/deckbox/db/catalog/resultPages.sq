@@ -66,3 +66,17 @@ INNER JOIN result_page_cards ON result_page_cards.page_id = result_pages.id
 INNER JOIN cards ON cards.key = result_page_cards.card_key
 WHERE result_pages.game = :game AND result_pages.language = :language AND result_pages.request = :request
 ORDER BY result_pages.page, result_page_cards.position;
+
+-- The cards of one page, without those that an earlier page of the request has
+selectPageCards:
+SELECT cards.* FROM result_pages
+INNER JOIN result_page_cards ON result_page_cards.page_id = result_pages.id
+INNER JOIN cards ON cards.key = result_page_cards.card_key
+WHERE result_pages.game = :game AND result_pages.language = :language AND result_pages.request = :request
+AND result_pages.page = :page
+AND result_page_cards.card_key NOT IN (
+  SELECT earlier_cards.card_key FROM result_pages AS earlier
+  INNER JOIN result_page_cards AS earlier_cards ON earlier_cards.page_id = earlier.id
+  WHERE earlier.game = :game AND earlier.language = :language AND earlier.request = :request AND earlier.page < :page
+)
+ORDER BY result_page_cards.position;
