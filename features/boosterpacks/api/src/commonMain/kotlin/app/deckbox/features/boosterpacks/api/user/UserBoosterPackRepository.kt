@@ -37,6 +37,9 @@ interface UserBoosterPackRepository {
    * Whether the prices behind [observeValue] want a refresh, and in direct mode what it costs. Never makes a request.
    *
    * A builder reads it when it opens, and calls [refreshPrices] by itself only for [PriceRefresh.Automatic].
+   *
+   * A card that was reported missing is not asked for again until the app restarts or a later response has it. Until
+   * then [observeValue] can count cards as not loaded while this is [PriceRefresh.None].
    */
   fun observePriceRefresh(id: String): Flow<PriceRefresh>
 

@@ -357,6 +357,45 @@ class StoreCatalogCardRepositoryTest {
     }
 
   @Test
+  fun aMissingCardAddsNoCreditsUntilAResponseReturnsIt() = repositoryTest(CatalogMode.Direct) { repository, dao ->
+    api.answerBatches(time)
+    val answer = api.onGetPrices
+    // Stored, and since then gone from the catalog
+    api.onGetPrices = { call ->
+      val (missing, found) = call.ids.partition { it == "base1-101" }
+      answer(call.copy(ids = found)).map { it.copy(missing = missing) }
+    }
+    val keys = (1..101).map { key(it) }
+    dao.saveCards((1..101).map { card(it, market = 1.0, pricedAt = now) }.toCatalogCards(now))
+    time.pass(24.hours)
+    val offer = repository.observePriceRefresh(keys)
+
+    assertThat(offer.first()).isEqualTo(PriceRefresh.OnRequest(credits = 2))
+    repository.refreshPrices(keys)
+    assertThat(offer.first()).isEqualTo(PriceRefresh.None)
+    time.pass(24.hours)
+    assertThat(offer.first()).isEqualTo(PriceRefresh.OnRequest(credits = 1))
+
+    // As a page of its expansion does, with prices that are already a day old
+    dao.saveCards(listOf(card(101, market = 1.0, pricedAt = now - 24.hours)).toCatalogCards(now))
+    assertThat(offer.first()).isEqualTo(PriceRefresh.OnRequest(credits = 2))
+  }
+
+  @Test
+  fun anExpansionsPricesBringAMissingCardBack() = repositoryTest(CatalogMode.Direct) { repository, dao ->
+    dao.saveCards(listOf(card(4)).toCatalogCards(now))
+    api.onGetPrices = { call -> Result.success(prices(emptyList(), market = 1.0, at = now).copy(missing = call.ids)) }
+    api.onGetExpansionPrices = { Result.success(prices(listOf("base1-4"), market = 1.0, at = now)) }
+
+    repository.refreshPrices(listOf(key(4)))
+    assertThat(repository.observePriceRefresh(listOf(key(4))).first()).isEqualTo(PriceRefresh.None)
+
+    repository.refreshExpansionPrices(ExpansionKey("pokemon:en:base1"))
+    time.pass(24.hours)
+    assertThat(repository.observePriceRefresh(listOf(key(4))).first()).isEqualTo(PriceRefresh.OnRequest(credits = 1))
+  }
+
+  @Test
   fun aSecondPriceRefreshWaitsForTheFirstAndMakesNoCall() = repositoryTest { repository, dao ->
     dao.saveCards(listOf(card(4)).toCatalogCards(now))
     val answer = CompletableDeferred<Unit>()

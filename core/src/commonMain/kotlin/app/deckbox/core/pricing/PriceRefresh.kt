@@ -6,7 +6,7 @@ package app.deckbox.core.pricing
  */
 sealed interface PriceRefresh {
 
-  /** Every price is stored and fresh enough, or there are no cards. */
+  /** Every price is stored and fresh enough, or belongs to a card that was reported missing. Also without cards. */
   data object None : PriceRefresh
 
   /**

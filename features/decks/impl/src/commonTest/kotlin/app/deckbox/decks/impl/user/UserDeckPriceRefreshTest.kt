@@ -187,6 +187,42 @@ class UserDeckPriceRefreshTest : UserDeckTestCase() {
   }
 
   @Test
+  fun aCardReportedMissingIsAskedForOnceInBackendMode() = refreshTest { repository, _ ->
+    answerWith(market = 1.0, missing = switch.id)
+    val id = repository.importDeck(listOf(charmander, switch))
+
+    // As a builder does, opened twice
+    repeat(2) {
+      if (repository.observePriceRefresh(id).first() == PriceRefresh.Automatic) repository.refreshPrices(id)
+    }
+    assertThat(repository.refreshPrices(id).isSuccess).isTrue()
+
+    assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf(charmander.id, switch.id)))
+    assertThat(repository.observeValue(id).first().notLoadedCards).isEqualTo(1)
+
+    // The others are still refreshed, without it
+    pass(24.hours)
+    repository.refreshPrices(id)
+    assertThat(api.calls.last()).isEqualTo(Call.GetPrices(Game.Pokemon, "en", listOf(charmander.id)))
+  }
+
+  @Test
+  fun aCardReportedMissingIsNoLongerOfferedInDirectMode() = refreshTest(CatalogMode.Direct) { repository, _ ->
+    answerWith(market = 1.0, missing = switch.id)
+    val id = repository.importDeck(listOf(switch))
+
+    // Nothing is stored, so only the report itself can change the offer
+    repository.observePriceRefresh(id).test {
+      assertThat(awaitItem()).isEqualTo(PriceRefresh.OnRequest(credits = 1))
+      repository.refreshPrices(id)
+      assertThat(awaitItem()).isEqualTo(PriceRefresh.None)
+    }
+
+    repository.refreshPrices(id)
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
   fun addingACardThatIsNotLoadedWantsARefresh_andADeckWithoutCardsNone() = refreshTest { repository, databases ->
     databases.saveToCatalog(charmander.priced(1.0, at = now))
     val id = repository.createDraft(Game.Pokemon)
@@ -215,10 +251,11 @@ class UserDeckPriceRefreshTest : UserDeckTestCase() {
     import(Game.Pokemon, "Deck", cards.map { it.toCard().stack(1) })
 
   /** Answers both batch calls for the cards of these tests with a price of [market] as of the time of the call. */
-  private fun answerWith(market: Double) {
+  private fun answerWith(market: Double, missing: String? = null) {
     val cards = (sixtyCards + charmander + switch).associateBy { it.id }
     api.onGetCards = { call ->
-      Result.success(CardBatchDto(call.ids.map { cards.getValue(it).priced(market, at = now) }))
+      val found = (call.ids - setOfNotNull(missing)).map { cards.getValue(it).priced(market, at = now) }
+      Result.success(CardBatchDto(found, missing = call.ids.filter { it == missing }))
     }
     api.onGetPrices = { call -> Result.success(pricesOf(call.ids, market, at = now)) }
   }

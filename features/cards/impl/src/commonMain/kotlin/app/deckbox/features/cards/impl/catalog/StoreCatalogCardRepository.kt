@@ -31,11 +31,13 @@ import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -69,8 +71,10 @@ class StoreCatalogCardRepository(
     },
   )
 
-  /** The cards that the last response about them called missing. Kept in memory: a new process asks once more. */
-  private val unknown = MutableStateFlow(emptySet<CardKey>())
+  /**
+   * The cards that the last response about them called missing, and when. Kept in memory: a new process asks once more.
+   */
+  private val unknown = MutableStateFlow(emptyMap<CardKey, Instant>())
 
   private val priceRefreshes = Mutex()
 
@@ -84,7 +88,7 @@ class StoreCatalogCardRepository(
   override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
     for (batch in keys.toBatches()) {
       // A card that does not exist is never stored, and must not keep graded prices from the others
-      val pricesOnly = withPrices && areStoredAndCurrent(batch - unknown.value)
+      val pricesOnly = withPrices && areStoredAndCurrent(batch - unknown.value.keys)
       val result = if (pricesOnly) fetchPrices(batch) else fetchCards(batch)
       if (result.isFailure) return result
     }
@@ -110,11 +114,23 @@ class StoreCatalogCardRepository(
     refresh(observeKeysThatWantPrices(keys).first(), withPrices = true)
   }
 
-  /** In backend mode a price is not stale before the backend can have a newer one. See [toStoredCard]. */
-  private fun observeKeysThatWantPrices(keys: List<CardKey>): Flow<List<CardKey>> = observeCards(keys).map { stored ->
-    val now = fatherTime.nowInstant()
-    keys - stored.filterNot { it.wantsPrices(now) }.map { it.card.key }.toSet()
-  }
+  /**
+   * In backend mode a price is not stale before the backend can have a newer one. See [toStoredCard].
+   *
+   * A card in [unknown] is left out, or it would cost a request each time. It counts again once a later response has
+   * stored it.
+   */
+  private fun observeKeysThatWantPrices(keys: List<CardKey>): Flow<List<CardKey>> =
+    combine(observeCards(keys), unknown) { stored, unknown ->
+      val now = fatherTime.nowInstant()
+      val byKey = stored.associateBy { it.card.key }
+      keys.filter { key ->
+        val card = byKey[key]
+        val missingSince = unknown[key]
+        val isMissing = missingSince != null && (card == null || card.details.fetchedAt <= missingSince)
+        !isMissing && (card == null || card.wantsPrices(now))
+      }
+    }
 
   private suspend fun areStoredAndCurrent(keys: List<CardKey>): Boolean {
     val stored = observeCards(keys).first()
@@ -140,7 +156,9 @@ class StoreCatalogCardRepository(
 
   override suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit> =
     api.getExpansionPrices(expansion.game, expansion.language, expansion.id).store { response ->
-      dao.savePrices(response.toVariantPrices(expansion.game, expansion.language))
+      val prices = response.toVariantPrices(expansion.game, expansion.language)
+      unknown.update { it - prices.map { price -> price.card }.toSet() }
+      dao.savePrices(prices)
     }
 
   @OptIn(ExperimentalPagingApi::class)
@@ -182,7 +200,8 @@ class StoreCatalogCardRepository(
 
   private fun noteMissing(batch: List<CardKey>, ids: List<String>) {
     val missing = batch.filter { it.id in ids }.toSet()
-    unknown.update { it - batch.toSet() + missing }
+    val now = fatherTime.nowInstant()
+    unknown.update { it - batch.toSet() + missing.associateWith { now } }
     if (missing.isNotEmpty()) bark { "Unknown cards: $missing" }
   }
 
