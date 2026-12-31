@@ -1,0 +1,59 @@
+package app.deckbox.features.cards.api.catalog
+
+import androidx.paging.PagingData
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.catalog.CatalogMode
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The cards of every game and their prices, from the catalog database. Design 0001, sections 6 and 8. Nothing uses it
+ * until the switch-over (#440).
+ *
+ * What is stored is shown at once, however old. [observeCard] and [pageCards] fetch what is not stored. Behind stale
+ * stored data they fetch again in [CatalogMode.Backend] and never in [CatalogMode.Direct], where every request spends
+ * the user's credits and a screen offers a refresh instead.
+ *
+ * A request that fails gives its own error, unchanged, and leaves what is stored as it was.
+ */
+interface CatalogCardRepository {
+
+  /**
+   * One card, for its own screen. Prices that were never fetched count as not stored.
+   *
+   * The flow fails if there is no stored card to show. A failed fetch behind a stored card is silent. To show several
+   * cards, use [observeCards]: this makes a request for each.
+   */
+  fun observeCard(key: CardKey): Flow<StoredCard>
+
+  /**
+   * The stored cards among [keys], in that order. Never makes a request: a card that is not stored is absent until
+   * [refresh] fetches it.
+   */
+  fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>>
+
+  /**
+   * Fetches [keys] however fresh they are, with one request for every 100 cards of a game and language. After a failed
+   * request no more are sent, and the cards of earlier ones stay stored. An unknown card is not a failure.
+   *
+   * @param withPrices whether graded prices are wanted too. Raw prices always come along. Up to 100 cards that are
+   * stored and not stale are refreshed with a request for prices alone, which has both; any others with one for whole
+   * cards, which has raw prices only.
+   */
+  suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit>
+
+  /**
+   * The cards of [listing], a page of 100 at a time, as the user scrolls.
+   *
+   * A refresh through Paging, such as `LazyPagingItems.refresh()`, fetches the listing again from its first page
+   * however fresh it is. The old pages are replaced only when that succeeds.
+   */
+  fun pageCards(listing: CardListing): Flow<PagingData<Card>>
+
+  /** What is stored of [listing], or null while nothing is. Never makes a request. */
+  fun observeListing(listing: CardListing): Flow<StoredListing?>
+
+  /** Fetches raw and graded prices for the stored cards of [expansion], with one call. */
+  suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit>
+}

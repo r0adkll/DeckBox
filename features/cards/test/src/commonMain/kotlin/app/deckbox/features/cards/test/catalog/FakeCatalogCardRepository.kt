@@ -1,0 +1,64 @@
+package app.deckbox.features.cards.test.catalog
+
+import androidx.paging.PagingData
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
+import app.deckbox.features.cards.api.catalog.StoredListing
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+
+/**
+ * Serves what a test sets, and records what was asked for. A refresh changes nothing by itself: a test that wants new
+ * values sets them in the handler.
+ */
+class FakeCatalogCardRepository : CatalogCardRepository {
+
+  /** Null until a test sets it, so that nothing is emitted. A failure is thrown to the collector. */
+  val card = MutableStateFlow<Result<StoredCard>?>(null)
+  val observedCards = mutableListOf<CardKey>()
+  override fun observeCard(key: CardKey): Flow<StoredCard> {
+    observedCards += key
+    return card.filterNotNull().map { it.getOrThrow() }
+  }
+
+  /** The stored cards, of which [observeCards] serves those asked for. */
+  val storedCards = MutableStateFlow<List<StoredCard>>(emptyList())
+  override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> = storedCards.map { stored ->
+    val byKey = stored.associateBy { it.card.key }
+    keys.distinct().mapNotNull(byKey::get)
+  }
+
+  var onRefresh: suspend (Refresh) -> Result<Unit> = { Result.success(Unit) }
+  val refreshes = mutableListOf<Refresh>()
+  override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
+    val refresh = Refresh(keys, withPrices)
+    refreshes += refresh
+    return onRefresh(refresh)
+  }
+
+  /** The cards of every listing, on one page. */
+  val listedCards = MutableStateFlow<List<Card>>(emptyList())
+  val pagedListings = mutableListOf<CardListing>()
+  override fun pageCards(listing: CardListing): Flow<PagingData<Card>> {
+    pagedListings += listing
+    return listedCards.map { PagingData.from(it) }
+  }
+
+  val listing = MutableStateFlow<StoredListing?>(null)
+  override fun observeListing(listing: CardListing): Flow<StoredListing?> = this.listing
+
+  var onRefreshExpansionPrices: suspend (ExpansionKey) -> Result<Unit> = { Result.success(Unit) }
+  val expansionPriceRefreshes = mutableListOf<ExpansionKey>()
+  override suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit> {
+    expansionPriceRefreshes += expansion
+    return onRefreshExpansionPrices(expansion)
+  }
+
+  data class Refresh(val keys: List<CardKey>, val withPrices: Boolean)
+}

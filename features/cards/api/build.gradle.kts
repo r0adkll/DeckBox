@@ -12,6 +12,8 @@ kotlin {
         implementation(projects.core)
         implementation(projects.common.screens)
 
+        // A listing holds the contract's CardQuery
+        api(projects.backend.contract)
         api(libs.androidx.paging.common)
       }
     }

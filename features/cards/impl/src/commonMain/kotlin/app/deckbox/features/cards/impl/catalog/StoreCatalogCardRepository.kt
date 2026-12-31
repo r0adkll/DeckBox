@@ -1,0 +1,168 @@
+package app.deckbox.features.cards.impl.catalog
+
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import app.deckbox.backend.contract.CardDto
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.di.AppScope
+import app.deckbox.core.games.Game
+import app.deckbox.core.logging.bark
+import app.deckbox.core.time.FatherTime
+import app.deckbox.core.time.nowInstant
+import app.deckbox.db.catalog.CatalogDao
+import app.deckbox.db.mapping.store.CatalogStore
+import app.deckbox.db.mapping.toCatalogCard
+import app.deckbox.db.mapping.toCatalogCards
+import app.deckbox.db.mapping.toVariantPrices
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
+import app.deckbox.features.cards.api.catalog.StoredListing
+import app.deckbox.network.catalog.CatalogApi
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.ForScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
+class StoreCatalogCardRepository(
+  private val api: CatalogApi,
+  private val dao: CatalogDao,
+  private val mode: CatalogMode,
+  private val fatherTime: FatherTime,
+  @ForScope(AppScope::class) scope: CoroutineScope,
+) : CatalogCardRepository {
+
+  private val cards = CatalogStore<CardKey, CardDto, StoredCard>(
+    scope = scope,
+    fetch = { key -> api.getCard(key.game, key.language, key.id) },
+    read = { key -> observeCards(listOf(key)).map { it.singleOrNull() } },
+    write = { _, response -> dao.saveCards(listOf(response.toCatalogCard(fatherTime.nowInstant()))) },
+    refetches = { stored ->
+      val now = fatherTime.nowInstant()
+      // Prices that were never fetched are not stored data, so both modes fetch them
+      !stored.hasAllPrices ||
+        mode.refetches(stored.details, now) ||
+        stored.prices?.let { mode.refetches(it, now) } == true
+    },
+  )
+
+  override fun observeCard(key: CardKey): Flow<StoredCard> = cards.observe(key)
+
+  override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> =
+    dao.observeCards(keys).map { cards -> cards.mapNotNull { it.toStoredCard(mode) } }
+
+  override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
+    val batches = keys.distinct()
+      .groupBy { it.game to it.language }
+      .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
+    for (batch in batches) {
+      val pricesOnly = withPrices && areStoredAndCurrent(batch)
+      val result = if (pricesOnly) fetchPrices(batch) else fetchCards(batch)
+      if (result.isFailure) return result
+    }
+    return Result.success(Unit)
+  }
+
+  private suspend fun areStoredAndCurrent(keys: List<CardKey>): Boolean {
+    val stored = observeCards(keys).first()
+    val now = fatherTime.nowInstant()
+    return stored.size == keys.size && stored.none { it.details.isStale(now) }
+  }
+
+  private suspend fun fetchCards(batch: List<CardKey>): Result<Unit> {
+    val (game, language) = batch.gameAndLanguage()
+    return api.getCards(game, language, batch.map { it.id }).store { response ->
+      logMissing(game, language, response.missing)
+      dao.saveCards(response.items.toCatalogCards(fatherTime.nowInstant()))
+    }
+  }
+
+  private suspend fun fetchPrices(batch: List<CardKey>): Result<Unit> {
+    val (game, language) = batch.gameAndLanguage()
+    return api.getPrices(game, language, batch.map { it.id }).store { response ->
+      logMissing(game, language, response.missing)
+      dao.savePrices(response.toVariantPrices(game, language))
+    }
+  }
+
+  override suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit> =
+    api.getExpansionPrices(expansion.game, expansion.language, expansion.id).store { response ->
+      dao.savePrices(response.toVariantPrices(expansion.game, expansion.language))
+    }
+
+  @OptIn(ExperimentalPagingApi::class)
+  override fun pageCards(listing: CardListing): Flow<PagingData<Card>> = channelFlow {
+    val request = listing.toResultRequest()
+    val sources = InvalidatingPagingSourceFactory { CardListingPagingSource(dao, request) }
+    // Listening before the first page is read, so that no change is missed
+    launch(start = CoroutineStart.UNDISPATCHED) {
+      dao.resultChanges(request).collect { sources.invalidate() }
+    }
+    val pager = Pager(
+      config = PagingConfig,
+      remoteMediator = CardListingRemoteMediator(listing, api, dao, mode, fatherTime),
+      pagingSourceFactory = sources,
+    )
+    pager.flow.collect(::send)
+  }
+
+  override fun observeListing(listing: CardListing): Flow<StoredListing?> =
+    dao.observeResultPages(listing.toResultRequest())
+      .map { it.toStoredListing(listing.window(mode)) }
+      .distinctUntilChanged()
+
+  /** Stores a response with [save]. A database that cannot take it is a failure too, not a crash. */
+  private suspend fun <T> Result<T>.store(save: suspend (T) -> Unit): Result<Unit> = fold(
+    onSuccess = {
+      try {
+        Result.success(save(it))
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Result.failure(e)
+      }
+    },
+    onFailure = { Result.failure(it) },
+  )
+
+  private fun List<CardKey>.gameAndLanguage(): Pair<Game, String> = first().let { it.game to it.language }
+
+  private fun logMissing(game: Game, language: String, ids: List<String>) {
+    if (ids.isNotEmpty()) bark { "Unknown ${game.slug} cards ($language): $ids" }
+  }
+
+  private companion object {
+    /** The most ids that a batch call takes, and the size of a page. Design 0002, "App-facing API". */
+    const val BATCH_SIZE = 100
+    const val PAGE_SIZE = 100
+
+    /**
+     * The prefetch distance is well under a page. With Paging's default of a whole page, opening a listing would
+     * fetch its second page at once, which in direct mode is a credit for cards the user may never scroll to.
+     */
+    val PagingConfig = PagingConfig(
+      pageSize = PAGE_SIZE,
+      prefetchDistance = 20,
+      initialLoadSize = PAGE_SIZE,
+      enablePlaceholders = false,
+    )
+  }
+}
