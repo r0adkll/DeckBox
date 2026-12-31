@@ -89,7 +89,8 @@ jobs:
     if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    # A healthy run takes 3 to 12 minutes. A runner that stops responding should not hold the check for long.
+    timeout-minutes: 25
     permissions:
       contents: read
       # Danger Lint posts the comment and the commit status
@@ -121,6 +122,15 @@ jobs:
 #        env:
 #          ENCRYPT_KEY: ${{ secrets.ENCRYPT_KEY }}
 
+      - name: Size Gradle's memory to the runner
+        run: cat .github/ci-linux.gradle.properties >> ~/.gradle/gradle.properties
+
+      # Samples free memory and swap every 5 seconds, so the report after the build shows the peak use.
+      - name: Record memory use
+        run: |
+          nproc; free -m; swapon --show
+          nohup sh -c 'while true; do awk "/^MemAvailable/{a=\$2} /^SwapTotal/{t=\$2} /^SwapFree/{f=\$2} END{print int(a/1024), int((t-f)/1024)}" /proc/meminfo; sleep 5; done' > "$RUNNER_TEMP/memory.log" 2>&1 &
+
       - name: Build-logic tests
         run: ./gradlew -p gradle/build-logic :convention:test
 
@@ -135,6 +145,14 @@ jobs:
 
       - name: Run Android host tests
         run: ./gradlew testAndroidHostTest
+
+      - name: Report memory use
+        if: always()
+        run: |
+          awk 'NR==1||$1<a{a=$1} $2>s{s=$2} END{print "Lowest available memory: " a " MiB. Peak swap used: " s " MiB."}' "$RUNNER_TEMP/memory.log"
+          free -m
+          ps -eo rss,pid,comm --sort=-rss | head -n 8
+          sudo dmesg | grep -iE 'out of memory|oom-kill' | tail || true
 
       - name: Danger Lint
         if: ${{ github.event_name == 'pull_request' }}
@@ -186,7 +204,7 @@ jobs:
     if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v7
@@ -203,6 +221,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
+
+      - name: Size Gradle's memory to the runner
+        run: cat .github/ci-linux.gradle.properties >> ~/.gradle/gradle.properties
 
       - name: Build Desktop App
         run: ./gradlew jvmTest :app:desktop:packageDistributionForCurrentOS
