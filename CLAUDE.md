@@ -70,8 +70,8 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:desktop:packageDistributionForCurrentOS
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
-# The server alone, without the app or an Android SDK. No CI job builds it yet (#455).
-./gradlew -Pdeckbox.serverOnly=true :backend:server:build
+# The server alone, without the app or an Android SDK, as the `backend` CI job builds it.
+./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:server:build
 
 # The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job, on pull requests and on `modern`.
 # The Xcode build runs Gradle itself, on whatever JDK it finds.
@@ -84,6 +84,7 @@ Run Gradle on JDK 21.
 Known problems with these commands:
 
 - **iOS CI is split.** Pull requests run only `ios`, which builds the simulator app with `xcodebuild` (Debug, unsigned): it compiles the shared main code for iOS and links it, but does not compile or run any iOS test. `ios-test` runs `iosSimulatorArm64Test` and links the debug simulator framework. It runs on every push to `modern`, nightly, and when CI is started by hand. A failure there turns the `modern` run red and opens an issue, or comments on the open one. If you change `iosMain`, or add shared code or tests that may behave differently on Kotlin/Native, run `./gradlew iosSimulatorArm64Test` yourself, or run `gh workflow run build.yml --ref <branch>`.
+- **The server has its own workflow**, `backend.yml`. Its `backend` job builds and tests `:backend:*` with the server-only switch, on every push to `modern` and on a pull request that changes the server or something its build reads (the list is in the `backend-changes` job; add to it when the server build comes to read another file). On other pull requests `backend` is skipped. It is not a required check.
 - CI does not link the release framework, build for a device or launch the app.
 - Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
 - Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:app:android` has `testDebugUnitTest` and `lintDebug`, and it has no tests.

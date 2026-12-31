@@ -1,0 +1,114 @@
+name: Backend
+
+# The server, built and tested alone: no app modules and no Android SDK. Design 0002, "Build and Gradle".
+on:
+  push:
+    branches:
+      - modern
+  pull_request:
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it replaces. Runs on `modern` always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The path filter is a job and not `on.pull_request.paths`: a workflow that a path filter leaves out reports no
+  # status, so `backend` could never be a required check. A job skipped by `if` counts as passed.
+  backend-changes:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' }}
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+
+    steps:
+      - name: Look for changes that can affect the server
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          # The server's own code, and everything its build reads
+          PATHS: >-
+            ^(backend/|gradle/build-logic/|gradle/wrapper/|gradle/libs\.versions\.toml$|gradlew$|gradle\.properties$|settings\.gradle\.kts$|build\.server-only\.gradle\.kts$|\.github/workflows/backend\.yml$|\.github/ci-linux\.gradle\.properties$)
+        run: |
+          # Both names of a renamed file, so that a move out of a listed path counts
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | .filename, .previous_filename // empty')
+          if grep -E "$PATHS" <<< "$files"; then
+            echo 'backend=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'No change to the server or its build.'
+            echo 'backend=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  backend:
+    needs: [backend-changes]
+    # Always on `modern`, where the run also writes the Gradle cache. It runs too if `backend-changes` failed, because
+    # a skipped job would count as passed.
+    if: ${{ !cancelled() && needs.backend-changes.outputs.backend != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The runner has an Android SDK. Hidden, so that the build cannot come to need it.
+      ANDROID_HOME: ''
+      ANDROID_SDK_ROOT: ''
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+
+      # Only `modern` writes the cache. Other runs restore it, so a pull request cannot change what
+      # later runs use.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
+
+      - name: Size Gradle's memory to the runner
+        run: cat .github/ci-linux.gradle.properties >> ~/.gradle/gradle.properties
+
+      # No secret and no service container: the database tests start their own Postgres from a test dependency.
+      - name: Build and test the server
+        run: ./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:server:build
+
+      # Gradle does not print test counts. This does, and fails the job if no database test ran.
+      - name: Report the tests that ran
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+
+          total = skipped = database = 0
+          for path in sorted(glob.glob('backend/*/build/test-results/*/*.xml')):
+              suite = ET.parse(path).getroot()
+              name, tests, skips = suite.get('name'), int(suite.get('tests')), int(suite.get('skipped'))
+              print(f'{name}: {tests} tests, {skips} skipped')
+              total += tests
+              skipped += skips
+              if '.backend.server.db.' in name:
+                  database += tests - skips
+          print(f'Total: {total} tests, {skipped} skipped. Ran against Postgres: {database}.')
+          if database == 0:
+              sys.exit('No database test ran.')
+          EOF
+
+      - name: Upload reports and test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-reports
+          path: |
+            backend/*/build/reports/*
+            backend/*/build/test-results/*
+            backend/server/build/embedded-postgres/postgres.log
