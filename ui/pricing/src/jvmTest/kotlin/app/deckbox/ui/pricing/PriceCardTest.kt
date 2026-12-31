@@ -65,11 +65,19 @@ class PriceCardTest {
     )
   }
 
+  /** With amounts short enough to fit their columns in any font, so that only the font scale decides. */
   @Test
-  fun rowsAreNotStackedAtTheThreshold() = runComposeUiTest {
-    setCard(loaded(), fontScale = 1.3f)
-
-    assertThat(rows().first()).isEqualTo(listOf("Condition", "Market", "Low"))
+  fun rowsStackJustAboveTheThreshold() {
+    val short = AllConditions.copy(rows = persistentListOf(RawRow("NM", usd(100), usd(90))))
+    mapOf(
+      1.3f to listOf("Condition", "Market", "Low"),
+      1.31f to listOf("Near Mint", "Market", "$1.00", "Low", "$0.90"),
+    ).forEach { (fontScale, firstRow) ->
+      runComposeUiTest {
+        setCard(loaded(short), fontScale)
+        assertThat(rows().first(), "at $fontScale").isEqualTo(firstRow)
+      }
+    }
   }
 
   @Test
