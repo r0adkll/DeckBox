@@ -23,7 +23,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 - **Spawned agents.** Agents spawned for this workstream state what they could not verify. They never merge a PR, and they mark a design Accepted only when the coordinator tells them the maintainer has approved it.
 - **Never commit secrets.** API keys come from Gradle properties (`~/.gradle/gradle.properties` or `ORG_GRADLE_PROJECT_*`), never from files in the repo.
 - **The PR base branch is `modern`.** There is no `main` branch.
-- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient: it does not build the iOS app.
+- **Merging.** The coordinator is the session the maintainer is directing to dispatch and track this workstream. The coordinator may merge mechanical Phase 1 PRs and docs PRs once CI is green and an independent agent has reviewed them. Design doc PRs are merged only after the maintainer's approval. Everything else (including implementation PRs for accepted designs and bug fixes outside Phase 1 tasks) is merged by the maintainer unless they say otherwise. An agent working a single task never merges. Green CI is necessary, not sufficient.
 - **Renovate merges by itself.** Minor, patch and digest updates (`renovate.json`) merge without a human or agent review once the required checks pass. Those checks do not include the `desktop` job.
 
 ## Where to look
@@ -70,7 +70,8 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:desktop:packageDistributionForCurrentOS
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
-# The iOS app. CI does not build it. The Xcode build runs Gradle itself, on whatever JDK it finds.
+# The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job.
+# The Xcode build runs Gradle itself, on whatever JDK it finds.
 xcodebuild -project app/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
 ```
@@ -79,7 +80,7 @@ Run Gradle on JDK 21.
 
 Known problems with these commands:
 
-- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. It does not link the release framework or build the iOS app.
+- The `ios-test` CI job runs `iosSimulatorArm64Test` on an arm64 runner, so it does execute the shared tests. It also links the debug simulator framework. The `ios` job builds the simulator app with `xcodebuild` (Debug, unsigned). CI does not link the release framework, build for a device or launch the app.
 - Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
 - Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:app:android` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
 - The configuration cache is on. After an edit to a build file or to `gradle/build-logic`, the first run stores a new entry. Build code must not read `project` inside a task action.

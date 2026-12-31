@@ -24,6 +24,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Upgraded to Ktor 3.6, OkHttp 5.5, Coil 3.7, SQLDelight 2.4 and kotlinx-datetime 0.9.1. The database format is unchanged.
 - Upgraded to Circuit 0.40, Material 3 1.13 and AndroidX Paging 3.5. On iOS, going back is now a swipe from the edge of the screen instead of from anywhere on it.
 - The app entry points moved to `app/android`, `app/desktop` and `app/ios`, with their shared code in `app/common`
+- The iOS app now requires iOS 17.5 or newer
 
 ### Deprecated
 

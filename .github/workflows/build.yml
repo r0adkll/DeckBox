@@ -233,3 +233,56 @@ jobs:
           name: ios-test-results
           path: |
             **/build/test-results/*
+
+  ios:
+    name: ios
+    needs: [code-style]
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/checkout@v4
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/wrapper-validation-action@v3
+
+      - name: set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: 21
+
+      - uses: gradle/gradle-build-action@v3
+        with:
+          cache-disabled: true
+
+      # The Kotlin/Native distribution and its dependencies live outside ~/.gradle.
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      # The Xcode project's Run Script phase builds the Kotlin framework with Gradle.
+      # ARCHS=arm64: there is no x86_64 simulator target.
+      - name: Build iOS simulator app
+        run: |
+          xcodebuild build \
+            -project app/ios/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-app-reports
+          path: |
+            **/build/reports/*
