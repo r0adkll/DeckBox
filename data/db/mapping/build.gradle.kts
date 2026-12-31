@@ -10,6 +10,8 @@ kotlin {
         api(projects.core)
         api(projects.backend.contract)
         api(projects.data.db.catalog)
+
+        implementation(libs.store)
       }
     }
 

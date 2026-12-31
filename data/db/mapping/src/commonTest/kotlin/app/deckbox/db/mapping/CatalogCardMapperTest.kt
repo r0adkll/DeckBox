@@ -7,6 +7,7 @@ import app.deckbox.backend.contract.PokemonTranslationDto
 import app.deckbox.backend.contract.TranslatedTextDto
 import app.deckbox.backend.contract.VariantAttributesDto
 import app.deckbox.backend.contract.VariantDto
+import app.deckbox.common.test.db.testCatalog
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardImage

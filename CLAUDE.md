@@ -137,12 +137,12 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :app:ios                        iOS framework (`app_ios`): view controller, iOS DI graph; the Xcode project is beside it
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose}
-:common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
+:common:test                    shared test helpers: test dispatchers, in-memory `testDb { }` and `testCatalog { }`
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
-:data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001); nothing uses it yet. Snapshots are mapped in :data:db:user
+:data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001), and `CatalogStore`, a Store over the catalog; only the catalog repositories use it. Snapshots are mapped in :data:db:user
 :data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter}
@@ -193,6 +193,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
+- **There are two expansion repositories.** `CatalogExpansionRepository`, in the `catalog` packages of `:features:expansions`, is the multi-game one over `CatalogApi` and `:data:db:catalog`. The app still uses the old one until #440. How long data counts as fresh is in `CatalogFreshness` alone. `CatalogMode`, which follows `SettingsCapabilities.dataSource`, decides whether stale data is fetched again without being asked: in direct mode it never is, because each request costs the user a credit.
 - **`:data:db:user` has migrations.** After a schema change, add `<current version>.sqm` under its `sqldelight/migrations`, then run `:data:db:user:generateCommonMainUserDatabaseSchema` and commit the new `databases/<version>.db`. Never change a dump or migration that is merged. `verifySqlDelightMigration` checks them, and `jvmTest` runs it. Migrations run with foreign keys off. Its tests use the real driver of each platform, with Robolectric on Android.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl` and `:features:settings:ui` (its `jvmTest` has Compose UI tests), deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, Compose UI tests (`runComposeUiTest`, in `jvmTest`) in `:games:public-ui` and `:games:pokemon:ui`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history.

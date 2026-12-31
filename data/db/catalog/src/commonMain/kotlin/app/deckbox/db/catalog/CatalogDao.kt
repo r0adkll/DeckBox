@@ -2,6 +2,7 @@ package app.deckbox.db.catalog
 
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.cards.Price
 import app.deckbox.core.games.Game
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,45 @@ data class CatalogCard(
   val card: Cards,
   val expansion: Expansions,
   val variants: List<Card_variants>,
+)
+
+/**
+ * The stored expansions of a game and language.
+ *
+ * @property expansions newest first. Includes ones known only from a card, which are not `is_complete`.
+ * @property fetchedAt when [CatalogDao.saveExpansions] last stored the list, or null if it never did
+ */
+data class ExpansionList(
+  val expansions: List<Expansions>,
+  val fetchedAt: Instant?,
+)
+
+/**
+ * The prices of one variant, from a response that carries no cards.
+ *
+ * There is no way to say that raw prices are absent: a variant without them has nothing to store. Design 0001,
+ * section 6.
+ *
+ * @property gradedPrices null when the response left them out, which keeps the stored ones
+ */
+data class VariantPrices(
+  val card: CardKey,
+  val variant: String,
+  val rawPrices: List<Price.Raw>,
+  val gradedPrices: List<Price.Graded>?,
+  val fetchedAt: Instant,
+  val refreshNotBefore: Instant?,
+)
+
+/**
+ * One stored page of a [ResultRequest].
+ *
+ * @property cards in order, without those that an earlier page of the request has. Pages fetched at different times
+ * can overlap.
+ */
+data class ResultPage(
+  val page: Result_pages,
+  val cards: List<CatalogCard>,
 )
 
 /**
@@ -40,16 +80,17 @@ data class ResultRequest(
  */
 interface CatalogDao {
 
-  /** The stored expansions, newest first. Includes ones known only from a card, which are not `is_complete`. */
-  fun observeExpansions(game: Game, language: String): Flow<List<Expansions>>
+  fun observeExpansions(game: Game, language: String): Flow<ExpansionList>
+
+  fun observeExpansion(key: ExpansionKey): Flow<Expansions?>
 
   suspend fun expansion(key: ExpansionKey): Expansions?
 
-  /** When [saveExpansions] last stored this list, or null if it never did. */
-  suspend fun expansionsFetchedAt(game: Game, language: String): Instant?
-
-  /** Stores a response of the expansions call. The rows are marked `is_complete`, and nothing else sets that. */
+  /** Stores a response of the expansion list call. The rows are marked `is_complete`. */
   suspend fun saveExpansions(game: Game, language: String, expansions: List<Expansions>, fetchedAt: Instant)
+
+  /** Stores a response of the single expansion call. The row is marked `is_complete`; the list is no newer for it. */
+  suspend fun saveExpansion(expansion: Expansions)
 
   /** The stored cards among [keys], in the order of [keys]. */
   fun observeCards(keys: List<CardKey>): Flow<List<CatalogCard>>
@@ -64,16 +105,30 @@ interface CatalogDao {
    */
   suspend fun saveCards(cards: List<CatalogCard>)
 
+  /**
+   * Replaces the prices of stored variants, and updates the headline price of their cards. Prices of a card or variant
+   * that is not stored are dropped.
+   */
+  suspend fun savePrices(prices: List<VariantPrices>)
+
   /** The stored pages of [request], in order. */
   fun observeResultPages(request: ResultRequest): Flow<List<Result_pages>>
 
   /** The cards of every stored page of [request], in the order the API returned them. */
   fun observeResultCards(request: ResultRequest): Flow<List<CatalogCard>>
 
+  /** Page [page] of [request], or null if it is not stored. */
+  suspend fun resultPage(request: ResultRequest, page: Int): ResultPage?
+
+  /** Emits each time the stored pages of [request] or their cards may have changed, and not at the start. */
+  fun resultChanges(request: ResultRequest): Flow<Unit>
+
   /**
    * Stores one page of [request] with its [cards], in order, in place of what that page held. See [saveCards].
    *
    * @param count as delivered
+   * @param removeOthers whether to remove every other page of [request], in the same transaction. For a set that is
+   * being fetched again from its first page.
    */
   suspend fun saveResultPage(
     request: ResultRequest,
@@ -83,6 +138,7 @@ interface CatalogDao {
     nextPage: Int?,
     fetchedAt: Instant,
     cards: List<CatalogCard>,
+    removeOthers: Boolean = false,
   )
 
   /** Removes every page of [request]. The cards stay. */

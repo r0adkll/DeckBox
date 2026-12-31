@@ -1,10 +1,13 @@
 package app.deckbox.shared.di
 
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.GrandFatherTime
+import app.deckbox.features.settings.api.DataSource
+import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.games.api.GameDefinition
 import app.deckbox.games.api.ui.GameUi
 import app.deckbox.shared.initializer.AppInitializers
@@ -51,4 +54,11 @@ interface CoreComponent {
   @SingleIn(AppScope::class)
   @Provides
   fun provideFatherTime(): FatherTime = GrandFatherTime
+
+  /** From the data source the platform states, so that settings and the repositories cannot disagree. */
+  @Provides
+  fun provideCatalogMode(capabilities: SettingsCapabilities): CatalogMode = when (capabilities.dataSource) {
+    is DataSource.Backend -> CatalogMode.Backend
+    DataSource.Direct -> CatalogMode.Direct
+  }
 }
