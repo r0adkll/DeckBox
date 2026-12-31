@@ -271,7 +271,7 @@ class DeckTextImporterPresenter(
 private val DisabledSpanStyle
   @Composable get() = SpanStyle(
     fontStyle = FontStyle.Italic,
-    color = MaterialTheme.typography.bodyLarge.color.copy(alpha = 0.5f),
+    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
   )
 
 private const val BottomSortName = "zzzzzzzzzzzz"

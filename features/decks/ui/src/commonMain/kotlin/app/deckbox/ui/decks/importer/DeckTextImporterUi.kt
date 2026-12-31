@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.LinkAnnotation
@@ -121,7 +122,8 @@ fun DeckTextImporter(
         BasicTextField(
           value = state.textField,
           onValueChange = { eventSink(DeckTextImporterUiEvent.TextFieldUpdated(it)) },
-          textStyle = MaterialTheme.typography.bodyLarge,
+          textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+          cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
           modifier = Modifier
             .focusRequester(focusRequester)
             .fillMaxSize(),
@@ -172,7 +174,7 @@ fun DeckTextImporter(
           BasicText(
             text = annotatedString,
             style = MaterialTheme.typography.bodyLarge.copy(
-              color = MaterialTheme.typography.bodyLarge.color.copy(alpha = .5f),
+              color = MaterialTheme.colorScheme.onSurface.copy(alpha = .5f),
             ),
             modifier = Modifier
               .fillMaxSize()

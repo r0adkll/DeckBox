@@ -37,6 +37,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- Text on the Import Text screen and dropdown menu headers is readable in dark theme
 - The Android app no longer crashes on the first successful API response
 - The iOS app no longer crashes at launch
 - The desktop app keeps its data between launches, in a database in the application-data directory
