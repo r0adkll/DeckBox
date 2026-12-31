@@ -50,6 +50,7 @@ if (serverOnly) {
     ":data:network:test",
     ":data:db",
     ":data:db:catalog",
+    ":data:db:user",
   )
   include(
     ":features:expansions:api",

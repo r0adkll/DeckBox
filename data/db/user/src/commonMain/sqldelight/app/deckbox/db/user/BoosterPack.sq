@@ -1,0 +1,37 @@
+import app.deckbox.core.games.Game;
+import kotlin.time.Instant;
+
+CREATE TABLE booster_packs (
+  id TEXT NOT NULL PRIMARY KEY,
+  game TEXT AS Game NOT NULL,
+  name TEXT,
+  created_at INTEGER AS Instant NOT NULL,
+  updated_at INTEGER AS Instant NOT NULL,
+  deleted_at INTEGER AS Instant
+);
+
+upsert:
+INSERT INTO booster_packs VALUES ?
+ON CONFLICT(id) DO UPDATE SET
+  game = excluded.game,
+  name = excluded.name,
+  created_at = excluded.created_at,
+  updated_at = excluded.updated_at,
+  deleted_at = excluded.deleted_at;
+
+selectAll:
+SELECT * FROM booster_packs WHERE deleted_at IS NULL ORDER BY updated_at DESC, id;
+
+selectById:
+SELECT * FROM booster_packs WHERE id = ? AND deleted_at IS NULL;
+
+-- For a change to the pack's cards.
+touch:
+UPDATE booster_packs SET updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Leaves the pack's cards as they are. They are unreachable, and go with the pack when it is purged.
+softDelete:
+UPDATE booster_packs SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+purge:
+DELETE FROM booster_packs WHERE deleted_at IS NOT NULL;
