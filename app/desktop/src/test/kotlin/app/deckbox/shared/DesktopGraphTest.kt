@@ -23,11 +23,15 @@ import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.direct.NoDirectModeUsage
+import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
+import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
@@ -146,6 +150,22 @@ class DesktopGraphTest {
 
     assertThat(gameUis).isEqualTo(mapOf(Game.Pokemon to PokemonGameUi))
     assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(databaseFile).keys)
+  }
+
+  @Test
+  fun directModeIsAbsentUntilItIsLinked() {
+    val graph = createDesktopGraph(databaseFile)
+
+    assertThat(graph.scrydexCredentialStore).isSameInstanceAs(NoScrydexCredentials)
+    assertThat(graph.directModeUsage).isSameInstanceAs(NoDirectModeUsage)
+  }
+
+  @Test
+  fun secretsAreKeptForThisRunOnly() {
+    val graph = createDesktopGraph(databaseFile)
+
+    assertThat(graph.secretStore.kind).isEqualTo(SecretStorageKind.ThisRunOnly)
+    assertThat(graph.secretStore).isSameInstanceAs(graph.secretStore)
   }
 
   @Test

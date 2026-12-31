@@ -10,6 +10,8 @@ import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.games.api.GameDefinition
 import app.deckbox.games.api.ui.GameUi
+import app.deckbox.network.direct.DirectModeUsage
+import app.deckbox.network.direct.ScrydexCredentialStore
 import app.deckbox.shared.initializer.AppInitializers
 import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Provides
@@ -32,6 +34,10 @@ interface CoreComponent {
 
   /** What each of them draws and words, for `LocalGameUis`. */
   val gameUis: Map<Game, GameUi>
+
+  /** The user's Scrydex key and the credits it spends. Nothing uses them until the Scrydex pane (#501). */
+  val scrydexCredentialStore: ScrydexCredentialStore
+  val directModeUsage: DirectModeUsage
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @SingleIn(AppScope::class)

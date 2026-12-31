@@ -96,6 +96,11 @@ if (serverOnly) {
     ":features:settings:test",
   )
   include(
+    ":infra:secrets:api",
+    ":infra:secrets:impl",
+    ":infra:secrets:test",
+  )
+  include(
     ":ui:browse",
     ":ui:filter",
     ":ui:pricing",

@@ -8,6 +8,7 @@ plugins {
 
 dependencies {
   implementation(projects.app.common)
+  implementation(projects.infra.secrets.impl)
   implementation(compose.desktop.currentOs)
   implementation(libs.compose.components.resources)
   // Provides Dispatchers.Main, which Paging needs. Nothing else on desktop does.
