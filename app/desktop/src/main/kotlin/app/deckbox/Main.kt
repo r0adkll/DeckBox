@@ -14,6 +14,7 @@ import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.logging.bark
 import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.features.decks.api.screen.DecksScreen
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
 import app.deckbox.shared.navigator.openSettings
@@ -44,7 +45,13 @@ fun main() = application {
       remember { listOf(DecksScreen()) },
       circuitSaver = rememberDefaultCircuitSaver(),
     )
-    val navigator = rememberCircuitNavigator(backstack) { /* no-op */ }
+    val navigator = rememberCircuitNavigator(
+      backstack,
+      onRootPop = { /* no-op */ },
+      // Escape goes back. Only in settings for now: on other screens it would also skip an open filter or sheet, because
+      // PlatformBackHandler does nothing on desktop.
+      enableBackHandler = backstack.topRecord?.screen is SettingsScreen,
+    )
 
     PreferencesMenu(onOpenPreferences = navigator::openSettings)
 
