@@ -1,5 +1,6 @@
 package app.deckbox.db.mapping
 
+import app.deckbox.common.test.db.testCatalog
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game

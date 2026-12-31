@@ -36,10 +36,10 @@ class CatalogGraphTest {
       assertThat(graph.database).isSameInstanceAs(graph.database)
 
       graph.dao.saveExpansions(Game.Pokemon, "en", listOf(expansionRow), expansionRow.fetched_at)
-      assertThat(graph.dao.observeExpansions(Game.Pokemon, "en").first()).containsExactly(expansionRow)
+      assertThat(graph.dao.observeExpansions(Game.Pokemon, "en").first().expansions).containsExactly(expansionRow)
 
       graph.cleaner.clear()
-      assertThat(graph.dao.observeExpansions(Game.Pokemon, "en").first()).isEmpty()
+      assertThat(graph.dao.observeExpansions(Game.Pokemon, "en").first().expansions).isEmpty()
     } finally {
       directory.deleteRecursively()
     }

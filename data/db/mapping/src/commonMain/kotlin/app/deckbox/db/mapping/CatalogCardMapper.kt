@@ -72,17 +72,26 @@ fun List<CardDto>.toCatalogCards(fetchedAt: Instant): List<CatalogCard> = mapNot
   orSkip("card ${card.game}:${card.language}:${card.id}") { card.toCatalogCard(fetchedAt) }
 }
 
-/** Stores [page] as a page of [request]. A card that cannot be mapped is left out; the counts are as delivered. */
-suspend fun CatalogDao.saveResultPage(request: ResultRequest, page: PageDto<CardDto>, fetchedAt: Instant) =
-  saveResultPage(
-    request = request,
-    page = page.page,
-    count = page.count,
-    totalCount = page.totalCount,
-    nextPage = page.nextPage,
-    fetchedAt = fetchedAt,
-    cards = page.items.toCatalogCards(fetchedAt),
-  )
+/**
+ * Stores [page] as a page of [request]. A card that cannot be mapped is left out; the counts are as delivered.
+ *
+ * @param removeOthers see [CatalogDao.saveResultPage]
+ */
+suspend fun CatalogDao.saveResultPage(
+  request: ResultRequest,
+  page: PageDto<CardDto>,
+  fetchedAt: Instant,
+  removeOthers: Boolean = false,
+) = saveResultPage(
+  request = request,
+  page = page.page,
+  count = page.count,
+  totalCount = page.totalCount,
+  nextPage = page.nextPage,
+  fetchedAt = fetchedAt,
+  cards = page.items.toCatalogCards(fetchedAt),
+  removeOthers = removeOthers,
+)
 
 /**
  * This card as if it had been stored and read back, for a snapshot. Its prices are only those of the response.
@@ -132,22 +141,18 @@ private fun CatalogCard.toCardOrThrow(): Card {
   )
 }
 
-/**
- * Raw prices and their fetch time are stored together, and graded prices only with them. Of a response that breaks
- * this rule of the contract, the prices that would have no fetch time are left out. Design 0001, sections 4 and 6.
- */
 private fun VariantDto.toRow(card: CardKey, position: Int): Card_variants {
-  val hasPrices = rawPrices != null && pricesFetchedAt != null
+  val prices = variantPrices(card, name, rawPrices, gradedPrices, pricesFetchedAt, nextPriceRefreshNotBefore)
   return Card_variants(
     card_key = card,
     name = name,
     position = position,
     images = images.map { it.toDomain() },
     attributes = VariantAttributes(printings = attributes.printings, borderColor = attributes.borderColor),
-    raw_prices = rawPrices?.takeIf { hasPrices }?.map { it.toDomain() },
-    graded_prices = gradedPrices?.takeIf { hasPrices }?.map { it.toDomain() },
-    prices_fetched_at = pricesFetchedAt?.takeIf { hasPrices },
-    prices_refresh_not_before = nextPriceRefreshNotBefore?.takeIf { hasPrices },
+    raw_prices = prices?.rawPrices,
+    graded_prices = prices?.gradedPrices,
+    prices_fetched_at = prices?.fetchedAt,
+    prices_refresh_not_before = prices?.refreshNotBefore,
   )
 }
 
