@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
@@ -22,6 +21,7 @@ import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.features.settings.api.DisplaySettings
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.sharing.api.ShareManager
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator

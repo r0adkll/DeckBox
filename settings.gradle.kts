@@ -90,12 +90,12 @@ if (serverOnly) {
   include(
     ":features:settings:api",
     ":features:settings:impl",
+    ":features:settings:ui",
     ":features:settings:test",
   )
   include(
     ":ui:browse",
     ":ui:filter",
-    ":ui:settings",
   )
   include(
     ":thirdparty:shimmer",

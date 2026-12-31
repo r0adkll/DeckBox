@@ -16,6 +16,7 @@ import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
+import app.deckbox.shared.navigator.openSettings
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator
 import com.slack.circuit.foundation.rememberDefaultCircuitSaver
@@ -44,6 +45,8 @@ fun main() = application {
       circuitSaver = rememberDefaultCircuitSaver(),
     )
     val navigator = rememberCircuitNavigator(backstack) { /* no-op */ }
+
+    PreferencesMenu(onOpenPreferences = navigator::openSettings)
 
     component.deckBoxContent(
       backstack,

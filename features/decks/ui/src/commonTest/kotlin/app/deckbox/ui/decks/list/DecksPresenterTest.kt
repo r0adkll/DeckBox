@@ -1,6 +1,5 @@
 package app.deckbox.ui.decks.list
 
-import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.model.Deck
@@ -19,6 +18,7 @@ import app.deckbox.features.decks.test.FakeDeckCardConfigurator
 import app.deckbox.features.decks.test.FakeDeckRepository
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.sharing.test.FakeShareManager
 import assertk.assertThat
