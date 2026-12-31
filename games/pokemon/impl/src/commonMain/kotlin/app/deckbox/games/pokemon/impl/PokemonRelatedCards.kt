@@ -4,6 +4,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.games.api.Label
 import app.deckbox.games.api.RelatedCards
 
 /**
@@ -21,7 +22,7 @@ internal fun pokemonRelated(card: Card): List<RelatedCards> {
 }
 
 private fun related(labelKey: String, name: String, mode: TextMatch.Mode) =
-  RelatedCards(labelKey, CardQuery(text = TextMatch(name, mode)))
+  RelatedCards(Label(labelKey), CardQuery(text = TextMatch(name, mode)))
 
 /** The names as printed where they line up with the canonical ones, and otherwise the canonical ones. */
 private fun Card.printedEvolvesFrom(): List<String> {

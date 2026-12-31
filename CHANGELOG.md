@@ -15,7 +15,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK
 - `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and `-Pdeckbox.desktop.sign=true` to sign a build. Builds are unsigned without that flag.
 - A database for downloaded card data of every game, which can be cleared at any time. The app does not use it yet.
-- Pokémon's deck sections, counters, card pickers and related cards as plain data, for the coming multi-game screens. The app does not use them yet.
+- Pokémon's deck sections, counters, tips with suggested Energy, card pickers and related cards as plain data, for the coming multi-game screens. The app does not use them yet.
 
 ### Changed
 

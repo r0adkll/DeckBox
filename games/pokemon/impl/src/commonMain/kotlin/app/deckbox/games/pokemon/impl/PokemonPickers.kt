@@ -4,6 +4,7 @@ import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.games.api.Label
 import app.deckbox.games.api.Picker
 import app.deckbox.games.pokemon.impl.rules.SUBTYPE_BASIC
 import app.deckbox.games.pokemon.impl.rules.SUPERTYPE_ENERGY
@@ -21,12 +22,12 @@ internal object PokemonPickerIds {
 }
 
 internal val PokemonPickers: List<Picker> = listOf(
-  Picker(PokemonPickerIds.POKEMON, PokemonLabels.PICKER_POKEMON, listOf(supertypeIs(SUPERTYPE_POKEMON))),
-  Picker(PokemonPickerIds.TRAINER, PokemonLabels.PICKER_TRAINER, listOf(supertypeIs(SUPERTYPE_TRAINER))),
-  Picker(PokemonPickerIds.ENERGY, PokemonLabels.PICKER_ENERGY, listOf(supertypeIs(SUPERTYPE_ENERGY))),
+  Picker(PokemonPickerIds.POKEMON, Label(PokemonLabels.PICKER_POKEMON), listOf(supertypeIs(SUPERTYPE_POKEMON))),
+  Picker(PokemonPickerIds.TRAINER, Label(PokemonLabels.PICKER_TRAINER), listOf(supertypeIs(SUPERTYPE_TRAINER))),
+  Picker(PokemonPickerIds.ENERGY, Label(PokemonLabels.PICKER_ENERGY), listOf(supertypeIs(SUPERTYPE_ENERGY))),
   Picker(
     id = PokemonPickerIds.BASIC_ENERGY,
-    labelKey = PokemonLabels.PICKER_BASIC_ENERGY,
+    label = Label(PokemonLabels.PICKER_BASIC_ENERGY),
     clauses = listOf(
       supertypeIs(SUPERTYPE_ENERGY),
       Clause.Equals(PokemonFieldIds.SUBTYPES, SUBTYPE_BASIC),
@@ -50,7 +51,7 @@ internal fun pokemonPicker(id: String): Picker? =
 
 private fun evolvesFromPicker(name: String) = Picker(
   id = PokemonPickerIds.EVOLVES_FROM_PREFIX + name,
-  labelKey = PokemonLabels.PICKER_EVOLVES_FROM,
+  label = Label(PokemonLabels.PICKER_EVOLVES_FROM, listOf(name)),
   clauses = listOf(Clause.Equals(PokemonFieldIds.EVOLVES_FROM, name)),
 )
 

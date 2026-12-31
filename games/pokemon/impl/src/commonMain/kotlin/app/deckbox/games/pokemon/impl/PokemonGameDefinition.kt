@@ -65,8 +65,8 @@ object PokemonGameDefinition : GameDefinition {
 
   override fun picker(id: String): Picker? = pokemonPicker(id)
 
-  // Pokémon has one board, so there is nothing to tell apart
-  override fun sections(board: DeckBoard, cards: List<Stacked<Card>>): List<DeckSection> = pokemonSections(cards)
+  override fun sections(board: DeckBoard, cards: List<Stacked<Card>>): List<DeckSection> =
+    pokemonSections(board, cards)
 
   override fun counters(contents: DeckContents): List<DeckCounter> = pokemonCounters(contents.allCards)
 
