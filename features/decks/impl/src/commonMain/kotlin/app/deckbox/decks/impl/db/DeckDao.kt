@@ -1,8 +1,8 @@
 package app.deckbox.decks.impl.db
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
-import app.deckbox.core.model.Stacked
 import kotlinx.coroutines.flow.Flow
 
 interface DeckDao {

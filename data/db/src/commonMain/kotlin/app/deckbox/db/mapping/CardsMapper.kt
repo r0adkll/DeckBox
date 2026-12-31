@@ -1,6 +1,6 @@
 package app.deckbox.db.mapping
 
-import app.deckbox.core.model.Stacked
+import app.deckbox.core.cards.Stacked
 import app.deckbox.sqldelight.Cards
 import app.deckbox.sqldelight.GetCardsForBoosterPack
 import app.deckbox.sqldelight.GetCardsForDeck

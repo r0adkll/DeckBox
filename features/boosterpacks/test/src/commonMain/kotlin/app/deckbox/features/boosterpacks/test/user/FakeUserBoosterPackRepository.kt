@@ -2,9 +2,9 @@ package app.deckbox.features.boosterpacks.test.user
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary

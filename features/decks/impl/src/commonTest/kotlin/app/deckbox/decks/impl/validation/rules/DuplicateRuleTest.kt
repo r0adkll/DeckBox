@@ -1,6 +1,6 @@
 package app.deckbox.decks.impl.validation.rules
 
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.decks.impl.CharizardDeck
 import app.deckbox.decks.impl.ObsidianFlames
 import app.deckbox.decks.impl.Pokemon151

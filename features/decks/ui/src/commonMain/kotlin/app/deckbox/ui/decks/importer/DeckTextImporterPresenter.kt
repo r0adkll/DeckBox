@@ -17,12 +17,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.screens.UrlScreen
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.DeckRepository

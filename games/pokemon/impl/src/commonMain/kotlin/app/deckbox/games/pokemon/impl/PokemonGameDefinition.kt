@@ -2,10 +2,10 @@ package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.games.api.DeckBoard
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckFormat

@@ -2,9 +2,9 @@ package app.deckbox.features.boosterpacks.api.user
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import kotlinx.coroutines.flow.Flow

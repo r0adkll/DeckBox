@@ -3,8 +3,8 @@ package app.deckbox.ui.decks.importer
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.text.input.TextFieldValue
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.decks.api.import.DeckTextParser
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState

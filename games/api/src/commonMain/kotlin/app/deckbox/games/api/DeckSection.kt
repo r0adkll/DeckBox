@@ -2,7 +2,7 @@ package app.deckbox.games.api
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
-import app.deckbox.core.model.Stacked
+import app.deckbox.core.cards.Stacked
 
 /**
  * A headed part of a board, such as Pokémon's trainers. Design 0006, Appendix A.

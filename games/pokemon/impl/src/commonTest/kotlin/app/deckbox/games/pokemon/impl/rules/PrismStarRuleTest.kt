@@ -1,7 +1,7 @@
 package app.deckbox.games.pokemon.impl.rules
 
 import app.deckbox.core.cards.Card
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue

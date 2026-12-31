@@ -2,16 +2,17 @@ package app.deckbox.games.api
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import dev.zacsweers.metro.MapKey
 
 /**
  * What a game supplies to shared code, so features ask the definition instead of branching on the game. Design 0001,
  * section 9.
  *
- * Each game contributes one into a `Map<Game, GameDefinition>` in `AppScope`, under its [GameKey].
+ * Each game contributes one into a `Map<Game, GameDefinition>` in `AppScope`, under its [GameKey]. Read them
+ * from [GameDefinitions].
  *
  * @property rules every rule a deck must meet, in the order their issues are shown
  * @property filterPresentation by field id of the game's search schema

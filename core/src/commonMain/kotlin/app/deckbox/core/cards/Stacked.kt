@@ -1,4 +1,4 @@
-package app.deckbox.core.model
+package app.deckbox.core.cards
 
 /**
  * Card wrapper to add stack and collection metadata to a card

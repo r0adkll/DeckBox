@@ -5,7 +5,7 @@ import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.games.Game
 import app.deckbox.core.session.UserSession
 import app.deckbox.db.DesktopDatabaseFile
-import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.GameUi
 import com.slack.circuit.foundation.Circuit
 import dev.zacsweers.metro.createGraphFactory
@@ -28,7 +28,7 @@ fun createDesktopWindow(databaseFile: File): WindowComponent {
 }
 
 /** Builds the graph the same way and returns the games in it. */
-fun createDesktopGameDefinitions(databaseFile: File): Map<Game, GameDefinition> =
+fun createDesktopGameDefinitions(databaseFile: File): GameDefinitions =
   createDesktopGraph(databaseFile).gameDefinitions
 
 fun createDesktopGameUis(databaseFile: File): Map<Game, GameUi> = createDesktopGraph(databaseFile).gameUis

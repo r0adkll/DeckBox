@@ -6,13 +6,13 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrDefault
 import app.deckbox.DeckBoxDatabase
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.map
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.LogPriority.ERROR
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
-import app.deckbox.core.model.map
 import app.deckbox.db.mapping.toEntity
 import app.deckbox.db.mapping.toModel
 import app.deckbox.db.mapping.toStackedEntity

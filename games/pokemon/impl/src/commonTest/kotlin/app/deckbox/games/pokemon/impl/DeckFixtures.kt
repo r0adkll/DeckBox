@@ -7,10 +7,10 @@ import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.ExpansionSummary
 import app.deckbox.core.cards.Legality
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
-import app.deckbox.core.model.stack
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue

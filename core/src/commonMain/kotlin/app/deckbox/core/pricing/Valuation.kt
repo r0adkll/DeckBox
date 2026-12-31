@@ -2,7 +2,7 @@ package app.deckbox.core.pricing
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
-import app.deckbox.core.model.Stacked
+import app.deckbox.core.cards.Stacked
 import kotlin.time.Instant
 
 /**

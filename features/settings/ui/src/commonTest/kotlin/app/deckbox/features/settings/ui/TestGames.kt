@@ -5,14 +5,15 @@ import androidx.compose.ui.Modifier
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardTextMode
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.games.api.DeckBoard
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.FilterPresentation
 import app.deckbox.games.api.GameCapabilities
 import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.api.Picker
 import app.deckbox.games.api.Rule
@@ -24,9 +25,11 @@ import deckbox.features.settings.ui.generated.resources.setting_theme_dark
 import deckbox.features.settings.ui.generated.resources.setting_theme_light
 
 /** Two games, of which only the first has a second language. */
-internal val testGameDefinitions: Map<Game, GameDefinition> = mapOf(
-  Game.Lorcana to FakeGameDefinition(Game.Lorcana, listOf("en")),
-  Game.Pokemon to FakeGameDefinition(Game.Pokemon, listOf("en", "ja")),
+internal val testGameDefinitions = GameDefinitions(
+  mapOf(
+    Game.Lorcana to FakeGameDefinition(Game.Lorcana, listOf("en")),
+    Game.Pokemon to FakeGameDefinition(Game.Pokemon, listOf("en", "ja")),
+  ),
 )
 
 /** Named "Light" and "Dark", after two strings that the module has. */

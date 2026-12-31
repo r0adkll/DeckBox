@@ -1,8 +1,8 @@
 package app.deckbox.decks.impl.import
 
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
+import app.deckbox.core.cards.stack
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.stack
 import app.deckbox.decks.impl.BrilliantStars
 import app.deckbox.decks.impl.CharizardDeck
 import app.deckbox.decks.impl.CrownZenith

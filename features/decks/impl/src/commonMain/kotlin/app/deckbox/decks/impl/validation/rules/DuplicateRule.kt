@@ -1,8 +1,8 @@
 package app.deckbox.decks.impl.validation.rules
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.decks.impl.validation.invalid
 import app.deckbox.decks.impl.validation.success

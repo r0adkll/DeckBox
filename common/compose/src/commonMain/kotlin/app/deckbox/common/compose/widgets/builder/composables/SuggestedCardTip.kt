@@ -19,8 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.widgets.PokemonCard
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.add_suggested_energy_cards
 import org.jetbrains.compose.resources.stringResource

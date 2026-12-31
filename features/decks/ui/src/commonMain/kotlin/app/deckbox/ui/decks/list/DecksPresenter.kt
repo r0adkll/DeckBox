@@ -10,8 +10,8 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
+import app.deckbox.core.model.orderDecksBy
 import app.deckbox.core.settings.DeckCardConfig
-import app.deckbox.core.settings.orderDecksBy
 import app.deckbox.features.decks.api.DeckCardConfigurator
 import app.deckbox.features.decks.api.DeckRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
