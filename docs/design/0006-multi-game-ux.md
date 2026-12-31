@@ -36,18 +36,18 @@
 
 ## Amendment 3 (2026-12-31): labels with arguments, and the suggested card in a tip
 
-**Proposed, awaiting maintainer approval.** Building the presentation data (#476, PR #564) showed that a label could not carry a name, and that `DeckTip` had lost the card today's energy tip suggests. The maintainer decided both, and the points marked "Maintainer decision" below, on 2026-12-31 (round 14). The rest is proposed here. `:games:api` and `:games:pokemon:impl` are merged with the old shapes, and no screen uses them yet.
+**Accepted by the maintainer on 2026-12-31** (PR #567, round 15). Building the presentation data (#476, PR #564) showed that a label could not carry a name, and that `DeckTip` had lost the card today's energy tip suggests. The maintainer decided both, and the points marked P below, in round 14. Round 15 settled the rest, marked R. `:games:api` and `:games:pokemon:impl` are merged with the old shapes, and no screen uses them yet.
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 3 ("Labels"), Appendix A | A label is a `Label`: a key and an ordered list of string arguments. The game's `ui` module resolves it. | Maintainer decision (P5). The picker chip reads "evolves from Charmander", and a bare key has nowhere to put the name. |
 | A2 | Section 3 ("Tips") | A tip's one label resolves to a title, lines of advice and a button text. | Maintainer decision (P5). Today's tips have all three. |
-| A3 | Section 3 ("Tips"), Appendix A | `DeckTip` gains `suggestion`: a `CardKey` and a count. | Maintainer decision (P4). Today's empty-energy tip suggests a basic Energy and how many to add. |
+| A3 | Section 3 ("Tips"), Appendix A | `DeckTip` gains `suggestion`: a label with the type and count, the count, and the `CardKey` of a card. The text always shows. The card shows only when it is already stored, and nothing is fetched for it. | Maintainer decisions (P4, R1). Today's empty-energy tip suggests a basic Energy and how many to add, but downloads the cards to do so. |
 | A4 | Section 3 ("Deck sections") | An evolution line with a missing middle stage is shown as separate single cards. | Maintainer decision (P3). Showing the cards apart makes the gap visible. |
-| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, with a counter only when there are any. Expansions with no series go under an "Other" heading, last. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. The counter and the group's place are proposed here. |
+| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, with a counter only when there are any. Expansions with no series go under an "Other" heading, last. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. The counter and the group's place were accepted in round 15. |
 | A6 | Section 2, "Deck checks"; Appendix D | Format legality is a later rule (#565). While a game has no legality data, or a deck has no format, the check shows one note for the deck and lists no cards. Once there are data, a card whose legality is not known is "could not be checked", never legal. | Maintainer decision (P1), narrowed as described below. |
-| A7 | Section 3 ("Deck tags") | The contents are checked once per format, and there is no format tag without legality data. | "The computed check against the game's formats" did not say how, and a deck has at most one format of its own. |
-| A8 | Section 2, "Deck text export"; Appendix A | `DeckSection` gains `exportName`, the plain heading for deck text. | `GameUi.label` is `@Composable`, and export is not. |
+| A7 | Section 3 ("Deck tags") | The contents are checked once per format, and a tag requires card legality only. There is no format tag without legality data. The deck list's legality sort uses the tag. | Maintainer decisions (R2, R3). An unfinished deck keeps its tag, as today, and the fields the sort reads are deleted. |
+| A8 | Section 2, "Deck text export"; Appendix A | `DeckSection` gains `exportName`, the plain heading for deck text. | Maintainer decision (R4). `GameUi.label` is `@Composable`, and export is not. |
 
 **How A6 narrows P1.** Round 14 said that, until the rule exists, cards of unknown legality show under "could not be checked". Pokémon has no legality data today, so that would list every card of every deck and no deck would read as valid. No deck has a format to check against either: no Phase 3 screen or issue sets `Deck.format`. Design 0001, section 9 already says what to do without data: check construction rules only, and say so. P1's per-card listing therefore starts with #565.
 
@@ -65,14 +65,12 @@
 |---|---|
 | #477 | In `:games:api` and `:games:pokemon:impl`: `Label`, the `DeckTip` shape, computing the suggestion, `exportName`, the "Other" section, counter and expansion group, the published arguments and their tests. In the `ui` modules: `GameUi.label(Label)`, `GameUi.tip` and Pokémon's strings. |
 | #481 | The locked chip draws `picker.label`. The tip's button opens `pickerId`. |
-| #483 | The builder draws the tip's text and the suggestion, reads the stored card, and adds it on tap. It deletes `BasicEnergyUseCase`. |
-| #484 | The deck-level note, the "could not be checked" group, and deck tags per format. |
-| #485 | Deck text takes its headings from `exportName` and skips a section that is not drawn. The image export places Other's cards last. |
+| #483 | The builder draws the tip's text and the suggestion. When the suggested card is stored, it also draws the card and adds it on tap. It deletes `BasicEnergyUseCase`. |
+| #484 | The deck-level note, the "could not be checked" group, deck tags per format, and the deck list's legality sort. |
+| #485 | Deck text takes its headings from `exportName` and skips a section that is not drawn. The image export places Other's cards last. It also decides how to handle the changed card order (section 2). |
 | #488 | Card detail draws `RelatedCards.label`. |
 | #440 | The expansion list draws `ExpansionGroup.label`, in its own move of that screen. |
 | #565 | The legality rule, the `UncheckedReason` for it, and switching `hasLegalityData` on. |
-
-Two points are not settled: what a format tag requires, and what the deck list's legality sort uses. They are under [Open questions](#open-questions), each with a recommendation.
 
 ## Changes in this revision
 
@@ -236,6 +234,7 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 - Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id and number, and the export sheet warns that other tools may not read those lines.
 - A section's heading in the text is `DeckSection.exportName` *(amendment 3, A8)*: "Pokemon", "Trainers", "Energy" and "Other", as plain English from the game's `impl`. It belongs to the text format, so it is not translated and is not a label. An empty Other section is left out, so it adds nothing to the text of an English deck. The other three headings are written even when empty, as today.
+- **The text of an English deck may still change.** Sections sort their cards by name and put evolution lines first, and a Trainer that starts a line, such as a fossil, moves to the Pokémon section. Today's export keeps the deck's own order. #485 decides how to handle this.
 - Import reads English lists only, as today.
 - `TextConverter` and `ImageConverter` are rewritten against deck sections at the switch-over, since `SuperType` is deleted.
 
@@ -313,17 +312,18 @@ Each game contributes one `GameUi` into a map in `AppScope`. The root provides t
 
 **Tips** *(amendment 3, A2 and A3)*. `GameUi.tip(label)` returns a title, lines of advice, and the text of the button that opens `pickerId`. The section's symbol is the tip's icon. `DeckTip.pickerId` alone decides whether the button is drawn: with a null `pickerId` a screen ignores `action`. A test in #477 checks that every tip with a `pickerId` has an `action`.
 
-A tip can also suggest a card: `CardSuggestion(card: CardKey, count: Int)`.
+A tip can also suggest what to add: `CardSuggestion(label: Label, count: Int, card: CardKey)`.
 
 - **The game computes it** in `sections(board, cards)`, from the board and its cards alone, with no lookup. It is therefore worked out again whenever the deck's cards change, for example when another type becomes the leading one. It is null when there is nothing to suggest, which is always so for a game that makes no suggestions.
 - **Pokémon's rule is today's.** Only the empty Energy section's tip has a suggestion.
   - The count is the space left on the board (60 less the cards in it), at most 14.
   - The type is the one most copies of the deck's Pokémon have, read from canonical `types`. A Pokémon with two types counts for both. In a tie, the type met first wins.
-  - There is no suggestion without a Pokémon, without space, without a known type, or when the leading type has no card in the list below.
-- **The card comes from a fixed list** in `:games:pokemon:impl`: `pokemon:en:sve-1` to `sve-8` for Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness and Metal. Today's app searches the same expansion and matches names, which would put game logic in a shared screen. The suggestion is the English print whatever language the deck's cards are in. The ids are *(unverified)*; see "To verify with a live key".
-- **The deck builder never fetches it,** in any mode, because opening and editing a deck costs no request (design 0001, section 5.2; design 0005, Appendix E). It asks the card repository for the stored card: from the catalog, then from the user database's snapshot. If the card is not stored, the tip shows without a suggestion. The builder asks again whenever the sections are worked out.
-- **So it shows less often than today's,** which downloads the energy cards when a deck is opened. It appears once the user has seen that energy card in Browse or its expansion, or has it in a deck or the collection.
-- **Tapping it adds `count` copies** to the deck. The row's wording ("Add 14 Basic Fire Energy cards to the deck") is a shared plural resource, so one copy reads "Add 1 Basic Fire Energy card". It needs only a count and the card's name.
+  - There is no suggestion without a Pokémon, without space, without a known type, or when the leading type has no basic Energy in the list below.
+- **The text always shows** when there is a suggestion. Its label is `Label("suggestion_basic_energy", ["12", "Fire"])`, which the game's `ui` module words as "Add 12 Fire Energy" with a plural resource. It needs no card.
+- **The tip's button then opens the basic Energy picker:** `pickerId` is `basic-energy` when there is a suggestion, and `energy` when there is none.
+- **The card is an extra.** The builder asks the card repository for the stored card with the key `card`: from the catalog, then from the user database's snapshot. If it is stored, the tip also shows the card, and tapping the suggestion adds `count` copies. If not, the suggestion is text only. The builder asks again whenever the sections are worked out.
+- **Nothing is ever fetched for it,** in any mode, because opening and editing a deck costs no request (design 0001, section 5.2; design 0005, Appendix E).
+- **The keys are a fixed list** in `:games:pokemon:impl`: `pokemon:en:sve-1` to `sve-8` for Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness and Metal. Today's app searches the same expansion and matches names, which would put game logic in a shared screen. The card is the English print whatever language the deck's cards are in. The ids are *(unverified)*; see "To verify with a live key". If an id does not exist, only the card is missing, not the text.
 - **The booster pack builder** shows no tips, as today, so it ignores the suggestion.
 
 **Deck sections** *(amendment 3, A4 and A5)*.
@@ -347,7 +347,9 @@ A tip can also suggest a card: `CardSuggestion(card: CardKey, count: Int)`.
 
 - *(Amendment 3, A7.)* The deck's contents are checked once per format, in the order of `GameDefinition.formats`: `validate(contents.copy(format = f.id))`. `Deck.format` plays no part. The deck gets one tag, for the first format that passes, as today. The results are cached in memory per format.
 - While `hasLegalityData` is false there is no format tag, because the check cannot support one. The user's own tags still show. The format name in the builder's header follows the same rule.
-- What "passes" means for a deck that breaks a construction rule is open question 1.
+- **A tag requires card legality only,** as today, not a deck that passes the whole check. A format passes when `validate(contents.copy(format = f.id))` gives no issue that `validate(contents.copy(format = null))` does not also give. What is left after that comparison comes from the legality rule, so only that rule may read the format. An unfinished deck, or one that breaks a copy limit, keeps its tag. A card that is not legal, or whose legality is unknown, removes it.
+- **The deck list's legality sort uses the tag:** untagged decks first, then Unlimited, Expanded and Standard (the reverse of `GameDefinition.formats`), as today. Decks with the same tag keep the order they came in. This sort needs the tag of every deck, not only of those on screen; the check reads stored snapshots and its results are cached. While `hasLegalityData` is false every deck is untagged and nothing is checked for the sort.
+- Until #565, real Pokémon decks show no format tag. #484 tests tags and the sort with a game definition that has legality data and a legality rule.
 
 **Boards** are Phase 4: a main list, a pinned slot and a headed section, drawn in one scroll ([Appendix D](#appendix-d-phase-4-boards-and-games-with-gaps)). Pokémon has one board and draws no board headers.
 
@@ -455,12 +457,7 @@ Made in the separate amendment PR (#471), accepted by the maintainer on 2026-12-
 
 ## Open questions
 
-**For the maintainer** (amendment 3). Rounds 6 to 8 answered the earlier questions.
-
-1. **What does a format tag require?** Two accepted texts disagree. Section 3 takes tags from the computed check, which an unfinished deck of 40 cards fails. #484 expects "the same tag as today", and today's tag looks at card legality only, so that deck has one.
-   - *Recommendation:* legality only. A format passes when checking the deck against it gives no issue that checking it with no format does not also give. An unfinished deck keeps its tag, and a card that is banned or of unknown legality in the format removes it.
-   - *Either way,* #484 is built before #565, so real Pokémon decks show no format tag at first. #484's "same tag as today" test has to use a game definition with legality data and a legality rule.
-2. **What does the deck list's "legality" sort use?** It reads the same three legality fields, which are deleted, and no design or issue replaces it. *Recommendation:* it sorts by the format tag, with untagged decks first, as illegal decks are today. It belongs in #484.
+**For the maintainer:** none. Rounds 6 to 8 answered this document's first questions and those in the scope document and design 0005. Rounds 14 and 15 answered amendment 3's.
 
 **To verify with a live key** (#425). This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, on design 0002's direct-mode checks for Japanese names, and on how complete Scrydex's translations are per field, which decides how often the fallback in section 2 shows. Amendment 3 adds:
 
@@ -507,7 +504,11 @@ sealed interface DeckItem {
   data class Group(val stages: List<List<Stacked<Card>>>) : DeckItem     // an evolution line (amendment 3, E1)
 }
 data class DeckTip(val label: Label, val pickerId: String?, val suggestion: CardSuggestion? = null)
-data class CardSuggestion(val card: CardKey, val count: Int)     // count is at least 1 (amendment 3, A3)
+data class CardSuggestion(                   // amendment 3, A3
+  val label: Label,                          // "Add 12 Fire Energy"; always shown
+  val count: Int,                            // at least 1
+  val card: CardKey,                         // shown and added on tap only when it is already stored
+)
 data class DeckCounter(val label: Label, val symbol: String?, val count: Int)
 data class ExpansionGroup(val label: Label, val expansions: List<Expansion>)     // amendment 3, A5
 data class RelatedCards(val label: Label, val query: CardQuery)
