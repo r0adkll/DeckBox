@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - Sharing a deck on desktop copies its text or image to the clipboard
+- The server's first routes, `/healthz` and `/v1/config`, with its configuration and error format. The app does not call it yet.
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK
 - `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and `-Pdeckbox.desktop.sign=true` to sign a build. Builds are unsigned without that flag.
 - A database for downloaded card data of every game, which can be cleared at any time. The app does not use it yet.

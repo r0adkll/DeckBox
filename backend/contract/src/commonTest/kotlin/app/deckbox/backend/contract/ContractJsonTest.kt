@@ -115,6 +115,11 @@ class ContractJsonTest {
   }
 
   @Test
+  fun `an error round trips`() {
+    assertRoundTrips(ErrorDto(code = "not_found", message = "Not Found"))
+  }
+
+  @Test
   fun `batches round trip`() {
     assertRoundTrips(BatchRequestDto(ids = listOf("base1-4", "sv3-125")))
     assertRoundTrips(CardBatchDto(items = listOf(FullCard), missing = listOf("nope-1")))
