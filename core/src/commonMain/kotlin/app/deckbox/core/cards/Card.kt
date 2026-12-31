@@ -1,6 +1,8 @@
 package app.deckbox.core.cards
 
 import app.deckbox.core.games.Game
+import app.deckbox.core.settings.EnumSetting
+import app.deckbox.core.settings.EnumSettingProvider
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
 
@@ -65,7 +67,13 @@ data class CardImage(
 value class Legality(val value: String)
 
 /** Which text to show on a card that is not in English. Design 0006, Appendix A; design 0005, Appendix B. */
-enum class CardTextMode {
-  English,
-  Printed,
+enum class CardTextMode(override val storageKey: String) : EnumSetting {
+  /** English where the card has a translation. */
+  English("english"),
+  Printed("printed"),
+  ;
+
+  companion object : EnumSettingProvider<CardTextMode> {
+    override fun fromStorageKey(key: String?): CardTextMode = entries.find { it.storageKey == key } ?: English
+  }
 }

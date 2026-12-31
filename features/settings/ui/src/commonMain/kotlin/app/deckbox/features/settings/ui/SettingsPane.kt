@@ -1,6 +1,7 @@
 package app.deckbox.features.settings.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -8,6 +9,7 @@ import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.settings_appearance_title
+import deckbox.features.settings.ui.generated.resources.settings_games_title
 import dev.zacsweers.metro.Inject
 import org.jetbrains.compose.resources.StringResource
 
@@ -26,6 +28,13 @@ class SettingsPanes internal constructor(private val entries: List<Entry>) {
   @Inject
   constructor() : this(
     entries = listOf(
+      Entry(
+        SettingsPane(
+          page = SettingsScreen.Page.Games,
+          title = Res.string.settings_games_title,
+          icon = Icons.Rounded.Language,
+        ),
+      ),
       Entry(
         SettingsPane(
           page = SettingsScreen.Page.Appearance,

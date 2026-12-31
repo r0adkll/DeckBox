@@ -41,14 +41,17 @@ import app.deckbox.features.settings.ui.composables.BackButton
 import app.deckbox.features.settings.ui.composables.SettingPaneListItem
 import app.deckbox.features.settings.ui.composables.settingsWindowInsets
 import app.deckbox.features.settings.ui.panes.AppearancePane
+import app.deckbox.features.settings.ui.panes.GamesPane
+import app.deckbox.features.settings.ui.panes.gameName
+import app.deckbox.features.settings.ui.panes.languageName
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_dark
 import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_light
 import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_system
+import deckbox.features.settings.ui.generated.resources.settings_games_summary
 import deckbox.features.settings.ui.generated.resources.settings_title
 import deckbox.features.settings.ui.generated.resources.settings_version
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ListPaneWidth = 320.dp
@@ -68,6 +71,7 @@ fun SettingsUi(
     state = state,
     paneContent = { pane, onBackClick ->
       when (pane.page) {
+        SettingsScreen.Page.Games -> GamesPane(state.games, state.eventSink, onBackClick)
         SettingsScreen.Page.Appearance -> AppearancePane(state.appearance, state.eventSink, onBackClick)
         else -> error("SettingsUi has no content for ${pane.page}")
       }
@@ -186,7 +190,7 @@ private fun SettingsList(
           SettingPaneListItem(
             icon = { Icon(pane.icon, contentDescription = null) },
             title = { Text(stringResource(pane.title)) },
-            subtitle = state.summaryOf(pane)?.let { summary -> { Text(stringResource(summary)) } },
+            subtitle = state.summaryOf(pane)?.let { summary -> { Text(summary) } },
             onClick = { onPaneClick(pane) },
             selected = selectedPane?.let { it == pane },
           )
@@ -207,11 +211,18 @@ private fun SettingsList(
 }
 
 /** The line under a pane's title in the list, which says how it is set now. */
-private fun SettingsUiState.summaryOf(pane: SettingsPane): StringResource? = when (pane.page) {
-  SettingsScreen.Page.Appearance -> when (appearance.themeMode) {
-    ThemeMode.System -> Res.string.settings_appearance_summary_system
-    ThemeMode.Light -> Res.string.settings_appearance_summary_light
-    ThemeMode.Dark -> Res.string.settings_appearance_summary_dark
-  }
+@Composable
+private fun SettingsUiState.summaryOf(pane: SettingsPane): String? = when (pane.page) {
+  SettingsScreen.Page.Games -> games.games.map { (game, languages) ->
+    val enabled = languages.filter { it.enabled }.map { languageName(it.code) }
+    stringResource(Res.string.settings_games_summary, gameName(game), enabled.joinToString())
+  }.joinToString(" · ")
+  SettingsScreen.Page.Appearance -> stringResource(
+    when (appearance.themeMode) {
+      ThemeMode.System -> Res.string.settings_appearance_summary_system
+      ThemeMode.Light -> Res.string.settings_appearance_summary_light
+      ThemeMode.Dark -> Res.string.settings_appearance_summary_dark
+    },
+  )
   else -> null
 }

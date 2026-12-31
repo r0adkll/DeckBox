@@ -8,6 +8,7 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.features.settings.api)
+        implementation(projects.games.publicUi)
       }
     }
 

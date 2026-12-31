@@ -58,25 +58,74 @@ internal fun <T> DropdownSetting(
           itemIcon?.invoke(value)
           itemText(value)
         }
-        DropdownMenu(
-          expanded = isExpanded,
-          onDismissRequest = { isExpanded = false },
-        ) {
-          for (option in values) {
-            DropdownMenuItem(
-              leadingIcon = itemIcon?.let { icon -> { icon(option) } },
-              text = { itemText(option) },
-              onClick = {
-                onValueChange(option)
-                isExpanded = false
-              },
-            )
-          }
-        }
+        OptionsMenu(
+          isExpanded = isExpanded,
+          onDismiss = { isExpanded = false },
+          values = values,
+          onValueChange = onValueChange,
+          itemText = itemText,
+          itemIcon = itemIcon,
+        )
       }
     },
     modifier = modifier.clickable(role = Role.DropdownList) { isExpanded = true },
   )
+}
+
+/** A [DropdownSetting] whose values are too long to stand beside the title, so the chosen one is below it. */
+@Composable
+internal fun <T> LongDropdownSetting(
+  value: T,
+  values: List<T>,
+  onValueChange: (T) -> Unit,
+  headlineContent: @Composable () -> Unit,
+  itemText: @Composable (T) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  var isExpanded by remember { mutableStateOf(false) }
+  SettingListItem(
+    headlineContent = headlineContent,
+    supportingContent = { itemText(value) },
+    trailingContent = {
+      Box {
+        Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
+        OptionsMenu(
+          isExpanded = isExpanded,
+          onDismiss = { isExpanded = false },
+          values = values,
+          onValueChange = onValueChange,
+          itemText = itemText,
+        )
+      }
+    },
+    modifier = modifier.clickable(role = Role.DropdownList) { isExpanded = true },
+  )
+}
+
+@Composable
+private fun <T> OptionsMenu(
+  isExpanded: Boolean,
+  onDismiss: () -> Unit,
+  values: List<T>,
+  onValueChange: (T) -> Unit,
+  itemText: @Composable (T) -> Unit,
+  itemIcon: (@Composable (T) -> Unit)? = null,
+) {
+  DropdownMenu(
+    expanded = isExpanded,
+    onDismissRequest = onDismiss,
+  ) {
+    for (option in values) {
+      DropdownMenuItem(
+        leadingIcon = itemIcon?.let { icon -> { icon(option) } },
+        text = { itemText(option) },
+        onClick = {
+          onValueChange(option)
+          onDismiss()
+        },
+      )
+    }
+  }
 }
 
 @Composable

@@ -13,7 +13,10 @@ import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.extensions.shouldUseDarkColors
 import app.deckbox.common.compose.extensions.shouldUseDynamicColors
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.core.games.Game
 import app.deckbox.features.settings.api.ThemeSettings
+import app.deckbox.games.api.ui.GameUi
+import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
@@ -26,6 +29,7 @@ import dev.zacsweers.metro.Inject
 class DeckBoxContentWithInsets(
   private val circuit: Circuit,
   private val themeSettings: ThemeSettings,
+  private val gameUis: Map<Game, GameUi>,
 ) {
   @Composable
   operator fun invoke(
@@ -39,6 +43,7 @@ class DeckBoxContentWithInsets(
     navigator = navigator,
     circuit = circuit,
     themeSettings = themeSettings,
+    gameUis = gameUis,
     onOpenUrl = onOpenUrl,
     windowInsets = windowInsets,
     modifier = modifier,
@@ -50,6 +55,7 @@ class DeckBoxContentWithInsets(
 class DeckBoxContent(
   private val circuit: Circuit,
   private val themeSettings: ThemeSettings,
+  private val gameUis: Map<Game, GameUi>,
 ) {
   @Composable
   operator fun invoke(
@@ -62,6 +68,7 @@ class DeckBoxContent(
     navigator = navigator,
     circuit = circuit,
     themeSettings = themeSettings,
+    gameUis = gameUis,
     onOpenUrl = onOpenUrl,
     windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
     modifier = modifier,
@@ -76,6 +83,7 @@ private fun DeckBoxRoot(
   windowInsets: WindowInsets,
   circuit: Circuit,
   themeSettings: ThemeSettings,
+  gameUis: Map<Game, GameUi>,
   modifier: Modifier = Modifier,
 ) {
   val urlNavigator: Navigator = remember(navigator) {
@@ -84,6 +92,7 @@ private fun DeckBoxRoot(
 
   CompositionLocalProvider(
     LocalWindowSizeClass provides currentWindowSizeClass(),
+    LocalGameUis provides gameUis,
   ) {
     CircuitCompositionLocals(circuit) {
       DeckBoxTheme(

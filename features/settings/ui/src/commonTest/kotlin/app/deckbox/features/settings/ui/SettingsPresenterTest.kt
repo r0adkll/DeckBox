@@ -2,13 +2,17 @@ package app.deckbox.features.settings.ui
 
 import app.cash.burst.Burst
 import app.deckbox.common.screens.RootScreen
+import app.deckbox.core.cards.CardTextMode
+import app.deckbox.core.games.Game
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.ThemeMode
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen.Page
+import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.features.settings.test.FakeThemeSettings
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
+import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -33,6 +37,7 @@ class SettingsPresenterTest {
 
   private val root = RootScreen()
   private val themeSettings = FakeThemeSettings()
+  private val gameSettings = FakeGameSettings()
   private val dynamicColorBuild = Build.MobileWithBackend.capabilities.copy(dynamicColor = true)
   private val navigator = FakeNavigator(root, SettingsScreen())
 
@@ -47,8 +52,67 @@ class SettingsPresenterTest {
   }
 
   @Test
-  fun everyBuildHasTheAppearancePane(build: Build) {
-    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page }).containsExactly(Page.Appearance)
+  fun everyBuildHasTheGamesAndAppearancePanes(build: Build) {
+    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page })
+      .containsExactly(Page.Games, Page.Appearance)
+  }
+
+  @Test
+  fun gamesListTheLanguagesTheyOffer() = runTest {
+    presenter().test {
+      assertThat(awaitItem().games).isEqualTo(
+        GamesSettingsInfo(
+          games = listOf(
+            GameLanguages(Game.Pokemon, listOf(English, LanguageOption("ja", enabled = false, locked = false))),
+            GameLanguages(Game.Lorcana, listOf(English)),
+          ),
+          cardTextMode = null,
+        ),
+      )
+    }
+  }
+
+  @Test
+  fun gamesStartFromTheSavedSettings() = runTest {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+    gameSettings.cardTextMode = CardTextMode.Printed
+
+    presenter().test {
+      val games = awaitItem().games
+      assertThat(games.games.first().languages)
+        .containsExactly(English, LanguageOption("ja", enabled = true, locked = false))
+      assertThat(games.cardTextMode).isEqualTo(CardTextMode.Printed)
+    }
+  }
+
+  @Test
+  fun aLanguageIsSavedAndShown() = runTest {
+    presenter().test {
+      awaitItem().eventSink(GamesEvent.LanguageEnabled(Game.Pokemon, "ja", enabled = true))
+
+      val on = awaitItem()
+      assertThat(on.games.games.first().languages.last().enabled).isEqualTo(true)
+      assertThat(on.games.cardTextMode).isEqualTo(CardTextMode.English)
+      assertThat(gameSettings.enabledLanguages(Game.Pokemon)).isEqualTo(setOf("en", "ja"))
+      assertThat(gameSettings.enabledLanguages(Game.Lorcana)).isEqualTo(setOf("en"))
+
+      on.eventSink(GamesEvent.LanguageEnabled(Game.Pokemon, "ja", enabled = false))
+
+      assertThat(awaitItem().games.cardTextMode).isNull()
+      assertThat(gameSettings.enabledLanguages(Game.Pokemon)).isEqualTo(setOf("en"))
+    }
+  }
+
+  @Test
+  fun theCardTextIsSavedAndShown() = runTest {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+
+    presenter().test {
+      awaitItem().eventSink(GamesEvent.CardText(CardTextMode.Printed))
+
+      assertThat(awaitItem().games.cardTextMode).isEqualTo(CardTextMode.Printed)
+      assertThat(gameSettings.cardTextMode).isEqualTo(CardTextMode.Printed)
+    }
   }
 
   @Test
@@ -157,8 +221,12 @@ class SettingsPresenterTest {
     applicationInfo = testApplicationInfo,
     settingsPanes = testPanes,
     themeSettings = themeSettings,
+    gameSettings = gameSettings,
+    offeredGames = OfferedGames(testGameDefinitions),
   )
 }
+
+private val English = LanguageOption("en", enabled = true, locked = true)
 
 private fun capabilities(dataSource: DataSource, keyEntry: Boolean) = SettingsCapabilities(
   dynamicColor = false,

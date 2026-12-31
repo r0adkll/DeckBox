@@ -27,10 +27,10 @@ interface CoreComponent {
   val initializers: AppInitializers
   val userComponentManager: UserComponentManager
 
-  /** The games this build supports. Nothing injects them until the switch-over (#440). */
+  /** The games this build supports. Only settings uses them until the switch-over (#440). */
   val gameDefinitions: Map<Game, GameDefinition>
 
-  /** What each of them draws and words, for `LocalGameUis`. Unused until the switch-over too. */
+  /** What each of them draws and words, for `LocalGameUis`. */
   val gameUis: Map<Game, GameUi>
 
   @OptIn(ExperimentalCoroutinesApi::class)

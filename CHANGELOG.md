@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - Sharing a deck on desktop copies its text or image to the clipboard
+- A Games and languages pane in Settings, to switch on Japanese cards and choose the text shown on them. Browse and Expansions do not use it yet.
 - The server's first routes, `/healthz` and `/v1/config`, with its configuration and error format. The app does not call it yet.
 - The server's database schema, and a `migrate` command that updates it before a new version starts. No route uses it yet.
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK

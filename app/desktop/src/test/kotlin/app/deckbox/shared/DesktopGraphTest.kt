@@ -25,6 +25,7 @@ import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
@@ -91,6 +92,11 @@ class DesktopGraphTest {
     }
 
     assertThat(missing, "missing Circuit bindings").isEmpty()
+  }
+
+  @Test
+  fun theRootContentResolves() {
+    assertThat(createDesktopWindow(databaseFile).deckBoxContent).isNotNull()
   }
 
   @Test
