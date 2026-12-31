@@ -14,12 +14,5 @@ dependencyResolutionManagement {
   }
 }
 
-buildCache {
-  val isCi = System.getenv().containsKey("CI")
-  local {
-    isEnabled = !isCi
-  }
-}
-
 rootProject.name = "build-logic"
 include(":convention")

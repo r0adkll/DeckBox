@@ -7,6 +7,15 @@ on:
     tags:
       - v*
   pull_request:
+  schedule:
+    # Nightly, for the full iOS test suite
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it replaces. Runs on `modern` always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   danger-pr:
@@ -14,7 +23,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     name: "danger-pr"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Danger
         uses: docker://ghcr.io/danger/danger-kotlin:1.2.0
         with:
@@ -27,16 +36,16 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
 
       - name: Cache ktlint
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/deckbox
           key: ktlint-${{ runner.os }}-${{ hashFiles('scripts/ktlint') }}
@@ -46,33 +55,30 @@ jobs:
         run: ./scripts/ktlint --check
 
   android:
+    if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: ubuntu-22.04
     timeout-minutes: 60
-#    env:
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD }}
 
     steps:
       - name: Generate build number
         shell: bash
         run: echo "ORG_GRADLE_PROJECT_DECKBOX_VERSIONCODE=$(( $GITHUB_RUN_NUMBER + 10000 ))" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v4
-
-      - name: Validate Gradle Wrapper
-        uses: gradle/wrapper-validation-action@v3
+      - uses: actions/checkout@v7
 
       - name: set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
 
-      - uses: gradle/gradle-build-action@v3
+      # Only `modern` writes the cache. Other runs restore it, so a pull request cannot change what
+      # later runs use.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
 
 #      - name: Decrypt secrets
 #        run: ./release/decrypt-secrets.sh
@@ -118,14 +124,14 @@ jobs:
 
       - name: Upload build outputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-build-outputs
           path: app/android/build/outputs
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-reports
           path: |
@@ -133,50 +139,47 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-test-results
           path: |
             **/build/test-results/*
 
   desktop:
+    if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: ubuntu-latest
     timeout-minutes: 60
-#    env:
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate Gradle Wrapper
-        uses: gradle/wrapper-validation-action@v3
+      - uses: actions/checkout@v7
 
       - name: set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
 
-      - uses: gradle/gradle-build-action@v3
+      # Only `modern` writes the cache. Other runs restore it, so a pull request cannot change what
+      # later runs use.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
 
       - name: Build Desktop App
         run: ./gradlew jvmTest :app:desktop:packageDistributionForCurrentOS
 
       - name: Upload build outputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-build-binaries
           path: app/desktop/build/compose/binaries
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-reports
           path: |
@@ -184,43 +187,61 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-test-results
           path: |
             **/build/test-results/*
 
+  # The full iOS suite is slow, so it runs after a merge and nightly. Pull requests run `ios` instead.
   ios-test:
+    if: ${{ github.event_name != 'pull_request' }}
     needs: [code-style]
     runs-on: macos-latest
     timeout-minutes: 60
-#    env:
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_URL }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_USERNAME }}
-#      ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_REMOTE_BUILD_CACHE_PASSWORD }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate Gradle Wrapper
-        uses: gradle/wrapper-validation-action@v3
+      - uses: actions/checkout@v7
 
       - name: set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
 
-      - uses: gradle/gradle-build-action@v3
+      # Only `modern` writes the cache. Other runs restore it, so a pull request cannot change what
+      # later runs use.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
+
+      # The Kotlin/Native distribution, its dependencies and its compiled library caches live outside
+      # ~/.gradle. Written by `modern` only, like the Gradle cache.
+      - name: Restore Kotlin/Native
+        id: konan
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}
+          restore-keys: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Size Gradle's memory to the runner
+        run: cat .github/ci-macos.gradle.properties >> ~/.gradle/gradle.properties
 
       - name: Run iOS simulator tests and link the framework
         run: ./gradlew iosSimulatorArm64Test :app:ios:linkDebugFrameworkIosSimulatorArm64
 
+      - name: Save Kotlin/Native
+        if: ${{ github.ref == 'refs/heads/modern' && steps.konan.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-reports
           path: |
@@ -228,14 +249,16 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-test-results
           path: |
             **/build/test-results/*
 
+  # The only iOS job on pull requests: it compiles all shared code for iOS, links it and builds the app.
   ios:
     name: ios
+    if: ${{ github.event_name != 'schedule' }}
     needs: [code-style]
     runs-on: macos-latest
     timeout-minutes: 60
@@ -245,27 +268,33 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - uses: actions/checkout@v4
-
-      - name: Validate Gradle Wrapper
-        uses: gradle/wrapper-validation-action@v3
+      - uses: actions/checkout@v7
 
       - name: set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 21
 
-      - uses: gradle/gradle-build-action@v3
+      # Only `modern` writes the cache. Other runs restore it, so a pull request cannot change what
+      # later runs use.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
-          cache-disabled: true
+          cache-read-only: ${{ github.ref != 'refs/heads/modern' }}
 
-      # The Kotlin/Native distribution and its dependencies live outside ~/.gradle.
-      - name: Cache Kotlin/Native
-        uses: actions/cache@v4
+      # The Kotlin/Native distribution, its dependencies and its compiled library caches live outside
+      # ~/.gradle. Written by `modern` only, like the Gradle cache.
+      - name: Restore Kotlin/Native
+        id: konan
+        uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}
+          restore-keys: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Size Gradle's memory to the runner
+        run: cat .github/ci-macos.gradle.properties >> ~/.gradle/gradle.properties
 
       # The Xcode project's Run Script phase builds the Kotlin framework with Gradle.
       # ARCHS=arm64: there is no x86_64 simulator target.
@@ -279,10 +308,43 @@ jobs:
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Save Kotlin/Native
+        if: ${{ github.ref == 'refs/heads/modern' && steps.konan.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+
       - name: Upload reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-app-reports
           path: |
             **/build/reports/*
+
+  # Nobody is waiting on a run of `modern`, so a failure of the iOS suite there opens an issue.
+  ios-test-alert:
+    if: ${{ failure() && needs.ios-test.result == 'failure' && github.ref == 'refs/heads/modern' }}
+    needs: [ios-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The iOS tests fail on modern
+          BODY: >-
+            `ios-test` failed on ${{ github.sha }}:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh issue list --state open --author 'app/github-actions' --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
