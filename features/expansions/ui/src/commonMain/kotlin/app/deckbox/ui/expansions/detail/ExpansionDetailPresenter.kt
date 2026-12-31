@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
@@ -13,7 +12,6 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SearchFilter
-import app.deckbox.core.settings.PokemonGridStyle
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.cards.api.CardRepository
@@ -21,6 +19,7 @@ import app.deckbox.features.cards.api.ExpansionCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.collection.api.CollectionRepository
+import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.DecrememntCollectionCount
@@ -48,7 +47,7 @@ class ExpansionDetailPresenter(
   private val expansionCardRepository: ExpansionCardRepository,
   private val cardRepository: CardRepository,
   private val collectionRepository: CollectionRepository,
-  private val settings: DeckBoxSettings,
+  private val settings: DisplaySettings,
 ) : Presenter<ExpansionDetailUiState> {
 
   @Composable
@@ -98,7 +97,7 @@ class ExpansionDetailPresenter(
 
         val cardGridStyle by remember {
           settings.observeExpansionCardGridStyle()
-        }.collectAsState(PokemonGridStyle.Small)
+        }.collectAsState()
 
         ExpansionDetailUiState.Loaded(
           expansion = state.data,

@@ -1,7 +1,6 @@
 package app.deckbox.ui.expansions.list
 
 import app.deckbox.common.test.fixtures.testExpansion
-import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.model.Collected
@@ -13,6 +12,7 @@ import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository
+import app.deckbox.features.settings.test.FakeDisplaySettings
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -34,7 +34,7 @@ class ExpansionsPresenterTest {
   private val expansionsRepository = FakeExpansionsRepository()
   private val cardRepository = FakeCardRepository()
   private val collectionRepository = FakeCollectionRepository()
-  private val settings = FakeDeckBoxSettings()
+  private val settings = FakeDisplaySettings()
 
   private val presenter = ExpansionsPresenter(
     navigator = navigator,

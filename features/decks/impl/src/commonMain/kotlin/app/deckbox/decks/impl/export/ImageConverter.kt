@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
@@ -21,6 +20,7 @@ import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.ImageExportConfig
 import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.settings.api.DisplaySettings
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.asPainter
@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 class ImageConverter(
   private val cardRepository: CardRepository,
   private val platformContext: PlatformContext,
-  private val settings: DeckBoxSettings,
+  private val settings: DisplaySettings,
   private val dispatcherProvider: DispatcherProvider,
 ) {
   suspend fun convert(deck: Deck): ImageBitmap {

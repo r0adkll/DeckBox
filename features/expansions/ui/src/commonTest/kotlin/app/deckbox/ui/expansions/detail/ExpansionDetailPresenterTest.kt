@@ -2,7 +2,6 @@ package app.deckbox.ui.expansions.detail
 
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
-import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.coroutines.LoadState
@@ -11,7 +10,7 @@ import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
-import app.deckbox.core.settings.PokemonGridStyle
+import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
@@ -20,6 +19,7 @@ import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
+import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.ui.filter.FilterUiEvent
 import app.deckbox.ui.filter.spec.Attribute
 import app.deckbox.ui.filter.spec.AttributeFilterAction
@@ -42,7 +42,7 @@ class ExpansionDetailPresenterTest {
   private val expansionCardRepository = FakeExpansionCardRepository()
   private val cardRepository = FakeCardRepository()
   private val collectionRepository = FakeCollectionRepository()
-  private val settings = FakeDeckBoxSettings()
+  private val settings = FakeDisplaySettings()
 
   private fun presenter(expansionId: String = "base1") = ExpansionDetailPresenter(
     navigator = navigator,
@@ -79,7 +79,7 @@ class ExpansionDetailPresenterTest {
 
       assertThat(state.expansion).isEqualTo(expansion)
       assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(state.cardGridStyle).isEqualTo(PokemonGridStyle.Small)
+      assertThat(state.cardGridStyle).isEqualTo(CardGridStyle.Small)
       assertThat(state.filterState.filter).isEqualTo(SearchFilter())
       assertThat(expansionCardRepository.requestedExpansions).containsExactly(expansion)
       cancelAndIgnoreRemainingEvents()
@@ -231,10 +231,10 @@ class ExpansionDetailPresenterTest {
 
     presenter().test {
       awaitSettledItem(this@runTest).loaded()
-        .eventSink(ExpansionDetailUiEvent.ChangeGridStyle(PokemonGridStyle.Large))
+        .eventSink(ExpansionDetailUiEvent.ChangeGridStyle(CardGridStyle.Large))
 
-      assertThat(awaitSettledItem(this@runTest).loaded().cardGridStyle).isEqualTo(PokemonGridStyle.Large)
-      assertThat(settings.expansionCardGridStyle).isEqualTo(PokemonGridStyle.Large)
+      assertThat(awaitSettledItem(this@runTest).loaded().cardGridStyle).isEqualTo(CardGridStyle.Large)
+      assertThat(settings.expansionCardGridStyle).isEqualTo(CardGridStyle.Large)
       cancelAndIgnoreRemainingEvents()
     }
   }
