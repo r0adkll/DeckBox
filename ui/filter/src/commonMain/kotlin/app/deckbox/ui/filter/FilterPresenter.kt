@@ -1,12 +1,16 @@
 package app.deckbox.ui.filter
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.IntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Format
 import app.deckbox.core.model.SearchFilter
@@ -24,7 +28,8 @@ import app.deckbox.ui.filter.spec.RetreatCostFilterSpec
 import app.deckbox.ui.filter.spec.TypeFilterSpec
 import app.deckbox.ui.filter.state.rememberSearchFilter
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.flow
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
 
 @Inject
 class BrowseFilterPresenter(
@@ -93,20 +98,10 @@ open class FilterPresenter(
     key: String,
     initialFilter: SearchFilter,
   ): FilterUiState {
-    val fetchExpansions by rememberUpdatedState(getExpansions)
-    val expansions by remember(fetchExpansions) {
-      flow { emit(fetchExpansions()) }
-    }.collectAsState(emptyList())
-
-    val fetchRarities by rememberUpdatedState(getRarities)
-    val rarities by remember(fetchRarities) {
-      flow { emit(fetchRarities()) }
-    }.collectAsState(emptyList())
-
-    val fetchSubtypes by rememberUpdatedState(getSubtypes)
-    val subtypes by remember(fetchSubtypes) {
-      flow { emit(fetchSubtypes()) }
-    }.collectAsState(emptyList())
+    val openCount = remember { mutableIntStateOf(0) }
+    val expansions by loadOptions(openCount, getExpansions)
+    val rarities by loadOptions(openCount, getRarities)
+    val subtypes by loadOptions(openCount, getSubtypes)
 
     var visibleFormat by remember { mutableStateOf(Format.STANDARD) }
 
@@ -124,6 +119,7 @@ open class FilterPresenter(
       filter = filter,
     ) { event ->
       when (event) {
+        FilterUiEvent.Opened -> openCount.intValue++
         FilterUiEvent.ClearFilter -> {
           filter = SearchFilter()
         }
@@ -132,6 +128,27 @@ open class FilterPresenter(
         }
         is FilterUiEvent.ChangeVisibleExpansions -> visibleFormat = event.format
       }
+    }
+  }
+}
+
+/**
+ * What [load] returns, or an empty list until it succeeds. A failed load is tried again when [openCount] changes.
+ */
+@Composable
+private fun <T> loadOptions(openCount: IntState, load: suspend () -> List<T>): State<List<T>> {
+  return produceState(emptyList(), load) {
+    while (true) {
+      try {
+        value = load()
+        break
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        bark(throwable = e) { "Error loading filter options" }
+      }
+      val failedAt = openCount.intValue
+      snapshotFlow { openCount.intValue }.first { it != failedAt }
     }
   }
 }

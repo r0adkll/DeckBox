@@ -24,6 +24,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
@@ -111,12 +112,14 @@ class CardCollectionEditorPresenter(
   @Composable
   private fun loadCard(id: String): State<LoadState<out Card>> {
     return rememberRetained {
-      flow {
+      flow<LoadState<out Card>> {
         val card = cardRepository.getCard(id)
         emit(
           card?.let { LoadState.Loaded(card) }
             ?: LoadState.Error,
         )
+      }.catch {
+        emit(LoadState.Error)
       }
     }.collectAsRetainedState(LoadState.Loading)
   }

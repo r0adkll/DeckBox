@@ -107,6 +107,7 @@ internal fun Browse(
               IconButton(
                 onClick = {
                   filterState = FilterState.VISIBLE
+                  state.filterUiState.eventSink(FilterUiEvent.Opened)
                 },
               ) {
                 FilterIcon(

@@ -13,13 +13,14 @@ import kotlinx.coroutines.flow.flowOf
 internal class FakeCardRepository(
   private val catalog: List<Card> = emptyList(),
   private val decks: Map<String, List<Stacked<Card>>> = emptyMap(),
+  private val getByIds: (List<String>) -> List<Card> = { ids -> catalog.filter { it.id in ids } },
 ) : CardRepository {
 
   val requestedIds = mutableListOf<List<String>>()
 
   override suspend fun getCards(ids: List<String>): List<Card> {
     requestedIds += ids
-    return catalog.filter { it.id in ids }
+    return getByIds(ids)
   }
 
   override fun observeCardsForDeck(deckId: String): Flow<List<Stacked<Card>>> = flowOf(decks.getValue(deckId))

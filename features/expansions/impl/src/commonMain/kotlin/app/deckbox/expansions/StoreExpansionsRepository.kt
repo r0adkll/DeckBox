@@ -10,25 +10,24 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transform
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.FetcherResult
 import org.mobilenativefoundation.store.store5.SourceOfTruth
 import org.mobilenativefoundation.store.store5.StoreBuilder
 import org.mobilenativefoundation.store.store5.StoreReadRequest
+import org.mobilenativefoundation.store.store5.StoreReadResponse
 import org.mobilenativefoundation.store.store5.impl.extensions.get
 
 @SingleIn(AppScope::class)
 @Inject
 @ContributesBinding(AppScope::class)
 class StoreExpansionsRepository(
-  expansionsDao: ExpansionsDao,
+  private val expansionsDao: ExpansionsDao,
   api: PokemonTcgApi,
 ) : ExpansionsRepository {
 
@@ -55,16 +54,15 @@ class StoreExpansionsRepository(
     return response.expansions
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
   override fun observeExpansions(): Flow<List<Expansion>> {
     return store.stream(StoreReadRequest.cached(ExpansionKey.All, refresh = true))
-      .flatMapLatest {
-        bark { "${it.origin}, data: ${it.dataOrNull()}" }
-        val data = it.dataOrNull()
-        if (data != null) {
-          flowOf((data as ExpansionResponse.All).expansions)
-        } else {
-          emptyFlow()
+      .transform { response ->
+        bark { "${response.origin}, data: ${response.dataOrNull()}" }
+        when (response) {
+          is StoreReadResponse.Data -> emit((response.value as ExpansionResponse.All).expansions)
+          // The fetch can fail before the saved expansions are read, so check for them before giving up
+          is StoreReadResponse.Error -> if (expansionsDao.getExpansions().isEmpty()) response.throwIfError()
+          else -> Unit
         }
       }
   }

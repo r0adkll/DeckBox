@@ -14,6 +14,7 @@ import app.deckbox.network.PokemonTcgApi
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNot
@@ -93,7 +94,8 @@ class StoreCardRepository(
           store.stream(StoreReadRequest.fresh(CardKey.Ids(missingCards)))
             .filterNot { it is StoreReadResponse.Loading || it is StoreReadResponse.NoNewData }
             .map {
-              (it.requireData() as CardResponse.Multiple).cards + cardResponse.cards
+              // A failed fetch leaves only the cards that are saved
+              (it.dataOrNull() as? CardResponse.Multiple)?.cards.orEmpty() + cardResponse.cards
             }
         } else {
           flowOf(cardResponse.cards)
@@ -103,7 +105,13 @@ class StoreCardRepository(
   }
 
   override suspend fun getCards(query: CardQuery): List<Card> {
-    return queryStore.fresh(query)
+    return try {
+      queryStore.fresh(query)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      db.fetchByRemoteKey(query.key, query.page) {}.ifEmpty { throw e }
+    }
   }
 
   override suspend fun favorite(id: String, favorited: Boolean) {
