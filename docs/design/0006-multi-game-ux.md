@@ -43,15 +43,19 @@
 | A1 | Section 3 ("Labels"), Appendix A | A label is a `Label`: a key and an ordered list of string arguments. The game's `ui` module resolves it. | Maintainer decision (P5). The picker chip reads "evolves from Charmander", and a bare key has nowhere to put the name. |
 | A2 | Section 3 ("Tips") | A tip's one label resolves to a title, lines of advice and a button text. | Maintainer decision (P5). Today's tips have all three. |
 | A3 | Section 3 ("Tips"), Appendix A | `DeckTip` gains `suggestion`: a `CardKey` and a count. | Maintainer decision (P4). Today's empty-energy tip suggests a basic Energy and how many to add. |
-| A4 | Section 3 ("Deck sections") | An evolution line with a missing middle stage is shown as separate single cards. | Maintainer decision (P3). It is not a playable line, and showing the cards apart makes the gap visible. |
-| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, and expansions with no series under an "Other" heading. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. |
-| A6 | Section 2, "Deck checks" | Format legality is a later rule (#565). Until it exists, a card not known to be legal is "could not be checked", never legal. | Maintainer decision (P1). The rule depends on how Scrydex reports legalities (#425). |
+| A4 | Section 3 ("Deck sections") | An evolution line with a missing middle stage is shown as separate single cards. | Maintainer decision (P3). Showing the cards apart makes the gap visible. |
+| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, with a counter only when there are any. Expansions with no series go under an "Other" heading, last. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. |
+| A6 | Section 2, "Deck checks"; Appendix D | Format legality is a later rule (#565). While a game has no legality data, or a deck has no format, the check shows one note for the deck and lists no cards. Once there are data, a card whose legality is not known is "could not be checked", never legal. | Maintainer decision (P1), narrowed as described below. |
+| A7 | Section 3 ("Deck tags") | The contents are checked once per format, and there is no format tag without legality data. | "The computed check against the game's formats" did not say how, and a deck has at most one format of its own. |
+| A8 | Section 2, "Deck text export"; Appendix A | `DeckSection` gains `exportName`, the plain heading for deck text. | `GameUi.label` is `@Composable`, and export is not. |
+
+**How A6 narrows P1.** Round 14 said that, until the rule exists, cards of unknown legality show under "could not be checked". Pokémon has no legality data today, so that would list every card of every deck and no deck would read as valid. No deck has a format to check against either: no Phase 3 screen or issue sets `Deck.format`. Design 0001, section 9 already says what to do without data: check construction rules only, and say so. P1's per-card listing therefore starts with #565.
 
 **Errata** (Appendix A follows what PR #564 merged; no change of design)
 
 | # | Correction |
 |---|---|
-| E1 | `DeckItem.Group` holds stages, because a link is drawn between stages and not between prints of one stage. |
+| E1 | `DeckItem.Group` holds stages, because a link is drawn between stages and not between prints of one stage. `DeckItem.cards` gives an item's cards in the order they are drawn, and `DeckSection.count` is the number of copies in the section. |
 | E2 | `GameDefinition` also has `pickers(card)` and `picker(id)`: "evolves from this card" needs a card, and a screen key holds only an id. |
 | E3 | `FieldPresentation` is `FilterPresentation`, in a map by field id, and its `group` is a label key. |
 
@@ -59,13 +63,16 @@
 
 | Issue | Piece |
 |---|---|
-| #477 | In `:games:api` and `:games:pokemon:impl`: `Label`, the `DeckTip` shape, computing the suggestion, both "Other" cases, the published arguments and their tests. In the `ui` modules: `GameUi.label(Label)`, `GameUi.tip` and Pokémon's strings. |
+| #477 | In `:games:api` and `:games:pokemon:impl`: `Label`, the `DeckTip` shape, computing the suggestion, `exportName`, the "Other" section, counter and expansion group, the published arguments and their tests. In the `ui` modules: `GameUi.label(Label)`, `GameUi.tip` and Pokémon's strings. |
 | #481 | The locked chip draws `picker.label`. The tip's button opens `pickerId`. |
-| #483 | The builder draws the tip's text and the suggestion, looks the suggested card up, and adds it on tap. It deletes `BasicEnergyUseCase`. |
-| #484 | Draws the "could not be checked" group, including cards listed for their legality. |
-| New issue needed | Reporting those cards before #565 exists. #484 excludes new rules, and #565 waits for #425. See open question 1. |
+| #483 | The builder draws the tip's text and the suggestion, reads the stored card, and adds it on tap. It deletes `BasicEnergyUseCase`. |
+| #484 | The deck-level note, the "could not be checked" group, and deck tags per format. |
+| #485 | Deck text takes its headings from `exportName` and skips a section that is not drawn. The image export places Other's cards last. |
+| #488 | Card detail draws `RelatedCards.label`. |
+| #440 | The expansion list draws `ExpansionGroup.label`, in its own move of that screen. |
+| #565 | The legality rule, the `UncheckedReason` for it, and switching `hasLegalityData` on. |
 
-Three details are not settled by these decisions. They are under [Open questions](#open-questions), each with a recommendation.
+Two points are not settled: what a format tag requires, and what the deck list's legality sort uses. They are under [Open questions](#open-questions), each with a recommendation.
 
 ## Changes in this revision
 
@@ -219,12 +226,16 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 - **English and Japanese prints of a card count as the same card** for the copy limit, matched on the English name. Language is irrelevant to format legality: a Japanese print is checked exactly as its English print is.
 - **A card that cannot be matched is "could not be checked".** That covers a card the canonical mapper could not complete, and a card with no English name. Such a card is never passed silently and never counted as a separate card. This closes a false pass in design 0001, where a missing English name fell back to the printed name and four English plus four Japanese copies would validate; it needs the amendment listed below.
-- **Format legality has no rule yet** *(amendment 3, A6)*. #565 adds one once #425 shows how Scrydex reports legalities. Until then, a card that is not known to be legal in the deck's format is listed as "could not be checked", never treated as legal.
+- **Format legality has no rule yet** *(amendment 3, A6)*. #565 adds one once #425 shows how Scrydex reports legalities.
+  - *The game has no legality data* (`GameCapabilities.hasLegalityData` is false, as for Pokémon today), *or the deck has no format:* the check sheet shows one note for the whole deck, "Construction rules only. Not a legality check." (figure 09). The note is not an issue: it lists no cards and does not make the deck invalid. The screen derives it from those two values.
+  - *The game has data, and the deck is checked against a format:* a card with no value for that format, or with a value the game does not recognise, is `Unchecked`. A recognised value other than legal is a broken rule.
+  - No Phase 3 screen sets `Deck.format`, so every deck shows the note until a later design lets the user choose one. Until then the second case is used only for deck tags (section 3).
 - The summary never says a deck is valid while any card is unchecked, and the unchecked cards are listed with what the user should check by hand.
 
 **Deck text export and import.**
 
 - Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id and number, and the export sheet warns that other tools may not read those lines.
+- A section's heading in the text is `DeckSection.exportName` *(amendment 3, A8)*: "Pokemon", "Trainers", "Energy" and "Other", as plain English from the game's `impl`. It belongs to the text format, so it is not translated and is not a label. An empty Other section is left out, so it adds nothing to the text of an English deck. The other three headings are written even when empty, as today.
 - Import reads English lists only, as today.
 - `TextConverter` and `ImageConverter` are rewritten against deck sections at the switch-over, since `SuperType` is deleted.
 
@@ -294,23 +305,25 @@ Each game contributes one `GameUi` into a map in `AppScope`. The root provides t
 **Labels** *(amendment 3, A1)*. A `Label` is a key and its arguments, in the order the key documents.
 
 - **An argument is a value, not wording:** a name as text, or a number in decimal digits. It is never another key or part of a sentence. The game's `ui` module supplies every word around it, so a shared screen never builds game-specific wording.
+- **Plurals.** A label that needs a plural parses its numeric argument in the game's `ui` module and uses a plural resource.
 - **What is a `Label`:** the label of `DeckSection`, `DeckTip`, `DeckCounter`, `RelatedCards`, `Picker` and `ExpansionGroup`. These are computed from cards or expansions, so they can need a value.
 - **What stays a plain key:** `DeckFormat.labelKey`, and `FilterPresentation.labelKey` and `group`. They are fixed in the build and never have a value. A screen resolves one with `label(Label(key))`.
 - **"Evolves from" gets its name from the picker id.** `pickers(card)` builds the id `evolves-from:Charmander` from the card's canonical English name. `picker(id)` reads the name back, and both return the label `Label("picker_evolves_from", ["Charmander"])`. A restored card picker therefore shows the same chip without loading the card. The chip uses the English name for a Japanese card too, because that is the name its clause matches.
 - **Published keys.** `PokemonLabels.all` stays the set of every key. Beside it, `PokemonLabels.arguments` maps a key to its number of arguments; a key that is not in it takes none. `PokemonLabels.tips` is the subset that resolves through `GameUi.tip`. The published-keys test checks that every label the definition produces has its key in `all` and the published number of arguments. #477's test resolves every key with that many sample arguments and checks that each one appears in the text.
 
-**Tips** *(amendment 3, A2 and A3)*. `GameUi.tip(label)` returns a title, lines of advice, and the text of the button that opens `pickerId`. The section's symbol is the tip's icon.
+**Tips** *(amendment 3, A2 and A3)*. `GameUi.tip(label)` returns a title, lines of advice, and the text of the button that opens `pickerId`. The section's symbol is the tip's icon. `DeckTip.pickerId` alone decides whether the button is drawn: with a null `pickerId` a screen ignores `action`. A test in #477 checks that every tip with a `pickerId` has an `action`.
 
 A tip can also suggest a card: `CardSuggestion(card: CardKey, count: Int)`.
 
-- **The game computes it** in `sections(board, cards)`, from the board and its cards alone, with no lookup. It is null when there is nothing to suggest, which is always so for a game that makes no suggestions.
+- **The game computes it** in `sections(board, cards)`, from the board and its cards alone, with no lookup. It is therefore worked out again whenever the deck's cards change, for example when another type becomes the leading one. It is null when there is nothing to suggest, which is always so for a game that makes no suggestions.
 - **Pokémon's rule is today's.** Only the empty Energy section's tip has a suggestion.
   - The count is the space left on the board (60 less the cards in it), at most 14.
   - The type is the one most copies of the deck's Pokémon have, read from canonical `types`. A Pokémon with two types counts for both. In a tie, the type met first wins.
   - There is no suggestion without a Pokémon, without space, without a known type, or when the leading type has no card in the list below.
-- **The card comes from a fixed list** in `:games:pokemon:impl`: `pokemon:en:sve-1` to `sve-8` for Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness and Metal. Today's app searches the same expansion and matches names, which would put game logic in a shared screen. The suggestion is the English print whatever language the deck's cards are in. That Scrydex has these eight ids is *(unverified)*; #425 checks it.
-- **The deck builder looks the card up** in the catalog database by its key. If it is not there, the builder asks the card repository's bulk `refresh` for it, once each time a builder is opened. In direct mode that spends the user's credits only when the card is not stored. Until the card arrives, and if it cannot be loaded (offline, daily limit, unknown id), the tip shows without its suggestion. No error is shown.
-- **Tapping it adds `count` copies** to the deck. The row's wording ("Add 14 Basic Fire Energy cards to the deck") is a shared string, because it needs only a count and the card's name.
+- **The card comes from a fixed list** in `:games:pokemon:impl`: `pokemon:en:sve-1` to `sve-8` for Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness and Metal. Today's app searches the same expansion and matches names, which would put game logic in a shared screen. The suggestion is the English print whatever language the deck's cards are in. The ids are *(unverified)*; see "To verify with a live key".
+- **The deck builder never fetches it,** in any mode, because opening and editing a deck costs no request (design 0001, section 5.2; design 0005, Appendix E). It asks the card repository for the stored card: from the catalog, then from the user database's snapshot. If the card is not stored, the tip shows without a suggestion. The builder asks again whenever the sections are worked out.
+- **So it shows less often than today's,** which downloads the energy cards when a deck is opened. It appears once the user has seen that energy card in Browse or its expansion, or has it in a deck or the collection.
+- **Tapping it adds `count` copies** to the deck. The row's wording ("Add 14 Basic Fire Energy cards to the deck") is a shared plural resource, so one copy reads "Add 1 Basic Fire Energy card". It needs only a count and the card's name.
 - **The booster pack builder** shows no tips, as today, so it ignores the suggestion.
 
 **Deck sections** *(amendment 3, A4 and A5)*.
@@ -318,8 +331,9 @@ A tip can also suggest a card: `CardSuggestion(card: CardKey, count: Int)`.
 - An evolution line joins only stages that follow each other in the deck. Charmander and Charizard without Charmeleon are two single cards.
 - Pokémon's sections are Pokémon, Trainer, Energy and Other. Other holds the single cards whose supertype is none of the three, including cards this build cannot read. A card that belongs to an evolution line stays in the line.
 - `sections` always returns Other, last, with no symbol and no tip. A section with no items and no tip is not drawn, so most decks never show it.
+- `counters` includes Other only when the deck has at least one card with such a supertype. It counts by supertype, like the other counters, and has no symbol.
 
-**Expansion groups** *(amendment 3, A5)*. The heading is a `Label`. A series is the key `expansion_series` with the catalog's series name as its argument, shown as given. Expansions with no series share one group with the key `expansion_other`, which reads "Other".
+**Expansion groups** *(amendment 3, A5)*. The heading is a `Label`. A series is the key `expansion_series` with the catalog's series name as its argument, shown as given. Expansions with no series share one group with the key `expansion_other`, which reads "Other". A catalog series that is itself named "Other", ignoring letter case, is merged into that group, so there are never two such headings. The group is always last, whatever its dates; inside it the newest expansion is first, as in every group.
 
 **The card picker.** Today the builder opens Browse with a `SuperType`. That type is deleted, so the picker is Phase 3 work. Browse takes a picker id, `BrowseScreen(game, deckId, packId, board, pickerId)`, and the presenter resolves the id to clauses through the game definition. A screen key holds only ids, so it stays saveable. The fixed clauses show as a locked chip above the user's own filters, worded by the picker's label *(amendment 3, A1)*.
 
@@ -330,6 +344,10 @@ A tip can also suggest a card: `CardSuggestion(card: CardKey, count: Int)`.
 - each with the cards it concerns.
 
 **Deck tags.** The deck list's Standard/Expanded/Unlimited tags come from the computed check against the game's formats, replacing the three legality fields `TagSlice` reads today.
+
+- *(Amendment 3, A7.)* The deck's contents are checked once per format, in the order of `GameDefinition.formats`: `validate(contents.copy(format = f.id))`. `Deck.format` plays no part. The deck gets one tag, for the first format that passes, as today. The results are cached in memory per format.
+- While `hasLegalityData` is false there is no format tag, because the check cannot support one. The user's own tags still show. The format name in the builder's header follows the same rule.
+- What "passes" means for a deck that breaks a construction rule is open question 1.
 
 **Boards** are Phase 4: a main list, a pinned slot and a headed section, drawn in one scroll ([Appendix D](#appendix-d-phase-4-boards-and-games-with-gaps)). Pokémon has one board and draws no board headers.
 
@@ -439,13 +457,15 @@ Made in the separate amendment PR (#471), accepted by the maintainer on 2026-12-
 
 **For the maintainer** (amendment 3). Rounds 6 to 8 answered the earlier questions.
 
-1. **What reports cards that are not known to be legal, until #565?** Nothing does today: no rule looks at legality, and `UncheckedReason` has no value for it.
-   - *Recommendation:* a new issue, done before #484. It adds `UncheckedReason.Legality` and an interim rule in `:games:pokemon:impl` that lists every card for which `DeckFormat.isKnownLegal` is false in the deck's format. A deck with no format is not affected. #565 then replaces the rule. When the issue names every card in the deck, the check sheet shows one line instead of the whole list.
-   - *Consequence:* if Scrydex sends no legalities, no deck with a format reads as valid, and no deck gets a format tag, until #565. #484's acceptance test "the same tag as today" then holds only for test data that has legalities.
-2. **Does "Other" get a counter in the builder's header?** *Recommendation:* no. The section's own header shows its count.
-3. **Where does the "Other" expansion group stand?** Groups are ordered by average release date. *Recommendation:* always last, because it is not a series.
+1. **What does a format tag require?** Two accepted texts disagree. Section 3 takes tags from the computed check, which an unfinished deck of 40 cards fails. #484 expects "the same tag as today", and today's tag looks at card legality only, so that deck has one.
+   - *Recommendation:* legality only. A format passes when checking the deck against it gives no issue that checking it with no format does not also give. An unfinished deck keeps its tag, and a card that is banned or of unknown legality in the format removes it.
+   - *Either way,* #484 is built before #565, so real Pokémon decks show no format tag at first. #484's "same tag as today" test has to use a game definition with legality data and a legality rule.
+2. **What does the deck list's "legality" sort use?** It reads the same three legality fields, which are deleted, and no design or issue replaces it. *Recommendation:* it sorts by the format tag, with untagged decks first, as illegal decks are today. It belongs in #484.
 
-**To verify with a live key.** No new items. This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, on design 0002's direct-mode checks for Japanese names, and on how complete Scrydex's translations are per field, which decides how often the fallback in section 2 shows.
+**To verify with a live key** (#425). This design depends on items 1, 3, 4, 6 and 7 of design 0001's list, on design 0002's direct-mode checks for Japanese names, and on how complete Scrydex's translations are per field, which decides how often the fallback in section 2 shows. Amendment 3 adds:
+
+- that `sve-1` to `sve-8` exist, that each is the basic Energy of the type listed in section 3, and that requesting cards by id in a batch returns them;
+- the series names of the expansions, in English and Japanese: which have none, and whether one is named "Other", as in the public pokemon-tcg-data set.
 
 ## Rollout
 
@@ -477,8 +497,12 @@ data class DeckSection(
   val symbol: String?,                       // token for the header icon
   val items: List<DeckItem>,
   val tip: DeckTip?,
-)
+  val exportName: String,                    // heading in deck text, not UI wording (amendment 3, A8)
+) {
+  val count: Int                             // copies in the section (amendment 3, E1)
+}
 sealed interface DeckItem {
+  val cards: List<Stacked<Card>>             // in the order they are drawn (amendment 3, E1)
   data class Single(val card: Stacked<Card>) : DeckItem
   data class Group(val stages: List<List<Stacked<Card>>>) : DeckItem     // an evolution line (amendment 3, E1)
 }
@@ -620,7 +644,7 @@ Illustrative, from the research note; each game's review decides, and nothing he
 | Gap | What the UI does | Flag |
 |---|---|---|
 | Magic has no legality data (decided in the roadmap) | The check covers construction rules and says "Construction rules only". Format tags and the legality filter are hidden. | Legality data |
-| Pokémon legality may be missing *(unverified)* | Known only at runtime, so it is not a bundled flag: if absent, Standard is derived from the regulation mark (0001) and the check sheet says so. | None |
+| Pokémon legality may be missing *(unverified)* | `hasLegalityData` is false until #425 shows what Scrydex sends, and the check sheet shows the "Construction rules only" note. If there are no legalities, #565 derives Standard from the regulation mark (0001) and the check sheet says so *(amendment 3, A6)*. | Legality data |
 | Riftbound's documented card is thin | Card detail shows the image, header and rules text. Sections with no data are absent. | None |
 | One Piece and Riftbound are in beta on Scrydex, whose terms allow withdrawal | A "Beta" label wherever games are listed. If the backend's config stops listing a game, its tabs say the catalog is unavailable and its decks still open from snapshots. Desktop direct mode has no config and learns of a withdrawal only from failed requests. | Maturity, `/v1/config` |
 | Gundam has no documented expansions endpoint *(unverified)* | Expansions are built from card summaries if that works. If not, the tab explains and offers Browse. | Expansion list |
@@ -643,7 +667,7 @@ How each game might use the extension points (symbols, sections, boards, groupin
 | Where the switcher sits | Changed: a shared `:ui:appbar` slot, as Campfire does; the compact Browse arrangement is stated. Its wireframe is left for the Phase 4 implementation review. |
 | `GameUi` designed from one implementation | Changed: frozen at what Pokémon uses, marked provisional; shared validation cases are typed; option labels are English values; labels are keys, so no resource class crosses modules. |
 | Members with no Compose | Changed: they are data on the game's `impl`; the `ui` module is symbols, the attributes block and strings. |
-| Static `hasLegalityData`, `maturity` | Changed: removed from Phase 3; Pokémon's legality is a runtime fact; direct mode's lack of config is noted. |
+| Static `hasLegalityData`, `maturity` | Changed: removed from Phase 3; Pokémon's legality is a runtime fact; direct mode's lack of config is noted. *(Amendment 3, A6: `hasLegalityData` stayed in design 0001 and is used.)* |
 | Badge rule is noisy | Changed: mixed lists only. |
 | Deep links | Dropped. |
 | Collection | Clarified: no collection screen; counts are queries. |
