@@ -8,17 +8,18 @@ import app.deckbox.common.test.db.TestDatabases
 import app.deckbox.common.test.db.testDatabases
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
-import app.deckbox.core.model.stack
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.mapping.toCard
 import app.deckbox.db.mapping.toCatalogCards
 import app.deckbox.features.cards.impl.catalog.StoreCatalogCardRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Rule
 import app.deckbox.games.api.Validation
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
@@ -68,7 +69,7 @@ abstract class UserDeckTestCase {
     reader = databases.userReader,
     writer = databases.userWriter,
     catalog = StoreCatalogCardRepository(api, databases.catalog, mode, time, backgroundScope),
-    checks = DeckChecks(definitions),
+    checks = DeckChecks(GameDefinitions(definitions)),
     fatherTime = time,
   )
 

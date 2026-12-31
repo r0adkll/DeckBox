@@ -2,9 +2,9 @@ package app.deckbox.common.compose.widgets.builder.model
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 
 @Stable

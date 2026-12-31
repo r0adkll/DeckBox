@@ -10,6 +10,9 @@ import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip.Energy.Companion.DefaultEnergyAmount
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.map
+import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
@@ -21,12 +24,9 @@ import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
 import app.deckbox.core.model.OldModelGame
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
 import app.deckbox.core.model.energyTypeFromCardName
-import app.deckbox.core.model.map
-import app.deckbox.core.model.stack
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen

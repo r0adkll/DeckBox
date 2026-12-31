@@ -3,8 +3,8 @@ package app.deckbox.games.pokemon.impl.rules
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.DeckContents
-import app.deckbox.core.model.Stacked
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.ValidationIssue
 

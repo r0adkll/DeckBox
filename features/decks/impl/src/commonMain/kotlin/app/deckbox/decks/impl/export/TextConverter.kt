@@ -1,8 +1,8 @@
 package app.deckbox.decks.impl.export
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.cards.api.CardRepository
 import dev.zacsweers.metro.Inject

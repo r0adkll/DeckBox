@@ -1,8 +1,8 @@
 package app.deckbox.decks.impl.user
 
 import app.cash.turbine.test
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation

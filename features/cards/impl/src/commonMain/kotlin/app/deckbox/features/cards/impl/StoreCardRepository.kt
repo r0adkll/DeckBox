@@ -1,10 +1,10 @@
 package app.deckbox.features.cards.impl
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.appendOrList

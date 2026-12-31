@@ -2,8 +2,8 @@ package app.deckbox.ui.browse
 
 import androidx.compose.runtime.Stable
 import androidx.paging.Pager
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.ui.filter.FilterUiState
 import com.slack.circuit.runtime.CircuitUiEvent

@@ -8,7 +8,7 @@ import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.GrandFatherTime
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
-import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.GameUi
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
@@ -30,7 +30,7 @@ interface CoreComponent {
   val userComponentManager: UserComponentManager
 
   /** The games this build supports. Only settings uses them until the switch-over (#440). */
-  val gameDefinitions: Map<Game, GameDefinition>
+  val gameDefinitions: GameDefinitions
 
   /** What each of them draws and words, for `LocalGameUis`. */
   val gameUis: Map<Game, GameUi>

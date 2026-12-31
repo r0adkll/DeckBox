@@ -6,9 +6,9 @@ import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.db.testDb
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
+import app.deckbox.core.cards.stack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Type
-import app.deckbox.core.model.stack
 import app.deckbox.sqldelight.Booster_pack_join
 import app.deckbox.sqldelight.Booster_packs
 import app.deckbox.sqldelight.Deck_card_join

@@ -1,9 +1,9 @@
 package app.deckbox.decks.impl
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.di.UserScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
-import app.deckbox.core.model.Stacked
 import app.deckbox.decks.impl.db.DeckDao
 import app.deckbox.decks.impl.ids.DeckIdGenerator
 import app.deckbox.features.decks.api.DeckRepository

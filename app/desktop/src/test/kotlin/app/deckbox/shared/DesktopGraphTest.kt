@@ -27,6 +27,7 @@ import app.deckbox.network.direct.NoDirectModeUsage
 import app.deckbox.network.direct.NoScrydexCredentials
 import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -58,7 +59,12 @@ class DesktopGraphTest {
     directory.deleteRecursively()
   }
 
-  /** Screens the graph must provide a presenter and a UI for. */
+  /**
+   * Screens the graph must provide a presenter and a UI for.
+   *
+   * Creating a presenter that takes a multibound map throws a ClassCastException with Metro 1.6.1. See
+   * `GameDefinitions`.
+   */
   private val routedScreens: List<Screen> = listOf(
     DecksScreen(Game.Pokemon),
     DeckPickerScreen(Game.Pokemon),
@@ -141,7 +147,8 @@ class DesktopGraphTest {
   fun everySupportedGameHasADefinition() {
     val definitions = createDesktopGameDefinitions(databaseFile)
 
-    assertThat(definitions).isEqualTo(mapOf(Game.Pokemon to PokemonGameDefinition))
+    assertThat(definitions.all).containsExactly(PokemonGameDefinition)
+    assertThat(definitions[Game.Pokemon]).isEqualTo(PokemonGameDefinition)
   }
 
   @Test
@@ -149,7 +156,7 @@ class DesktopGraphTest {
     val gameUis = createDesktopGameUis(databaseFile)
 
     assertThat(gameUis).isEqualTo(mapOf(Game.Pokemon to PokemonGameUi))
-    assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(databaseFile).keys)
+    assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(databaseFile).all.map { it.game }.toSet())
   }
 
   @Test

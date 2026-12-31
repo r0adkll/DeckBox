@@ -1,5 +1,7 @@
 package app.deckbox.core.model
 
+import app.deckbox.core.cards.Stacked
+
 class Evolution private constructor(
   val nodes: MutableList<Node>,
 ) {

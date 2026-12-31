@@ -36,8 +36,8 @@ import app.deckbox.common.compose.widgets.CardEditor
 import app.deckbox.common.compose.widgets.PokemonCard
 import app.deckbox.common.compose.widgets.PokemonEvolution
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import kotlinx.collections.immutable.ImmutableList
 

@@ -1,6 +1,6 @@
 package app.deckbox.games.pokemon.impl
 
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.games.api.Label
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.pokemon.impl.rules.allCards

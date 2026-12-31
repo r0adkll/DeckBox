@@ -1,7 +1,7 @@
 package app.deckbox.features.decks.test.validation
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.decks.api.validation.DeckValidation
 import app.deckbox.features.decks.api.validation.DeckValidator
 

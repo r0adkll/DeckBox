@@ -5,12 +5,12 @@ import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.key
-import app.deckbox.core.model.stack
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards

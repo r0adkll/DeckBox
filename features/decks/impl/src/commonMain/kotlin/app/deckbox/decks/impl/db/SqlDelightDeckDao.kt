@@ -4,12 +4,12 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.deckbox.DeckBoxDatabase
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.UserScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.time.FatherTime
 import app.deckbox.db.mapping.asDecks
 import app.deckbox.db.mapping.toModel

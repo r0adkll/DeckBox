@@ -31,6 +31,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The prices of a whole deck or booster pack can be refreshed together, and only those that are missing or out of date. Where that would cost the user Scrydex credits it waits until they ask, and says about how many. The app does not use it yet.
 - After a downgrade, decks, booster packs, favorites and collection entries of a game that only the newer version knows are kept and left out of the lists. Before, one of them stopped its whole list from loading. The app does not use these lists yet.
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
+- One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 
 ### Changed
 

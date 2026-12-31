@@ -13,6 +13,7 @@ import app.deckbox.features.settings.api.ThemeSettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
 import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
+import app.deckbox.games.api.GameDefinitions
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
@@ -29,8 +30,12 @@ class SettingsPresenter(
   private val settingsPanes: SettingsPanes,
   private val themeSettings: ThemeSettings,
   private val gameSettings: GameSettings,
-  private val offeredGames: OfferedGames,
+  gameDefinitions: GameDefinitions,
 ) : Presenter<SettingsUiState> {
+
+  /** What each game offers to switch on. English is first. */
+  private val offeredLanguages = gameDefinitions.all
+    .associate { it.game to (listOf(ENGLISH) + it.capabilities.languages).distinct() }
 
   @Composable
   override fun present(): SettingsUiState {
@@ -66,7 +71,7 @@ class SettingsPresenter(
   @Composable
   private fun gamesSettingsInfo(): GamesSettingsInfo {
     val cardTextMode by gameSettings.observeCardTextMode().collectAsState()
-    val games = offeredGames.languages.map { (game, languages) ->
+    val games = offeredLanguages.map { (game, languages) ->
       val enabled by gameSettings.observeEnabledLanguages(game).collectAsState()
       GameLanguages(
         game = game,

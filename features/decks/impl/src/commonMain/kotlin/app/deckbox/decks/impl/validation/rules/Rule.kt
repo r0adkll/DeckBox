@@ -1,7 +1,7 @@
 package app.deckbox.decks.impl.validation.rules
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.decks.api.validation.Validation
 
 interface Rule {

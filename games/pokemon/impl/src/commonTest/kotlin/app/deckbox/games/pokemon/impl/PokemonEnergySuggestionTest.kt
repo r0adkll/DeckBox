@@ -2,8 +2,8 @@ package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
-import app.deckbox.core.model.Stacked
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.games.api.CardSuggestion
 import app.deckbox.games.api.DeckTip
 import app.deckbox.games.api.Label

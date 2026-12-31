@@ -2,8 +2,8 @@ package app.deckbox.decks.impl.user
 
 import app.cash.turbine.test
 import app.deckbox.common.test.db.breakSnapshot
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.db.mapping.toCard
 import app.deckbox.db.user.refreshSnapshot
 import app.deckbox.features.decks.api.user.UserDeckRepository

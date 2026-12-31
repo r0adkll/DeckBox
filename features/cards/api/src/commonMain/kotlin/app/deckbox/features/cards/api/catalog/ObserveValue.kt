@@ -1,7 +1,7 @@
 package app.deckbox.features.cards.api.catalog
 
 import app.deckbox.core.cards.Card
-import app.deckbox.core.model.Stacked
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.core.pricing.valuation

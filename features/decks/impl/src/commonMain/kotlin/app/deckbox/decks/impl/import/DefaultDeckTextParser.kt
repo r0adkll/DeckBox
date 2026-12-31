@@ -1,9 +1,9 @@
 package app.deckbox.decks.impl.import
 
+import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.logging.bark
-import app.deckbox.core.model.stack
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.decks.api.import.CardSpec
