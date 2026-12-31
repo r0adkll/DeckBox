@@ -1,0 +1,68 @@
+import app.deckbox.core.cards.CardAttributes;
+import app.deckbox.core.cards.CardImage;
+import app.deckbox.core.cards.CardKey;
+import app.deckbox.core.cards.ExpansionKey;
+import app.deckbox.core.cards.Legality;
+import app.deckbox.core.games.Game;
+import kotlin.Int;
+import kotlin.String;
+import kotlin.collections.List;
+import kotlin.collections.Map;
+import kotlin.time.Instant;
+
+CREATE TABLE cards (
+  key TEXT AS CardKey NOT NULL PRIMARY KEY,
+  game TEXT AS Game NOT NULL,
+  language TEXT NOT NULL,
+  id TEXT NOT NULL,
+  -- The debut expansion. An expansion's cards are its stored result pages, not the rows with this key
+  expansion_key TEXT AS ExpansionKey NOT NULL,
+  name TEXT NOT NULL,
+  name_en TEXT,
+  number TEXT NOT NULL,
+  printed_number TEXT,
+  sort_order INTEGER AS Int,
+  rarity TEXT,
+  rarity_code TEXT,
+  artist TEXT,
+  images TEXT AS List<CardImage> NOT NULL,
+  rules TEXT AS List<String> NOT NULL,
+  legalities TEXT AS Map<String, Legality> NOT NULL,
+  attributes TEXT AS CardAttributes NOT NULL,
+  headline_price REAL,
+  headline_currency TEXT,
+  fetched_at INTEGER AS Instant NOT NULL
+);
+
+-- Leaves the headline price of a stored card alone, because a card can be fetched without prices.
+-- `updateHeadlinePrice` writes it.
+upsert:
+INSERT INTO cards VALUES ?
+ON CONFLICT(key) DO UPDATE SET
+  game = excluded.game,
+  language = excluded.language,
+  id = excluded.id,
+  expansion_key = excluded.expansion_key,
+  name = excluded.name,
+  name_en = excluded.name_en,
+  number = excluded.number,
+  printed_number = excluded.printed_number,
+  sort_order = excluded.sort_order,
+  rarity = excluded.rarity,
+  rarity_code = excluded.rarity_code,
+  artist = excluded.artist,
+  images = excluded.images,
+  rules = excluded.rules,
+  legalities = excluded.legalities,
+  attributes = excluded.attributes,
+  fetched_at = excluded.fetched_at;
+
+updateHeadlinePrice:
+UPDATE cards SET
+  headline_price = :price,
+  headline_currency = :currency
+WHERE key = :key;
+
+selectByKeys:
+SELECT * FROM cards
+WHERE key IN :keys;
