@@ -118,11 +118,12 @@ Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose,settings}
 :common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`
-:data:network:{api,impl}        pokemontcg.io client
+:data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
+:data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:backend:contract               wire types, CardQuery, search schemas (design 0002); nothing depends on it yet
+:backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} use it so far
 :thirdparty:shimmer             vendored
 ```
 
@@ -190,7 +191,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:{direct,test}`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

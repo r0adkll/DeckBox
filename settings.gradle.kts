@@ -38,6 +38,7 @@ include(
 include(
   ":data:network:api",
   ":data:network:impl",
+  ":data:network:test",
   ":data:db",
 )
 include(
