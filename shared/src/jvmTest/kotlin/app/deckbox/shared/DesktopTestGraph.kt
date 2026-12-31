@@ -2,8 +2,10 @@ package app.deckbox.shared
 
 import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.di.ComponentHolder
+import app.deckbox.core.games.Game
 import app.deckbox.core.session.UserSession
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.games.api.GameDefinition
 import com.slack.circuit.foundation.Circuit
 import dev.zacsweers.metro.createGraphFactory
 import java.io.File
@@ -12,7 +14,7 @@ import okio.Path.Companion.toOkioPath
 /**
  * Builds the graph the way `desktopApp`'s `Main.kt` does and returns its [Circuit].
  *
- * This is the only test code that knows which DI framework is in use.
+ * This file is the only test code that knows which DI framework is in use.
  */
 fun createDesktopCircuit(databaseFile: File): Circuit {
   val applicationComponent = createGraphFactory<DesktopApplicationComponent.Factory>().create(
@@ -23,6 +25,13 @@ fun createDesktopCircuit(databaseFile: File): Circuit {
   applicationComponent.userComponentManager.create(UserSession.Anonymous)
   return ComponentHolder.component<WindowComponent.Factory>().create().circuit
 }
+
+/** Builds the graph the same way and returns the games in it. */
+fun createDesktopGameDefinitions(databaseFile: File): Map<Game, GameDefinition> =
+  createGraphFactory<DesktopApplicationComponent.Factory>().create(
+    DesktopDatabaseFile(databaseFile),
+    ImageCacheDirectory(databaseFile.resolveSibling("images").toOkioPath()),
+  ).gameDefinitions
 
 /** Runs the app initializers the way `desktopApp`'s `Main.kt` does. */
 fun initializeDesktopApp(databaseFile: File, imageCacheDirectory: File) {
