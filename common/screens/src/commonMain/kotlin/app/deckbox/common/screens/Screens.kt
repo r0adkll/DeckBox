@@ -1,5 +1,6 @@
 package app.deckbox.common.screens
 
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.parcelize.Parcelize
@@ -24,9 +25,12 @@ data class BoosterPackBuilderScreen(
 }
 
 @Parcelize
-class BoosterPackPickerScreen : OverlayScreen<BoosterPackPickerScreen.Response>(
+data class BoosterPackPickerScreen(
+  val game: Game,
+) : OverlayScreen<BoosterPackPickerScreen.Response>(
   name = "BoosterPackPicker()",
 ) {
+  override val arguments get() = mapOf("game" to game)
 
   sealed interface Response {
     data class Pack(val boosterPack: BoosterPack) : Response
@@ -36,12 +40,14 @@ class BoosterPackPickerScreen : OverlayScreen<BoosterPackPickerScreen.Response>(
 
 @Parcelize
 data class BrowseScreen(
+  override val game: Game,
   val deckId: String? = null,
   val packId: String? = null,
   val superType: SuperType? = null,
-) : BaseScreen(name = "Browse()") {
+) : BaseScreen(name = "Browse()"), GameScreen {
   override val arguments
     get() = mapOf(
+      "game" to game,
       "deckId" to deckId,
       "packId" to packId,
       "superType" to superType,
@@ -78,6 +84,11 @@ abstract class OverlayScreen<ResponseT>(name: String) : BaseScreen(name)
 abstract class BaseScreen(val name: String) : ParcelableScreen {
   open val arguments: Map<String, *>? = null
   open val presentation: Presentation = Presentation()
+}
+
+/** A screen that is about one game. The root of the back stack is one, and the tabs are those of its [game]. */
+interface GameScreen {
+  val game: Game
 }
 
 /**

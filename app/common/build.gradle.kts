@@ -5,6 +5,7 @@ plugins {
   id("app.deckbox.di")
 }
 
+@OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
 kotlin {
   sourceSets {
     commonMain {
@@ -65,6 +66,27 @@ kotlin {
       dependencies {
         api(libs.androidx.activity.activity)
         api(libs.androidx.activity.compose)
+      }
+    }
+
+    commonTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+        implementation(libs.bundles.test.ui)
+      }
+    }
+
+    // Robolectric has the real Parcel that screen keys are saved in
+    named("androidHostTest") {
+      dependencies {
+        implementation(libs.junit)
+        implementation(libs.robolectric)
+      }
+    }
+
+    jvmTest {
+      dependencies {
+        implementation(libs.compose.ui.test)
       }
     }
   }

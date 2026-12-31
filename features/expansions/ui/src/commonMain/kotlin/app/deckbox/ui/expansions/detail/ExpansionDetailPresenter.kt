@@ -50,27 +50,30 @@ class ExpansionDetailPresenter(
   private val settings: DisplaySettings,
 ) : Presenter<ExpansionDetailUiState> {
 
+  /** The old repositories know only the bare id. #440 removes this. */
+  private val expansionId: String get() = screen.key.id
+
   @Composable
   override fun present(): ExpansionDetailUiState {
     val coroutineScope = rememberCoroutineScope()
 
     val expansionLoadState by remember {
       flow {
-        if (screen.expansionId == Expansion.FAVORITES) {
+        if (expansionId == Expansion.FAVORITES) {
           emit(LoadState.Loaded(Expansion.Favorites))
         } else {
-          val expansion = expansionRepository.getExpansion(screen.expansionId)
+          val expansion = expansionRepository.getExpansion(expansionId)
           emit(LoadState.Loaded(expansion))
         }
       }.catch { e ->
         // There is no error state to show, so the screen keeps loading
-        bark(throwable = e) { "Error loading expansion(${screen.expansionId})" }
+        bark(throwable = e) { "Error loading expansion($expansionId)" }
       }
     }.collectAsState(LoadState.Loading)
 
     // Fetch the collection for this expansion
     val collection by remember {
-      collectionRepository.observeCollectionForExpansion(screen.expansionId)
+      collectionRepository.observeCollectionForExpansion(expansionId)
     }.collectAsState(Collection.empty())
 
     return when (val state = expansionLoadState) {
@@ -93,7 +96,7 @@ class ExpansionDetailPresenter(
          * TODO: Not 100% happy with the overall filter implementation and should re-visit it at some point to
          *  improve its implementation
          */
-        val filterState = filterPresenter.present(screen.expansionId, SearchFilter())
+        val filterState = filterPresenter.present(screen.key.value, SearchFilter())
 
         val cardGridStyle by remember {
           settings.observeExpansionCardGridStyle()
@@ -113,7 +116,7 @@ class ExpansionDetailPresenter(
                 CardDetailPagerScreen(
                   pagedCards = CardDetailPagerScreen.PagedCards.AsExpansion(
                     initialCard = CardDetailScreen(event.card),
-                    expansionId = screen.expansionId,
+                    expansionKey = screen.key,
                   ),
                 ),
               )

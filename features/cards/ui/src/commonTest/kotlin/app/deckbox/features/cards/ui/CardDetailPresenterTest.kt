@@ -6,7 +6,9 @@ import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Card.Variant
 import app.deckbox.core.model.CollectionCount
@@ -45,7 +47,8 @@ import kotlinx.datetime.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardDetailPresenterTest {
 
-  private val navigator = FakeNavigator(CardDetailScreen("base1-4", "Charizard"))
+  private val key = CardKey.of(Game.Pokemon, "en", "base1-4")
+  private val navigator = FakeNavigator(CardDetailScreen(key, "Charizard"))
   private val repository = FakeCardRepository()
   private val deckBuilderRepository = FakeDeckBuilderRepository()
   private val boosterPackRepository = FakeBoosterPackRepository()
@@ -57,7 +60,7 @@ class CardDetailPresenterTest {
     packId: String? = null,
   ) = CardDetailPresenter(
     navigator = navigator,
-    screen = CardDetailScreen("base1-4", "Charizard", cardImageLarge, deckId, packId),
+    screen = CardDetailScreen(key, "Charizard", cardImageLarge, deckId, packId),
     repository = repository,
     deckBuilderRepository = deckBuilderRepository,
     boosterPackRepository = boosterPackRepository,
@@ -305,13 +308,13 @@ class CardDetailPresenterTest {
     CardDetailUiEvent.CardClick(newer),
     presenter(deckId = "deck"),
   ) {
-    assertThat((navigator.awaitNextScreen() as CardDetailScreen).arguments).isEqualTo(
-      mapOf(
-        "cardId" to "sv3-26",
-        "cardName" to "Card sv3-26",
-        "cardImageLarge" to "sv3-26-large",
-        "deckId" to "deck",
-        "packId" to null,
+    assertThat(navigator.awaitNextScreen()).isEqualTo(
+      CardDetailScreen(
+        key = CardKey.of(Game.Pokemon, "en", "sv3-26"),
+        cardName = "Card sv3-26",
+        cardImageLarge = "sv3-26-large",
+        deckId = "deck",
+        packId = null,
       ),
     )
   }

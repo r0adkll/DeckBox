@@ -3,6 +3,7 @@ package app.deckbox.features.cards.ui
 import androidx.compose.runtime.Stable
 import app.deckbox.common.compose.message.UiMessage
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
@@ -12,6 +13,7 @@ import com.slack.circuit.runtime.CircuitUiState
 
 @Stable
 data class CardDetailUiState(
+  val game: Game,
   val cardName: String,
   val cardImageUrl: String?,
   val card: LoadState<out Card>,

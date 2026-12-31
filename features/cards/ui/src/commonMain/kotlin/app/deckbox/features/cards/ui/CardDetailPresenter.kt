@@ -57,6 +57,9 @@ class CardDetailPresenter(
   private val collectionRepository: CollectionRepository,
 ) : Presenter<CardDetailUiState> {
 
+  /** The old repositories know only the bare id. #440 removes this. */
+  private val cardId: String get() = screen.key.id
+
   @Composable
   override fun present(): CardDetailUiState {
     val coroutineScope = rememberCoroutineScope()
@@ -64,7 +67,7 @@ class CardDetailPresenter(
     val uiMessageManager = remember { UiMessageManager() }
     val message by uiMessageManager.message.collectAsState(null)
 
-    val cardLoadState by loadCard(screen.cardId)
+    val cardLoadState by loadCard(cardId)
 
     // If we have passed a deck session id, then we should observe
     // this card in that deck to monitor its count
@@ -73,18 +76,19 @@ class CardDetailPresenter(
     }.collectAsRetainedState(null)
 
     val collectionCount by rememberRetained {
-      collectionRepository.observeCollectionForCard(screen.cardId)
-    }.collectAsRetainedState(CollectionCount(screen.cardId))
+      collectionRepository.observeCollectionForCard(cardId)
+    }.collectAsRetainedState(CollectionCount(cardId))
 
     val similarCards by loadSimilarCards(cardLoadState)
     val evolvesFrom by loadEvolvesFrom(cardLoadState)
     val evolvesTo by loadEvolvesTo(cardLoadState)
 
     val isFavorite by rememberRetained {
-      repository.observeFavorite(screen.cardId)
+      repository.observeFavorite(cardId)
     }.collectAsRetainedState(false)
 
     return CardDetailUiState(
+      game = screen.key.game,
       cardName = screen.cardName,
       cardImageUrl = screen.cardImageLarge ?: cardLoadState.dataOrNull?.image?.large,
       card = cardLoadState,
@@ -101,18 +105,18 @@ class CardDetailPresenter(
         is CardDetailUiEvent.OpenUrl -> navigator.goTo(UrlScreen(event.url))
         CardDetailUiEvent.DecrementCount -> {
           screen.deckId?.let { deckId ->
-            deckBuilderRepository.decrementCard(deckId, screen.cardId)
+            deckBuilderRepository.decrementCard(deckId, cardId)
           }
           screen.packId?.let { packId ->
-            boosterPackRepository.decrementCard(packId, screen.cardId)
+            boosterPackRepository.decrementCard(packId, cardId)
           }
         }
         CardDetailUiEvent.IncrementCount -> {
           screen.deckId?.let { deckId ->
-            deckBuilderRepository.incrementCard(deckId, screen.cardId)
+            deckBuilderRepository.incrementCard(deckId, cardId)
           }
           screen.packId?.let { packId ->
-            boosterPackRepository.incrementCard(packId, screen.cardId)
+            boosterPackRepository.incrementCard(packId, cardId)
           }
         }
 
@@ -129,7 +133,7 @@ class CardDetailPresenter(
 
         is CardDetailUiEvent.Favorite -> {
           coroutineScope.launch {
-            repository.favorite(screen.cardId, event.value)
+            repository.favorite(cardId, event.value)
           }
         }
 
@@ -144,14 +148,14 @@ class CardDetailPresenter(
         }
 
         is CardDetailUiEvent.AddToDeck -> {
-          deckBuilderRepository.incrementCard(event.deck.id, screen.cardId)
+          deckBuilderRepository.incrementCard(event.deck.id, cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
             stringResource(Res.string.card_detail_added_to_deck, event.deck.name)
           }
         }
 
         is CardDetailUiEvent.AddToBoosterPack -> {
-          boosterPackRepository.incrementCard(event.boosterPack.id, screen.cardId)
+          boosterPackRepository.incrementCard(event.boosterPack.id, cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
             event.boosterPack.name?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
               ?: stringResource(Res.string.card_detail_added_to_booster_pack_no_name)
@@ -160,12 +164,12 @@ class CardDetailPresenter(
 
         CardDetailUiEvent.NewDeck -> {
           val sessionId = deckBuilderRepository.createSession()
-          deckBuilderRepository.incrementCard(sessionId, screen.cardId)
+          deckBuilderRepository.incrementCard(sessionId, cardId)
           navigator.goTo(DeckBuilderScreen(sessionId))
         }
         CardDetailUiEvent.NewBoosterPack -> {
           val sessionId = boosterPackRepository.createSession()
-          boosterPackRepository.incrementCard(sessionId, screen.cardId)
+          boosterPackRepository.incrementCard(sessionId, cardId)
           navigator.goTo(BoosterPackBuilderScreen(sessionId))
         }
 
@@ -260,13 +264,13 @@ class CardDetailPresenter(
     return when {
       screen.deckId != null -> repository.observeCardsForDeck(screen.deckId!!)
         .map {
-          it.find { it.card.id == screen.cardId }
+          it.find { it.card.id == cardId }
             ?.let { DeckState(it.count) }
             ?: DeckState(0)
         }
       screen.packId != null -> repository.observeCardsForBoosterPack(screen.packId!!)
         .map {
-          it.find { it.card.id == screen.cardId }
+          it.find { it.card.id == cardId }
             ?.let { DeckState(it.count) }
             ?: DeckState(0)
         }
@@ -276,7 +280,7 @@ class CardDetailPresenter(
 
   private suspend fun incrementCountFor(variant: Card.Variant, amount: Int) {
     collectionRepository.incrementCounts(
-      cardId = screen.cardId,
+      cardId = cardId,
       normal = variant.amountIf(Card.Variant.Normal, amount),
       holofoil = variant.amountIf(Card.Variant.Holofoil, amount),
       reverseHolofoil = variant.amountIf(Card.Variant.ReverseHolofoil, amount),

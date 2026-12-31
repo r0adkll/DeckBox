@@ -2,6 +2,7 @@ package app.deckbox.ui.decks.list
 
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.model.Legalities
@@ -41,7 +42,8 @@ import kotlinx.datetime.LocalDateTime
 @OptIn(ExperimentalCoroutinesApi::class)
 class DecksPresenterTest {
 
-  private val navigator = FakeNavigator(DecksScreen())
+  private val screen = DecksScreen(Game.Lorcana)
+  private val navigator = FakeNavigator(screen)
   private val deckRepository = FakeDeckRepository()
   private val deckBuilderRepository = FakeDeckBuilderRepository()
   private val deckCardConfigurator = FakeDeckCardConfigurator()
@@ -50,6 +52,7 @@ class DecksPresenterTest {
 
   private val presenter = DecksPresenter(
     navigator = navigator,
+    screen = screen,
     deckRepository = deckRepository,
     deckBuilderRepository = deckBuilderRepository,
     deckCardConfigurator = deckCardConfigurator,
@@ -201,7 +204,7 @@ class DecksPresenterTest {
 
   @Test
   fun importDeckNavigatesToTheTextImporter() = testEvent(DecksUiEvent.ImportDeck) {
-    assertThat(navigator.awaitNextScreen()).isInstanceOf<DeckTextImporterScreen>()
+    assertThat(navigator.awaitNextScreen()).isEqualTo(DeckTextImporterScreen(Game.Lorcana))
   }
 
   @Test

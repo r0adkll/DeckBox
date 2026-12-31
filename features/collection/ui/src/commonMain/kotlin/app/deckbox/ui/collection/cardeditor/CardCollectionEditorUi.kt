@@ -55,15 +55,26 @@ fun CardCollectionEditor(
         },
       ),
   ) {
-    PokemonCard(
-      url = state.cardImageUrl,
-      name = state.cardName,
-      collected = state.collectionCount.totalCount,
-      onClick = {},
-      modifier = Modifier
-        .height(350.dp)
-        .align(Alignment.CenterHorizontally),
-    )
+    val cardModifier = Modifier
+      .height(350.dp)
+      .align(Alignment.CenterHorizontally)
+    val card = state.card
+    if (card != null) {
+      PokemonCard(
+        url = card.image.large,
+        name = card.name,
+        collected = state.collectionCount.totalCount,
+        onClick = {},
+        modifier = cardModifier,
+      )
+    } else {
+      PokemonCard(
+        card = null,
+        collected = state.collectionCount.totalCount,
+        onClick = {},
+        modifier = cardModifier,
+      )
+    }
 
     Spacer(Modifier.height(16.dp))
 

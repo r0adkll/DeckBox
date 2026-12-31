@@ -1,23 +1,15 @@
 package app.deckbox.features.collection.api.screen
 
+import app.deckbox.common.screens.CardKeyParceler
+import app.deckbox.common.screens.CommonTypeParceler
 import app.deckbox.common.screens.OverlayScreen
-import app.deckbox.core.model.Card
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.parcelize.Parcelize
 
 @Parcelize
-class CardCollectionEditorScreen(
-  val cardId: String,
-  val cardName: String,
-  val cardImageLarge: String,
+@CommonTypeParceler<CardKey, CardKeyParceler>
+data class CardCollectionEditorScreen(
+  val key: CardKey,
 ) : OverlayScreen<Unit>(name = "CardCollectionEditor()") {
-  constructor(
-    card: Card,
-  ) : this(card.id, card.name, card.image.large)
-
-  override val arguments
-    get() = mapOf(
-      "cardId" to cardId,
-      "cardName" to cardName,
-      "cardImageLarge" to cardImageLarge,
-    )
+  override val arguments get() = mapOf("key" to key.value)
 }

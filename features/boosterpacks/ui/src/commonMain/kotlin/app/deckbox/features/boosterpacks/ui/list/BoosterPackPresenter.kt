@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 @Inject
 class BoosterPackPresenter(
   private val navigator: Navigator,
+  private val screen: BoosterPackScreen,
   private val boosterPackRepository: BoosterPackRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
   private val settings: DisplaySettings,
@@ -57,6 +58,7 @@ class BoosterPackPresenter(
     }.collectAsState(BoosterPackLoadState.Loading)
 
     return BoosterPackUiState(
+      game = screen.game,
       sortOption = packSortOrder,
       packState = sortedPacks,
     ) { event ->

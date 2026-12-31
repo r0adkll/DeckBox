@@ -40,15 +40,18 @@ class CardCollectionEditorPresenter(
   private val collectionRepository: CollectionRepository,
 ) : Presenter<CardCollectionEditorUiState> {
 
+  /** The old repositories know only the bare id. #440 removes this. */
+  private val cardId: String get() = screen.key.id
+
   @Composable
   override fun present(): CardCollectionEditorUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val cardLoadState by loadCard(screen.cardId)
+    val cardLoadState by loadCard(cardId)
 
     val collectionCount by remember {
-      collectionRepository.observeCollectionForCard(screen.cardId)
-    }.collectAsState(CollectionCount(screen.cardId))
+      collectionRepository.observeCollectionForCard(cardId)
+    }.collectAsState(CollectionCount(cardId))
 
     val variants by remember {
       derivedStateOf {
@@ -78,8 +81,7 @@ class CardCollectionEditorPresenter(
     }
 
     return CardCollectionEditorUiState(
-      cardName = screen.cardName,
-      cardImageUrl = screen.cardImageLarge,
+      card = cardLoadState.dataOrNull,
       variants = variants,
       collectionCount = collectionCount,
     ) { event ->
@@ -100,7 +102,7 @@ class CardCollectionEditorPresenter(
     amount: Int,
   ) {
     collectionRepository.incrementCounts(
-      cardId = screen.cardId,
+      cardId = cardId,
       normal = variant.amountIf(Card.Variant.Normal, amount),
       holofoil = variant.amountIf(Card.Variant.Holofoil, amount),
       reverseHolofoil = variant.amountIf(Card.Variant.ReverseHolofoil, amount),

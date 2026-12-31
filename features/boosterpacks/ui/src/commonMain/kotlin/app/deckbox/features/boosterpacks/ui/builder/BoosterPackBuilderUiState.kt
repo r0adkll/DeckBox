@@ -3,6 +3,7 @@ package app.deckbox.features.boosterpacks.ui.builder
 import androidx.compose.runtime.Stable
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
@@ -12,6 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 @Stable
 data class BoosterPackBuilderUiState(
+  val game: Game,
   val session: BoosterPackSession,
   val cards: LoadState<out ImmutableList<CardUiModel>>,
   val price: LoadState<out PackPriceState>,

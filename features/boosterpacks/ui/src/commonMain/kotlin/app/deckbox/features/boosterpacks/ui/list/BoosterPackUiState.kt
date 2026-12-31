@@ -1,6 +1,7 @@
 package app.deckbox.features.boosterpacks.ui.list
 
 import androidx.compose.runtime.Stable
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.SortOption
@@ -8,6 +9,7 @@ import com.slack.circuit.runtime.CircuitUiState
 
 @Stable
 data class BoosterPackUiState(
+  val game: Game,
   val packState: BoosterPackLoadState,
   val sortOption: SortOption,
   val eventSink: (BoosterPackUiEvent) -> Unit,

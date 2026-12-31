@@ -3,6 +3,8 @@ package app.deckbox.ui.expansions.list
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
@@ -30,7 +32,7 @@ import kotlinx.datetime.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpansionsPresenterTest {
 
-  private val navigator = FakeNavigator(ExpansionsScreen())
+  private val navigator = FakeNavigator(ExpansionsScreen(Game.Pokemon))
   private val expansionsRepository = FakeExpansionsRepository()
   private val cardRepository = FakeCardRepository()
   private val collectionRepository = FakeCollectionRepository()
@@ -227,7 +229,8 @@ class ExpansionsPresenterTest {
     presenter.test {
       awaitItem().eventSink(event)
 
-      assertThat((navigator.awaitNextScreen() as ExpansionDetailScreen).expansionId).isEqualTo(expansionId)
+      assertThat(navigator.awaitNextScreen())
+        .isEqualTo(ExpansionDetailScreen(ExpansionKey.of(Game.Pokemon, "en", expansionId)))
       cancelAndIgnoreRemainingEvents()
     }
   }

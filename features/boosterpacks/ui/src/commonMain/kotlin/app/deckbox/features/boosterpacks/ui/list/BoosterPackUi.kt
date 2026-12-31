@@ -127,7 +127,7 @@ fun BoosterPack(
         onDuplicate = { eventSink(Duplicate(it)) },
         onAddToDeck = { pack ->
           coroutineScope.launch {
-            when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen())) {
+            when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen(state.game))) {
               is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result.deck, pack))
               DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
               null -> Unit

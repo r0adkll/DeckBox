@@ -17,7 +17,7 @@ data class CardDetailPage(
   val initialScreen: CardDetailScreen,
   val screens: List<CardDetailScreen>,
 ) {
-  val initialIndex: Int get() = screens.indexOfFirst { it.cardId == initialScreen.cardId }
+  val initialIndex: Int get() = screens.indexOfFirst { it.key == initialScreen.key }
   val size: Int get() = screens.size
 }
 

@@ -4,7 +4,10 @@ import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
@@ -15,6 +18,7 @@ import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository
@@ -37,7 +41,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpansionDetailPresenterTest {
 
-  private val navigator = FakeNavigator(ExpansionDetailScreen("base1"))
+  private val navigator = FakeNavigator(ExpansionDetailScreen(expansionKey("base1")))
   private val expansionsRepository = FakeExpansionsRepository()
   private val expansionCardRepository = FakeExpansionCardRepository()
   private val cardRepository = FakeCardRepository()
@@ -46,7 +50,7 @@ class ExpansionDetailPresenterTest {
 
   private fun presenter(expansionId: String = "base1") = ExpansionDetailPresenter(
     navigator = navigator,
-    screen = ExpansionDetailScreen(expansionId),
+    screen = ExpansionDetailScreen(expansionKey(expansionId)),
     expansionRepository = expansionsRepository,
     expansionCardRepository = expansionCardRepository,
     cardRepository = cardRepository,
@@ -213,14 +217,14 @@ class ExpansionDetailPresenterTest {
   @Test
   fun selectingACardOpensItInTheExpansionPager() = testEvent(ExpansionDetailUiEvent.CardSelected(alakazam)) {
     val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsExpansion
-    assertThat(pagedCards.expansionId).isEqualTo("base1")
-    assertThat(pagedCards.initialCard.arguments).isEqualTo(
-      mapOf(
-        "cardId" to "base1-1",
-        "cardName" to "Card base1-1",
-        "cardImageLarge" to "base1-1-large",
-        "deckId" to null,
-        "packId" to null,
+    assertThat(pagedCards.expansionKey).isEqualTo(expansionKey("base1"))
+    assertThat(pagedCards.initialCard).isEqualTo(
+      CardDetailScreen(
+        key = CardKey.of(Game.Pokemon, "en", "base1-1"),
+        cardName = "Card base1-1",
+        cardImageLarge = "base1-1-large",
+        deckId = null,
+        packId = null,
       ),
     )
   }
@@ -283,3 +287,5 @@ class ExpansionDetailPresenterTest {
 
   private fun ExpansionDetailUiState.loaded() = this as ExpansionDetailUiState.Loaded
 }
+
+private fun expansionKey(id: String) = ExpansionKey.of(Game.Pokemon, "en", id)

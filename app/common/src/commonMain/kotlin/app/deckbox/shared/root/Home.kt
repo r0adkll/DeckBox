@@ -56,9 +56,11 @@ import app.deckbox.common.compose.navigation.DetailNavigation
 import app.deckbox.common.compose.navigation.LocalDetailNavigation
 import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.screens.GameScreen
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.extensions.fluentIf
+import app.deckbox.core.games.Game
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
@@ -139,7 +141,9 @@ internal fun Home(
     }
   }
 
-  val navigationItems = remember { buildNavigationItems() }
+  // The root key is the one source of the game: after a restore, a setting could name another one
+  val game = (rootScreen as GameScreen).game
+  val navigationItems = remember(game) { buildNavigationItems(game) }
 
   val overlayHost = rememberOverlayHost()
   PlatformBackHandler(overlayHost.currentOverlayData != null) {
@@ -403,31 +407,31 @@ internal enum class NavigationType {
   }
 }
 
-private fun buildNavigationItems(): List<HomeNavigationItem> {
+private fun buildNavigationItems(game: Game): List<HomeNavigationItem> {
   return listOf(
     HomeNavigationItem(
-      screen = DecksScreen(),
+      screen = DecksScreen(game),
       label = Res.string.decks,
       contentDescription = Res.string.decks_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Decks,
       selectedImageVector = DeckBoxIcons.Filled.Decks,
     ),
     HomeNavigationItem(
-      screen = BoosterPackScreen(),
+      screen = BoosterPackScreen(game),
       label = Res.string.booster_packs,
       contentDescription = Res.string.booster_packs_tab_content_description,
       iconImageVector = Icons.Outlined.BoosterPack,
       selectedImageVector = Icons.Filled.BoosterPack,
     ),
     HomeNavigationItem(
-      screen = ExpansionsScreen(),
+      screen = ExpansionsScreen(game),
       label = Res.string.expansions,
       contentDescription = Res.string.expansions_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Collection,
       selectedImageVector = DeckBoxIcons.Filled.Collection,
     ),
     HomeNavigationItem(
-      screen = BrowseScreen(),
+      screen = BrowseScreen(game),
       label = Res.string.browse,
       contentDescription = Res.string.browse_tab_content_description,
       iconImageVector = DeckBoxIcons.Outline.Browse,

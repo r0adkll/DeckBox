@@ -1,11 +1,15 @@
 package app.deckbox.features.decks.api.screen
 
 import app.deckbox.common.screens.OverlayScreen
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.Deck as DeckModel
 import app.deckbox.core.parcelize.Parcelize
 
 @Parcelize
-class DeckPickerScreen : OverlayScreen<DeckPickerScreen.Response>(name = "DeckPicker()") {
+data class DeckPickerScreen(
+  val game: Game,
+) : OverlayScreen<DeckPickerScreen.Response>(name = "DeckPicker()") {
+  override val arguments get() = mapOf("game" to game)
 
   sealed interface Response {
     data class Deck(val deck: DeckModel) : Response

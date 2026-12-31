@@ -93,7 +93,7 @@ fun DeckBuilder(
       IconButton(
         onClick = {
           coroutineScope.launch {
-            when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen())) {
+            when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen(state.game))) {
               BoosterPackPickerScreen.Response.NewPack -> eventSink(NewBoosterPack)
               is BoosterPackPickerScreen.Response.Pack -> eventSink(AddBoosterPack(result.boosterPack))
               null -> Unit // Do nothing

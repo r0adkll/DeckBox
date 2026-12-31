@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 @Inject
 class DecksPresenter(
   private val navigator: Navigator,
+  private val screen: DecksScreen,
   private val deckRepository: DeckRepository,
   private val deckBuilderRepository: DeckBuilderRepository,
   private val deckCardConfigurator: DeckCardConfigurator,
@@ -104,7 +105,7 @@ class DecksPresenter(
         DecksUiEvent.OpenAppSettings -> navigator.goTo(SettingsScreen())
         is DecksUiEvent.ChangeSortOrder -> settings.deckSortOrder = event.sortOrder
 
-        DecksUiEvent.ImportDeck -> navigator.goTo(DeckTextImporterScreen())
+        DecksUiEvent.ImportDeck -> navigator.goTo(DeckTextImporterScreen(screen.game))
       }
     }
   }

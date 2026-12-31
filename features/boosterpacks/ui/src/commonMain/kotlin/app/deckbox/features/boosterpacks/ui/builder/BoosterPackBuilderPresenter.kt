@@ -16,6 +16,7 @@ import app.deckbox.core.extensions.lowestMarketPrice
 import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Evolution
+import app.deckbox.core.model.OldModelGame
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.AddCards
@@ -179,6 +180,7 @@ class BoosterPackBuilderPresenter(
     }.collectAsState(LoadState.Loading)
 
     return BoosterPackBuilderUiState(
+      game = OldModelGame,
       session = session,
       cards = uiModels,
       price = packPrice,
@@ -188,6 +190,7 @@ class BoosterPackBuilderPresenter(
         NewDeck -> navigator.goTo(DeckBuilderScreen(deckBuilderRepository.createSession()))
         is AddCards -> navigator.goTo(
           BrowseScreen(
+            game = OldModelGame,
             packId = screen.id,
             superType = event.superType,
           ),

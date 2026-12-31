@@ -5,6 +5,7 @@ import app.deckbox.common.screens.BoosterPackPickerScreen.Response
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.testBoosterPack
@@ -23,7 +24,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoosterPackPickerPresenterTest {
 
-  private val screen = BoosterPackPickerScreen()
+  private val screen = BoosterPackPickerScreen(Game.Pokemon)
   private val navigator = FakeNavigator(screen)
   private val repository = FakeBoosterPackRepository()
   private val presenter = BoosterPackPickerPresenter(navigator, screen, repository)

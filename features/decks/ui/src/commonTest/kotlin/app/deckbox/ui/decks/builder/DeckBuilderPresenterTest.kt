@@ -8,7 +8,9 @@ import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
@@ -18,6 +20,7 @@ import app.deckbox.core.model.Type
 import app.deckbox.core.model.stack
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.usecase.FakeBasicEnergyUseCase
@@ -294,20 +297,20 @@ class DeckBuilderPresenterTest {
   @Test
   fun addCardsBrowsesForTheDeck() = testEvent(DeckBuilderUiEvent.AddCards(SuperType.TRAINER)) {
     assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(deckId = "deck", superType = SuperType.TRAINER))
+      .isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", superType = SuperType.TRAINER))
   }
 
   @Test
   fun clickingACardOpensItInTheDeckPager() = testEvent(DeckBuilderUiEvent.CardClick(abra)) {
     val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsDeck
     assertThat(pagedCards.deckId).isEqualTo("deck")
-    assertThat(pagedCards.initialCard.arguments).isEqualTo(
-      mapOf(
-        "cardId" to "abra",
-        "cardName" to "Abra",
-        "cardImageLarge" to "abra-large",
-        "deckId" to "deck",
-        "packId" to null,
+    assertThat(pagedCards.initialCard).isEqualTo(
+      CardDetailScreen(
+        key = CardKey.of(Game.Pokemon, "en", "abra"),
+        cardName = "Abra",
+        cardImageLarge = "abra-large",
+        deckId = "deck",
+        packId = null,
       ),
     )
   }

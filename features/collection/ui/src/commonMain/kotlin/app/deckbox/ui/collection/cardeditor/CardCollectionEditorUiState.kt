@@ -9,8 +9,8 @@ import com.slack.circuit.runtime.CircuitUiState
 
 @Stable
 data class CardCollectionEditorUiState(
-  val cardName: String,
-  val cardImageUrl: String,
+  /** Null until it is loaded, and when that fails. */
+  val card: Card?,
   val variants: LoadState<out List<Card.Variant>>,
   val collectionCount: CollectionCount,
   val eventSink: (CardCollectionEditorUiEvent) -> Unit,

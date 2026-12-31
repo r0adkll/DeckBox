@@ -3,6 +3,7 @@ package app.deckbox.ui.decks.builder
 import androidx.compose.runtime.Stable
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck
@@ -14,6 +15,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 @Stable
 data class DeckBuilderUiState(
+  val game: Game,
   val session: DeckSession,
   val cards: LoadState<out ImmutableList<CardUiModel>>,
   val validation: LoadState<out DeckValidation>,
