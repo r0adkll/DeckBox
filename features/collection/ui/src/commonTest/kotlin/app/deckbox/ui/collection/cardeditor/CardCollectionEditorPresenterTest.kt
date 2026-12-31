@@ -1,6 +1,5 @@
 package app.deckbox.ui.collection.cardeditor
 
-import app.deckbox.common.screens.CardCollectionEditorScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
@@ -9,6 +8,7 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.Card.Variant
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.features.cards.test.FakeCardRepository
+import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
 import assertk.assertThat
@@ -25,14 +25,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CardCollectionPresenterTest {
+class CardCollectionEditorPresenterTest {
 
   private val screen = CardCollectionEditorScreen("base1-4", "Charizard", "charizard-large")
   private val navigator = FakeNavigator(screen)
   private val cardRepository = FakeCardRepository()
   private val collectionRepository = FakeCollectionRepository()
 
-  private val presenter = CardCollectionPresenter(
+  private val presenter = CardCollectionEditorPresenter(
     navigator = navigator,
     screen = screen,
     cardRepository = cardRepository,

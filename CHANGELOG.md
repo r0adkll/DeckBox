@@ -25,6 +25,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Upgraded to Circuit 0.40, Material 3 1.13 and AndroidX Paging 3.5. On iOS, going back is now a swipe from the edge of the screen instead of from anywhere on it.
 - The app entry points moved to `app/android`, `app/desktop` and `app/ios`, with their shared code in `app/common`
 - The iOS app now requires iOS 17.5 or newer
+- Each feature's `api` module now holds its own screen keys, which extend `BaseScreen`. Saved navigation state from earlier builds cannot be restored.
 
 ### Deprecated
 

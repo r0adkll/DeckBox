@@ -22,9 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.PlatformBackHandler
-import app.deckbox.common.screens.DeckBoxScreen
-import app.deckbox.common.screens.OverlayDeckBoxScreen
+import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.OverlayResultScreen
+import app.deckbox.common.screens.OverlayScreen
 import app.deckbox.core.logging.bark
 import com.slack.circuit.foundation.CircuitContent
 import com.slack.circuit.overlay.Overlay
@@ -123,11 +123,11 @@ private fun Handle(
 }
 
 suspend fun <ResponseT> OverlayHost.showBottomSheetScreen(
-  screen: OverlayDeckBoxScreen<ResponseT>,
+  screen: OverlayScreen<ResponseT>,
   skipHalfExpanded: Boolean = false,
 ): ResponseT? {
   return show(
-    BottomSheetOverlay<DeckBoxScreen, OverlayResultScreen<ResponseT>>(
+    BottomSheetOverlay<BaseScreen, OverlayResultScreen<ResponseT>>(
       model = screen,
       skipHalfExpanded = skipHalfExpanded,
       onDismiss = { OverlayResultScreen() },

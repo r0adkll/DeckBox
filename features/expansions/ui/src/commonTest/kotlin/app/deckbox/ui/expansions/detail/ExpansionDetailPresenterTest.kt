@@ -1,8 +1,5 @@
 package app.deckbox.ui.expansions.detail
 
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailPagerScreen.PagedCards
-import app.deckbox.common.screens.ExpansionDetailScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.settings.FakeDeckBoxSettings
@@ -15,7 +12,10 @@ import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.PokemonGridStyle
+import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository

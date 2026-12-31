@@ -42,12 +42,11 @@ import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.SortChip
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
-import app.deckbox.common.screens.BoosterPackScreen
-import app.deckbox.common.screens.DeckPickerScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.SortOption
+import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.AddToDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.BoosterPackClick
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.ChangeSortOption
@@ -58,6 +57,7 @@ import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.OpenAppSettings
 import app.deckbox.features.boosterpacks.ui.list.composables.BoosterPackItem
 import app.deckbox.features.boosterpacks.ui.list.composables.WelcomeTip
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res

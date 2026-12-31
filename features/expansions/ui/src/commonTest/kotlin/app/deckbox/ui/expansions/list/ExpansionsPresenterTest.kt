@@ -1,7 +1,5 @@
 package app.deckbox.ui.expansions.list
 
-import app.deckbox.common.screens.ExpansionDetailScreen
-import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitSettledItem
@@ -10,6 +8,8 @@ import app.deckbox.core.model.Collected
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.settings.ExpansionCardStyle
+import app.deckbox.expansions.screen.ExpansionDetailScreen
+import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository

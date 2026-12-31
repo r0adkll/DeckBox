@@ -2,7 +2,7 @@ package app.deckbox.common.compose.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import app.deckbox.common.screens.DeckBoxScreen
+import app.deckbox.common.screens.BaseScreen
 
 sealed interface DetailNavigation {
   /**
@@ -21,7 +21,7 @@ sealed interface DetailNavigation {
    * This represents that the current device supports a main-detail pattern
    * AND is showing a detail screen at this time
    */
-  data class Current(val screen: DeckBoxScreen) : DetailNavigation
+  data class Current(val screen: BaseScreen) : DetailNavigation
 }
 
 /**

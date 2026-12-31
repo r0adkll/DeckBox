@@ -1,7 +1,7 @@
 package app.deckbox.features.cards.ui.pager
 
 import androidx.compose.runtime.Stable
-import app.deckbox.common.screens.CardDetailScreen
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.Navigator

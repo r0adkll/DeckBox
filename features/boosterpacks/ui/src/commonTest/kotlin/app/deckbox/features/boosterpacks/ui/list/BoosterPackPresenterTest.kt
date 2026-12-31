@@ -1,8 +1,6 @@
 package app.deckbox.features.boosterpacks.ui.list
 
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.screens.BoosterPackScreen
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitItemMatching
@@ -11,9 +9,11 @@ import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
 import app.deckbox.core.settings.SortOption
+import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocation
 import app.deckbox.features.boosterpacks.test.testBoosterPack
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat

@@ -5,12 +5,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.deckbox.common.compose.overlays.overlayResult
-import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.common.screens.DeckPickerScreen.Response
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.features.decks.api.DeckRepository
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen.Response
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter

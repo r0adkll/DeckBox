@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
-import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.core.di.UiScope
+import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.fab_action_import

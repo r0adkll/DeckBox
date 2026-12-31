@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
@@ -19,6 +18,7 @@ import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.ui.filter.BrowseFilterPresenter
 import com.slack.circuit.codegen.annotations.CircuitInject

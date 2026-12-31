@@ -33,9 +33,9 @@ import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.EmptyView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
-import app.deckbox.common.screens.DeckPickerScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.ui.decks.picker.composables.DeckPickerItem
 import app.deckbox.ui.decks.picker.composables.NewDeckPackItem
 import com.slack.circuit.codegen.annotations.CircuitInject
