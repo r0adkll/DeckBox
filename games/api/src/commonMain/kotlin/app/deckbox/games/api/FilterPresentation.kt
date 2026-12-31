@@ -5,7 +5,7 @@ package app.deckbox.games.api
  * bounds and options. Design 0001, section 7 and design 0006, section 4.
  *
  * @property labelKey resolved by the game's `ui` module, as any icon is
- * @property group id of the group the field is listed in
+ * @property group label key of the group the field is listed under. Fields with the same key form one group
  * @property order place in the whole sheet, lowest first. A group stands where its first field does
  */
 data class FilterPresentation(

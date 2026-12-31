@@ -1,8 +1,11 @@
 package app.deckbox.games.api
 
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
+import app.deckbox.core.model.Stacked
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -73,6 +76,14 @@ class GameDefinitionTest {
     override val boards = emptyList<DeckBoard>()
     override val rules: Set<Rule> = results.mapIndexed { index, result -> FixedRule("rule-$index", result) }.toSet()
     override val filterPresentation = emptyMap<String, FilterPresentation>()
+    override val pickers = emptyList<Picker>()
+    override fun pickers(card: Card) = emptyList<Picker>()
+    override fun picker(id: String): Picker? = null
+    override fun sections(board: DeckBoard, cards: List<Stacked<Card>>) = emptyList<DeckSection>()
+    override fun counters(contents: DeckContents) = emptyList<DeckCounter>()
+    override fun groupExpansions(expansions: List<Expansion>) = emptyList<ExpansionGroup>()
+    override fun related(card: Card) = emptyList<RelatedCards>()
+    override fun parseText(text: String) = listOf(TextPart.Plain(text))
   }
 
   private class FixedRule(override val name: String, private val result: Validation) : Rule {
