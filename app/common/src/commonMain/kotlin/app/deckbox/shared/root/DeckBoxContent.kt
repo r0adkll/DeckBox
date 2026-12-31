@@ -13,7 +13,7 @@ import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.extensions.shouldUseDarkColors
 import app.deckbox.common.compose.extensions.shouldUseDynamicColors
 import app.deckbox.common.compose.theme.DeckBoxTheme
-import app.deckbox.common.settings.DeckBoxSettings
+import app.deckbox.features.settings.api.ThemeSettings
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.foundation.Circuit
@@ -25,7 +25,7 @@ import dev.zacsweers.metro.Inject
 @Inject
 class DeckBoxContentWithInsets(
   private val circuit: Circuit,
-  private val settings: DeckBoxSettings,
+  private val themeSettings: ThemeSettings,
 ) {
   @Composable
   operator fun invoke(
@@ -38,7 +38,7 @@ class DeckBoxContentWithInsets(
     backstack = backstack,
     navigator = navigator,
     circuit = circuit,
-    settings = settings,
+    themeSettings = themeSettings,
     onOpenUrl = onOpenUrl,
     windowInsets = windowInsets,
     modifier = modifier,
@@ -49,7 +49,7 @@ class DeckBoxContentWithInsets(
 @Inject
 class DeckBoxContent(
   private val circuit: Circuit,
-  private val settings: DeckBoxSettings,
+  private val themeSettings: ThemeSettings,
 ) {
   @Composable
   operator fun invoke(
@@ -61,7 +61,7 @@ class DeckBoxContent(
     backstack = backstack,
     navigator = navigator,
     circuit = circuit,
-    settings = settings,
+    themeSettings = themeSettings,
     onOpenUrl = onOpenUrl,
     windowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.statusBars),
     modifier = modifier,
@@ -75,7 +75,7 @@ private fun DeckBoxRoot(
   onOpenUrl: (String) -> Unit,
   windowInsets: WindowInsets,
   circuit: Circuit,
-  settings: DeckBoxSettings,
+  themeSettings: ThemeSettings,
   modifier: Modifier = Modifier,
 ) {
   val urlNavigator: Navigator = remember(navigator) {
@@ -87,8 +87,8 @@ private fun DeckBoxRoot(
   ) {
     CircuitCompositionLocals(circuit) {
       DeckBoxTheme(
-        useDarkColors = settings.shouldUseDarkColors(),
-        useDynamicColors = settings.shouldUseDynamicColors(),
+        useDarkColors = themeSettings.shouldUseDarkColors(),
+        useDynamicColors = themeSettings.shouldUseDynamicColors(),
       ) {
         Home(
           backstack = backstack,

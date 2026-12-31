@@ -22,7 +22,7 @@ fun createDesktopCircuit(databaseFile: File): Circuit {
     ImageCacheDirectory(databaseFile.resolveSibling("images").toOkioPath()),
   )
   // What `initializers` does first. The rest would set process-wide state that AppInitializersTest checks.
-  applicationComponent.userComponentManager.create(UserSession.Anonymous)
+  applicationComponent.userComponentManager.create(UserSession.Anonymous(id = "test-session"))
   return ComponentHolder.component<WindowComponent.Factory>().create().circuit
 }
 

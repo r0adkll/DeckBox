@@ -11,12 +11,13 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
-        implementation(projects.common.settings)
         implementation(projects.data.db)
 
         api(projects.features.decks.api)
         api(projects.features.cards.api)
         api(projects.features.expansions.api)
+
+        implementation(projects.features.settings.api)
 
         implementation(libs.compose.runtime)
         implementation(libs.compose.ui)

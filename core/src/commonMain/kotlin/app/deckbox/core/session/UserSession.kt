@@ -7,11 +7,9 @@ package app.deckbox.core.session
  */
 sealed class UserSession {
 
-  /**
-   * The only session until accounts exist.
-   *
-   * It carries no id yet, because nothing is stored per session. Designs 0001 (section 5) and 0005 (section 2)
-   * key the user database and the per-user settings by a stored session id, which becomes a property here.
-   */
-  data object Anonymous : UserSession()
+  /** Names what is stored for this session: the per-user settings, and the user database of design 0001. */
+  abstract val id: String
+
+  /** The only session until accounts exist. Its [id] is created on first launch and stored in the app-wide settings. */
+  data class Anonymous(override val id: String) : UserSession()
 }

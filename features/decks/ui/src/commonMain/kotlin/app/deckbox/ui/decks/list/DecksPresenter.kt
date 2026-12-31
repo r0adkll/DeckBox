@@ -7,13 +7,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.screens.SettingsScreen
-import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.settings.DeckCardConfig
-import app.deckbox.core.settings.SortOption.UpdatedAt
 import app.deckbox.core.settings.orderDecksBy
 import app.deckbox.features.decks.api.DeckCardConfigurator
 import app.deckbox.features.decks.api.DeckRepository
@@ -23,6 +21,7 @@ import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
+import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.sharing.api.ShareManager
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
@@ -42,7 +41,7 @@ class DecksPresenter(
   private val deckBuilderRepository: DeckBuilderRepository,
   private val deckCardConfigurator: DeckCardConfigurator,
   private val shareManager: ShareManager,
-  private val deckBoxSettings: DeckBoxSettings,
+  private val settings: DisplaySettings,
 ) : Presenter<DecksUiState> {
 
   @Suppress("UNCHECKED_CAST")
@@ -64,8 +63,8 @@ class DecksPresenter(
     }.collectAsState(DeckCardConfig.DEFAULT)
 
     val deckSortOrder by remember {
-      deckBoxSettings.observeDeckSortOrder()
-    }.collectAsState(UpdatedAt)
+      settings.observeDeckSortOrder()
+    }.collectAsState()
 
     val sortedDecks by remember {
       snapshotFlow {
@@ -103,7 +102,7 @@ class DecksPresenter(
           DeckBuilderScreen(deckBuilderRepository.createSession()),
         )
         DecksUiEvent.OpenAppSettings -> navigator.goTo(SettingsScreen())
-        is DecksUiEvent.ChangeSortOrder -> deckBoxSettings.deckSortOrder = event.sortOrder
+        is DecksUiEvent.ChangeSortOrder -> settings.deckSortOrder = event.sortOrder
 
         DecksUiEvent.ImportDeck -> navigator.goTo(DeckTextImporterScreen())
       }
