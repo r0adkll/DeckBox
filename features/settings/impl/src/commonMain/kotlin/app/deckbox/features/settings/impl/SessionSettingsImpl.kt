@@ -18,10 +18,15 @@ import kotlinx.coroutines.CoroutineScope
 class SessionSettingsImpl(
   @ForScope(AppScope::class) override val settings: ObservableSettings,
   @ForScope(AppScope::class) override val scope: CoroutineScope,
+  private val flusher: SettingsFlusher,
 ) : SessionSettings, AppSettings() {
 
   @OptIn(ExperimentalUuidApi::class)
-  override val anonymousSessionId: String by stringSetting(KEY_ANONYMOUS_SESSION_ID) { Uuid.random().toString() }
+  override val anonymousSessionId: String by stringSetting(
+    key = KEY_ANONYMOUS_SESSION_ID,
+    // The id names the user database, so it has to be saved before anything can create a file with it.
+    onInitialized = { flusher.flush() },
+  ) { Uuid.random().toString() }
 }
 
 internal const val KEY_ANONYMOUS_SESSION_ID = "anonymous_session_id"

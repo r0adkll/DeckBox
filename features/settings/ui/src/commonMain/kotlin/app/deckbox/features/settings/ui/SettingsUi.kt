@@ -34,16 +34,21 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.LocalWindowSizeClass
 import app.deckbox.common.compose.PlatformBackHandler
-import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.di.UiScope
+import app.deckbox.features.settings.api.ThemeMode
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.ui.composables.BackButton
 import app.deckbox.features.settings.ui.composables.SettingPaneListItem
 import app.deckbox.features.settings.ui.composables.settingsWindowInsets
+import app.deckbox.features.settings.ui.panes.AppearancePane
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.settings.ui.generated.resources.Res
+import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_dark
+import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_light
+import deckbox.features.settings.ui.generated.resources.settings_appearance_summary_system
 import deckbox.features.settings.ui.generated.resources.settings_title
 import deckbox.features.settings.ui.generated.resources.settings_version
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ListPaneWidth = 320.dp
@@ -61,7 +66,12 @@ fun SettingsUi(
   SettingsLayout(
     screen = screen,
     state = state,
-    paneContent = { pane, _ -> error("SettingsUi has no content for ${pane.page}") },
+    paneContent = { pane, onBackClick ->
+      when (pane.page) {
+        SettingsScreen.Page.Appearance -> AppearancePane(state.appearance, state.eventSink, onBackClick)
+        else -> error("SettingsUi has no content for ${pane.page}")
+      }
+    },
     modifier = modifier,
   )
 }
@@ -105,9 +115,8 @@ internal fun SettingsLayout(
     when {
       isTwoPane && shownPane != null -> Row(Modifier.fillMaxSize()) {
         SettingsList(
-          panes = state.panes,
+          state = state,
           selectedPane = shownPane,
-          applicationInfo = state.applicationInfo,
           onPaneClick = { selectedPage = it.page },
           onBackClick = { eventSink(SettingsUiEvent.Close) },
           modifier = Modifier
@@ -130,9 +139,8 @@ internal fun SettingsLayout(
       shownPane != null -> paneContent(shownPane) { eventSink(SettingsUiEvent.Back) }
 
       else -> SettingsList(
-        panes = state.panes,
+        state = state,
         selectedPane = null,
-        applicationInfo = state.applicationInfo,
         onPaneClick = { eventSink(SettingsUiEvent.PaneClick(it)) },
         onBackClick = { eventSink(SettingsUiEvent.Back) },
         modifier = Modifier.fillMaxSize(),
@@ -145,9 +153,8 @@ internal fun SettingsLayout(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsList(
-  panes: List<SettingsPane>,
+  state: SettingsUiState,
   selectedPane: SettingsPane?,
-  applicationInfo: ApplicationInfo,
   onPaneClick: (SettingsPane) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -175,10 +182,11 @@ private fun SettingsList(
         modifier = if (selectedPane != null) Modifier.selectableGroup() else Modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        for (pane in panes) {
+        for (pane in state.panes) {
           SettingPaneListItem(
             icon = { Icon(pane.icon, contentDescription = null) },
             title = { Text(stringResource(pane.title)) },
+            subtitle = state.summaryOf(pane)?.let { summary -> { Text(stringResource(summary)) } },
             onClick = { onPaneClick(pane) },
             selected = selectedPane?.let { it == pane },
           )
@@ -187,8 +195,8 @@ private fun SettingsList(
       Text(
         text = stringResource(
           Res.string.settings_version,
-          applicationInfo.versionName,
-          applicationInfo.versionCode,
+          state.applicationInfo.versionName,
+          state.applicationInfo.versionCode,
         ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -196,4 +204,14 @@ private fun SettingsList(
       )
     }
   }
+}
+
+/** The line under a pane's title in the list, which says how it is set now. */
+private fun SettingsUiState.summaryOf(pane: SettingsPane): StringResource? = when (pane.page) {
+  SettingsScreen.Page.Appearance -> when (appearance.themeMode) {
+    ThemeMode.System -> Res.string.settings_appearance_summary_system
+    ThemeMode.Light -> Res.string.settings_appearance_summary_light
+    ThemeMode.Dark -> Res.string.settings_appearance_summary_dark
+  }
+  else -> null
 }

@@ -1,15 +1,20 @@
 package app.deckbox.common.test.db
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import app.deckbox.DeckBoxDatabase
 import co.touchlab.sqliter.DatabaseConfiguration
 import co.touchlab.sqliter.interop.Logger
 
-actual fun createTestDriver(foreignKeys: Boolean): SqlDriver {
+actual fun createTestDriver(
+  schema: SqlSchema<QueryResult.Value<Unit>>,
+  name: String,
+  foreignKeys: Boolean,
+): SqlDriver {
   return NativeSqliteDriver(
-    schema = DeckBoxDatabase.Schema,
-    name = "test.db",
+    schema = schema,
+    name = name,
     onConfiguration = {
       it.copy(
         inMemory = true,

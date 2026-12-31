@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - Sharing a deck on desktop copies its text or image to the clipboard
+- The server's first routes, `/healthz` and `/v1/config`, with its configuration and error format. The app does not call it yet.
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK
 - `scripts/setup-desktop-signing`, a guided set-up for signing and notarising the macOS desktop app, and `-Pdeckbox.desktop.sign=true` to sign a build. Builds are unsigned without that flag.
 - A database for downloaded card data of every game, which can be cleared at any time. The app does not use it yet.
@@ -19,6 +20,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Pokémon's symbols, card attributes and wording for those screens, with Japanese card text shown in English where it is translated. The app does not use them yet.
 - The user database for the multi-game card model (`:data:db:user`): decks, booster packs, the collection and favorites, with a snapshot of every card in them. Nothing uses it yet.
 - The logic of a filter sheet that is built from a game's search fields: selections kept in saved state, the search they make and filtering of loaded cards. The app does not use it yet.
+- The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
 
 ### Changed
 
@@ -33,7 +35,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The iOS app now requires iOS 17.5 or newer
 - Each feature's `api` module now holds its own screen keys, which extend `BaseScreen`. Saved navigation state from earlier builds cannot be restored.
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
-- Settings is a new screen, which shows only the app version until its first settings arrive. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
+- Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 
 ### Deprecated
 
@@ -45,6 +47,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme
 - The Android app no longer crashes on the first successful API response
 - The iOS app no longer crashes at launch
@@ -57,6 +60,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - On Android, Back closes the Browse filter instead of leaving the screen
 - On Android, Back closes the filter on an expansion instead of leaving the screen
 - The app no longer crashes when a pokemontcg.io request fails. Saved cards and expansions are shown if there are any, the Expansions list shows an error instead of loading forever, and Browse retries filter options that failed to load the next time the filter is opened.
+- The id of the user session is saved before the app first uses it, so closing the app during its first run cannot leave decks and settings under an id that is forgotten.
 
 ### Other Notes & Contributions
 

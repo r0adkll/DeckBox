@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.LocalWindowSizeClass
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.features.settings.api.ThemeMode
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen.Page
 import app.deckbox.features.settings.ui.composables.ActionSetting
@@ -203,7 +204,12 @@ class SettingsUiTest {
         DeckBoxTheme {
           SettingsLayout(
             screen = screen,
-            state = SettingsUiState(panes, testApplicationInfo, events::add),
+            state = SettingsUiState(
+              panes = panes,
+              applicationInfo = testApplicationInfo,
+              appearance = AppearanceSettingsInfo(ThemeMode.System, useDynamicColors = null),
+              eventSink = events::add,
+            ),
             paneContent = { pane, onBackClick ->
               SettingPaneLayout(title = "Pane", onBackClick = onBackClick) {
                 ActionSetting(headlineContent = { Text("Content of ${pane.page}") }, onClick = {})

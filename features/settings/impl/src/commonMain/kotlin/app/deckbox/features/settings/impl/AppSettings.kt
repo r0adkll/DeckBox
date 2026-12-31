@@ -73,10 +73,25 @@ abstract class AppSettings {
     override fun observe(): StateFlow<String> = flow
   }
 
-  fun stringSetting(key: String, initializer: () -> String) = object : SettingsProperty<String> {
+  /**
+   * A setting whose value [initializer] creates when none is stored. [onInitialized] runs once that value is
+   * written, and before it is first returned.
+   */
+  fun stringSetting(
+    key: String,
+    onInitialized: () -> Unit = {},
+    initializer: () -> String,
+  ) = object : SettingsProperty<String> {
+    private fun initialize(): String {
+      val value = initializer()
+      settings.putString(key, value)
+      onInitialized()
+      return value
+    }
+
     override fun getValue(thisRef: AppSettings, property: KProperty<*>): String {
       if (!settings.hasKey(key)) {
-        settings.putString(key, initializer())
+        initialize()
       }
       return settings.getStringOrNull(key)
         ?: throw IllegalStateException("This value should have been initialized")
@@ -88,9 +103,7 @@ abstract class AppSettings {
 
     private val flow: StateFlow<String> by lazy {
       val defaultValue = if (!settings.hasKey(key)) {
-        val value = initializer()
-        settings.putString(key, value)
-        value
+        initialize()
       } else {
         settings.getStringOrNull(key)!!
       }

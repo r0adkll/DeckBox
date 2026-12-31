@@ -1,5 +1,6 @@
 package app.deckbox.core.cards
 
+import app.deckbox.core.games.Game
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -99,6 +100,12 @@ sealed interface CardAttributes {
   @Serializable
   @SerialName("unreadable")
   data object Unreadable : CardAttributes
+}
+
+/** Whether a card of [game] can have these attributes. [CardAttributes.Unreadable] fits any game. */
+fun CardAttributes.belongsTo(game: Game): Boolean = when (this) {
+  is CardAttributes.Pokemon -> game == Game.Pokemon
+  CardAttributes.Unreadable -> true
 }
 
 /**

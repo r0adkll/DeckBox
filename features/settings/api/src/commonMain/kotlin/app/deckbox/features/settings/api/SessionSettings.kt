@@ -8,6 +8,9 @@ package app.deckbox.features.settings.api
  */
 interface SessionSettings {
 
-  /** Created and stored the first time it is read, and the same from then on. */
+  /**
+   * Created the first time it is read, and the same from then on. It is saved durably before that first read
+   * returns, so whatever is named by it can be created straight away.
+   */
   val anonymousSessionId: String
 }

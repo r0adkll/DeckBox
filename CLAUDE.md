@@ -142,6 +142,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
+:data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001); nothing uses it yet. Snapshots are mapped in :data:db:user
 :data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter}             `ui.filter.sheet` is the logic of the new filter sheet (design 0006); nothing uses it yet
@@ -150,7 +151,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels (keys, arguments, tips) and PokemonIssueCodes.all list what the game's ui module must word
 :games:pokemon:ui               Pokémon's GameUi: symbols, the attributes block and wording; only :app:common depends on it, and nothing draws it yet
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far. `src/queryFixtures` has the search queries that every query builder and search is tested against
-:backend:server                 the Ktor server, a placeholder so far; not part of the app (app.deckbox.ktor.server)
+:backend:server                 the Ktor server, `/healthz` and `/v1/config` so far; not part of the app (app.deckbox.ktor.server)
 :thirdparty:shimmer             vendored
 ```
 
@@ -195,7 +196,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **`:data:db:user` has migrations.** After a schema change, add `<current version>.sqm` under its `sqldelight/migrations`, then run `:data:db:user:generateCommonMainUserDatabaseSchema` and commit the new `databases/<version>.db`. Never change a dump or migration that is merged. `verifySqlDelightMigration` checks them, and `jvmTest` runs it. Migrations run with foreign keys off. Its tests use the real driver of each platform, with Robolectric on Android.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl` and `:features:settings:ui` (its `jvmTest` has Compose UI tests), deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, filter sheet tests in `:ui:filter`, Compose UI tests (`runComposeUiTest`, in `jvmTest`) in `:games:public-ui` and `:games:pokemon:ui`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history.
-- **Settings has no panes yet.** It shows the app version only. A pane is an entry in `SettingsPanes` plus its content in `SettingsUi`; what a platform supports comes from `SettingsCapabilities`, which each app graph provides. State that costs I/O goes through `ShownPage.collectWhileShown`.
+- **Settings has one pane, Appearance.** A pane is an entry in `SettingsPanes` plus its content (and its line in the list) in `SettingsUi`; what a platform supports comes from `SettingsCapabilities`, which each app graph provides. State that costs I/O goes through `ShownPage.collectWhileShown`.
 - **Escape goes back only in settings.** On desktop `PlatformBackHandler` does nothing, so `Main.kt` turns Circuit's back handler on for `SettingsScreen` alone; elsewhere Escape would skip an open filter or sheet.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
@@ -228,7 +229,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:mapping`, `:games:test`, `:backend:scrydex`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:games:test`, `:backend:scrydex`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
