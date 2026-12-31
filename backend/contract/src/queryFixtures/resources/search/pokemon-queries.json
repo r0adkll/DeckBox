@@ -1,0 +1,98 @@
+[
+  { "name": "everything", "query": {} },
+  { "name": "name contains", "query": { "text": { "text": "char", "mode": "contains" } } },
+  { "name": "name prefix", "query": { "text": { "text": "リザードン", "mode": "prefix" } } },
+  { "name": "name exact", "query": { "text": { "text": "Mr. Mime", "mode": "exact" } } },
+
+  {
+    "name": "one type",
+    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire"] }] }
+  },
+  {
+    "name": "several types",
+    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire", "Water"] }] }
+  },
+  {
+    "name": "values with spaces and accents",
+    "query": {
+      "clauses": [
+        { "type": "anyOf", "field": "supertype", "values": ["Pokémon"] },
+        { "type": "anyOf", "field": "subtypes", "values": ["Stage 2", "ex"] },
+        { "type": "anyOf", "field": "rarity", "values": ["Rare Holo"] }
+      ]
+    }
+  },
+  {
+    "name": "expansions",
+    "query": { "clauses": [{ "type": "anyOf", "field": "expansion", "values": ["base1", "sv3"] }] }
+  },
+  {
+    "name": "weakness and resistance",
+    "query": {
+      "clauses": [
+        { "type": "anyOf", "field": "weaknesses", "values": ["Water"] },
+        { "type": "anyOf", "field": "resistances", "values": ["Fighting"] }
+      ]
+    }
+  },
+  {
+    "name": "evolves from contains",
+    "query": { "clauses": [{ "type": "contains", "field": "evolvesFrom", "value": "char" }] }
+  },
+  {
+    "name": "evolves from equals",
+    "query": { "clauses": [{ "type": "equals", "field": "evolvesFrom", "value": "Charmeleon" }] }
+  },
+
+  { "name": "hp at least", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 100 }] } },
+  { "name": "hp at most", "query": { "clauses": [{ "type": "range", "field": "hp", "max": 60 }] } },
+  { "name": "hp between", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 60, "max": 340 }] } },
+  { "name": "hp exactly", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 120, "max": 120 }] } },
+  {
+    "name": "retreat cost at least",
+    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "min": 3 }] }
+  },
+  {
+    "name": "retreat cost at most",
+    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "max": 1 }] }
+  },
+  {
+    "name": "attack cost at least",
+    "query": { "clauses": [{ "type": "range", "field": "attackCost", "min": 4 }] }
+  },
+  {
+    "name": "attack cost at most",
+    "query": { "clauses": [{ "type": "range", "field": "attackCost", "max": 0 }] }
+  },
+  {
+    "name": "attack damage at least",
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 100 }] }
+  },
+  {
+    "name": "attack damage at most",
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "max": 30 }] }
+  },
+  {
+    "name": "beyond the bounds of the schema",
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 350 }] }
+  },
+  {
+    "name": "not",
+    "query": {
+      "clauses": [
+        { "type": "not", "clause": { "type": "anyOf", "field": "subtypes", "values": ["ex"] } },
+        { "type": "not", "clause": { "type": "range", "field": "hp", "min": 200 } },
+        { "type": "not", "clause": { "type": "contains", "field": "evolvesFrom", "value": "char" } }
+      ]
+    }
+  },
+
+  {
+    "name": "sorted by release with the oldest first",
+    "query": { "sort": "release", "descending": false }
+  },
+  { "name": "sorted by name", "query": { "sort": "name" } },
+  { "name": "sorted by number", "query": { "sort": "number" } },
+  { "name": "sorted by price", "query": { "sort": "price" } },
+  { "name": "third page", "query": { "page": 3 } }
+]
