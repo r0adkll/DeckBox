@@ -5,6 +5,7 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.Deck as DeckModel
 import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.model.SuperType
+import app.deckbox.core.parcelize.Parcelize
 import com.slack.circuit.runtime.screen.Screen
 
 /**
@@ -12,13 +13,13 @@ import com.slack.circuit.runtime.screen.Screen
  * non-empty state to be initialized. This will just render a blank screen but will be used to automatically
  * show/hide the side detail content pain
  */
-@CommonParcelize
+@Parcelize
 class RootScreen : DeckBoxScreen(name = "Root")
 
-@CommonParcelize
+@Parcelize
 class DecksScreen : DeckBoxScreen(name = "Decks()")
 
-@CommonParcelize
+@Parcelize
 class DeckPickerScreen : OverlayDeckBoxScreen<DeckPickerScreen.Response>(name = "DeckPicker()") {
 
   sealed interface Response {
@@ -27,7 +28,7 @@ class DeckPickerScreen : OverlayDeckBoxScreen<DeckPickerScreen.Response>(name = 
   }
 }
 
-@CommonParcelize
+@Parcelize
 data class DeckBuilderScreen(
   val id: String,
 ) : DeckBoxScreen(name = "DeckBuilder()") {
@@ -37,10 +38,10 @@ data class DeckBuilderScreen(
   override val presentation = Presentation(hideBottomNav = true)
 }
 
-@CommonParcelize
+@Parcelize
 class BoosterPackScreen : DeckBoxScreen(name = "BoosterPack()")
 
-@CommonParcelize
+@Parcelize
 data class BoosterPackBuilderScreen(
   val id: String,
 ) : DeckBoxScreen(name = "BoosterPackBuilder()") {
@@ -50,7 +51,7 @@ data class BoosterPackBuilderScreen(
   override val presentation = Presentation(hideBottomNav = true)
 }
 
-@CommonParcelize
+@Parcelize
 class BoosterPackPickerScreen : OverlayDeckBoxScreen<BoosterPackPickerScreen.Response>(
   name = "BoosterPackPicker()",
 ) {
@@ -61,7 +62,7 @@ class BoosterPackPickerScreen : OverlayDeckBoxScreen<BoosterPackPickerScreen.Res
   }
 }
 
-@CommonParcelize
+@Parcelize
 data class BrowseScreen(
   val deckId: String? = null,
   val packId: String? = null,
@@ -80,10 +81,10 @@ data class BrowseScreen(
   )
 }
 
-@CommonParcelize
+@Parcelize
 class ExpansionsScreen : DeckBoxScreen(name = "Expansions()")
 
-@CommonParcelize
+@Parcelize
 class ExpansionDetailScreen(
   val expansionId: String,
 ) : DeckBoxScreen(name = "ExpansionDetail()") {
@@ -98,7 +99,7 @@ class ExpansionDetailScreen(
   override val presentation = Presentation(isDetailScreen = true)
 }
 
-@CommonParcelize
+@Parcelize
 class CardCollectionEditorScreen(
   val cardId: String,
   val cardName: String,
@@ -116,7 +117,7 @@ class CardCollectionEditorScreen(
     )
 }
 
-@CommonParcelize
+@Parcelize
 class CardDetailScreen(
   val cardId: String,
   val cardName: String,
@@ -143,12 +144,12 @@ class CardDetailScreen(
   override val presentation = Presentation.Fullscreen
 }
 
-@CommonParcelize
+@Parcelize
 class CardDetailPagerScreen(
   val pagedCards: PagedCards,
 ) : DeckBoxScreen(name = "CardDetailPager()") {
 
-  @CommonParcelize
+  @Parcelize
   sealed class PagedCards : CommonParcelable {
     data class AsList(
       val initialCard: CardDetailScreen,
@@ -182,19 +183,19 @@ class CardDetailPagerScreen(
 
 sealed class ImportScreen(name: String) : DeckBoxScreen(name)
 
-@CommonParcelize
+@Parcelize
 class DeckTextImporterScreen : ImportScreen(name = "DeckTextImporter()") {
 
   @CommonIgnoredOnParcel
   override val presentation: Presentation = Presentation(hideBottomNav = true)
 }
 
-@CommonParcelize
+@Parcelize
 class SettingsScreen : DeckBoxScreen(name = "Settings()")
 
 //region Utility Screens
 
-@CommonParcelize
+@Parcelize
 data class UrlScreen(val url: String) : DeckBoxScreen(name = "UrlScreen()") {
   override val arguments get() = mapOf("url" to url)
 }
@@ -203,7 +204,7 @@ data class UrlScreen(val url: String) : DeckBoxScreen(name = "UrlScreen()") {
  * This is a hack to pass data back from a screen that is in an Overlay container to
  * be returned in the [com.slack.circuit.overlay.OverlayNavigator]
  */
-@CommonParcelize
+@Parcelize
 data class OverlayResultScreen<T>(
   @CommonIgnoredOnParcel val result: T? = null,
 ) : Screen

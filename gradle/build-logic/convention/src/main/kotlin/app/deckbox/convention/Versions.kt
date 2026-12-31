@@ -4,7 +4,8 @@
 package app.deckbox.convention
 
 object Versions {
-  const val compileSdk = 36
+  const val compileSdk = 37
+  const val compileSdkMinor = 1
   const val minSdk = 31
   const val targetSdk = 36
 }

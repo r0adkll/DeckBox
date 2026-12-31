@@ -32,7 +32,7 @@ KEY_PROFILE="deckbox.desktop.notarization.keychainProfile"
 
 DEFAULT_PROFILE="deckbox-notary"
 CERT_TYPE="Developer ID Application"
-JDK_VERSION=17 # keep in step with the toolchain in CLAUDE.md
+JDK_VERSION=21 # keep in step with the toolchain in CLAUDE.md
 
 MODE=run
 IDENTITY=""

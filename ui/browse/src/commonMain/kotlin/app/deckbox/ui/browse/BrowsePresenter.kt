@@ -57,6 +57,8 @@ class BrowsePresenter(
     }
 
     val coroutineScope = rememberCoroutineScope()
+
+    @Suppress("FlowOperatorInvokedInComposition")
     val searchQuery by queryPipeline
       .debounce(500L)
       .collectAsRetainedState(null)

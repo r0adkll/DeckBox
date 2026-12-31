@@ -102,7 +102,7 @@ The workflow would import the certificate into a temporary keychain, as in [GitH
 
 The signing and notarisation properties and the `packageDmg` and `notarizeDmg` tasks are the same in 1.6.11 and 1.13.0, so the build file should need no change. Do these:
 
-- Set `JDK_VERSION` in the wizard to the new toolchain version. The JDK that runs Gradle is the one bundled in the app.
+- If the toolchain version moves again, set `JDK_VERSION` in the wizard to match (it is 21 now). The JDK that runs Gradle is the one bundled in the app.
 - Version 1.6.11 cannot match a certificate whose name has non-ASCII characters, and the wizard stops if it finds one. Version 1.13.0 can. Lift that check (`is_plain`), and escape the name as `\uXXXX` when writing it to `gradle.properties`.
 - Build, notarise and repeat the Keychain check once.
 
