@@ -7,12 +7,12 @@ import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.DeckSection
 import app.deckbox.games.api.DeckTip
+import app.deckbox.games.api.Label
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNull
 import kotlin.test.Test
 
 class PokemonDeckSectionsTest {
@@ -25,25 +25,27 @@ class PokemonDeckSectionsTest {
   private val flareon = pokemon("Flareon", "sm1-11", listOf("Stage 1"), "Eevee").stack()
 
   @Test
-  fun `sections are pokemon then trainers then energy`() {
+  fun `sections are pokemon then trainers then energy then other`() {
     val sections = sections(energy("Basic Fire Energy").stack(6), trainer("Ultra Ball").stack(4), charmander)
 
-    assertThat(sections.map { it.id }).containsExactly("pokemon", "trainer", "energy")
-    assertThat(sections.map { it.symbol }).containsExactly("Pokémon", "Trainer", "Energy")
-    assertThat(sections.map { it.count }).containsExactly(4, 4, 6)
+    assertThat(sections.map { it.id }).containsExactly("pokemon", "trainer", "energy", "other")
+    assertThat(sections.map { it.symbol }).containsExactly("Pokémon", "Trainer", "Energy", null)
+    assertThat(sections.map { it.exportName }).containsExactly("Pokemon", "Trainers", "Energy", "Other")
+    assertThat(sections.map { it.count }).containsExactly(4, 4, 6, 0)
     assertThat(sections.mapNotNull { it.tip }).isEmpty()
   }
 
   @Test
-  fun `an empty section has a tip that opens its picker`() {
+  fun `an empty section other than other has a tip that opens its picker`() {
     val sections = sections(charmander)
 
     assertThat(sections.map { it.tip }).containsExactly(
       null,
-      DeckTip(PokemonLabels.TIP_TRAINER, "trainer"),
-      DeckTip(PokemonLabels.TIP_ENERGY, "energy"),
+      DeckTip(Label(PokemonLabels.TIP_TRAINER), "trainer"),
+      DeckTip(Label(PokemonLabels.TIP_ENERGY), "energy"),
+      null,
     )
-    assertThat(sections().first().tip).isEqualTo(DeckTip(PokemonLabels.TIP_POKEMON, "pokemon"))
+    assertThat(sections().first().tip).isEqualTo(DeckTip(Label(PokemonLabels.TIP_POKEMON), "pokemon"))
   }
 
   @Test
@@ -188,24 +190,39 @@ class PokemonDeckSectionsTest {
   }
 
   @Test
-  fun `a card with an unknown supertype is listed under pokemon and in no counter`() {
+  fun `cards with an unknown supertype are in the other section and counter`() {
     val unreadable = trainer("Arven").unreadable().stack(2)
     val unknown = card("ミュウ", "sv1_ja-3", supertype = null, subtypes = emptyList(), nameEn = null).stack()
 
-    val (pokemon, trainers) = sections(unknown, unreadable)
+    val sections = sections(unknown, unreadable)
 
-    assertThat(pokemon.items).containsExactly(DeckItem.Single(unreadable), DeckItem.Single(unknown))
-    assertThat(pokemon.tip).isNull()
-    assertThat(trainers.items).isEmpty()
-    assertThat(counts(unknown, unreadable)).containsExactly(0, 0, 0)
+    assertThat(sections.last().items).containsExactly(DeckItem.Single(unreadable), DeckItem.Single(unknown))
+    assertThat(sections.dropLast(1).flatMap { it.items }).isEmpty()
+    assertThat(PokemonGameDefinition.counters(deckOf(charmander, unknown, unreadable))).containsExactly(
+      DeckCounter(Label(PokemonLabels.COUNTER_POKEMON), "Pokémon", 4),
+      DeckCounter(Label(PokemonLabels.COUNTER_TRAINER), "Trainer", 0),
+      DeckCounter(Label(PokemonLabels.COUNTER_ENERGY), "Energy", 0),
+      DeckCounter(Label(PokemonLabels.COUNTER_OTHER), null, 3),
+    )
+  }
+
+  @Test
+  fun `a card with an unknown supertype stays in its evolution line`() {
+    val unknown = card("Charmeleon", "x-2", supertype = null, listOf("Stage 1"), listOf("Charmander")).stack()
+
+    val sections = sections(unknown, charmander)
+
+    assertThat(sections.first().items).containsExactly(group(listOf(charmander), listOf(unknown)))
+    assertThat(sections.last().items).isEmpty()
+    assertThat(counts(unknown, charmander)).containsExactly(4, 0, 0, 1)
   }
 
   @Test
   fun `counters are the copies of each supertype`() {
     assertThat(PokemonGameDefinition.counters(deckOf(CharizardCards))).containsExactly(
-      DeckCounter(PokemonLabels.COUNTER_POKEMON, "Pokémon", 16),
-      DeckCounter(PokemonLabels.COUNTER_TRAINER, "Trainer", 38),
-      DeckCounter(PokemonLabels.COUNTER_ENERGY, "Energy", 6),
+      DeckCounter(Label(PokemonLabels.COUNTER_POKEMON), "Pokémon", 16),
+      DeckCounter(Label(PokemonLabels.COUNTER_TRAINER), "Trainer", 38),
+      DeckCounter(Label(PokemonLabels.COUNTER_ENERGY), "Energy", 6),
     )
   }
 

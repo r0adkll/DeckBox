@@ -1,9 +1,8 @@
 package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Expansion
-import app.deckbox.core.cards.ExpansionKey
-import app.deckbox.core.games.Game
 import app.deckbox.games.api.ExpansionGroup
+import app.deckbox.games.api.Label
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -20,8 +19,8 @@ class PokemonExpansionGroupsTest {
   @Test
   fun `expansions are grouped by series with the newest first in both`() {
     assertThat(group(base, scarlet, obsidian, jungle)).containsExactly(
-      ExpansionGroup("Scarlet & Violet", listOf(obsidian, scarlet)),
-      ExpansionGroup("Base", listOf(jungle, base)),
+      series("Scarlet & Violet", listOf(obsidian, scarlet)),
+      series("Base", listOf(jungle, base)),
     )
   }
 
@@ -29,7 +28,10 @@ class PokemonExpansionGroupsTest {
   fun `groups are ordered by average release and not by the latest`() {
     val lateBase = expansion("base9", "Base", LocalDate(2024, 1, 1))
 
-    assertThat(group(base, lateBase, scarlet).map { it.title }).containsExactly("Scarlet & Violet", "Base")
+    assertThat(group(base, lateBase, scarlet)).containsExactly(
+      series("Scarlet & Violet", listOf(scarlet)),
+      series("Base", listOf(lateBase, base)),
+    )
   }
 
   @Test
@@ -38,20 +40,29 @@ class PokemonExpansionGroupsTest {
     val undatedSeries = expansion("tk1", "Trainer Kits", null)
 
     assertThat(group(undatedSeries, undated, base, scarlet)).containsExactly(
-      ExpansionGroup("Scarlet & Violet", listOf(scarlet, undated)),
-      ExpansionGroup("Base", listOf(base)),
-      ExpansionGroup("Trainer Kits", listOf(undatedSeries)),
+      series("Scarlet & Violet", listOf(scarlet, undated)),
+      series("Base", listOf(base)),
+      series("Trainer Kits", listOf(undatedSeries)),
     )
   }
 
   @Test
-  fun `expansions without a series share a group with an empty title`() {
+  fun `expansions without a series share the last group whatever their dates`() {
     val unknown = expansion("x1", null, LocalDate(2020, 1, 1))
+    val blank = expansion("x2", " ", LocalDate(2025, 1, 1))
 
-    assertThat(group(base, unknown)).containsExactly(
-      ExpansionGroup("", listOf(unknown)),
-      ExpansionGroup("Base", listOf(base)),
-    )
+    assertThat(group(unknown, base, blank)).containsExactly(series("Base", listOf(base)), other(blank, unknown))
+  }
+
+  @Test
+  fun `a series named other is in the same group`() {
+    val named = expansion("x1", "Other", LocalDate(2020, 1, 1))
+    val lowerCase = expansion("x2", "other", LocalDate(2021, 1, 1))
+    val unknown = expansion("x3", null, LocalDate(2022, 1, 1))
+
+    assertThat(group(named, unknown, base, lowerCase))
+      .containsExactly(series("Base", listOf(base)), other(unknown, lowerCase, named))
+    assertThat(group(named)).containsExactly(other(named))
   }
 
   @Test
@@ -59,19 +70,11 @@ class PokemonExpansionGroupsTest {
     assertThat(group()).isEmpty()
   }
 
-  private fun group(vararg expansions: Expansion) = PokemonGameDefinition.groupExpansions(expansions.toList())
+  private fun series(name: String, expansions: List<Expansion>) =
+    ExpansionGroup(Label(PokemonLabels.EXPANSION_SERIES, listOf(name)), expansions)
 
-  private fun expansion(id: String, series: String?, releaseDate: LocalDate?) = Expansion(
-    key = ExpansionKey.of(Game.Pokemon, "en", id),
-    name = id,
-    nameEn = id,
-    code = null,
-    series = series,
-    type = null,
-    total = null,
-    printedTotal = null,
-    releaseDate = releaseDate,
-    logo = null,
-    symbol = null,
-  )
+  private fun other(vararg expansions: Expansion) =
+    ExpansionGroup(Label(PokemonLabels.EXPANSION_OTHER), expansions.toList())
+
+  private fun group(vararg expansions: Expansion) = PokemonGameDefinition.groupExpansions(expansions.toList())
 }

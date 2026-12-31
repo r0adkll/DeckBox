@@ -146,7 +146,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter}
 :games:api                      GameDefinition, deck rules' types, and the plain data shared screens draw: deck sections, counters, pickers, related cards, filter presentation (designs 0001 and 0006)
-:games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels.all and PokemonIssueCodes.all list what the game's ui module must word
+:games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, no feature yet. PokemonLabels (keys, arguments, tips) and PokemonIssueCodes.all list what the game's ui module must word
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :backend:server                 the Ktor server, a placeholder so far; not part of the app (app.deckbox.ktor.server)
 :thirdparty:shimmer             vendored
