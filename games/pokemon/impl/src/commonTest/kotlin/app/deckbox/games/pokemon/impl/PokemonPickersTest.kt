@@ -1,6 +1,8 @@
 package app.deckbox.games.pokemon.impl
 
 import app.deckbox.backend.contract.search.Clause
+import app.deckbox.core.model.stack
+import app.deckbox.games.api.Label
 import app.deckbox.games.api.Picker
 import assertk.assertFailure
 import assertk.assertThat
@@ -17,12 +19,12 @@ class PokemonPickersTest {
   @Test
   fun `the pickers that are about no card`() {
     assertThat(PokemonGameDefinition.pickers).containsExactly(
-      Picker("pokemon", PokemonLabels.PICKER_POKEMON, listOf(Clause.Equals("supertype", "Pokémon"))),
-      Picker("trainer", PokemonLabels.PICKER_TRAINER, listOf(Clause.Equals("supertype", "Trainer"))),
-      Picker("energy", PokemonLabels.PICKER_ENERGY, listOf(Clause.Equals("supertype", "Energy"))),
+      Picker("pokemon", Label(PokemonLabels.PICKER_POKEMON), listOf(Clause.Equals("supertype", "Pokémon"))),
+      Picker("trainer", Label(PokemonLabels.PICKER_TRAINER), listOf(Clause.Equals("supertype", "Trainer"))),
+      Picker("energy", Label(PokemonLabels.PICKER_ENERGY), listOf(Clause.Equals("supertype", "Energy"))),
       Picker(
         id = "basic-energy",
-        labelKey = PokemonLabels.PICKER_BASIC_ENERGY,
+        label = Label(PokemonLabels.PICKER_BASIC_ENERGY),
         clauses = listOf(Clause.Equals("supertype", "Energy"), Clause.Equals("subtypes", "Basic")),
       ),
     )
@@ -33,7 +35,7 @@ class PokemonPickersTest {
     assertThat(PokemonGameDefinition.pickers(charmander)).containsExactly(
       Picker(
         id = "evolves-from:Charmander",
-        labelKey = PokemonLabels.PICKER_EVOLVES_FROM,
+        label = Label(PokemonLabels.PICKER_EVOLVES_FROM, listOf("Charmander")),
         clauses = listOf(Clause.Equals("evolvesFrom", "Charmander")),
       ),
     )
@@ -73,7 +75,8 @@ class PokemonPickersTest {
     (PokemonGameDefinition.pickers + PokemonGameDefinition.pickers(charmander))
       .flatMap { it.clauses }
       .forEach(::assertAllowedBySchema)
-    val tips = PokemonGameDefinition.sections(MainBoard, emptyList()).mapNotNull { it.tip?.pickerId }
+    val decks = listOf(emptyList(), listOf(pokemon("Charmander", types = listOf("Fire")).stack()))
+    val tips = decks.flatMap { PokemonGameDefinition.sections(MainBoard, it) }.mapNotNull { it.tip?.pickerId }
     val boards = PokemonGameDefinition.boards.mapNotNull { it.pickerId }
     (tips + boards).forEach { id -> assertThat(PokemonGameDefinition.picker(id)?.id).isEqualTo(id) }
   }

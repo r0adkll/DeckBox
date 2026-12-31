@@ -3,6 +3,7 @@ package app.deckbox.games.pokemon.impl
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.ExpansionSummary
 import app.deckbox.core.cards.Legality
@@ -13,6 +14,7 @@ import app.deckbox.core.model.stack
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
+import kotlinx.datetime.LocalDate
 
 internal fun card(
   name: String,
@@ -24,6 +26,7 @@ internal fun card(
   language: String = "en",
   canonicalIncomplete: Boolean = false,
   legalities: Map<String, Legality> = emptyMap(),
+  types: List<String?> = emptyList(),
 ) = Card(
   key = CardKey.of(Game.Pokemon, language, id),
   name = name,
@@ -47,7 +50,7 @@ internal fun card(
   attributes = CardAttributes.Pokemon(
     supertype = supertype,
     subtypes = subtypes,
-    types = emptyList(),
+    types = types,
     hp = null,
     level = null,
     evolvesFrom = evolvesFrom,
@@ -70,7 +73,8 @@ internal fun pokemon(
   id: String = "sv1-1",
   subtypes: List<String?> = listOf("Basic"),
   evolvesFrom: String? = null,
-) = card(name, id, "Pokémon", subtypes, listOfNotNull(evolvesFrom))
+  types: List<String?> = emptyList(),
+) = card(name, id, "Pokémon", subtypes, listOfNotNull(evolvesFrom), types = types)
 
 internal fun trainer(
   name: String,
@@ -98,6 +102,20 @@ internal fun japanesePokemon(
   nameEn = nameEn,
   language = "ja",
   canonicalIncomplete = nameEn == null,
+)
+
+internal fun expansion(id: String, series: String?, releaseDate: LocalDate? = null) = Expansion(
+  key = ExpansionKey.of(Game.Pokemon, "en", id),
+  name = id,
+  nameEn = id,
+  code = null,
+  series = series,
+  type = null,
+  total = null,
+  printedTotal = null,
+  releaseDate = releaseDate,
+  logo = null,
+  symbol = null,
 )
 
 /** This card as the mapper marks one with a value it does not know. */

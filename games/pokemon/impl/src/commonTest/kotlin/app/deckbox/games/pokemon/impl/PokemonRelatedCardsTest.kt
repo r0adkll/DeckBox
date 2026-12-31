@@ -6,6 +6,7 @@ import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.PokemonNativeText
+import app.deckbox.games.api.Label
 import app.deckbox.games.api.RelatedCards
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -76,8 +77,8 @@ class PokemonRelatedCardsTest {
   }
 
   private fun similar(name: String) =
-    RelatedCards(PokemonLabels.RELATED_SIMILAR, CardQuery(TextMatch(name, TextMatch.Mode.Contains)))
+    RelatedCards(Label(PokemonLabels.RELATED_SIMILAR), CardQuery(TextMatch(name, TextMatch.Mode.Contains)))
 
   private fun evolvesFrom(name: String) =
-    RelatedCards(PokemonLabels.RELATED_EVOLVES_FROM, CardQuery(TextMatch(name, TextMatch.Mode.Exact)))
+    RelatedCards(Label(PokemonLabels.RELATED_EVOLVES_FROM), CardQuery(TextMatch(name, TextMatch.Mode.Exact)))
 }

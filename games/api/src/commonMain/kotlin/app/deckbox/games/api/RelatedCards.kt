@@ -7,10 +7,10 @@ import app.deckbox.backend.contract.search.CardQuery
  *
  * A query cannot leave out the card it is about, so the screen drops that card from the results.
  *
- * @property labelKey resolved by the game's `ui` module. Rows of one card can share it
+ * @property label the heading. Rows of one card can share it
  * @property query to run in the language of the card it is about
  */
 data class RelatedCards(
-  val labelKey: String,
+  val label: Label,
   val query: CardQuery,
 )
