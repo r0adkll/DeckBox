@@ -4,12 +4,15 @@ import app.cash.burst.Burst
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
+import app.deckbox.features.settings.api.ThemeMode
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen.Page
+import app.deckbox.features.settings.test.FakeThemeSettings
+import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.presenterTestOf
@@ -29,6 +32,8 @@ class SettingsPresenterTest {
   }
 
   private val root = RootScreen()
+  private val themeSettings = FakeThemeSettings()
+  private val dynamicColorBuild = Build.MobileWithBackend.capabilities.copy(dynamicColor = true)
   private val navigator = FakeNavigator(root, SettingsScreen())
 
   @Test
@@ -42,8 +47,52 @@ class SettingsPresenterTest {
   }
 
   @Test
-  fun theAppHasNoPanesYet(build: Build) {
-    assertThat(SettingsPanes().availableIn(build.capabilities)).isEmpty()
+  fun everyBuildHasTheAppearancePane(build: Build) {
+    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page }).containsExactly(Page.Appearance)
+  }
+
+  @Test
+  fun appearanceStartsFromTheSavedSettings() = runTest {
+    themeSettings.themeMode = ThemeMode.Dark
+    themeSettings.useDynamicColors = true
+
+    presenter(dynamicColorBuild).test {
+      assertThat(awaitItem().appearance).isEqualTo(AppearanceSettingsInfo(ThemeMode.Dark, useDynamicColors = true))
+    }
+  }
+
+  @Test
+  fun choosingAThemeSavesAndShowsIt(mode: ThemeMode) = runTest {
+    themeSettings.themeMode = if (mode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark
+
+    presenter().test {
+      awaitItem().eventSink(AppearanceEvent.Theme(mode))
+
+      assertThat(awaitItem().appearance.themeMode).isEqualTo(mode)
+      assertThat(themeSettings.themeMode).isEqualTo(mode)
+    }
+  }
+
+  @Test
+  fun dynamicColorIsSavedAndShown() = runTest {
+    presenter(dynamicColorBuild).test {
+      val state = awaitItem()
+      assertThat(state.appearance.useDynamicColors).isEqualTo(false)
+
+      state.eventSink(AppearanceEvent.DynamicColors(true))
+
+      assertThat(awaitItem().appearance.useDynamicColors).isEqualTo(true)
+      assertThat(themeSettings.useDynamicColors).isEqualTo(true)
+    }
+  }
+
+  @Test
+  fun dynamicColorIsAbsentWhereTheBuildDoesNotSupportIt() = runTest {
+    themeSettings.useDynamicColors = true
+
+    presenter().test {
+      assertThat(awaitItem().appearance.useDynamicColors).isNull()
+    }
   }
 
   @Test
@@ -107,6 +156,7 @@ class SettingsPresenterTest {
     capabilities = capabilities,
     applicationInfo = testApplicationInfo,
     settingsPanes = testPanes,
+    themeSettings = themeSettings,
   )
 }
 

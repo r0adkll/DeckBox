@@ -1,9 +1,13 @@
 package app.deckbox.features.settings.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.screen.SettingsScreen
+import deckbox.features.settings.ui.generated.resources.Res
+import deckbox.features.settings.ui.generated.resources.settings_appearance_title
 import dev.zacsweers.metro.Inject
 import org.jetbrains.compose.resources.StringResource
 
@@ -18,12 +22,19 @@ data class SettingsPane(
 /** The panes of the settings list, in order, each with the builds that have it. */
 class SettingsPanes internal constructor(private val entries: List<Entry>) {
 
-  /**
-   * The app's panes. There are none yet: Games and languages (#486) is the first. A new entry also needs its content in
-   * [SettingsUi].
-   */
+  /** The app's panes. A new entry also needs its content in [SettingsUi]. */
   @Inject
-  constructor() : this(entries = emptyList())
+  constructor() : this(
+    entries = listOf(
+      Entry(
+        SettingsPane(
+          page = SettingsScreen.Page.Appearance,
+          title = Res.string.settings_appearance_title,
+          icon = Icons.Rounded.Palette,
+        ),
+      ),
+    ),
+  )
 
   fun availableIn(capabilities: SettingsCapabilities): List<SettingsPane> =
     entries.filter { it.isAvailable(capabilities) }.map { it.pane }
