@@ -49,7 +49,7 @@ interface GameDefinition {
   fun parseText(text: String): List<TextPart>
 }
 
-/** The key of a [GameDefinition] in the map of definitions. */
+/** The key of a game's contribution to a map by [Game], such as its [GameDefinition]. */
 @MapKey
 annotation class GameKey(val value: Game)
 

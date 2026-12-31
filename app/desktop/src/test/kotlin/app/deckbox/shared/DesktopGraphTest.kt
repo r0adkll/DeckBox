@@ -20,6 +20,7 @@ import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.games.pokemon.ui.PokemonGameUi
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -129,6 +130,14 @@ class DesktopGraphTest {
     val definitions = createDesktopGameDefinitions(databaseFile)
 
     assertThat(definitions).isEqualTo(mapOf(Game.Pokemon to PokemonGameDefinition))
+  }
+
+  @Test
+  fun everySupportedGameHasAUi() {
+    val gameUis = createDesktopGameUis(databaseFile)
+
+    assertThat(gameUis).isEqualTo(mapOf(Game.Pokemon to PokemonGameUi))
+    assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(databaseFile).keys)
   }
 
   @Test
