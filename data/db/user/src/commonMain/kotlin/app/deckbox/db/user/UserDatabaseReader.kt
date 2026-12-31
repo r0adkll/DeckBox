@@ -64,7 +64,7 @@ class UserDatabaseReader(
 /** The snapshots of [keys]. A user can have more cards than one statement takes arguments. */
 fun UserDatabase.snapshotsOf(keys: Collection<CardKey>): Map<CardKey, User_cards> = keys.distinct()
   .chunked(MAX_ARGUMENTS)
-  .flatMap { userCardQueries.selectByKeys(it).executeAsList() }
+  .flatMap { userCardQueries.selectByKeys(it).decodeAsList() }
   .associateBy { it.card_key }
 
 private const val MAX_ARGUMENTS = 500

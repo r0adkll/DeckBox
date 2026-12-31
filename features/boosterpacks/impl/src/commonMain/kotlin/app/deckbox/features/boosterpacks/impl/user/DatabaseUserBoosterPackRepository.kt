@@ -19,6 +19,8 @@ import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
 import app.deckbox.db.user.after
 import app.deckbox.db.user.creationTimes
+import app.deckbox.db.user.decodeAsList
+import app.deckbox.db.user.decodeAsOneOrNull
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
@@ -51,7 +53,7 @@ class DatabaseUserBoosterPackRepository(
   override fun observeBoosterPacks(): Flow<List<BoosterPackSummary>> = reader.observe(
     queries = { listOf(boosterPackQueries.selectAll(), boosterPackCardQueries.selectCovers()) },
     read = {
-      boosterPackQueries.selectAll().executeAsList() to boosterPackCardQueries.selectCovers().executeAsList()
+      boosterPackQueries.selectAll().decodeAsList() to boosterPackCardQueries.selectCovers().executeAsList()
     },
     transform = { (packs, covers) ->
       val byPack = covers.groupBy { it.booster_pack_id }
@@ -69,7 +71,7 @@ class DatabaseUserBoosterPackRepository(
   override fun observeBoosterPack(id: String): Flow<BoosterPack?> = drafts.observe(id) { draft ->
     reader.observe(
       queries = { listOf(boosterPackQueries.selectById(id)) },
-      read = { boosterPackQueries.selectById(id).executeAsOneOrNull() },
+      read = { boosterPackQueries.selectById(id).decodeAsOneOrNull() },
       transform = { (it ?: draft)?.toDomain() },
     )
   }
@@ -79,7 +81,7 @@ class DatabaseUserBoosterPackRepository(
       listOf(boosterPackCardQueries.selectByBoosterPack(id), userCardQueries.selectByKeys(emptyList()))
     },
     read = {
-      val cards = boosterPackCardQueries.selectByBoosterPack(id).executeAsList()
+      val cards = boosterPackCardQueries.selectByBoosterPack(id).decodeAsList()
       cards to snapshotsOf(cards.map { it.card_key })
     },
     transform = { (cards, snapshots) ->
@@ -137,7 +139,7 @@ class DatabaseUserBoosterPackRepository(
   }
 
   override suspend fun duplicate(id: String): String? = writer.write {
-    val pack = boosterPackQueries.selectById(id).executeAsOneOrNull() ?: return@write null
+    val pack = boosterPackQueries.selectById(id).decodeAsOneOrNull() ?: return@write null
     val now = fatherTime.nowInstant()
     val copy = pack.copy(id = newId(), created_at = now, updated_at = now)
     boosterPackQueries.upsert(copy)
@@ -152,7 +154,7 @@ class DatabaseUserBoosterPackRepository(
   }
 
   private fun UserDatabase.storedOrDraft(id: String): Booster_packs? =
-    boosterPackQueries.selectById(id).executeAsOneOrNull() ?: drafts[id]
+    boosterPackQueries.selectById(id).decodeAsOneOrNull() ?: drafts[id]
 
   /**
    * Runs [block], storing [pack] first if it is a draft. Call it only if there is something to change. Returns false if

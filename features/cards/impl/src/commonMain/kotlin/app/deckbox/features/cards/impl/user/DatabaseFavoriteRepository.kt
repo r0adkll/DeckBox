@@ -8,6 +8,7 @@ import app.deckbox.core.time.nowInstant
 import app.deckbox.db.user.Favorites
 import app.deckbox.db.user.UserDatabaseReader
 import app.deckbox.db.user.UserDatabaseWriter
+import app.deckbox.db.user.decodeAsList
 import app.deckbox.db.user.ensureSnapshot
 import app.deckbox.db.user.snapshotsOf
 import app.deckbox.db.user.toCard
@@ -29,16 +30,16 @@ class DatabaseFavoriteRepository(
   override fun observeFavorites(): Flow<List<Card>> = reader.observe(
     queries = { listOf(favoriteQueries.selectAll(), userCardQueries.selectByKeys(emptyList())) },
     read = {
-      val keys = favoriteQueries.selectAll().executeAsList().map { it.card_key }
+      val keys = favoriteQueries.selectAll().decodeAsList().map { it.card_key }
       val snapshots = snapshotsOf(keys)
-      keys.map(snapshots::getValue)
+      keys.mapNotNull(snapshots::get)
     },
     transform = { rows -> rows.map { it.toCard() } },
   )
 
   override fun observeFavoriteKeys(): Flow<Set<CardKey>> = reader.observe(
     queries = { listOf(favoriteQueries.selectAll()) },
-    read = { favoriteQueries.selectAll().executeAsList() },
+    read = { favoriteQueries.selectAll().decodeAsList() },
     transform = { rows -> rows.map { it.card_key }.toSet() },
   )
 

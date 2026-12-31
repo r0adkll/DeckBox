@@ -2,7 +2,9 @@ package app.deckbox.features.cards.impl.user
 
 import app.cash.turbine.test
 import app.deckbox.common.test.db.TestDatabases
+import app.deckbox.common.test.db.insertUnknownGameRows
 import app.deckbox.common.test.db.testDatabases
+import app.deckbox.common.test.db.unknownGameRows
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.CardAttributes
@@ -66,6 +68,17 @@ class DatabaseFavoriteRepositoryTest {
     time.pass(1.minutes)
     repository.add(pikachu)
     assertThat(repository.observeFavorites().first()).containsExactly(charizard, pikachu)
+  }
+
+  @Test
+  fun aFavoriteOfAnUnknownGameIsSkippedAndKept() = favoritesTest { repository, databases ->
+    databases.insertUnknownGameRows()
+    val before = databases.unknownGameRows()
+    repository.add(charizard)
+
+    assertThat(repository.observeFavorites().first()).containsExactly(charizard)
+    assertThat(repository.observeFavoriteKeys().first()).isEqualTo(setOf(charizard.key))
+    assertThat(databases.unknownGameRows()).isEqualTo(before)
   }
 
   @Test
