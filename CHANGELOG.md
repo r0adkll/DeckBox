@@ -26,6 +26,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
 - Repositories for expansions, cards, search results and prices of every game, on top of the downloaded card database. They show stored data at once and keep it when a request fails. The app does not use them yet.
 - A price card and a deck value summary for the coming Scrydex prices (`:ui:pricing`). Every amount is shown in full with the date it was checked, currencies are never added together, and a missing price is never counted as zero. The app does not use them yet.
+- Repositories for the collection and favorites of every game, kept in the user database. Copies can be split by condition or grade, and a variant that no longer exists keeps its copies. The app does not use them yet.
 
 ### Changed
 

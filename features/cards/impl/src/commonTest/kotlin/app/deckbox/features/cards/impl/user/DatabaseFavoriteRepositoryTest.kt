@@ -1,0 +1,78 @@
+package app.deckbox.features.cards.impl.user
+
+import app.cash.turbine.test
+import app.deckbox.common.test.db.TestDatabases
+import app.deckbox.common.test.db.testDatabases
+import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.db.user.WriteRefusedException
+import app.deckbox.features.cards.api.user.FavoriteRepository
+import app.deckbox.features.cards.impl.catalog.pass
+import assertk.assertFailure
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isTrue
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+
+class DatabaseFavoriteRepositoryTest {
+
+  private val time = FakeFatherTime()
+  private val charizard = testPokemonCard("base1-4", "Charizard")
+  private val pikachu = testPokemonCard("base1-58", "Pikachu")
+
+  @Test
+  fun aMarkedCardIsListedInFullWithTheNewestFirst() = favoritesTest { repository, _ ->
+    repository.add(charizard)
+    time.pass(1.minutes)
+    repository.add(pikachu)
+
+    assertThat(repository.observeFavorites().first()).containsExactly(pikachu, charizard)
+    assertThat(repository.observeFavoriteKeys().first()).isEqualTo(setOf(charizard.key, pikachu.key))
+  }
+
+  @Test
+  fun aMarkCanBeRemovedAndSetAgain() = favoritesTest { repository, _ ->
+    repository.observeIsFavorite(charizard.key).test {
+      assertThat(awaitItem()).isFalse()
+      repository.add(charizard)
+      assertThat(awaitItem()).isTrue()
+      repository.remove(charizard.key)
+      assertThat(awaitItem()).isFalse()
+      repository.add(charizard)
+      assertThat(awaitItem()).isTrue()
+    }
+  }
+
+  @Test
+  fun moreFavoritesThanOneStatementTakesAreAllListed() = favoritesTest { repository, _ ->
+    val cards = (1..1_001).map { testPokemonCard("base1-$it") }
+    cards.forEach { repository.add(it) }
+
+    assertThat(repository.observeFavorites().first().toSet()).isEqualTo(cards.toSet())
+  }
+
+  @Test
+  fun aCardThatCannotBeKeptIsNotMarked() = favoritesTest { repository, databases ->
+    assertFailure { repository.add(charizard.copy(attributes = CardAttributes.Unreadable)) }
+      .isInstanceOf<IllegalArgumentException>()
+    databases.userWriter.writeExclusively {
+      assertFailure { repository.add(charizard) }.isInstanceOf<WriteRefusedException>()
+    }
+
+    assertThat(repository.observeFavorites().first()).isEmpty()
+  }
+
+  private fun favoritesTest(
+    block: suspend TestScope.(FavoriteRepository, TestDatabases) -> Unit,
+  ) = testDatabases { databases ->
+    block(DatabaseFavoriteRepository(databases.userReader, databases.userWriter, time), databases)
+  }
+}

@@ -70,8 +70,8 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:desktop:packageDistributionForCurrentOS
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
-# The server alone, without the app or an Android SDK. No CI job builds it yet (#455).
-./gradlew -Pdeckbox.serverOnly=true :backend:server:build
+# The server alone, without the app or an Android SDK, as the `backend` CI job builds it.
+./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:server:build
 
 # The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job, on pull requests and on `modern`.
 # The Xcode build runs Gradle itself, on whatever JDK it finds.
@@ -84,6 +84,7 @@ Run Gradle on JDK 21.
 Known problems with these commands:
 
 - **iOS CI is split.** Pull requests run only `ios`, which builds the simulator app with `xcodebuild` (Debug, unsigned): it compiles the shared main code for iOS and links it, but does not compile or run any iOS test. `ios-test` runs `iosSimulatorArm64Test` and links the debug simulator framework. It runs on every push to `modern`, nightly, and when CI is started by hand. A failure there turns the `modern` run red and opens an issue, or comments on the open one. If you change `iosMain`, or add shared code or tests that may behave differently on Kotlin/Native, run `./gradlew iosSimulatorArm64Test` yourself, or run `gh workflow run build.yml --ref <branch>`.
+- **The server has its own workflow**, `backend.yml`. Its `backend` job builds and tests `:backend:*` with the server-only switch, on every push to `modern` and on a pull request that changes the server or something its build reads (the list is in the `backend-changes` job; add to it when the server build comes to read another file). On other pull requests `backend` is skipped. It is not a required check.
 - CI does not link the release framework, build for a device or launch the app.
 - Kotlin/Native incremental compilation is off (`kotlin.incremental.native=false`), as in Campfire. With it on, an iOS link could fail with `Unknown dependent library DeckBox...` after a module was removed or renamed. An iOS link is slower without it.
 - Library modules have a single Android variant, so there are no `debug` or `release` tasks in them. Their Android tests run once, with `testAndroidHostTest`, and `lintAndroidMain` checks their Android code. Only `:app:android` has `testDebugUnitTest` and `lintDebug`, and it has no tests.
@@ -137,13 +138,13 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :app:ios                        iOS framework (`app_ios`): view controller, iOS DI graph; the Xcode project is beside it
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose}
-:common:test                    shared test helpers: test dispatchers, in-memory `testDb { }` and `testCatalog { }`
+:common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`, `testCatalog { }` and `testDatabases { }` (the user and catalog databases together)
 :data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), not implemented or used yet
 :data:network:test              FakeCatalogApi and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :data:db:catalog                the disposable catalog database (design 0001); nothing uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
 :data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001), and `CatalogStore`, a Store over the catalog; only the catalog repositories use it. Snapshots are mapped in :data:db:user
-:data:db:user                   the user database of design 0001, its drivers and single writer; nothing uses it yet
+:data:db:user                   the user database of design 0001, its drivers, reader and single writer; only the repositories in `user` packages use it
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter}             `ui.filter.sheet` is the new filter sheet (design 0006): `FilterPresenter` and `FilterSheet` are its entry points, and a screen searches with `FilterUiState.applied`. Nothing uses it yet
 :ui:pricing                     `PriceCard`, `ValueSummary` and `formatMoney` (design 0004). Nothing uses it yet, so it is not in `app/common/build.gradle.kts`. The packaged desktop app needs the `jdk.localedata` module before it does, or amounts and dates come out in English formats
@@ -184,7 +185,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `UserComponent` and the `UiScope` components are `@GraphExtension`s whose factories are contributed to the parent scope. In Campfire the UI components are children of `AppScope`; here they are children of `UserScope`, because presenters need both `ShareManager`, which needs the activity, and user data.
 - `AppInitializers.initialize()` creates the `UserComponent` with `UserSession.Anonymous` before anything else runs, using the session id that `SessionSettings` keeps in the app-wide store, and `UserComponentManager` keeps it in `ComponentHolder`. Entry points get their component with `ComponentHolder.component<ActivityComponent.Factory>()`.
 - **Two settings stores.** `ObservableSettings` and `CoroutineScope` are bound once per scope and injected with Metro's `@ForScope(AppScope::class)` or `@ForScope(UserScope::class)`. The `UserScope` store is the app-wide one with every key prefixed with `user:<sessionId>:`. Never call `clear()` on the app-wide store: it holds the session id. A per-user key is at most 38 characters, because desktop rejects keys over 80.
-- Favorites are still app-scoped, because they are part of `CardRepository` and `CardDao`. Design 0001 moves them.
+- The favorites the app uses are still app-scoped, because they are part of `CardRepository` and `CardDao`. `FavoriteRepository`, in `UserScope`, replaces them in #440.
 - `@CircuitInject(XScreen::class, UiScope::class)` goes on both the presenter and the UI function. Presenters are plain `@Inject` classes: the screen and `Navigator` are ordinary constructor parameters.
 - Each game contributes its `GameDefinition` into a `Map<Game, GameDefinition>` in `AppScope` with `@ContributesIntoMap` and `@GameKey`, and its `GameUi` into a `Map<Game, GameUi>` the same way. The `:games:api` and `:games:<game>:impl` build files turn Metro's Circuit code generation off, because it adds the Compose runtime. A presenter must not take one of these maps as a constructor parameter: its generated Circuit factory then fails with a `ClassCastException` when it is created (Metro 1.6.1). Put the map in an `@Inject` class, as `OfferedGames` does.
 - Other assisted injection uses `@AssistedInject` and an `@AssistedFactory fun interface`. Metro reads `() -> T` as a provider and does not tell typealiases apart, so never bind a function typealias.
@@ -195,6 +196,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
 - **There are two sets of card and expansion repositories.** `CatalogCardRepository` and `CatalogExpansionRepository`, in the `catalog` packages of `:features:cards` and `:features:expansions`, are the multi-game ones over `CatalogApi` and `:data:db:catalog`. The app still uses the old ones until #440. How long data counts as fresh is in `CatalogFreshness` alone. `CatalogMode`, which follows `SettingsCapabilities.dataSource`, decides whether stale data is fetched again without being asked: in direct mode it never is, because each request costs the user a credit.
+- **User data has two sets of repositories too.** The new ones, over `:data:db:user`, are in the `user` packages of the features and bound in `UserScope`; the app uses the old ones until #440. They read snapshots, so they never need the catalog or make a request. `UserCardRepository.keepCurrent()` must be called once at app start, when they are switched on: it purges, repairs snapshots and refreshes them as cards are fetched.
 - **`:data:db:user` has migrations.** After a schema change, add `<current version>.sqm` under its `sqldelight/migrations`, then run `:data:db:user:generateCommonMainUserDatabaseSchema` and commit the new `databases/<version>.db`. Never change a dump or migration that is merged. `verifySqlDelightMigration` checks them, and `jvmTest` runs it. Migrations run with foreign keys off. Its tests use the real driver of each platform, with Robolectric on Android.
 - **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, settings tests in `:features:settings:impl` and `:features:settings:ui` (its `jvmTest` has Compose UI tests), deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, Compose UI tests (`runComposeUiTest`, in `jvmTest`) in `:games:public-ui`, `:games:pokemon:ui`, `:ui:filter` and `:ui:pricing`, network client tests in `:data:network:impl`, a DI graph smoke test in `:app:desktop`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history.

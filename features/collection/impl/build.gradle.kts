@@ -11,6 +11,7 @@ kotlin {
       dependencies {
         implementation(projects.core)
         implementation(projects.data.db)
+        implementation(projects.data.db.user)
 
         api(projects.features.collection.api)
 

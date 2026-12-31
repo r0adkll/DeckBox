@@ -38,6 +38,14 @@ JOIN booster_packs ON booster_packs.id = booster_pack_cards.booster_pack_id
 WHERE booster_pack_cards.booster_pack_id = ? AND booster_pack_cards.deleted_at IS NULL AND booster_packs.deleted_at IS NULL
 ORDER BY booster_pack_cards.created_at, booster_pack_cards.id;
 
+-- What a list of packs shows of their cards.
+selectCovers:
+SELECT booster_pack_cards.booster_pack_id, booster_pack_cards.count, user_cards.image_small FROM booster_pack_cards
+JOIN booster_packs ON booster_packs.id = booster_pack_cards.booster_pack_id
+JOIN user_cards ON user_cards.card_key = booster_pack_cards.card_key
+WHERE booster_pack_cards.deleted_at IS NULL AND booster_packs.deleted_at IS NULL
+ORDER BY booster_pack_cards.created_at, booster_pack_cards.id;
+
 softDelete:
 UPDATE booster_pack_cards SET deleted_at = :now, updated_at = :now
 WHERE booster_pack_id = :booster_pack_id AND card_key = :card_key AND deleted_at IS NULL;

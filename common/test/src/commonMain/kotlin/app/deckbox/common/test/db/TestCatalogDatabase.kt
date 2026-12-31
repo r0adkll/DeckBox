@@ -23,7 +23,7 @@ fun testCatalog(block: suspend TestScope.(CatalogDao) -> Unit): TestResult = run
   }
 }
 
-private class InMemoryCatalogFiles : CatalogFiles {
+internal class InMemoryCatalogFiles : CatalogFiles {
   var driver: SqlDriver? = null
 
   override fun names(): List<String> = emptyList()
