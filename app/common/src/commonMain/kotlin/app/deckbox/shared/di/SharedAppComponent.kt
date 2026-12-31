@@ -6,6 +6,7 @@ import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.GrandFatherTime
 import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.ui.GameUi
 import app.deckbox.shared.initializer.AppInitializers
 import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Provides
@@ -25,6 +26,9 @@ interface CoreComponent {
 
   /** The games this build supports. Nothing injects them until the switch-over (#440). */
   val gameDefinitions: Map<Game, GameDefinition>
+
+  /** What each of them draws and words, for `LocalGameUis`. Unused until the switch-over too. */
+  val gameUis: Map<Game, GameUi>
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @SingleIn(AppScope::class)

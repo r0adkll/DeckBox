@@ -103,7 +103,9 @@ if (serverOnly) {
   )
   include(
     ":games:api",
+    ":games:public-ui",
     ":games:pokemon:impl",
+    ":games:pokemon:ui",
   )
 }
 

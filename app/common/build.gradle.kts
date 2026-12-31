@@ -40,6 +40,7 @@ kotlin {
 
         // Game Modules
         api(projects.games.pokemon.impl)
+        api(projects.games.pokemon.ui)
 
         // UI Modules
         api(projects.ui.browse)

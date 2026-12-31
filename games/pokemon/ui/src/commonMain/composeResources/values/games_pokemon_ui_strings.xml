@@ -1,0 +1,108 @@
+<resources>
+  <string name="game_name">Pokémon</string>
+
+  <!-- Symbols -->
+  <string name="type_colorless">Colorless</string>
+  <string name="type_darkness">Darkness</string>
+  <string name="type_dragon">Dragon</string>
+  <string name="type_fairy">Fairy</string>
+  <string name="type_fighting">Fighting</string>
+  <string name="type_fire">Fire</string>
+  <string name="type_grass">Grass</string>
+  <string name="type_lightning">Lightning</string>
+  <string name="type_metal">Metal</string>
+  <string name="type_psychic">Psychic</string>
+  <string name="type_water">Water</string>
+  <string name="supertype_pokemon">Pokémon</string>
+  <string name="supertype_trainer">Trainer</string>
+  <string name="supertype_energy">Energy</string>
+
+  <!-- Labels. Each has the name of its key in PokemonLabels -->
+  <string name="format_standard">Standard</string>
+  <string name="format_expanded">Expanded</string>
+  <string name="format_unlimited">Unlimited</string>
+  <string name="filter_group_card">Card</string>
+  <string name="filter_group_print">Expansion and print</string>
+  <string name="filter_group_battle">Battle</string>
+  <string name="filter_supertype">Card type</string>
+  <string name="filter_types">Type</string>
+  <string name="filter_subtypes">Subtype</string>
+  <string name="filter_hp">HP</string>
+  <string name="filter_evolves_from">Evolves from</string>
+  <string name="filter_expansion">Expansion</string>
+  <string name="filter_rarity">Rarity</string>
+  <string name="filter_attack_cost">Attack cost</string>
+  <string name="filter_attack_damage">Attack damage</string>
+  <string name="filter_weaknesses">Weakness</string>
+  <string name="filter_resistances">Resistance</string>
+  <string name="filter_retreat_cost">Retreat cost</string>
+  <string name="section_pokemon">Pokémon</string>
+  <string name="section_trainer">Trainer</string>
+  <string name="section_energy">Energy</string>
+  <string name="section_other">Other</string>
+  <string name="counter_pokemon">Pokémon</string>
+  <string name="counter_trainer">Trainer</string>
+  <string name="counter_energy">Energy</string>
+  <string name="counter_other">Other</string>
+  <string name="picker_pokemon">Pokémon</string>
+  <string name="picker_trainer">Trainer</string>
+  <string name="picker_energy">Energy</string>
+  <string name="picker_basic_energy">basic Energy</string>
+  <string name="picker_evolves_from">evolves from %1$s</string>
+  <string name="related_similar">Similar cards</string>
+  <string name="related_evolves_from">Evolves from</string>
+  <string name="expansion_series">%1$s</string>
+  <string name="expansion_other">Other</string>
+  <plurals name="suggestion_basic_energy">
+    <item quantity="one">Add %1$d %2$s Energy</item>
+    <item quantity="other">Add %1$d %2$s Energy</item>
+  </plurals>
+
+  <!-- Tips -->
+  <string name="tip_pokemon_title">Adding Pokémon Cards</string>
+  <string-array name="tip_pokemon_lines">
+    <item>Choose Pokémon that align with your strategy, considering types and abilities.</item>
+    <item>Include a mix of Basic and Evolution Pokémon.</item>
+    <item>Balance HP, attacks, and resistances to fit your strategy.</item>
+    <item>Select Pokémon that work well together in terms of synergy.</item>
+    <item>Aim for a balanced count of each Pokémon card in your deck.</item>
+  </string-array>
+  <string name="tip_pokemon_action">Search for Pokémon cards</string>
+  <string name="tip_trainer_title">Adding Trainer Cards</string>
+  <string-array name="tip_trainer_lines">
+    <item>Include Item cards for immediate effects (draw, search, healing).</item>
+    <item>Add Supporter cards for powerful one-time effects (draw, search, disruption).</item>
+    <item>Choose Stadium cards that benefit your strategy and hinder opponents.</item>
+    <item>Prioritize draw and search cards for consistent gameplay.</item>
+    <item>Consider Trainer cards that accelerate energy, heal, or control the field.</item>
+    <item>Include cards to counter common strategies or adapt to metagame trends.</item>
+  </string-array>
+  <string name="tip_trainer_action">Search for Trainer cards</string>
+  <string name="tip_energy_title">Adding Energy Cards</string>
+  <string-array name="tip_energy_lines">
+    <item>Include 10-15 energy cards matching your Pokémon types.</item>
+    <item>Consider special energy cards that provide extra benefits.</item>
+    <item>Balance energy distribution based on your Pokémon's attack requirements.</item>
+    <item>Adapt energy count to your strategy's speed and energy consumption.</item>
+  </string-array>
+  <string name="tip_energy_action">Search for Energy cards</string>
+
+  <!-- Deck check issues -->
+  <string name="issue_no_basic_pokemon">The deck has no Basic Pokémon</string>
+  <plurals name="issue_ace_spec_limit">
+    <item quantity="one">%1$d ACE SPEC card; the limit is %2$d</item>
+    <item quantity="other">%1$d ACE SPEC cards; the limit is %2$d</item>
+  </plurals>
+  <plurals name="issue_radiant_limit">
+    <item quantity="one">%1$d Radiant Pokémon; the limit is %2$d</item>
+    <item quantity="other">%1$d Radiant Pokémon; the limit is %2$d</item>
+  </plurals>
+
+  <!-- Attributes -->
+  <string name="attributes_hp">HP %1$s</string>
+  <string name="attributes_ancient_trait">Ancient Trait</string>
+  <string name="attributes_ability">Ability</string>
+  <string name="attributes_weakness">Weakness</string>
+  <string name="attributes_resistance">Resistance</string>
+  <string name="attributes_retreat">Retreat</string>
+</resources>
