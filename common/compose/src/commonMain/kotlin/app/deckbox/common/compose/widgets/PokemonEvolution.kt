@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import app.deckbox.common.compose.icons.EvolutionLink
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.Stacked
 
 private val DefaultEvolutionStageWidth = 16.dp
 private val SiblingCardSpacing = 1.dp

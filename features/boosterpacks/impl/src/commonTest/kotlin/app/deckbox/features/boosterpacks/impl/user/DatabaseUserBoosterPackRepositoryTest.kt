@@ -10,9 +10,9 @@ import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Price
+import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.time.nowInstant

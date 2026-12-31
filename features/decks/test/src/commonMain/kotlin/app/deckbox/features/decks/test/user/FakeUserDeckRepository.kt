@@ -2,10 +2,10 @@ package app.deckbox.features.decks.test.user
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.decks.Deck
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.decks.api.user.DeckSummary

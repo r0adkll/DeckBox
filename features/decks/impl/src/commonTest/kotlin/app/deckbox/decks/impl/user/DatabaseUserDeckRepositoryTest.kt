@@ -7,8 +7,8 @@ import app.deckbox.common.test.db.unknownGameRows
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.db.mapping.toCard
 import app.deckbox.db.user.Booster_pack_cards
 import app.deckbox.db.user.Booster_packs

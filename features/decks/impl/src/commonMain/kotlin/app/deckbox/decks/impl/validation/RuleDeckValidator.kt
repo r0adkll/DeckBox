@@ -1,9 +1,9 @@
 package app.deckbox.decks.impl.validation
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.decks.impl.validation.rules.Rule
 import app.deckbox.features.decks.api.validation.DeckValidation
 import app.deckbox.features.decks.api.validation.DeckValidator

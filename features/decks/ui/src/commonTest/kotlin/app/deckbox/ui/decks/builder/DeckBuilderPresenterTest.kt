@@ -9,15 +9,15 @@ import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
-import app.deckbox.core.model.stack
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen

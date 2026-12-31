@@ -1,8 +1,8 @@
 package app.deckbox.core.util
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
 
 /**

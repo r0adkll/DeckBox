@@ -17,7 +17,7 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.compose.widgets.GenericSymbol
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import assertk.assertThat
 import assertk.assertions.isEqualTo

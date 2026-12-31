@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.imageloading.isLoading
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import coil3.compose.rememberAsyncImagePainter
 import com.valentinilk.shimmer.shimmer
 

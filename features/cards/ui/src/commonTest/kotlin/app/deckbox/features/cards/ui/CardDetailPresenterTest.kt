@@ -7,6 +7,7 @@ import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
@@ -14,7 +15,6 @@ import app.deckbox.core.model.Card.Variant
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
-import app.deckbox.core.model.stack
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.cards.api.model.CardQuery

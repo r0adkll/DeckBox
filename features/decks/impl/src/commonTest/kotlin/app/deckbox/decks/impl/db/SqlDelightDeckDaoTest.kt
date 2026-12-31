@@ -7,10 +7,10 @@ import app.deckbox.common.test.db.insertCards
 import app.deckbox.common.test.db.testDb
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.core.cards.stack
 import app.deckbox.core.model.Deck
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
-import app.deckbox.core.model.stack
 import app.deckbox.decks.impl.ids.DeckIdGenerator
 import app.deckbox.sqldelight.Booster_pack_join
 import app.deckbox.sqldelight.Booster_packs

@@ -3,8 +3,8 @@ package app.deckbox.games.pokemon.impl
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import app.deckbox.games.api.CardSuggestion
 import app.deckbox.games.api.DeckBoard
 import app.deckbox.games.api.Label

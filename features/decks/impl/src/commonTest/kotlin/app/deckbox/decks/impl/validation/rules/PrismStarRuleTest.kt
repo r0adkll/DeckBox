@@ -1,6 +1,6 @@
 package app.deckbox.decks.impl.validation.rules
 
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.decks.impl.expansion
 import app.deckbox.decks.impl.pokemon
 import app.deckbox.decks.impl.trainer

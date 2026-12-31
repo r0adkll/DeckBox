@@ -1,8 +1,8 @@
 package app.deckbox.core.decks
 
 import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Stacked
 import kotlin.time.Instant
 
 /**

@@ -1,8 +1,8 @@
 package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Legality
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.games.api.DeckBoard
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation

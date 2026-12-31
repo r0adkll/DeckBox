@@ -1,7 +1,7 @@
 package app.deckbox.decks.impl.validation
 
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.stack
 import app.deckbox.decks.impl.CharizardDeck
 import app.deckbox.decks.impl.trainer
 import app.deckbox.decks.impl.validation.rules.AceSpecRule

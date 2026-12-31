@@ -1,8 +1,5 @@
 package app.deckbox.core.settings
 
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Deck
-
 enum class SortOption(
   override val storageKey: String,
 ) : EnumSetting {
@@ -20,23 +17,5 @@ enum class SortOption(
     override fun fromStorageKey(key: String?): SortOption {
       return entries.find { it.storageKey == key } ?: UpdatedAt
     }
-  }
-}
-
-fun List<Deck>.orderDecksBy(order: SortOption): List<Deck> {
-  return when (order) {
-    SortOption.UpdatedAt -> sortedByDescending { it.updatedAt }
-    SortOption.CreatedAt -> sortedBy { it.createdAt }
-    SortOption.Alphabetically -> sortedBy { it.name }
-    SortOption.Legality -> sortedBy { it.legalities }
-  }
-}
-
-fun List<BoosterPack>.orderBoosterPacksBy(order: SortOption): List<BoosterPack> {
-  return when (order) {
-    SortOption.UpdatedAt -> sortedByDescending { it.updatedAt }
-    SortOption.CreatedAt -> sortedBy { it.createdAt }
-    SortOption.Alphabetically -> sortedBy { it.name }
-    SortOption.Legality -> sortedBy { it.legalities }
   }
 }

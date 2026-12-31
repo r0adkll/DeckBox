@@ -7,10 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.SearchFilter
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery

@@ -46,7 +46,7 @@ internal fun ComposeUiTest.setRealSettings(
     settingsPanes = SettingsPanes(),
     themeSettings = themeSettings,
     gameSettings = gameSettings,
-    offeredGames = OfferedGames(testGameDefinitions),
+    gameDefinitions = testGameDefinitions,
   )
   setContent {
     CompositionLocalProvider(

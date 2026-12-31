@@ -2,7 +2,7 @@ package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
-import app.deckbox.core.model.Stacked
+import app.deckbox.core.cards.Stacked
 import app.deckbox.games.api.DeckItem
 
 /** The name cards are sorted and grouped by. Design 0006, section 2. */

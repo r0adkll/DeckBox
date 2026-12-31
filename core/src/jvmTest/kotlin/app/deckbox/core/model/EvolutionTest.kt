@@ -1,5 +1,6 @@
 package app.deckbox.core.model
 
+import app.deckbox.core.cards.stack
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.first

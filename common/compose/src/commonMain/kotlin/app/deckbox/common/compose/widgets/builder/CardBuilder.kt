@@ -59,10 +59,10 @@ import app.deckbox.common.compose.widgets.builder.composables.DefaultCardSpacing
 import app.deckbox.common.compose.widgets.builder.composables.DefaultColumns
 import app.deckbox.common.compose.widgets.builder.composables.SheetHeaderHeight
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Legalities
-import app.deckbox.core.model.Stacked
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 

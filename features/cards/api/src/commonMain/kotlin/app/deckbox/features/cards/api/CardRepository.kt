@@ -1,7 +1,7 @@
 package app.deckbox.features.cards.api
 
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Stacked
 import app.deckbox.features.cards.api.model.CardQuery
 import kotlinx.coroutines.flow.Flow
 

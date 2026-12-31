@@ -2,8 +2,7 @@ package app.deckbox.decks.impl.user
 
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.di.UserScope
-import app.deckbox.core.games.Game
-import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
@@ -17,7 +16,7 @@ import kotlinx.coroutines.flow.update
 /** Checks decks by their game's rules, and keeps the results in memory. Design 0001, section 5.2. */
 @SingleIn(UserScope::class)
 @Inject
-class DeckChecks(private val definitions: Map<Game, GameDefinition>) {
+class DeckChecks(private val definitions: GameDefinitions) {
 
   /**
    * The state of a stored deck. Its cards cannot change without one of these.

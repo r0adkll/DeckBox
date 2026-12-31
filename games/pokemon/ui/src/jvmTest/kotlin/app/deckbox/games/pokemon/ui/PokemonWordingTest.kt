@@ -3,9 +3,9 @@ package app.deckbox.games.pokemon.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.core.cards.stack
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.stack
 import app.deckbox.games.api.Label
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition

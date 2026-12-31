@@ -1,8 +1,8 @@
 package app.deckbox.games.pokemon.impl
 
 import app.deckbox.core.cards.Card
-import app.deckbox.core.model.Stacked
-import app.deckbox.core.model.stack
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.DeckSection
