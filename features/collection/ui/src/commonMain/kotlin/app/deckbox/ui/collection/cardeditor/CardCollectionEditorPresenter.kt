@@ -7,7 +7,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import app.deckbox.common.screens.CardCollectionEditorScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
@@ -15,6 +14,7 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.collection.api.CollectionRepository
+import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Close
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
@@ -32,7 +32,7 @@ private const val DefaultDecrementAmount = -1
 
 @CircuitInject(CardCollectionEditorScreen::class, UiScope::class)
 @Inject
-class CardCollectionPresenter(
+class CardCollectionEditorPresenter(
   private val navigator: Navigator,
   private val screen: CardCollectionEditorScreen,
   private val cardRepository: CardRepository,

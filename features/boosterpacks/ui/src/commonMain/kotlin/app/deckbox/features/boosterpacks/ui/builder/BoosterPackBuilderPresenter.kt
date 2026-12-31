@@ -8,9 +8,6 @@ import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
@@ -30,7 +27,10 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.In
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter

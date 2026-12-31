@@ -4,9 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailPagerScreen.PagedCards
-import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
@@ -14,6 +11,9 @@ import app.deckbox.core.util.sortCards
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.ExpansionCardRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter

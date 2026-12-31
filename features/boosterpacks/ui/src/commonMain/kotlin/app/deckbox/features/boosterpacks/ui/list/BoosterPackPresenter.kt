@@ -6,15 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.screens.BoosterPackScreen
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.SortOption
 import app.deckbox.core.settings.orderBoosterPacksBy
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
+import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter

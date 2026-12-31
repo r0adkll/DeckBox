@@ -1,7 +1,6 @@
 package app.deckbox.ui.browse
 
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.settings.FakeDeckBoxSettings
@@ -13,6 +12,7 @@ import app.deckbox.core.settings.PokemonGridStyle
 import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.cards.api.model.CardQuery
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeRarityStore
 import app.deckbox.features.cards.test.FakeSubtypeStore

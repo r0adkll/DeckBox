@@ -1,24 +1,24 @@
 package app.deckbox.shared
 
+import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
-import app.deckbox.common.screens.BoosterPackScreen
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.CardCollectionEditorScreen
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.common.screens.DeckBoxScreen
-import app.deckbox.common.screens.DeckBuilderScreen
-import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.common.screens.DeckTextImporterScreen
-import app.deckbox.common.screens.DecksScreen
-import app.deckbox.common.screens.ExpansionDetailScreen
-import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.games.Game
+import app.deckbox.expansions.screen.ExpansionDetailScreen
+import app.deckbox.expansions.screen.ExpansionsScreen
+import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import assertk.assertThat
 import assertk.assertions.isEmpty
@@ -104,10 +104,9 @@ class DesktopGraphTest {
   }
 
   /**
-   * Fails when a screen is added to `:common:screens` but not to one of the lists above.
+   * Fails when a screen is added to any module but not to one of the lists above.
    *
-   * [Screen] and [DeckBoxScreen] are not sealed, so this compares against the compiled classes of that module.
-   * It cannot see a screen declared in another module.
+   * [Screen] and [BaseScreen] are not sealed, so this compares against DeckBox's compiled classes on the classpath.
    */
   @Test
   fun everyDeclaredScreenIsListed() {
@@ -138,8 +137,13 @@ class DesktopGraphTest {
   }
 
   private fun declaredScreenNames(): List<String> =
-    classNamesIn(File(DeckBoxScreen::class.java.protectionDomain.codeSource.location.toURI()))
-      .map { Class.forName(it, false, DeckBoxScreen::class.java.classLoader) }
+    System.getProperty("java.class.path").split(File.pathSeparator)
+      .map(::File)
+      .filter { it.exists() }
+      .flatMap(::classNamesIn)
+      .filter { it.startsWith("app.deckbox.") }
+      .distinct()
+      .map { Class.forName(it, false, BaseScreen::class.java.classLoader) }
       .filter { Screen::class.java.isAssignableFrom(it) && !Modifier.isAbstract(it.modifiers) }
       .map { it.simpleName }
 

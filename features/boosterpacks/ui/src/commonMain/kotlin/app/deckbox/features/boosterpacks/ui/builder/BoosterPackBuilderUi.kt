@@ -1,4 +1,4 @@
-package app.deckbox.ui.decks.builder
+package app.deckbox.features.boosterpacks.ui.builder
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -17,96 +17,98 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
-import app.deckbox.common.compose.icons.rounded.AddBoosterPack
+import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddCard
+import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.builder.CardBuilder
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
-import app.deckbox.common.screens.BoosterPackPickerScreen
-import app.deckbox.common.screens.DeckBuilderScreen
+import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Legalities
 import app.deckbox.core.model.Legality
 import app.deckbox.core.model.SuperType
-import app.deckbox.features.decks.api.validation.DeckValidation
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.AddBoosterPack
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.AddCards
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.CardClick
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.DecrementCard
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.IncrementCard
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NavigateBack
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
-import app.deckbox.ui.decks.builder.composables.DeckBuilderBottomSheet
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.AddCards
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.AddToDeck
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.CardClick
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.DecrementCard
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.IncrementCard
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
+import app.deckbox.features.boosterpacks.ui.builder.composables.BoosterPackBottomSheet
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
-import deckbox.features.decks.ui.generated.resources.Res
-import deckbox.features.decks.ui.generated.resources.deck_title_no_name
+import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-@CircuitInject(DeckBuilderScreen::class, UiScope::class)
+@CircuitInject(BoosterPackBuilderScreen::class, UiScope::class)
 @Composable
-fun DeckBuilder(
-  state: DeckBuilderUiState,
+fun BoosterPackBuilder(
+  state: BoosterPackBuilderUiState,
   modifier: Modifier = Modifier,
 ) {
   val coroutineScope = rememberCoroutineScope()
   val overlayHost = LocalOverlayHost.current
   val eventSink = state.eventSink
-  val deck = state.session.deckOrNull()
-  val validation = state.validation.dataOrNull ?: DeckValidation()
-  var deckName by remember(state.session.deckOrNull() != null) {
-    mutableStateOf(TextFieldValue(state.session.deckOrNull()?.name ?: ""))
+  val boosterPack = state.session.boosterPackOrNull()
+
+  var boosterPackName by remember(state.session.boosterPackOrNull() != null) {
+    mutableStateOf(TextFieldValue(state.session.boosterPackOrNull()?.name ?: ""))
   }
+
   CardBuilder(
-    name = deckName,
+    name = boosterPackName,
     onNameChange = { value ->
-      deckName = value
-      eventSink(DeckBuilderUiEvent.EditName(value.text))
+      boosterPackName = value
+      eventSink(BoosterPackBuilderUiEvent.EditName(value.text))
     },
     title = {
-      if (deckName.text.isBlank()) {
+      if (boosterPackName.text.isBlank()) {
         AnnotatedString(
-          stringResource(Res.string.deck_title_no_name),
+          stringResource(Res.string.booster_pack_title_no_name),
           SpanStyle(
             fontStyle = FontStyle.Italic,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
           ),
         )
       } else {
-        AnnotatedString(deckName.text)
+        AnnotatedString(boosterPackName.text)
       }
     },
     floatingActionButton = { isScrolled ->
       ExtendedFloatingActionButton(
         expanded = !isScrolled,
-        onClick = { eventSink(AddCards()) },
+        onClick = { state.eventSink(AddCards()) },
         text = { Text("Add cards") },
         icon = { Icon(Icons.Rounded.AddCard, contentDescription = null) },
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
       )
     },
     bottomSheetContent = {
-      DeckBuilderBottomSheet(state)
+      BoosterPackBottomSheet(state)
     },
-    onNavClick = { eventSink(NavigateBack) },
     topBarActions = {
       IconButton(
         onClick = {
           coroutineScope.launch {
-            when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen())) {
-              BoosterPackPickerScreen.Response.NewPack -> eventSink(NewBoosterPack)
-              is BoosterPackPickerScreen.Response.Pack -> eventSink(AddBoosterPack(result.boosterPack))
-              null -> Unit // Do nothing
+            when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen())) {
+              DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
+              is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result.deck))
+              null -> Unit // Do Nothing
             }
           }
         },
       ) {
         Icon(
-          Icons.Rounded.AddBoosterPack,
+          Icons.Rounded.AddDeck,
           contentDescription = null,
         )
       }
     },
+    onNavClick = { eventSink(NavigateBack) },
     onCardClick = { card -> eventSink(CardClick(card.card)) },
     onAddCardClick = { card -> eventSink(IncrementCard(card.card.id)) },
     onRemoveCardClick = { card -> eventSink(DecrementCard(card.card.id)) },
@@ -117,15 +119,11 @@ fun DeckBuilder(
         is CardUiModel.Tip.Energy -> eventSink(AddCards(SuperType.ENERGY))
       }
     },
-    onTipExtraClick = { tip ->
-      when (tip) {
-        is CardUiModel.Tip.Energy.Suggested -> eventSink(IncrementCard(tip.card.card.id, tip.card.count))
-        else -> Unit
-      }
-    },
+    onTipExtraClick = { /*Do Nothing*/ },
     cardsState = state.cards,
-    isValid = validation.isValid && !validation.isEmpty,
-    legalities = deck?.legalities ?: Legalities(standard = Legality.LEGAL),
+    legalities = boosterPack?.legalities ?: Legalities(standard = Legality.LEGAL),
+    columns = 4,
+    cardSpacing = 8.dp,
     modifier = modifier,
   )
 }

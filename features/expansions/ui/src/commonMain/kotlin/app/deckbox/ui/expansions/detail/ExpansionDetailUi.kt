@@ -60,12 +60,12 @@ import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.PokeballLoadingIndicator
 import app.deckbox.common.compose.widgets.PokemonCard
 import app.deckbox.common.compose.widgets.PokemonCardGrid
-import app.deckbox.common.screens.CardCollectionEditorScreen
-import app.deckbox.common.screens.ExpansionDetailScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
 import app.deckbox.core.settings.columnsForStyles
+import app.deckbox.expansions.screen.ExpansionDetailScreen
+import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
 import app.deckbox.ui.expansions.detail.composables.ExpansionDetailFilter

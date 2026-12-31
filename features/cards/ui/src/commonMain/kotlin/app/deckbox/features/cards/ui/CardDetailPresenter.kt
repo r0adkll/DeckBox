@@ -9,8 +9,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
@@ -22,8 +20,10 @@ import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.OrderByReleaseDate
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained

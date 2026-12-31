@@ -1,6 +1,6 @@
 package app.deckbox.shared.navigator
 
-import app.deckbox.common.screens.DeckBoxScreen
+import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.RootScreen
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.navigation.NavStackList
@@ -8,7 +8,7 @@ import com.slack.circuit.runtime.screen.PopResult
 import com.slack.circuit.runtime.screen.Screen
 
 /**
- * A custom navigator for automatically navigating certain marked [DeckBoxScreen]s
+ * A custom navigator for automatically navigating certain marked [BaseScreen]s
  * to the detail panel if side-detail navigation is enabled
  */
 class MainDetailNavigator(
@@ -18,7 +18,7 @@ class MainDetailNavigator(
 ) : Navigator {
   override fun goTo(screen: Screen): Boolean {
     return when (screen) {
-      is DeckBoxScreen -> {
+      is BaseScreen -> {
         if (isDetailEnabled && screen.presentation.isDetailScreen) {
           detailNavigator.resetRoot(screen)
           true

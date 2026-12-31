@@ -1,8 +1,5 @@
 package app.deckbox.features.cards.ui.pager
 
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailPagerScreen.PagedCards
-import app.deckbox.common.screens.CardDetailScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.turbine.awaitSettledItem
@@ -12,6 +9,9 @@ import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.stack
 import app.deckbox.expansions.test.FakeExpansionsRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import assertk.assertThat

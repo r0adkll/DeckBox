@@ -6,9 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import app.deckbox.common.screens.DeckBuilderScreen
-import app.deckbox.common.screens.DeckTextImporterScreen
-import app.deckbox.common.screens.DecksScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.coroutines.LoadState
@@ -21,6 +18,9 @@ import app.deckbox.core.settings.orderDecksBy
 import app.deckbox.features.decks.api.DeckCardConfigurator
 import app.deckbox.features.decks.api.DeckRepository
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.sharing.api.ShareManager

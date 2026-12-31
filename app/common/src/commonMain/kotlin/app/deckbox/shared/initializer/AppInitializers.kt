@@ -6,8 +6,8 @@ import app.deckbox.shared.di.UserComponentManager
 import dev.zacsweers.metro.Inject
 
 /**
- * Starts the user session, then runs every contributed [AppInitializer]. Each app entry point calls this once,
- * before it shows any UI.
+ * Starts the user session, then runs every contributed [AppInitializer], highest [AppInitializer.priority] first.
+ * Each app entry point calls this once, before it shows any UI.
  */
 @Inject
 class AppInitializers(
@@ -16,6 +16,6 @@ class AppInitializers(
 ) {
   fun initialize() {
     userComponentManager.create(UserSession.Anonymous)
-    initializers.forEach { it.onInitialize() }
+    initializers.sortedByDescending { it.priority }.forEach { it.onInitialize() }
   }
 }

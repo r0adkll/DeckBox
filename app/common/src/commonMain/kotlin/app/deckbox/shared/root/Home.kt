@@ -54,15 +54,15 @@ import app.deckbox.common.compose.icons.outline.Collection
 import app.deckbox.common.compose.icons.outline.Decks
 import app.deckbox.common.compose.navigation.DetailNavigation
 import app.deckbox.common.compose.navigation.LocalDetailNavigation
-import app.deckbox.common.screens.BoosterPackScreen
+import app.deckbox.common.screens.BaseScreen
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.DeckBoxScreen
-import app.deckbox.common.screens.DecksScreen
-import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.extensions.fluentIf
+import app.deckbox.expansions.screen.ExpansionsScreen
+import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.shared.navigator.MainDetailNavigator
 import app.deckbox.shared.navigator.OpenUrlNavigator
 import com.slack.circuit.backstack.SaveableBackStack
@@ -130,7 +130,7 @@ internal fun Home(
 
   val currentPresentation by remember(backstack) {
     derivedStateOf {
-      (backstack.topRecord?.screen as? DeckBoxScreen)?.presentation
+      (backstack.topRecord?.screen as? BaseScreen)?.presentation
     }
   }
 
@@ -145,7 +145,7 @@ internal fun Home(
     derivedStateOf {
       if (navigationType == NavigationType.BOTTOM_NAVIGATION) return@derivedStateOf DetailNavigation.None
       detailBackStack.topRecord?.screen
-        ?.let { it as? DeckBoxScreen }
+        ?.let { it as? BaseScreen }
         ?.let { DetailNavigation.Current(it) }
         ?: DetailNavigation.Hidden
     }

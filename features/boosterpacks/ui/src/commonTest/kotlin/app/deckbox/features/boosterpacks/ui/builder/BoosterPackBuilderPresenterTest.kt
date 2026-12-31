@@ -3,9 +3,6 @@ package app.deckbox.features.boosterpacks.ui.builder
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.screens.CardDetailPagerScreen
-import app.deckbox.common.screens.CardDetailPagerScreen.PagedCards
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.turbine.awaitItemMatching
@@ -19,7 +16,10 @@ import app.deckbox.core.model.stack
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocation
 import app.deckbox.features.boosterpacks.test.testBoosterPack
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.test.FakeCardRepository
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat

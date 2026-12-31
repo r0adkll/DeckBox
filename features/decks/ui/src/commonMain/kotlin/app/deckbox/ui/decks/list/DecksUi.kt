@@ -42,11 +42,11 @@ import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DropdownHeaderText
 import app.deckbox.common.compose.widgets.DropdownIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
-import app.deckbox.common.screens.DecksScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.SortOption
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckCard
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.ui.decks.list.composables.FilterBar
