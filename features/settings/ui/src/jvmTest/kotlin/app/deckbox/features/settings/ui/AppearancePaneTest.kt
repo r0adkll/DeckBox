@@ -1,12 +1,5 @@
 package app.deckbox.features.settings.ui
 
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,11 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import app.deckbox.common.compose.LocalWindowSizeClass
-import app.deckbox.common.compose.theme.DeckBoxTheme
-import app.deckbox.features.settings.api.DataSource
-import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.ThemeMode
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen.Page
@@ -29,15 +17,12 @@ import app.deckbox.features.settings.test.FakeThemeSettings
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
-import com.slack.circuit.test.FakeNavigator
 import kotlin.test.Test
 
 /** The real presenter, panes and UI together. */
 @OptIn(ExperimentalTestApi::class)
 class AppearancePaneTest {
 
-  private val phone = DpSize(400.dp, 800.dp)
-  private val desktop = DpSize(1000.dp, 700.dp)
   private val themeSettings = FakeThemeSettings()
 
   @Test
@@ -83,37 +68,15 @@ class AppearancePaneTest {
 
   @Test
   fun aWideWindowShowsThePaneBesideTheList() = runComposeUiTest {
-    setSettings(SettingsScreen(), size = desktop)
+    setSettings(SettingsScreen(Page.Appearance), size = desktop)
 
     onNodeWithText("System theme").assertIsSelected()
     onNodeWithText("Theme").assertIsDisplayed()
   }
 
-  @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
   private fun ComposeUiTest.setSettings(
     screen: SettingsScreen,
     dynamicColor: Boolean = false,
     size: DpSize = phone,
-  ) {
-    val presenter = SettingsPresenter(
-      screen = screen,
-      navigator = FakeNavigator(screen),
-      capabilities = SettingsCapabilities(
-        dynamicColor = dynamicColor,
-        dataSource = DataSource.Direct,
-        keyEntry = false,
-        shareExport = false,
-      ),
-      applicationInfo = testApplicationInfo,
-      settingsPanes = SettingsPanes(),
-      themeSettings = themeSettings,
-    )
-    setContent {
-      CompositionLocalProvider(LocalWindowSizeClass provides WindowSizeClass.calculateFromSize(size)) {
-        DeckBoxTheme {
-          SettingsUi(screen, presenter.present(), Modifier.requiredSize(size))
-        }
-      }
-    }
-  }
+  ) = setRealSettings(screen, themeSettings = themeSettings, dynamicColor = dynamicColor, size = size)
 }

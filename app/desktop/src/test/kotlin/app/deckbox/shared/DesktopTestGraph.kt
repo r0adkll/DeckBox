@@ -17,11 +17,14 @@ import okio.Path.Companion.toOkioPath
  *
  * This file is the only test code that knows which DI framework is in use.
  */
-fun createDesktopCircuit(databaseFile: File): Circuit {
+fun createDesktopCircuit(databaseFile: File): Circuit = createDesktopWindow(databaseFile).circuit
+
+/** Builds the graph and one window's component in it. */
+fun createDesktopWindow(databaseFile: File): WindowComponent {
   val applicationComponent = createDesktopGraph(databaseFile)
   // What `initializers` does first. The rest would set process-wide state that AppInitializersTest checks.
   applicationComponent.userComponentManager.create(UserSession.Anonymous(id = "test-session"))
-  return ComponentHolder.component<WindowComponent.Factory>().create().circuit
+  return ComponentHolder.component<WindowComponent.Factory>().create()
 }
 
 /** Builds the graph the same way and returns the games in it. */

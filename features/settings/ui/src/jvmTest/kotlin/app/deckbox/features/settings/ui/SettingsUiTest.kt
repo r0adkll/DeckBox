@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.LocalWindowSizeClass
 import app.deckbox.common.compose.theme.DeckBoxTheme
@@ -39,9 +38,6 @@ import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
 class SettingsUiTest {
-
-  private val phone = DpSize(400.dp, 800.dp)
-  private val desktop = DpSize(1000.dp, 700.dp)
 
   private var windowSize by mutableStateOf(phone)
   private val events = mutableListOf<SettingsUiEvent>()
@@ -207,6 +203,7 @@ class SettingsUiTest {
             state = SettingsUiState(
               panes = panes,
               applicationInfo = testApplicationInfo,
+              games = GamesSettingsInfo(games = emptyList(), cardTextMode = null),
               appearance = AppearanceSettingsInfo(ThemeMode.System, useDynamicColors = null),
               eventSink = events::add,
             ),

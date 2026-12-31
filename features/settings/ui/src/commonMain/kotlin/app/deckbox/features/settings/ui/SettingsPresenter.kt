@@ -6,10 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.di.UiScope
+import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.ThemeSettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
+import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
@@ -25,6 +28,8 @@ class SettingsPresenter(
   private val applicationInfo: ApplicationInfo,
   private val settingsPanes: SettingsPanes,
   private val themeSettings: ThemeSettings,
+  private val gameSettings: GameSettings,
+  private val offeredGames: OfferedGames,
 ) : Presenter<SettingsUiState> {
 
   @Composable
@@ -38,6 +43,7 @@ class SettingsPresenter(
     return SettingsUiState(
       panes = panes,
       applicationInfo = applicationInfo,
+      games = gamesSettingsInfo(),
       appearance = AppearanceSettingsInfo(
         themeMode = themeMode,
         useDynamicColors = useDynamicColors.takeIf { capabilities.dynamicColor },
@@ -48,9 +54,28 @@ class SettingsPresenter(
         SettingsUiEvent.Close -> navigator.popUntil { it !is SettingsScreen }
         is SettingsUiEvent.PaneClick -> navigator.goTo(SettingsScreen(event.pane.page))
         is SettingsUiEvent.PageShown -> shownPage.page = event.page
+        is GamesEvent.LanguageEnabled ->
+          gameSettings.setLanguageEnabled(event.game, event.language, event.enabled)
+        is GamesEvent.CardText -> gameSettings.cardTextMode = event.mode
         is AppearanceEvent.Theme -> themeSettings.themeMode = event.mode
         is AppearanceEvent.DynamicColors -> themeSettings.useDynamicColors = event.enabled
       }
     }
+  }
+
+  @Composable
+  private fun gamesSettingsInfo(): GamesSettingsInfo {
+    val cardTextMode by gameSettings.observeCardTextMode().collectAsState()
+    val games = offeredGames.languages.map { (game, languages) ->
+      val enabled by gameSettings.observeEnabledLanguages(game).collectAsState()
+      GameLanguages(
+        game = game,
+        languages = languages.map { code ->
+          LanguageOption(code, enabled = code in enabled, locked = code == ENGLISH)
+        },
+      )
+    }
+    val hasSecondLanguage = games.any { game -> game.languages.any { it.enabled && !it.locked } }
+    return GamesSettingsInfo(games, cardTextMode.takeIf { hasSecondLanguage })
   }
 }

@@ -9,6 +9,7 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
+        implementation(projects.games.api)
 
         api(projects.features.settings.api)
         api(libs.multiplatform.settings.core)
