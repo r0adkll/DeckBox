@@ -9,14 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.deckbox.common.screens.ExpansionDetailScreen
-import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.common.settings.DeckBoxSettings
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.collected
 import app.deckbox.expansions.ExpansionsRepository
+import app.deckbox.expansions.screen.ExpansionDetailScreen
+import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.ui.expansions.list.extensions.collectExpansionCardStyle

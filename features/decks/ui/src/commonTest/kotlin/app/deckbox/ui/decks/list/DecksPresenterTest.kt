@@ -1,8 +1,5 @@
 package app.deckbox.ui.decks.list
 
-import app.deckbox.common.screens.DeckBuilderScreen
-import app.deckbox.common.screens.DeckTextImporterScreen
-import app.deckbox.common.screens.DecksScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.test.settings.FakeDeckBoxSettings
 import app.deckbox.common.test.turbine.awaitItemMatching
@@ -14,6 +11,9 @@ import app.deckbox.core.model.Legality
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.core.settings.SortOption
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.features.decks.test.FakeDeckCardConfigurator

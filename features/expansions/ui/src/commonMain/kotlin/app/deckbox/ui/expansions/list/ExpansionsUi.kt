@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
-import app.deckbox.common.screens.ExpansionsScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.ExpansionCardStyle
+import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ChangeCardStyle
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ExpansionClicked
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.FavoritesClick

@@ -1,10 +1,10 @@
 package app.deckbox.ui.decks.picker
 
-import app.deckbox.common.screens.DeckPickerScreen
-import app.deckbox.common.screens.DeckPickerScreen.Response
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen.Response
 import app.deckbox.features.decks.test.FakeDeckRepository
 import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat

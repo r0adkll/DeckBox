@@ -1,8 +1,6 @@
 package app.deckbox.features.cards.ui
 
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.common.screens.DeckBuilderScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
@@ -19,10 +17,12 @@ import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.OrderByReleaseDate
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeCardRepository.Favorite
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat

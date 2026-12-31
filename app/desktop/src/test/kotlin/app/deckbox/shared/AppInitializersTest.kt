@@ -1,7 +1,13 @@
 package app.deckbox.shared
 
 import app.deckbox.common.compose.imageloading.CoilAppInitializer
+import app.deckbox.core.app.AppInitializer
+import app.deckbox.core.session.UserSession
+import app.deckbox.shared.di.UserComponent
+import app.deckbox.shared.di.UserComponentManager
+import app.deckbox.shared.initializer.AppInitializers
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -32,5 +38,33 @@ class AppInitializersTest {
 
     assertThat(diskCache?.directory).isEqualTo(images.toOkioPath())
     assertThat(diskCache?.maxSize).isEqualTo(CoilAppInitializer.DISK_CACHE_BYTES)
+  }
+
+  @Test
+  fun initializersRunFromTheHighestPriorityToTheLowest() {
+    val order = mutableListOf<String>()
+    fun initializer(name: String, priority: Int) = object : AppInitializer {
+      override val priority = priority
+      override fun onInitialize() {
+        order += name
+      }
+    }
+
+    AppInitializers(
+      userComponentManager = UserComponentManager(FakeUserComponentFactory),
+      initializers = setOf(
+        initializer("lowest", AppInitializer.LOWEST_PRIORITY),
+        initializer("highest", AppInitializer.HIGHEST_PRIORITY),
+        initializer("default", AppInitializer.DEFAULT_PRIORITY),
+      ),
+    ).initialize()
+
+    assertThat(order).containsExactly("highest", "default", "lowest")
+  }
+
+  private object FakeUserComponentFactory : UserComponent.Factory {
+    override fun create(userSession: UserSession) = object : UserComponent {
+      override val currentUserSession = userSession
+    }
   }
 }

@@ -1,5 +1,7 @@
 plugins {
+  id("app.deckbox.android.library")
   id("app.deckbox.multiplatform")
+  id("app.deckbox.parcelize")
 }
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
@@ -8,6 +10,7 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
+        implementation(projects.common.screens)
       }
     }
   }

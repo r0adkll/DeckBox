@@ -10,10 +10,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import app.deckbox.common.compose.imageloading.desktopImageCacheDirectory
-import app.deckbox.common.screens.DecksScreen
 import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.logging.bark
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
 import com.slack.circuit.backstack.rememberSaveableBackStack

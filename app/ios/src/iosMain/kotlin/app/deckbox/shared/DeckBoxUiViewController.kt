@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
-import app.deckbox.common.screens.DecksScreen
+import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.shared.root.DeckBoxContent
 import com.slack.circuit.backstack.rememberSaveableBackStack
 import com.slack.circuit.foundation.rememberCircuitNavigator

@@ -1,9 +1,6 @@
 package app.deckbox.common.screens
 
 import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Deck as DeckModel
-import app.deckbox.core.model.ExpansionId
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.parcelize.Parcelize
 import com.slack.circuit.runtime.screen.ParcelableScreen
@@ -14,37 +11,12 @@ import com.slack.circuit.runtime.screen.ParcelableScreen
  * show/hide the side detail content pain
  */
 @Parcelize
-class RootScreen : DeckBoxScreen(name = "Root")
-
-@Parcelize
-class DecksScreen : DeckBoxScreen(name = "Decks()")
-
-@Parcelize
-class DeckPickerScreen : OverlayDeckBoxScreen<DeckPickerScreen.Response>(name = "DeckPicker()") {
-
-  sealed interface Response {
-    data class Deck(val deck: DeckModel) : Response
-    data object NewDeck : Response
-  }
-}
-
-@Parcelize
-data class DeckBuilderScreen(
-  val id: String,
-) : DeckBoxScreen(name = "DeckBuilder()") {
-  override val arguments get() = mapOf("id" to id)
-
-  @CommonIgnoredOnParcel
-  override val presentation = Presentation(hideBottomNav = true)
-}
-
-@Parcelize
-class BoosterPackScreen : DeckBoxScreen(name = "BoosterPack()")
+class RootScreen : BaseScreen(name = "Root")
 
 @Parcelize
 data class BoosterPackBuilderScreen(
   val id: String,
-) : DeckBoxScreen(name = "BoosterPackBuilder()") {
+) : BaseScreen(name = "BoosterPackBuilder()") {
   override val arguments get() = mapOf("id" to id)
 
   @CommonIgnoredOnParcel
@@ -52,7 +24,7 @@ data class BoosterPackBuilderScreen(
 }
 
 @Parcelize
-class BoosterPackPickerScreen : OverlayDeckBoxScreen<BoosterPackPickerScreen.Response>(
+class BoosterPackPickerScreen : OverlayScreen<BoosterPackPickerScreen.Response>(
   name = "BoosterPackPicker()",
 ) {
 
@@ -67,7 +39,7 @@ data class BrowseScreen(
   val deckId: String? = null,
   val packId: String? = null,
   val superType: SuperType? = null,
-) : DeckBoxScreen(name = "Browse()") {
+) : BaseScreen(name = "Browse()") {
   override val arguments
     get() = mapOf(
       "deckId" to deckId,
@@ -82,121 +54,12 @@ data class BrowseScreen(
 }
 
 @Parcelize
-class ExpansionsScreen : DeckBoxScreen(name = "Expansions()")
-
-@Parcelize
-class ExpansionDetailScreen(
-  val expansionId: String,
-) : DeckBoxScreen(name = "ExpansionDetail()") {
-  override val arguments get() = mapOf("expansionId" to expansionId)
-
-  /*
-   * This should push this screen during navigation into a sidePanel
-   * content navigator so it can be displayed side-by-side to the screen
-   * that pushed this one
-   */
-  @CommonIgnoredOnParcel
-  override val presentation = Presentation(isDetailScreen = true)
-}
-
-@Parcelize
-class CardCollectionEditorScreen(
-  val cardId: String,
-  val cardName: String,
-  val cardImageLarge: String,
-) : OverlayDeckBoxScreen<Unit>(name = "CardCollectionEditor()") {
-  constructor(
-    card: Card,
-  ) : this(card.id, card.name, card.image.large)
-
-  override val arguments
-    get() = mapOf(
-      "cardId" to cardId,
-      "cardName" to cardName,
-      "cardImageLarge" to cardImageLarge,
-    )
-}
-
-@Parcelize
-class CardDetailScreen(
-  val cardId: String,
-  val cardName: String,
-  val cardImageLarge: String? = null,
-  val deckId: String? = null,
-  val packId: String? = null,
-) : DeckBoxScreen(name = "CardDetail()") {
-  constructor(
-    card: Card,
-    deckId: String? = null,
-    packId: String? = null,
-  ) : this(card.id, card.name, card.image.large, deckId, packId)
-
-  override val arguments
-    get() = mapOf(
-      "cardId" to cardId,
-      "cardName" to cardName,
-      "cardImageLarge" to cardImageLarge,
-      "deckId" to deckId,
-      "packId" to packId,
-    )
-
-  @CommonIgnoredOnParcel
-  override val presentation = Presentation.Fullscreen
-}
-
-@Parcelize
-class CardDetailPagerScreen(
-  val pagedCards: PagedCards,
-) : DeckBoxScreen(name = "CardDetailPager()") {
-
-  @Parcelize
-  sealed class PagedCards : CommonParcelable {
-    data class AsList(
-      val initialCard: CardDetailScreen,
-      val cards: List<CardDetailScreen>,
-    ) : PagedCards()
-
-    data class AsDeck(
-      val initialCard: CardDetailScreen,
-      val deckId: String,
-    ) : PagedCards()
-
-    data class AsBoosterPack(
-      val initialCard: CardDetailScreen,
-      val packId: String,
-    ) : PagedCards()
-
-    data class AsExpansion(
-      val initialCard: CardDetailScreen,
-      val expansionId: ExpansionId,
-    ) : PagedCards()
-  }
-
-  override val arguments: Map<String, *>
-    get() = mapOf(
-      "pagedCards" to pagedCards,
-    )
-
-  @CommonIgnoredOnParcel
-  override val presentation: Presentation = Presentation.Fullscreen
-}
-
-sealed class ImportScreen(name: String) : DeckBoxScreen(name)
-
-@Parcelize
-class DeckTextImporterScreen : ImportScreen(name = "DeckTextImporter()") {
-
-  @CommonIgnoredOnParcel
-  override val presentation: Presentation = Presentation(hideBottomNav = true)
-}
-
-@Parcelize
-class SettingsScreen : DeckBoxScreen(name = "Settings()")
+class SettingsScreen : BaseScreen(name = "Settings()")
 
 //region Utility Screens
 
 @Parcelize
-data class UrlScreen(val url: String) : DeckBoxScreen(name = "UrlScreen()") {
+data class UrlScreen(val url: String) : BaseScreen(name = "UrlScreen()") {
   override val arguments get() = mapOf("url" to url)
 }
 
@@ -211,13 +74,19 @@ data class OverlayResultScreen<T>(
 
 //endregion
 
-abstract class OverlayDeckBoxScreen<ResponseT>(name: String) : DeckBoxScreen(name)
+/** A screen shown in an overlay that returns a [ResponseT] through [OverlayResultScreen]. */
+abstract class OverlayScreen<ResponseT>(name: String) : BaseScreen(name)
 
-abstract class DeckBoxScreen(val name: String) : ParcelableScreen {
+/** The class that every other screen extends. A key that only one feature owns goes in that feature's `api` module. */
+abstract class BaseScreen(val name: String) : ParcelableScreen {
   open val arguments: Map<String, *>? = null
   open val presentation: Presentation = Presentation()
 }
 
+/**
+ * How a screen is presented: whether to hide the bottom navigation (if there is any), and whether the screen can be
+ * shown as a detail screen, beside the one that opened it.
+ */
 data class Presentation(
   val hideBottomNav: Boolean = false,
   val isDetailScreen: Boolean = false,

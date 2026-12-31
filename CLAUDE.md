@@ -50,7 +50,7 @@ The project is in the middle of a large modernization, tracked in [#388](https:/
 
 ## Current state
 
-Phase 1 progress: #392 to #410 and #412 are done. #409 was hop 4: every library is at Campfire's version. #410 moved the entry points to `app/`. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
+Phase 1 progress: #392 to #410, #412 and #413 are done. #409 was hop 4: every library is at Campfire's version. #410 moved the entry points to `app/`. The rest is tracked in [#417](https://github.com/r0adkll/DeckBox/issues/417).
 
 ### Commands
 
@@ -99,7 +99,7 @@ Known problems with these commands:
 | Compose Multiplatform | 1.13.0 and Material 3 1.13.0 (its own catalog version, since the two can be released apart), with the `org.jetbrains.kotlin.plugin.compose` compiler plugin. `compose-stability.conf` lists the model classes the compiler treats as stable |
 | JDK toolchain | 21 |
 | Android SDK | compile 37.1, target 36, min 31. Gradle downloads the platform if it is missing |
-| Presentation | Circuit 0.40.0. Screens extend `DeckBoxScreen`, which is a `ParcelableScreen`; Circuit throws when it saves a screen or result that is not one. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
+| Presentation | Circuit 0.40.0. Screens extend `BaseScreen`, which is a `ParcelableScreen`; Circuit throws when it saves a screen or result that is not one. A screen below the top of the back stack is not composed, so its state must be saveable or retained to survive |
 | Paging | AndroidX Paging 3.5.3 (multiplatform) |
 | Dates | kotlinx-datetime 0.9.1-0.6.x-compat, with `Instant` and `Clock` from `kotlin.time` |
 | DI | Metro 1.6.1, a compiler plugin that also generates the Circuit factories. See "Dependency injection" below |
@@ -148,7 +148,9 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `api` holds interfaces, `impl` holds implementations, `ui` holds Circuit presenters and UIs. The `public` modules were renamed to `api` in #421.
 - Every feature also has a `test` module with hand-written fakes of its `api` interfaces. Only test source sets may depend on `test` modules.
 - `:features:decks:public-ui` keeps its module name and holds the package `app.deckbox.features.decks.api.ui`.
-- All Circuit screen keys live in one file in `:common:screens`.
+- A Circuit screen key lives in the `api` module of the feature that owns it, in the `screen` package. `Screens.kt` in `:common:screens` holds the base classes and the cross-feature keys: `RootScreen`, `UrlScreen` and `OverlayResultScreen`, which no feature owns; `BrowseScreen` and `SettingsScreen`, whose modules have no `api`; and `BoosterPackBuilderScreen` and `BoosterPackPickerScreen`, because `:features:decks:ui` opens them and does not otherwise depend on `:features:boosterpacks:api`.
+- A module with screen keys applies `app.deckbox.android.library` and `app.deckbox.parcelize`. Without an Android target its keys would not be `Parcelable`, and Circuit would throw when it saves them.
+- `.idea/fileTemplates` has "Circuit Screen" and "Store Object" templates, which Android Studio lists in its New menu. The Circuit one imports its key from `:common:screens`; change that to the feature's `api` package.
 - A new `impl` or `ui` module is added to `app/common/build.gradle.kts`.
 - The code in `:app:common`, and the desktop and iOS graphs, keep the package `app.deckbox.shared` from the old `:shared` module.
 - `:app:desktop` is not multiplatform, so its test task is `test`. Its build file adds a `jvmTest` alias, so `./gradlew jvmTest` runs the desktop graph tests too.
@@ -214,7 +216,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 
 The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
-- `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
+- `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
 - `ui`: Circuit presenters and UIs. Depends on `:api` modules, never on `:impl`.
 - `test`: hand-written fakes and fixtures. No mocking library.

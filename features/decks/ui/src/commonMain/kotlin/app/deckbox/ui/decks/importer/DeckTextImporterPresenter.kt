@@ -16,9 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
-import app.deckbox.common.screens.CardDetailScreen
-import app.deckbox.common.screens.DeckBuilderScreen
-import app.deckbox.common.screens.DeckTextImporterScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
@@ -27,10 +24,13 @@ import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.SuperType
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.DeckRepository
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
+import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.ui.decks.importer.util.addStyleCardSpec
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
