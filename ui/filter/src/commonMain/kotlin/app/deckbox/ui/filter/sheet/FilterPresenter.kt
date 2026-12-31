@@ -44,37 +44,46 @@ class FilterPresenter {
 
     return FilterUiState(
       groups = groups,
+      isOpen = current.appliedWhileOpen != null,
       filter = current.filter,
+      applied = current.appliedWhileOpen ?: current.filter,
       expansionCleared = current.expansionCleared,
     ) { event ->
       val latest = saved.inLanguage(language, expansionFields)
       saved = when (event) {
+        FilterUiEvent.Open -> latest.copy(appliedWhileOpen = latest.appliedWhileOpen ?: latest.filter)
+        FilterUiEvent.Close -> latest.copy(appliedWhileOpen = null)
         is FilterUiEvent.Select -> latest.copy(
           filter = latest.filter.select(event.fieldId, event.selection),
           expansionCleared = latest.expansionCleared && event.fieldId !in expansionFields,
         )
-        FilterUiEvent.Clear -> SavedFilter(language)
+        FilterUiEvent.Clear -> latest.copy(filter = SearchFilter(), expansionCleared = false)
         FilterUiEvent.ExpansionNoticeShown -> latest.copy(expansionCleared = false)
       }
     }
   }
 }
 
-/** @property language the one that [filter] was made in */
+/**
+ * @property language the one that [filter] was made in
+ * @property appliedWhileOpen the filter from before the sheet was opened. Null while it is closed
+ */
 @Serializable
 internal data class SavedFilter(
   val language: String,
   val filter: SearchFilter = SearchFilter(),
   val expansionCleared: Boolean = false,
+  val appliedWhileOpen: SearchFilter? = null,
 ) {
 
   fun inLanguage(language: String, expansionFields: Set<String>): SavedFilter {
     if (language == this.language) return this
     val kept = filter.selections - expansionFields
-    return SavedFilter(
+    return copy(
       language = language,
       filter = SearchFilter(kept),
       expansionCleared = expansionCleared || kept.size < filter.selections.size,
+      appliedWhileOpen = appliedWhileOpen?.let { SearchFilter(it.selections - expansionFields) },
     )
   }
 

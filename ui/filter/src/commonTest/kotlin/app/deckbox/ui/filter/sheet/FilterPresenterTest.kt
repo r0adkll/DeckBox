@@ -167,6 +167,48 @@ class FilterPresenterTest {
     }
   }
 
+  @Test
+  fun anOpenSheetAppliesNothingUntilItIsClosed() = testPresenter {
+    val hp = filterOf(PokemonFieldIds.HP to Range(min = 60.0))
+    val closed = settled()
+    assertThat(closed.isOpen).isFalse()
+    closed.eventSink(FilterUiEvent.Open)
+    settled().eventSink(FilterUiEvent.Select(PokemonFieldIds.HP, Range(min = 60.0)))
+
+    val open = settled()
+    assertThat(open.isOpen).isTrue()
+    assertThat(open.filter).isEqualTo(hp)
+    assertThat(open.applied).isEqualTo(SearchFilter())
+
+    open.eventSink(FilterUiEvent.Close)
+    val applied = settled()
+    assertThat(applied.isOpen).isFalse()
+    assertThat(applied.applied).isEqualTo(hp)
+
+    applied.eventSink(FilterUiEvent.Open)
+    settled().eventSink(FilterUiEvent.Clear)
+    val cleared = settled()
+    assertThat(cleared.isOpen).isTrue()
+    assertThat(cleared.filter).isEqualTo(SearchFilter())
+    assertThat(cleared.applied).isEqualTo(hp)
+  }
+
+  @Test
+  fun aLanguageChangeAlsoClearsTheAppliedExpansionOfAnOpenSheet() = testPresenter {
+    val state = settled()
+    (everyKind + expansionFilter).forEach { (field, selection) ->
+      state.eventSink(FilterUiEvent.Select(field, selection))
+    }
+    state.eventSink(FilterUiEvent.Open)
+    settled()
+
+    switchToJapanese()
+
+    val changed = awaitItem()
+    assertThat(changed.isOpen).isTrue()
+    assertThat(changed.applied).isEqualTo(SearchFilter(everyKind))
+  }
+
   private var saved: Map<String, List<Any?>>? = null
 
   private fun switchToJapanese() {

@@ -21,6 +21,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Pokémon's symbols, card attributes and wording for those screens, with Japanese card text shown in English where it is translated. The app does not use them yet.
 - The user database for the multi-game card model (`:data:db:user`): decks, booster packs, the collection and favorites, with a snapshot of every card in them. Nothing uses it yet.
 - The logic of a filter sheet that is built from a game's search fields: selections kept in saved state, the search they make and filtering of loaded cards. The app does not use it yet.
+- The filter sheet itself, with chips, symbols, number ranges, text and searchable lists. It works with the keyboard alone. The app does not use it yet.
 - The mappers between the backend's card data, the downloaded card database and the multi-game card model (`:data:db:mapping`). Prices missing from a response never replace stored ones. The app does not use them yet.
 - A repository for the expansions of every game, on top of the downloaded card database. It shows stored data at once and keeps it when a request fails. The app does not use it yet.
 
