@@ -149,7 +149,7 @@ jobs:
       - name: Report memory use
         if: always()
         run: |
-          awk 'NR==1||$1<a{a=$1} $2>s{s=$2} END{print "Lowest available memory: " a " MiB. Peak swap used: " s " MiB."}' "$RUNNER_TEMP/memory.log"
+          awk 'NR==1||$1<a{a=$1} $2>s{s=$2} END{s+=0; print "Lowest available memory: " a " MiB. Peak swap used: " s " MiB."}' "$RUNNER_TEMP/memory.log"
           free -m
           ps -eo rss,pid,comm --sort=-rss | head -n 8
           sudo dmesg | grep -iE 'out of memory|oom-kill' | tail || true
