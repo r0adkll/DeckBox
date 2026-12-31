@@ -3,7 +3,20 @@
 
 package app.deckbox.backend.server
 
-/** A placeholder, so the module has something to build and run. It starts no server yet. */
+import app.deckbox.backend.server.config.ConfigurationException
+import app.deckbox.backend.server.config.ServerConfig
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import kotlin.system.exitProcess
+
 fun main() {
-  println("DeckBox server: nothing to serve yet")
+  val config = try {
+    ServerConfig.fromEnvironment(System.getenv())
+  } catch (e: ConfigurationException) {
+    System.err.println("DeckBox server cannot start: ${e.message}")
+    exitProcess(1)
+  }
+
+  embeddedServer(Netty, host = config.host, port = config.port) { deckBoxModule(config) }
+    .start(wait = true)
 }
