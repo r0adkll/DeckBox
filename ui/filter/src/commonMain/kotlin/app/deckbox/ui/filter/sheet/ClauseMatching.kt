@@ -48,5 +48,5 @@ private fun Card.numberValues(fieldId: String): List<Double> = when (val attribu
   CardAttributes.Unreadable -> emptyList()
 }.mapNotNull { it?.toDouble() }
 
-// GAP: no design says which number a printed damage such as `40+` or `30×` has. The mapper (#428) must agree with this.
+// Printed damage filters by its leading digits: `40+` is 40 and `30×` is 30. The mapper (#428) follows the same rule.
 private fun String.leadingNumber(): Int? = takeWhile { it in '0'..'9' }.toIntOrNull()

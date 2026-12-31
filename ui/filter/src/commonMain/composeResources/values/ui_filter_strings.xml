@@ -3,4 +3,26 @@
   <string name="less_than_equal">Less than or equal to %1$d</string>
   <string name="greater_than">Greater than %1$d</string>
   <string name="greater_than_equal">Greater than or equal to %1$d</string>
+
+  <!-- The filter sheet -->
+  <string name="sheet_title">Filters</string>
+  <string name="sheet_clear_all">Clear all</string>
+  <string name="sheet_show_results">Show results</string>
+  <string name="sheet_group_more">More</string>
+  <string name="sheet_expansion_cleared">Expansion filter cleared: expansions differ by language</string>
+  <string name="sheet_any">Any</string>
+  <string name="sheet_selected_count">%1$d selected</string>
+  <string name="sheet_range_between">%1$s to %2$s</string>
+  <string name="sheet_range_at_least">%1$s or more</string>
+  <string name="sheet_range_at_most">%1$s or less</string>
+  <string name="sheet_range_minimum_short">Min</string>
+  <string name="sheet_range_maximum_short">Max</string>
+  <!-- Read out for the two number fields of a filter -->
+  <string name="sheet_range_minimum">%1$s, minimum</string>
+  <string name="sheet_range_maximum">%1$s, maximum</string>
+  <string name="sheet_text_placeholder">Contains…</string>
+  <string name="sheet_list_back">Back to filters</string>
+  <string name="sheet_list_clear">Clear</string>
+  <string name="sheet_list_search">Search</string>
+  <string name="sheet_list_no_matches">No matches</string>
 </resources>

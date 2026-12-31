@@ -8,6 +8,7 @@ kotlin {
     commonMain {
       dependencies {
         api(projects.games.api)
+        implementation(projects.games.publicUi)
         implementation(projects.features.cards.api)
         implementation(projects.features.expansions.api)
       }
@@ -21,6 +22,11 @@ kotlin {
     }
 
     jvmTest {
+      dependencies {
+        implementation(libs.compose.ui.test)
+        implementation(projects.games.pokemon.ui)
+      }
+
       // The query fixtures shared with the backend and direct mode. See the contract module's build file.
       resources.srcDir(rootProject.layout.projectDirectory.dir("backend/contract/src/queryFixtures/resources"))
     }
