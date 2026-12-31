@@ -36,7 +36,7 @@
 
 ## Amendment 3 (2026-12-31): labels with arguments, and the suggested card in a tip
 
-**Proposed, awaiting maintainer approval.** Building the presentation data (#476, PR #564) showed that a label could not carry a name, and that `DeckTip` had lost the card today's energy tip suggests. The maintainer decided both, and the smaller points below, on 2026-12-31 (round 14). `:games:api` and `:games:pokemon:impl` are merged with the old shapes, and no screen uses them yet.
+**Proposed, awaiting maintainer approval.** Building the presentation data (#476, PR #564) showed that a label could not carry a name, and that `DeckTip` had lost the card today's energy tip suggests. The maintainer decided both, and the points marked "Maintainer decision" below, on 2026-12-31 (round 14). The rest is proposed here. `:games:api` and `:games:pokemon:impl` are merged with the old shapes, and no screen uses them yet.
 
 | # | Where | Change | Why |
 |---|---|---|---|
@@ -44,7 +44,7 @@
 | A2 | Section 3 ("Tips") | A tip's one label resolves to a title, lines of advice and a button text. | Maintainer decision (P5). Today's tips have all three. |
 | A3 | Section 3 ("Tips"), Appendix A | `DeckTip` gains `suggestion`: a `CardKey` and a count. | Maintainer decision (P4). Today's empty-energy tip suggests a basic Energy and how many to add. |
 | A4 | Section 3 ("Deck sections") | An evolution line with a missing middle stage is shown as separate single cards. | Maintainer decision (P3). Showing the cards apart makes the gap visible. |
-| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, with a counter only when there are any. Expansions with no series go under an "Other" heading, last. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. |
+| A5 | Section 3 ("Deck sections", "Expansion groups"), Appendix A | Cards with an unknown supertype go in an "Other" section, with a counter only when there are any. Expansions with no series go under an "Other" heading, last. | Maintainer decision (P6). They were listed under Pokémon, and under an empty title. The counter and the group's place are proposed here. |
 | A6 | Section 2, "Deck checks"; Appendix D | Format legality is a later rule (#565). While a game has no legality data, or a deck has no format, the check shows one note for the deck and lists no cards. Once there are data, a card whose legality is not known is "could not be checked", never legal. | Maintainer decision (P1), narrowed as described below. |
 | A7 | Section 3 ("Deck tags") | The contents are checked once per format, and there is no format tag without legality data. | "The computed check against the game's formats" did not say how, and a deck has at most one format of its own. |
 | A8 | Section 2, "Deck text export"; Appendix A | `DeckSection` gains `exportName`, the plain heading for deck text. | `GameUi.label` is `@Composable`, and export is not. |
