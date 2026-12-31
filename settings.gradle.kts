@@ -88,5 +88,9 @@ include(
 include(
   ":backend:contract",
 )
+include(
+  ":games:api",
+  ":games:pokemon:impl",
+)
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

@@ -2,8 +2,10 @@ package app.deckbox.shared.di
 
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
+import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.GrandFatherTime
+import app.deckbox.games.api.GameDefinition
 import app.deckbox.shared.initializer.AppInitializers
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -17,6 +19,9 @@ interface CoreComponent {
 
   val initializers: AppInitializers
   val userComponentManager: UserComponentManager
+
+  /** The games this build supports. Nothing injects them until the switch-over (#440). */
+  val gameDefinitions: Map<Game, GameDefinition>
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @SingleIn(AppScope::class)

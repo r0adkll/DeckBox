@@ -18,6 +18,8 @@ import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.screens.RootScreen
 import app.deckbox.common.screens.SettingsScreen
 import app.deckbox.common.screens.UrlScreen
+import app.deckbox.core.games.Game
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -36,7 +38,7 @@ import kotlin.test.Test
 /**
  * Smoke test for the desktop object graph: every screen must resolve a presenter and a UI.
  *
- * Only [createDesktopCircuit] touches the DI framework.
+ * Only `DesktopTestGraph.kt` touches the DI framework.
  */
 class DesktopGraphTest {
 
@@ -121,6 +123,13 @@ class DesktopGraphTest {
     routedScreens.forEach { circuit.presenter(it, Navigator.NoOp) }
 
     assertThat(databaseFile.isFile).isTrue()
+  }
+
+  @Test
+  fun everySupportedGameHasADefinition() {
+    val definitions = createDesktopGameDefinitions(databaseFile)
+
+    assertThat(definitions).isEqualTo(mapOf(Game.Pokemon to PokemonGameDefinition))
   }
 
   @Test

@@ -123,7 +123,9 @@ Targets: Android, JVM desktop, iosArm64, iosSimulatorArm64.
 :data:db                        SQLDelight schema, adapters, mappers
 :features:{name}:{api,impl,ui}
 :ui:{browse,filter,settings}
-:backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} use it so far
+:games:api                      GameDefinition, deck rules' types, filter presentation (designs 0001 and 0006)
+:games:pokemon:impl             Pokémon's definition and deck rules; only :shared depends on it, no feature yet
+:backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far
 :thirdparty:shimmer             vendored
 ```
 
@@ -151,6 +153,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `AppInitializers.initialize()` creates the `UserComponent` with `UserSession.Anonymous` before anything else runs, and `UserComponentManager` keeps it in `ComponentHolder`. Entry points get their component with `ComponentHolder.component<ActivityComponent.Factory>()`.
 - Favorites are still app-scoped, because they are part of `CardRepository` and `CardDao`. Design 0001 moves them.
 - `@CircuitInject(XScreen::class, UiScope::class)` goes on both the presenter and the UI function. Presenters are plain `@Inject` classes: the screen and `Navigator` are ordinary constructor parameters.
+- Each game contributes its `GameDefinition` into a `Map<Game, GameDefinition>` in `AppScope` with `@ContributesIntoMap` and `@GameKey`. The `:games:api` and `:games:<game>:impl` build files turn Metro's Circuit code generation off, because it adds the Compose runtime.
 - Other assisted injection uses `@AssistedInject` and an `@AssistedFactory fun interface`. Metro reads `() -> T` as a provider and does not tell typealiases apart, so never bind a function typealias.
 - `./gradlew :shared:compileKotlinJvm -Pdeckbox.metro.reports=true --rerun` writes the graph to `shared/build/reports/metro`.
 
@@ -158,7 +161,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 
 - **Pokémon is assumed everywhere.** The `Card` model, the `cards` table, deck validation rules, filters and UI components have no concept of a game. Do not try to generalize them piecemeal; the multi-game model is an accepted design (`docs/design/0001-multi-game-card-model.md`) that Phase 3 builds as new modules.
 - **The database has no migrations.** The desktop app keeps its database in the OS application-data directory (`DeckBox/deckbox.db`); tests give the graph a temporary file instead.
-- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
+- **There are few tests**: model tests in `:core`, card query tests in `:features:cards:api`, deck rule and import/export tests in `:features:decks:impl`, tests of the new deck rules in `:games:api` and `:games:pokemon:impl`, network client tests in `:data:network:impl`, a DI graph smoke test in `:shared`, and persistence tests built on `testDb { }` in `:data:db` and the `decks`, `boosterpacks`, `collection` and `cards` `impl` modules. The persistence tests record behaviour as it is: names starting with `currentBehaviour_` or `knownHazard_` pin something that looks wrong, and `_foreignKeysOn_android` / `_foreignKeysOff_iosAndDesktop` mark platform differences. Tests use kotlin-test and assertk; `:common:test` and the `test-common`, `test-impl` and `test-ui` catalog bundles are the shared stack.
 - **`tournament` and `playtest` are gone.** They were removed from the build in #420 and stay in git history. `:ui:settings` is a mock; design 0005 replaces it.
 - **Known bugs** are listed in `docs/research/deckbox-inventory-2026-12.md`. Check there before diagnosing odd behaviour in the data layer.
 
@@ -191,7 +194,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:*`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:data:db:{catalog,user,mapping}`, `:games:public-ui`, `:games:<game>:ui`, `:games:test`, `:backend:{scrydex,server}`, `:features:settings:*`, `:features:userdata:*`, `:infra:secrets` and `:ui:pricing` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.
