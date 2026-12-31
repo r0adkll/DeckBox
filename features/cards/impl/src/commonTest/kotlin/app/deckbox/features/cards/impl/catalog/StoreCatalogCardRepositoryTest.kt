@@ -7,6 +7,7 @@ import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
 import app.deckbox.db.mapping.toCard
@@ -31,7 +32,9 @@ import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -302,6 +305,72 @@ class StoreCatalogCardRepositoryTest {
     assertThat(after.card).isEqualTo(before.card.copy(headline_price = 12.0))
     assertThat(after.variants.single().graded_prices).isNotNull()
     assertThat(after.variants.single().prices_fetched_at).isEqualTo(now)
+  }
+
+  @Test
+  fun onlyPricesThatAreMissingOrStaleWantARefresh() = repositoryTest(CatalogMode.Backend) { repository, dao ->
+    api.answerBatches(time)
+    val cards = listOf(
+      card(1, market = 1.0, pricedAt = now),
+      card(2, market = 1.0, pricedAt = now - 24.hours),
+      card(3, market = 1.0, pricedAt = now - 24.hours, refreshNotBefore = now + 1.hours),
+      card(4),
+      // Fetched, and there are none
+      card(5, market = null, pricedAt = now),
+    )
+    dao.saveCards(cards.toCatalogCards(now))
+    val keys = (1..6).map { key(it) }
+
+    assertThat(repository.observePriceRefresh(keys).first()).isEqualTo(PriceRefresh.Automatic)
+    assertThat(repository.observePriceRefresh(listOf(key(1), key(3), key(5))).first()).isEqualTo(PriceRefresh.None)
+    assertThat(repository.observePriceRefresh(emptyList()).first()).isEqualTo(PriceRefresh.None)
+    assertThat(api.calls).isEmpty()
+
+    assertThat(repository.refreshPrices(keys).isSuccess).isTrue()
+    assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf("base1-2", "base1-4", "base1-6")))
+    assertThat(repository.observePriceRefresh(keys).first()).isEqualTo(PriceRefresh.None)
+
+    assertThat(repository.refreshPrices(keys).isSuccess).isTrue()
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
+  fun directModeOffersTheRefreshOfStalePricesAtOneCreditForEachCall() =
+    repositoryTest(CatalogMode.Direct) { repository, dao ->
+      api.answerBatches(time)
+      val english = (1..101).map { key(it) }
+      val japanese = listOf(key(1, "ja"))
+      // The time that the backend's prices follow does not hold back what the user asks for
+      val cards = (1..101).map { card(it, market = 1.0, pricedAt = now, refreshNotBefore = now + 72.hours) }
+      dao.saveCards((cards + card(1, market = 1.0, pricedAt = now, language = "ja")).toCatalogCards(now))
+
+      assertThat(repository.observePriceRefresh(english + japanese).first()).isEqualTo(PriceRefresh.None)
+      time.pass(24.hours)
+      assertThat(repository.observePriceRefresh(english + japanese).first())
+        .isEqualTo(PriceRefresh.OnRequest(credits = 3))
+      assertThat(repository.observePriceRefresh(english.take(100)).first())
+        .isEqualTo(PriceRefresh.OnRequest(credits = 1))
+      assertThat(api.calls).isEmpty()
+
+      assertThat(repository.refreshPrices(english + japanese).isSuccess).isTrue()
+      assertThat(api.calls.size).isEqualTo(3)
+    }
+
+  @Test
+  fun aSecondPriceRefreshWaitsForTheFirstAndMakesNoCall() = repositoryTest { repository, dao ->
+    dao.saveCards(listOf(card(4)).toCatalogCards(now))
+    val answer = CompletableDeferred<Unit>()
+    api.onGetPrices = { call ->
+      answer.await()
+      Result.success(prices(call.ids, market = 2.0, at = now))
+    }
+
+    val refreshes = List(2) { async { repository.refreshPrices(listOf(key(4))) } }
+    runCurrent()
+    answer.complete(Unit)
+
+    assertThat(refreshes.map { it.await().isSuccess }).containsExactly(true, true)
+    assertThat(api.calls.size).isEqualTo(1)
   }
 
   @Test

@@ -5,6 +5,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.pricing.PriceRefresh
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -48,6 +49,17 @@ interface CatalogCardRepository {
    * cards, which has raw prices only. A card that the last response called unknown does not count as one of the others.
    */
   suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit>
+
+  /** Whether the prices of [keys] want a refresh, judged when what is stored of them changes. Never makes a request. */
+  fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh>
+
+  /**
+   * Fetches the prices of those of [keys] whose prices were never fetched or are stale, together, as [refresh] does. If
+   * there are none it makes no request. In direct mode call it only when the user asked.
+   *
+   * One runs at a time. A second for the same cards waits, and then finds nothing left to fetch.
+   */
+  suspend fun refreshPrices(keys: List<CardKey>): Result<Unit>
 
   /**
    * The cards of [listing], a page of 100 at a time, as the user scrolls.

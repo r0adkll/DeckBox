@@ -7,6 +7,7 @@ import app.deckbox.core.di.UserScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Stacked
 import app.deckbox.core.model.stack
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
@@ -24,7 +25,9 @@ import app.deckbox.db.user.toCard
 import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.observePriceRefresh
 import app.deckbox.features.cards.api.catalog.observeValue
+import app.deckbox.features.cards.api.catalog.refreshPrices
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -86,6 +89,10 @@ class DatabaseUserBoosterPackRepository(
 
   override fun observeValue(id: String): Flow<Valuation> =
     catalog.observeValue(observeCards(id), now = fatherTime::nowInstant)
+
+  override fun observePriceRefresh(id: String): Flow<PriceRefresh> = catalog.observePriceRefresh(observeCards(id))
+
+  override suspend fun refreshPrices(id: String): Result<Unit> = catalog.refreshPrices(observeCards(id))
 
   override fun createDraft(game: Game): String {
     val id = newId()

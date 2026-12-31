@@ -6,6 +6,7 @@ import app.deckbox.core.decks.Deck
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Stacked
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.games.api.Validation
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The user's decks of every game. Design 0001, sections 5.2 and 5.3. Nothing uses it until the switch-over (#440).
  *
- * It reads the snapshots in the user database, so a deck opens without the catalog. Nothing here makes a request.
+ * It reads the snapshots in the user database, so a deck opens without the catalog. Only [refreshPrices] makes a
+ * request.
  *
  * A write returns once it is stored, and is carried out even if the caller is cancelled. One that arrives while the
  * user's data is being deleted fails and is not retried. A write that changes nothing, or to a deck that is neither
@@ -46,6 +48,22 @@ interface UserDeckRepository {
    * loaded.
    */
   fun observeValue(deckId: String): Flow<Valuation>
+
+  /**
+   * Whether the prices behind [observeValue] want a refresh, and in direct mode what it costs. Never makes a request.
+   *
+   * A builder reads it when it opens, and calls [refreshPrices] by itself only for [PriceRefresh.Automatic].
+   */
+  fun observePriceRefresh(deckId: String): Flow<PriceRefresh>
+
+  /**
+   * Fetches the prices that were never fetched or are stale, with one request for every 100 cards of a language and
+   * never card by card. [observeValue] follows as they are stored. If it fails, the stored prices stay.
+   *
+   * It makes no request if [observePriceRefresh] is [PriceRefresh.None]. In direct mode call it only when the user
+   * asked.
+   */
+  suspend fun refreshPrices(deckId: String): Result<Unit>
 
   /**
    * Starts a deck and returns its id. It is kept in memory, and stored by the first change to it, so that opening the

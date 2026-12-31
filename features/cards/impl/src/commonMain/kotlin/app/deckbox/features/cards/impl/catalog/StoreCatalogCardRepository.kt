@@ -13,6 +13,7 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.logging.bark
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -69,6 +72,8 @@ class StoreCatalogCardRepository(
   /** The cards that the last response about them called missing. Kept in memory: a new process asks once more. */
   private val unknown = MutableStateFlow(emptySet<CardKey>())
 
+  private val priceRefreshes = Mutex()
+
   override val fetchedCards: Flow<List<CardKey>> = dao.savedCards
 
   override fun observeCard(key: CardKey): Flow<StoredCard> = cards.observe(key)
@@ -77,16 +82,38 @@ class StoreCatalogCardRepository(
     dao.observeCards(keys).map { cards -> cards.mapNotNull { it.toStoredCard(mode) } }
 
   override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
-    val batches = keys.distinct()
-      .groupBy { it.game to it.language }
-      .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
-    for (batch in batches) {
+    for (batch in keys.toBatches()) {
       // A card that does not exist is never stored, and must not keep graded prices from the others
       val pricesOnly = withPrices && areStoredAndCurrent(batch - unknown.value)
       val result = if (pricesOnly) fetchPrices(batch) else fetchCards(batch)
       if (result.isFailure) return result
     }
     return Result.success(Unit)
+  }
+
+  private fun List<CardKey>.toBatches(): List<List<CardKey>> = distinct()
+    .groupBy { it.game to it.language }
+    .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
+
+  override fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh> = observeKeysThatWantPrices(keys)
+    .map { wanted ->
+      when {
+        wanted.isEmpty() -> PriceRefresh.None
+        mode == CatalogMode.Backend -> PriceRefresh.Automatic
+        // One credit for each batch call. Design 0002, "Direct mode"
+        else -> PriceRefresh.OnRequest(credits = wanted.toBatches().size)
+      }
+    }
+    .distinctUntilChanged()
+
+  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = priceRefreshes.withLock {
+    refresh(observeKeysThatWantPrices(keys).first(), withPrices = true)
+  }
+
+  /** In backend mode a price is not stale before the backend can have a newer one. See [toStoredCard]. */
+  private fun observeKeysThatWantPrices(keys: List<CardKey>): Flow<List<CardKey>> = observeCards(keys).map { stored ->
+    val now = fatherTime.nowInstant()
+    keys - stored.filterNot { it.wantsPrices(now) }.map { it.card.key }.toSet()
   }
 
   private suspend fun areStoredAndCurrent(keys: List<CardKey>): Boolean {

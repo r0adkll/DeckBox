@@ -5,6 +5,7 @@ import app.deckbox.core.cards.CardKey
 import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Stacked
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
@@ -30,6 +31,19 @@ class FakeUserBoosterPackRepository : UserBoosterPackRepository {
   /** Null until a test sets it, so that nothing is emitted. */
   val value = MutableStateFlow<Valuation?>(null)
   override fun observeValue(id: String): Flow<Valuation> = value.filterNotNull()
+
+  val priceRefresh = MutableStateFlow<PriceRefresh>(PriceRefresh.None)
+  override fun observePriceRefresh(id: String): Flow<PriceRefresh> = priceRefresh
+
+  /** Can suspend, to keep the refresh running. What it changes, such as [value], a test sets in here. */
+  var onRefreshPrices: suspend (String) -> Result<Unit> = { Result.success(Unit) }
+
+  /** The packs whose prices were asked for. */
+  val priceRefreshes = mutableListOf<String>()
+  override suspend fun refreshPrices(id: String): Result<Unit> {
+    priceRefreshes += id
+    return onRefreshPrices(id)
+  }
 
   val invocations = mutableListOf<Invocation>()
 
