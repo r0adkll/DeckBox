@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.widgets.AdaptiveExpandedThreshold
 import app.deckbox.common.compose.widgets.CardCounts
 import app.deckbox.common.compose.widgets.DefaultEmptyView
@@ -65,6 +66,9 @@ internal fun Browse(
     ) {
       val focusManager = LocalFocusManager.current
       var filterState by remember { mutableStateOf(FilterState.HIDDEN) }
+      PlatformBackHandler(enabled = filterState == FilterState.VISIBLE) {
+        filterState = FilterState.HIDDEN
+      }
 
       SearchBarWithFilter(
         filterState = filterState,
