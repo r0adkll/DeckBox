@@ -31,7 +31,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The iOS app now requires iOS 17.5 or newer
 - Each feature's `api` module now holds its own screen keys, which extend `BaseScreen`. Saved navigation state from earlier builds cannot be restored.
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
-- Settings is a new screen, which shows only the app version until its first settings arrive. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
+- Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 
 ### Deprecated
 
@@ -43,6 +43,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme
 - The Android app no longer crashes on the first successful API response
 - The iOS app no longer crashes at launch

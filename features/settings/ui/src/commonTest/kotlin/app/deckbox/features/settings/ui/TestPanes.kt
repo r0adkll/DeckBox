@@ -10,7 +10,7 @@ import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.setting_theme_dark
 import deckbox.features.settings.ui.generated.resources.setting_theme_light
 
-/** Stand-ins until there are real panes, titled "Light" and "Dark" after two strings that the module has. */
+/** Stand-ins that do not depend on which panes the app has, titled "Light" and "Dark" after two strings that the module has. */
 internal val LightPane = SettingsPane(Page.Games, Res.string.setting_theme_light, Icons.Rounded.Settings)
 internal val DarkPane = SettingsPane(Page.Scrydex, Res.string.setting_theme_dark, Icons.Rounded.Settings)
 
