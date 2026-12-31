@@ -11,8 +11,8 @@ interface CatalogDatabaseCleaner {
    *
    * Cancel catalog requests first, or a response that arrives late is stored in the new file.
    *
-   * @throws Exception if the file could not be deleted or a new one opened. The database stays usable, and the clear
-   * can be tried again.
+   * @throws Exception if the database stayed in use for ten seconds, or its file could not be deleted or a new one
+   * opened. The database stays usable, and the clear can be tried again.
    */
   suspend fun clear()
 }

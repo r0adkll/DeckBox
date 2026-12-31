@@ -22,7 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * The file is opened on first use, and that is when the files of other versions are deleted.
  *
- * Statements and transactions are counted while they run, and [clear] waits for the count to reach zero. New ones are
+ * Statements and transactions are counted while they run, and [clear] waits until there are none. New ones are
  * let in during that wait: a running transaction or cursor may need them to finish. They are held back only while the
  * file is being replaced.
  */
@@ -34,12 +34,13 @@ internal class CatalogDriver(
 
   /** One opening of the file. */
   private class Session(val driver: SqlDriver) {
-    var running = 0
+    var statements = 0
+    var transactions = 0
   }
 
   private val fileName = catalogFileName(version)
 
-  /** Guards [session], its count and [listeners]. */
+  /** Guards [session], its counts and [listeners]. */
   private val lock = reentrantLock()
   private var session: Session? = null
 
@@ -49,26 +50,27 @@ internal class CatalogDriver(
   /**
    * Deletes the file with everything in it, opens a new one, and notifies every query that is being observed.
    *
-   * Work that is still running after [drainLimit] is cut off and fails. That also covers a transaction whose commit
-   * failed, for example on a full disk: SQLDelight does not report its end.
+   * A transaction that is open but idle after [drainLimit] is abandoned. SQLDelight does not report the end of one
+   * whose commit failed, for example on a full disk, so waiting longer could be waiting for ever. A statement always
+   * ends, and closing the file under one is not safe, so one that is still running then is a failure.
    *
-   * @throws Exception if the file could not be deleted or a new one opened. The database stays usable, with its rows
-   * if they are still there.
+   * @throws Exception if a statement did not end in time, or the file could not be deleted or a new one opened. The
+   * database stays usable, with its rows if they are still there.
    */
   suspend fun clear() {
     try {
       withTimeoutOrNull(drainLimit) {
-        while (!replaceFile(force = false)) delay(DRAIN_POLL)
-      } ?: replaceFile(force = true)
+        while (!replaceFile(abandonTransactions = false)) delay(DRAIN_POLL)
+      } ?: check(replaceFile(abandonTransactions = true)) { "The catalog database is still in use" }
     } finally {
       notify(lock.withLock { listeners.values.flatten() })
     }
   }
 
-  /** Returns false, having done nothing, if something is running and [force] is false. */
-  private fun replaceFile(force: Boolean): Boolean = lock.withLock {
+  /** Returns false, having done nothing, if the file is in use. */
+  private fun replaceFile(abandonTransactions: Boolean): Boolean = lock.withLock {
     val old = session
-    if (old != null && old.running > 0 && !force) return@withLock false
+    if (old != null && (old.statements > 0 || (old.transactions > 0 && !abandonTransactions))) return@withLock false
     session = null
     old?.driver?.close()
     files.delete(fileName)
@@ -88,18 +90,14 @@ internal class CatalogDriver(
     return Session(files.open(fileName, CatalogDatabase.Schema))
   }
 
-  private fun enter(): Session = lock.withLock {
-    (session ?: open().also { session = it }).also { it.running++ }
-  }
-
-  private fun exit(session: Session) = lock.withLock { session.running-- }
-
-  private inline fun <T> running(block: (SqlDriver) -> T): T {
-    val session = enter()
+  private inline fun <T> running(block: (Session) -> T): T {
+    val session = lock.withLock {
+      (session ?: open().also { session = it }).also { it.statements++ }
+    }
     try {
-      return block(session.driver)
+      return block(session)
     } finally {
-      exit(session)
+      lock.withLock { session.statements-- }
     }
   }
 
@@ -109,28 +107,29 @@ internal class CatalogDriver(
     mapper: (SqlCursor) -> QueryResult<R>,
     parameters: Int,
     binders: (SqlPreparedStatement.() -> Unit)?,
-  ): QueryResult<R> = running { it.executeQuery(identifier, sql, mapper, parameters, binders) }
+  ): QueryResult<R> = running { it.driver.executeQuery(identifier, sql, mapper, parameters, binders) }
 
   override fun execute(
     identifier: Int?,
     sql: String,
     parameters: Int,
     binders: (SqlPreparedStatement.() -> Unit)?,
-  ): QueryResult<Long> = running { it.execute(identifier, sql, parameters, binders) }
+  ): QueryResult<Long> = running { it.driver.execute(identifier, sql, parameters, binders) }
 
-  override fun newTransaction(): QueryResult<Transacter.Transaction> = running { driver ->
-    val isOutermost = driver.currentTransaction() == null
-    driver.newTransaction().also { result ->
+  override fun newTransaction(): QueryResult<Transacter.Transaction> = running { session ->
+    val isOutermost = session.driver.currentTransaction() == null
+    session.driver.newTransaction().also { result ->
       // An enclosing transaction already counts for the ones inside it
       if (isOutermost) {
-        val session = enter()
-        result.value.afterCommit { exit(session) }
-        result.value.afterRollback { exit(session) }
+        val onEnd: () -> Unit = { lock.withLock { session.transactions -= 1 } }
+        lock.withLock { session.transactions++ }
+        result.value.afterCommit(onEnd)
+        result.value.afterRollback(onEnd)
       }
     }
   }
 
-  override fun currentTransaction(): Transacter.Transaction? = running { it.currentTransaction() }
+  override fun currentTransaction(): Transacter.Transaction? = running { it.driver.currentTransaction() }
 
   override fun addListener(vararg queryKeys: String, listener: Query.Listener) = lock.withLock {
     queryKeys.forEach { listeners.getOrPut(it) { mutableSetOf() }.add(listener) }

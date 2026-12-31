@@ -183,13 +183,44 @@ class CatalogDriverTest {
   }
 
   @Test
-  fun clearCutsOffWorkThatDoesNotEnd() = runTest {
+  fun clearAbandonsATransactionThatNeverEnds() = runTest {
     val driver = CatalogDriver(NeverEndingTransactions(), drainLimit = 50.milliseconds)
     driver.newTransaction()
 
     driver.clear()
 
     assertThat(driver.currentTransaction() == null).isTrue()
+  }
+
+  @Test
+  fun clearFailsWhileAStatementIsStillRunning() = runTest {
+    val files = TestCatalogFiles()
+    val driver = CatalogDriver(files, drainLimit = 50.milliseconds)
+    catalogDatabase(driver).expansionsQueries.upsert(expansionRow)
+    val running = CompletableDeferred<Unit>()
+    val clearFailed = CompletableDeferred<Unit>()
+
+    withContext(Dispatchers.Default) {
+      launch {
+        running.await()
+        assertFailure { driver.clear() }
+        clearFailed.complete(Unit)
+      }
+      driver.executeQuery(
+        identifier = null,
+        sql = "SELECT count(*) FROM expansions",
+        mapper = {
+          running.complete(Unit)
+          while (!clearFailed.isCompleted) driver.currentTransaction()
+          QueryResult.Unit
+        },
+        parameters = 0,
+      )
+    }
+
+    assertThat(driver.expansionCount()).isEqualTo(1L)
+    driver.close()
+    files.cleanUp()
   }
 
   @Test
