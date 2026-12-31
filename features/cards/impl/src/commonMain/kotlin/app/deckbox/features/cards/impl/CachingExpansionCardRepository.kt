@@ -10,6 +10,7 @@ import app.deckbox.features.cards.impl.db.CardDao
 import app.deckbox.network.PokemonTcgApi
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.map
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.FetcherResult
@@ -53,7 +54,13 @@ class CachingExpansionCardRepository(
     .build()
 
   override suspend fun getCards(expansion: Expansion): List<Card> {
-    return store.get(expansion)
+    return try {
+      store.get(expansion)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      db.fetchByExpansion(expansion.id).ifEmpty { throw e }
+    }
   }
 
   /**

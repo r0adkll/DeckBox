@@ -13,6 +13,7 @@ import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.withContext
 
 // TODO: This is very hard-coded and prone to breaking. We should find a more robust way of identifying basic energy
@@ -54,6 +55,8 @@ class DefaultDeckTextParser(
 
     val expansions = try {
       expansionRepository.getExpansions(expansionSetCodes)
+    } catch (e: CancellationException) {
+      throw e
     } catch (e: Exception) {
       bark { "Error loading expansions: $expansionSetCodes" }
       null
@@ -86,7 +89,14 @@ class DefaultDeckTextParser(
       }
 
     // Now fetch the list of hydrated cards from the API for the given list of ids
-    val cards = cardRepository.getCards(cardIds)
+    val cards = try {
+      cardRepository.getCards(cardIds)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      bark(throwable = e) { "Error loading cards: $cardIds" }
+      emptyList()
+    }
 
     // Map the fetched cards as validated information against the specs
     cardSpecs = cardSpecs

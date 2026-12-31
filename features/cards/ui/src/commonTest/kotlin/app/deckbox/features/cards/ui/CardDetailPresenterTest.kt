@@ -27,7 +27,6 @@ import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
 import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.hasMessage
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -124,22 +123,22 @@ class CardDetailPresenterTest {
   }
 
   @Test
-  fun currentBehaviour_relatedCardsStayLoadingWhenTheCardDoesNotExist() = testSettled(card = null) { state ->
-    assertThat(state.similar).isEqualTo(LoadState.Loading)
-    assertThat(state.evolvesFrom).isEqualTo(LoadState.Loading)
-    assertThat(state.evolvesTo).isEqualTo(LoadState.Loading)
+  fun relatedCardsShowAnErrorWhenTheCardDoesNotExist() = testSettled(card = null) { state ->
+    assertThat(state.similar).isEqualTo(LoadState.Error)
+    assertThat(state.evolvesFrom).isEqualTo(LoadState.Error)
+    assertThat(state.evolvesTo).isEqualTo(LoadState.Error)
     assertThat(repository.queries).isEmpty()
   }
 
-  // The load is not caught, so the failure ends the composition instead of showing an error
   @Test
-  fun currentBehaviour_cardFailureCrashesThePresenter() = runTest {
+  fun showsAnErrorWhenTheCardFailsToLoad() = runTest {
     presenter().test {
       assertThat(awaitSettledItem(this@runTest).card).isEqualTo(LoadState.Loading)
 
       repository.card.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      assertThat(awaitSettledItem(this@runTest).card).isEqualTo(LoadState.Error)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

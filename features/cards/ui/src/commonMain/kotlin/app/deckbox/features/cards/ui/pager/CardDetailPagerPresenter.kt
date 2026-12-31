@@ -18,6 +18,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 
@@ -81,6 +82,9 @@ class CardDetailPagerPresenter(
             .map { CardDetailScreen(it) }
         }
         emit(cards)
+      }.catch { e ->
+        // Keep showing the initial card
+        bark(throwable = e) { "Error loading the cards of the pager" }
       }
     }.collectAsState(listOf(asExpansion.initialCard))
 
@@ -108,6 +112,9 @@ class CardDetailPagerPresenter(
           ?: listOf(asDeck.initialCard)
 
         emit(cards)
+      }.catch { e ->
+        // Keep showing the initial card
+        bark(throwable = e) { "Error loading the cards of the pager" }
       }
     }.collectAsState(listOf(asDeck.initialCard))
 
@@ -133,6 +140,9 @@ class CardDetailPagerPresenter(
           ?: listOf(asBoosterPack.initialCard)
 
         emit(cards)
+      }.catch { e ->
+        // Keep showing the initial card
+        bark(throwable = e) { "Error loading the cards of the pager" }
       }
     }.collectAsState(listOf(asBoosterPack.initialCard))
 

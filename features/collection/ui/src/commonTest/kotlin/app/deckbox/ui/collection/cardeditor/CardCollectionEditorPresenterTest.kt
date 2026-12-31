@@ -13,7 +13,6 @@ import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.hasMessage
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.slack.circuit.test.FakeNavigator
@@ -119,15 +118,15 @@ class CardCollectionEditorPresenterTest {
     }
   }
 
-  // The load is not caught, so the failure ends the composition instead of showing an error
   @Test
-  fun currentBehaviour_cardFailureCrashesThePresenter() = runTest {
+  fun showsAnErrorWhenTheCardFailsToLoad() = runTest {
     presenter.test {
       assertThat(awaitSettledItem(this@runTest).variants).isEqualTo(LoadState.Loading)
 
       cardRepository.card.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      assertThat(awaitSettledItem(this@runTest).variants).isEqualTo(LoadState.Error)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

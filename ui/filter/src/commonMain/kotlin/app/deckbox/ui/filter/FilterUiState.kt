@@ -34,6 +34,8 @@ data class FilterUiState(
 }
 
 sealed interface FilterUiEvent {
+  /** The filter was opened, which loads the options that failed to load before. */
+  data object Opened : FilterUiEvent
   object ClearFilter : FilterUiEvent
   class FilterChange(val action: FilterAction) : FilterUiEvent
   class ChangeVisibleExpansions(val format: Format) : FilterUiEvent

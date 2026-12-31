@@ -25,7 +25,6 @@ import app.deckbox.ui.filter.spec.Attribute
 import app.deckbox.ui.filter.spec.AttributeFilterAction
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.hasMessage
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.slack.circuit.test.FakeNavigator
@@ -176,20 +175,21 @@ class ExpansionDetailPresenterTest {
     }
   }
 
-  // Neither load is caught, so the failure ends the composition instead of showing an error
+  // The screen has no error state for the expansion itself
   @Test
-  fun currentBehaviour_expansionFailureCrashesThePresenter() = runTest {
+  fun currentBehaviour_expansionFailureStaysLoading() = runTest {
     presenter().test {
       assertThat(awaitSettledItem(this@runTest)).isEqualTo(ExpansionDetailUiState.Loading)
 
       expansionsRepository.expansion.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      val settled = cancelAndConsumeSettledItems(this@runTest)
+      assertThat(settled.filter { it != ExpansionDetailUiState.Loading }).isEmpty()
     }
   }
 
   @Test
-  fun currentBehaviour_cardsFailureCrashesThePresenter() = runTest {
+  fun showsTheExpansionWithAnErrorWhenItsCardsFailToLoad() = runTest {
     expansionsRepository.expansion.value = Result.success(expansion)
 
     presenter().test {
@@ -197,7 +197,10 @@ class ExpansionDetailPresenterTest {
 
       expansionCardRepository.cards.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      val state = awaitSettledItem(this@runTest).loaded()
+      assertThat(state.expansion).isEqualTo(expansion)
+      assertThat(state.cards).isEqualTo(LoadState.Error)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

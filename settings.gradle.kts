@@ -17,13 +17,6 @@ dependencyResolutionManagement {
   }
 }
 
-val isCi = providers.environmentVariable("CI").isPresent
-buildCache {
-  local {
-    isEnabled = !isCi
-  }
-}
-
 rootProject.name = "DeckBox"
 include(
   ":app:android",

@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import app.deckbox.common.compose.extensions.alpha
 
 @Composable
 fun <T> DropdownIconButton(
@@ -131,7 +130,8 @@ fun DropdownHeaderText(
 ) {
   Text(
     text = text,
-    style = MaterialTheme.typography.labelMedium.alpha(0.5f),
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
     modifier = Modifier.padding(
       horizontal = 16.dp,
       vertical = 8.dp,

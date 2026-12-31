@@ -37,6 +37,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- Text on the Import Text screen and dropdown menu headers is readable in dark theme
 - The Android app no longer crashes on the first successful API response
 - The iOS app no longer crashes at launch
 - The desktop app keeps its data between launches, in a database in the application-data directory
@@ -47,6 +48,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Expansions, Browse and the newest expansion no longer fail when pokemontcg.io omits or garbles a field. A card or expansion that still cannot be read is skipped instead of failing the whole list.
 - On Android, Back closes the Browse filter instead of leaving the screen
 - On Android, Back closes the filter on an expansion instead of leaving the screen
+- The app no longer crashes when a pokemontcg.io request fails. Saved cards and expansions are shown if there are any, the Expansions list shows an error instead of loading forever, and Browse retries filter options that failed to load the next time the filter is opened.
 
 ### Other Notes & Contributions
 

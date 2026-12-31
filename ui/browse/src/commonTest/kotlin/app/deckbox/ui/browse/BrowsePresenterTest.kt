@@ -25,7 +25,6 @@ import app.deckbox.ui.filter.spec.Attribute
 import app.deckbox.ui.filter.spec.AttributeFilterAction
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.hasMessage
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -100,15 +99,19 @@ class BrowsePresenterTest {
     }
   }
 
-  // The filter options are not caught, so the failure ends the composition of the whole screen
   @Test
-  fun currentBehaviour_expansionsFailureCrashesThePresenter() = runTest {
+  fun staysUsableWhenTheExpansionsOfTheFilterFailToLoad() = runTest {
     presenter().test {
-      awaitSettledItem(this@runTest)
+      val state = awaitSettledItem(this@runTest)
 
       expansionsRepository.expansions.value = Result.failure(IllegalStateException("failed to load"))
+      advanceUntilIdle()
+      state.eventSink(BrowseUiEvent.GridStyleChanged(PokemonGridStyle.Large))
 
-      assertThat(awaitError()).hasMessage("failed to load")
+      val updated = awaitSettledItem(this@runTest)
+      assertThat(updated.cardGridStyle).isEqualTo(PokemonGridStyle.Large)
+      assertThat(updated.filterUiState.expansions).isEmpty()
+      cancelAndIgnoreRemainingEvents()
     }
   }
 
