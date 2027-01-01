@@ -1,4 +1,4 @@
-package app.deckbox.ui.expansions
+package app.deckbox.common.compose.widgets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,15 +14,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import deckbox.features.expansions.ui.generated.resources.Res
-import deckbox.features.expansions.ui.generated.resources.retry
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.retry
 import org.jetbrains.compose.resources.stringResource
 
 /** Something failed to load, and there is nothing stored to show in its place. */
 @Composable
-internal fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
   Column(
     modifier = modifier
       .fillMaxSize()
@@ -32,7 +35,11 @@ internal fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier 
   ) {
     Icon(Icons.Outlined.Error, contentDescription = null)
     Spacer(Modifier.height(16.dp))
-    Text(message, textAlign = TextAlign.Center)
+    Text(
+      text = message,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
     Spacer(Modifier.height(24.dp))
     Button(onClick = onRetry) {
       Text(stringResource(Res.string.retry))

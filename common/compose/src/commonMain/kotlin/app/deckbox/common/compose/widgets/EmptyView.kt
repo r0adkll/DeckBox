@@ -30,6 +30,7 @@ import app.deckbox.common.compose.icons.Snorlax
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.generic_empty_cards_message
 import deckbox.common.compose.generated.resources.generic_search_empty
+import deckbox.common.compose.generated.resources.generic_search_empty_no_query
 import org.jetbrains.compose.resources.stringResource
 
 private val DefaultPaddingSize = 48.dp
@@ -109,12 +110,11 @@ fun SearchEmptyView(
   )
 }
 
-/**
- * The search empty message, with the quoted [query] in bold.
- */
+/** The search empty message, with the quoted [query] in bold. Null is a search by filters alone. */
 @Composable
 private fun searchEmptyMessage(query: String?): AnnotatedString {
-  val quotedQuery = "\"${query ?: "???"}\""
+  if (query == null) return AnnotatedString(stringResource(Res.string.generic_search_empty_no_query))
+  val quotedQuery = "\"$query\""
   val message = stringResource(Res.string.generic_search_empty, quotedQuery)
   return buildAnnotatedString {
     append(message)

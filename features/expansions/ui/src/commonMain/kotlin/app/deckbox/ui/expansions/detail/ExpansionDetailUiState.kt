@@ -2,6 +2,7 @@ package app.deckbox.ui.expansions.detail
 
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Expansion
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * @property cards those of the expansion that match the filter, and the same instance until the filter changes.
  * Collecting them can make a request, so that waits until [expansion] is loaded
+ * @property catalog why nothing can be fetched, and whether the cards shown can be refreshed
  * @property collected how many copies of a card the user owns, for those they own
  * @property collectedCards how many different cards of the expansion the user owns
  * @property filterUiState null when this build cannot search the game by expansion, so there is no filter
@@ -25,6 +27,7 @@ data class ExpansionDetailUiState(
   val game: Game,
   val expansion: LoadState<out Expansion>,
   val cards: Flow<PagingData<Card>>,
+  val catalog: CatalogStatus = CatalogStatus(),
   val collected: Map<CardKey, Int>,
   val collectedCards: Int,
   val filterUiState: FilterUiState?,
@@ -37,6 +40,9 @@ sealed interface ExpansionDetailUiEvent : CircuitUiEvent {
 
   /** Loads the expansion again after it failed. */
   data object Retry : ExpansionDetailUiEvent
+
+  /** Opens the settings of the user's own Scrydex key and of the daily credit limit. */
+  data object OpenDirectModeSettings : ExpansionDetailUiEvent
   data class CardSelected(val card: Card) : ExpansionDetailUiEvent
   data class ChangeGridStyle(val style: CardGridStyle) : ExpansionDetailUiEvent
 }

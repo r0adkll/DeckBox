@@ -3,6 +3,7 @@ package app.deckbox.ui.expansions.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -19,6 +20,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import app.deckbox.backend.contract.search.PokemonSearchSchema
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
@@ -26,8 +28,10 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.blockedTitles
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
+import app.deckbox.ui.expansions.isAnnounced
 import app.deckbox.ui.expansions.japaneseExpansion
 import app.deckbox.ui.expansions.japaneseText
 import app.deckbox.ui.expansions.render
@@ -128,6 +132,43 @@ class ExpansionDetailUiTest {
   }
 
   @Test
+  fun `an expansion that cannot be asked for says why`() {
+    for ((catalog, title) in blockedTitles) {
+      runComposeUiTest {
+        setScreen(expansion = LoadState.Error, catalog = catalog)
+        onNodeWithText(title).assert(isAnnounced)
+        onNodeWithText("Retry").assertDoesNotExist()
+        render("detail-blocked-${catalog.blocked}")
+      }
+    }
+  }
+
+  @Test
+  fun `a later page that failed is tried again`() = runComposeUiTest {
+    var loads = 0
+    val pages = Pager(PagingConfig(pageSize = 2, initialLoadSize = 2)) {
+      object : PagingSource<Int, Card>() {
+        override fun getRefreshKey(state: PagingState<Int, Card>): Int? = null
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Card> = when {
+          params.key == null -> LoadResult.Page(cards, prevKey = null, nextKey = 1)
+          loads++ == 0 -> LoadResult.Error(IllegalStateException("offline"))
+          else -> LoadResult.Page(listOf(testPokemonCard("base1-2", "Blastoise")), prevKey = null, nextKey = null)
+        }
+      }
+    }.flow
+    setScreen(pages = pages)
+
+    waitUntilExactlyOneExists(hasText("Uh-oh! Unable to load more cards"))
+    onNodeWithContentDescription("Charizard").assertExists()
+    render("detail-later-page-failed")
+    onNodeWithText("Retry").performClick()
+
+    waitUntilExactlyOneExists(hasContentDescription("Blastoise"))
+    onNodeWithText("Retry").assertDoesNotExist()
+    assertThat(loads).isEqualTo(2)
+  }
+
+  @Test
   fun `the filter says that the expansion is fixed`() = runComposeUiTest {
     setScreen()
     waitUntilExactlyOneExists(hasContentDescription("Charizard"))
@@ -180,10 +221,15 @@ class ExpansionDetailUiTest {
     expansion: LoadState<out Expansion> = this@ExpansionDetailUiTest.expansion,
     pages: Flow<PagingData<Card>> = loaded,
     isDark: Boolean = false,
-  ) = setScene(isDark) { ExpansionDetail(state(expansion, pages)) }
+    catalog: CatalogStatus = CatalogStatus(),
+  ) = setScene(isDark) { ExpansionDetail(state(expansion, pages, catalog)) }
 
   @Composable
-  private fun state(expansion: LoadState<out Expansion>, pages: Flow<PagingData<Card>>): ExpansionDetailUiState {
+  private fun state(
+    expansion: LoadState<out Expansion>,
+    pages: Flow<PagingData<Card>>,
+    catalog: CatalogStatus,
+  ): ExpansionDetailUiState {
     val presentation = PokemonGameDefinition.filterPresentation
     val schema = checkNotNull(ExpansionFilter.of(expansionKey("base1"), presentation)).schema
     check(schema.fields.size == PokemonSearchSchema.fields.size - 1)
@@ -191,6 +237,7 @@ class ExpansionDetailUiTest {
       game = Game.Pokemon,
       expansion = expansion,
       cards = pages,
+      catalog = catalog,
       collected = mapOf(cards[0].key to 2),
       collectedCards = 23,
       filterUiState = FilterPresenter().present(schema, presentation, "en", expansions = emptyList()),

@@ -31,6 +31,9 @@ interface CatalogExpansionRepository {
   /** One expansion. [refreshExpansions] refreshes it too. */
   fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>>
 
-  /** Fetches the list however fresh it is. In [CatalogMode.Direct] that spends the user's credits. */
+  /**
+   * Fetches the list however fresh it is. In [CatalogMode.Direct] that spends the user's credits. It is carried out even
+   * if the caller is cancelled, so that asking again does not spend a request twice.
+   */
   suspend fun refreshExpansions(game: Game, language: String): Result<Unit>
 }

@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -43,6 +45,8 @@ import androidx.paging.PagingData
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
@@ -65,6 +69,7 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -231,6 +236,116 @@ class BrowseUiTest {
     }
   }
 
+  @Test
+  fun `cards that failed to load say why and not that there are none`() {
+    val messages = mapOf(
+      CatalogStatus(CatalogNotice.NotInBuild) to "The card catalog is not available in this build.",
+      CatalogStatus(CatalogNotice.NoKey) to "Connect Scrydex to browse cards.",
+      CatalogStatus(CatalogNotice.LimitReached) to "Today's credit limit is reached.",
+      CatalogStatus() to "Uh-oh! Unable to load these cards",
+    )
+    for ((catalog, message) in messages) {
+      for (isDark in listOf(false, true)) {
+        runComposeUiTest {
+          setBrowse(
+            pages = flowOf(PagingData.from(emptyList<Card>(), FirstPageFailed)),
+            catalog = catalog,
+            isDark = isDark,
+          )
+          waitUntilExactlyOneExists(hasText(message))
+          onNodeWithText(message).assert(isAnnounced)
+          onNodeWithText("Open settings").assertDoesNotExist()
+          onNodeWithText("Retry").run { if (catalog.blocked == null) assertExists() else assertDoesNotExist() }
+          onNodeWithText("No cards found").assertDoesNotExist()
+          render("browse-blocked-${catalog.blocked ?: "failed"}-${if (isDark) "dark" else "light"}")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `the notice leads to settings that are listed`() = runComposeUiTest {
+    setBrowse(
+      pages = flowOf(PagingData.from(emptyList<Card>(), FirstPageFailed)),
+      catalog = CatalogStatus(CatalogNotice.NoKey, canOpenSettings = true),
+    )
+    waitUntilExactlyOneExists(hasText("Open settings"))
+    onNodeWithText("Open settings").performClick()
+
+    assertThat(events).containsExactly(BrowseUiEvent.OpenDirectModeSettings)
+  }
+
+  @Test
+  fun `cards that are stored stay when the catalog cannot be asked`() {
+    for (notice in listOf(CatalogNotice.NotInBuild, CatalogNotice.NoKey, CatalogNotice.LimitReached)) {
+      runComposeUiTest {
+        setBrowse(pages = flowOf(PagingData.from(cards, FirstPageFailed)), catalog = CatalogStatus(notice))
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+        onNodeWithText("Connect Scrydex to browse cards.").assertDoesNotExist()
+      }
+    }
+  }
+
+  @Test
+  fun `a later page that failed says so after the cards`() {
+    val messages = mapOf(
+      CatalogStatus(CatalogNotice.LimitReached) to "Today's credit limit is reached.",
+      CatalogStatus() to "Uh-oh! Unable to load more cards",
+    )
+    for ((catalog, message) in messages) {
+      runComposeUiTest {
+        setBrowse(pages = flowOf(PagingData.from(cards, LaterPageFailed)), catalog = catalog)
+        waitUntilExactlyOneExists(hasText(message))
+        onNodeWithText(message).assert(isAnnounced)
+        onNodeWithContentDescription("Charizard").assertIsDisplayed()
+        onNodeWithText("Retry").run { if (catalog.blocked == null) assertExists() else assertDoesNotExist() }
+        render("browse-later-page-${catalog.blocked ?: "failed"}")
+      }
+    }
+  }
+
+  /** Paging asks for the next page only after the refresh of the first one worked. */
+  @Test
+  fun `cards that end early because the refresh failed say so`() {
+    for ((total, isEarly) in mapOf(cards.size to false, 250 to true)) {
+      runComposeUiTest {
+        setBrowse(
+          pages = flowOf(PagingData.from(cards, FirstPageFailed)),
+          catalog = CatalogStatus(totalCount = total),
+        )
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+        waitForIdle()
+        onNodeWithText("Uh-oh! Unable to load more cards")
+          .run { if (isEarly) assertExists() else assertDoesNotExist() }
+      }
+    }
+  }
+
+  @Test
+  fun `old cards can be refreshed in direct mode`() = runComposeUiTest {
+    setBrowse(
+      pages = flowOf(PagingData.from(cards, Loaded)),
+      catalog = CatalogStatus(offer = CatalogNotice.RefreshOffered(Instant.parse("2026-12-21T09:30:00Z"), credits = 1)),
+    )
+
+    waitUntilExactlyOneExists(hasText("Refresh · 1 credit"))
+    onNodeWithContentDescription("Charizard").assertIsDisplayed()
+    render("browse-refresh-offered")
+  }
+
+  @Test
+  fun `a search by filters alone that finds nothing has no query to show`() {
+    for ((query, message) in mapOf(null to "No cards found", "xyz" to "\"xyz\"")) {
+      runComposeUiTest {
+        setBrowse(pages = flowOf(PagingData.from(emptyList<Card>(), Loaded)), query = query)
+        filter.eventSink(FilterUiEvent.Select(PokemonFieldIds.RARITY, FieldSelection.Values(setOf("Common"))))
+        waitUntilExactlyOneExists(hasText(message, substring = true))
+        onNodeWithText("???", substring = true).assertDoesNotExist()
+        render("browse-empty-${query ?: "filters"}")
+      }
+    }
+  }
+
   private fun ComposeUiTest.setBrowse(
     picker: Label? = null,
     isDark: Boolean = false,
@@ -239,11 +354,13 @@ class BrowseUiTest {
     hasLanguages: Boolean = false,
     showTip: Boolean = false,
     fontScale: Float = 1f,
+    catalog: CatalogStatus = CatalogStatus(),
+    query: String? = null,
   ) = setContent {
     App(isDark) {
       CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
         Browse(
-          state(picker, isEditing, pages, hasLanguages, showTip),
+          state(picker, isEditing, pages, hasLanguages, showTip, catalog, query),
           Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN),
         )
       }
@@ -268,6 +385,8 @@ class BrowseUiTest {
     pages: Flow<PagingData<Card>>,
     hasLanguages: Boolean,
     showTip: Boolean = false,
+    catalog: CatalogStatus = CatalogStatus(),
+    query: String? = null,
   ): BrowseUiState {
     val current = FilterPresenter()
       .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, language, expansions = emptyList())
@@ -275,12 +394,13 @@ class BrowseUiTest {
     return BrowseUiState(
       game = Game.Pokemon,
       isEditing = isEditing,
-      query = null,
+      query = query,
       languageScope = if (hasLanguages) LanguageScope(persistentListOf("en", "ja"), language) else null,
       showJapaneseTip = showTip,
       picker = picker,
       filterUiState = current,
       cards = pages,
+      catalog = catalog,
       counts = mapOf(cards[0].key to 2),
       cardGridStyle = CardGridStyle.Small,
       eventSink = { events += it },
@@ -295,5 +415,9 @@ class BrowseUiTest {
       prepend = LoadState.NotLoading(endOfPaginationReached = true),
       append = LoadState.NotLoading(endOfPaginationReached = true),
     )
+    val FirstPageFailed = Loaded.copy(refresh = LoadState.Error(IllegalStateException("offline")))
+    val LaterPageFailed = Loaded.copy(append = LoadState.Error(IllegalStateException("offline")))
+
+    val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
   }
 }

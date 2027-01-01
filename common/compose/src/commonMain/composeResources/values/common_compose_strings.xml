@@ -4,6 +4,10 @@
   <string name="unlimited_legality">Unlimited</string>
   <string name="generic_empty_cards_message">A Snorlax has blocked the path.\nPlease try another way.</string>
   <string name="generic_search_empty">Unable to find results for %1$s.\nYou've hurt yourself with confusion.</string>
+  <string name="generic_search_empty_no_query">No cards found</string>
+  <string name="retry">Retry</string>
+  <string name="cards_error_message">Uh-oh! Unable to load these cards</string>
+  <string name="cards_later_page_error_message">Uh-oh! Unable to load more cards</string>
   <string name="card_placeholder_content_description">Pokemon Card Placeholder</string>
   <string name="card_loading_content_description">Loading card</string>
   <string name="format_standard">Standard</string>
@@ -47,6 +51,11 @@
   <string name="catalog_no_key_message">The desktop app uses your own Scrydex key. Your decks and collection work without one.</string>
   <string name="catalog_limit_title">Today's credit limit is reached.</string>
   <string name="catalog_limit_message">Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
+  <!-- In no design yet -->
+  <string name="catalog_not_in_build_title">The card catalog is not available in this build.</string>
+  <string name="catalog_not_in_build_message">Your decks and collection work without it.</string>
+  <string name="catalog_refreshing">Refreshing…</string>
+
   <string name="catalog_open_settings">Open settings</string>
   <string name="catalog_downloaded">Downloaded %1$s</string>
   <plurals name="catalog_refresh">

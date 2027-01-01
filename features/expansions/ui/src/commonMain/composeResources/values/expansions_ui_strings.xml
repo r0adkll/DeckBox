@@ -8,8 +8,6 @@
   <string name="expansion_search_hint">Search expansions</string>
   <string name="expansions_error_message">Uh-oh! Looks like the expansions failed to load.</string>
   <string name="expansion_error_message">Uh-oh! Unable to load this expansion</string>
-  <string name="expansion_cards_error_message">Uh-oh! Unable to load these cards</string>
-  <string name="retry">Retry</string>
   <string name="collection_edit">Edit collection</string>
   <string name="collection_edit_done">Stop editing collection</string>
   <string name="collection_editing_title">Editing collection</string>

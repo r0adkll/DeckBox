@@ -3,19 +3,27 @@ package app.deckbox.ui.expansions.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.core.cards.Card
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
+import app.deckbox.core.logging.bark
 import app.deckbox.expansions.catalog.CatalogExpansionRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredListing
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.features.settings.api.DisplaySettings
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.network.direct.CreditCosts
 import app.deckbox.ui.expansions.rememberRetriedLoad
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -24,6 +32,8 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 @CircuitInject(ExpansionDetailScreen::class, UiScope::class)
@@ -36,6 +46,7 @@ class ExpansionDetailPresenter(
   private val collectionRepository: UserCollectionRepository,
   private val filterPresenter: FilterPresenter,
   private val settings: DisplaySettings,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
   games: GameDefinitions,
 ) : Presenter<ExpansionDetailUiState> {
 
@@ -65,6 +76,15 @@ class ExpansionDetailPresenter(
     }
     // Another instance would make the request again. See `rememberRetainedPagingItems`
     val cards = rememberRetained(listing) { cardRepository.pageCards(listing) }
+    val stored = key(listing) {
+      remember { observeStored(listing) }.collectAsState(null).value
+    }
+    val catalog = catalogStatusPresenter.present(
+      freshness = stored?.freshness,
+      credits = stored?.let(listing::refreshCost) ?: 0,
+      totalCount = stored?.totalCount,
+    )
+    OnCatalogUnblocked(catalog) { if (expansion.state == LoadState.Error) expansion.retry() }
 
     val collected by rememberRetained { collectionRepository.observeCounts() }.collectAsRetainedState(emptyMap())
     val collectedCards by rememberRetained {
@@ -77,6 +97,7 @@ class ExpansionDetailPresenter(
       game = screen.key.game,
       expansion = expansion.state,
       cards = cards,
+      catalog = catalog,
       collected = collected,
       collectedCards = collectedCards,
       filterUiState = filterUiState,
@@ -85,12 +106,26 @@ class ExpansionDetailPresenter(
       when (event) {
         ExpansionDetailUiEvent.NavigateBack -> navigator.pop()
         ExpansionDetailUiEvent.Retry -> expansion.retry()
+        ExpansionDetailUiEvent.OpenDirectModeSettings ->
+          navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
         is ExpansionDetailUiEvent.CardSelected ->
           navigator.goTo(CardDetailPagerScreen(listing.pagerSource(event.card)))
         is ExpansionDetailUiEvent.ChangeGridStyle -> settings.expansionCardGridStyle = event.style
       }
     }
   }
+
+  private fun observeStored(listing: CardListing): Flow<StoredListing?> = cardRepository.observeListing(listing)
+    .catch { e ->
+      bark(throwable = e) { "Could not read how old the cards of ${screen.key.value} are" }
+      emit(null)
+    }
+}
+
+/** Of all the pages of an expansion, which are fetched again as the user scrolls, and of one page of a search. */
+private fun CardListing.refreshCost(stored: StoredListing): Int = when (this) {
+  is CardListing.OfExpansion -> CreditCosts.expansionCards(stored.totalCount)
+  is CardListing.Search -> CreditCosts.SEARCH_PAGE
 }
 
 /** The pager goes through the same pages as the list, so those already stored are not fetched again. */

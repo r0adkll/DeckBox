@@ -10,8 +10,11 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -70,6 +73,37 @@ class CatalogNoticeTest {
   }
 
   @Test
+  fun withoutACatalogThereIsNothingToDo() = test(CatalogNotice.NotInBuild) {
+    onNodeWithText("The card catalog is not available in this build.").assertIsDisplayed().assert(isHeading())
+    onNodeWithText("Your decks and collection work without it.").assertIsDisplayed()
+    onAllNodes(hasClickAction()).assertCountEquals(0)
+  }
+
+  @Test
+  fun thereIsNoWayToSettingsThatAreHidden() {
+    for (notice in listOf(CatalogNotice.NoKey, CatalogNotice.LimitReached, offer.copy(isLimitReached = true))) {
+      test(notice, hasSettings = false) { onNodeWithText("Open settings").assertDoesNotExist() }
+    }
+  }
+
+  @Test
+  fun whatTakesThePlaceOfTheContentIsAnnounced() {
+    val titles = mapOf(
+      CatalogNotice.NotInBuild to "The card catalog is not available in this build.",
+      CatalogNotice.NoKey to "Connect Scrydex to browse cards.",
+      CatalogNotice.LimitReached to "Today's credit limit is reached.",
+      offer.copy(isRefreshing = true) to "Refreshing…",
+    )
+    for ((notice, title) in titles) test(notice) { onNodeWithText(title).assert(isAnnounced) }
+  }
+
+  @Test
+  fun aRunningRefreshCannotBeTapped() = test(offer.copy(isRefreshing = true)) {
+    onNodeWithText("Downloaded 21 Dec").assertIsDisplayed()
+    onAllNodes(hasClickAction()).assertCountEquals(0)
+  }
+
+  @Test
   fun anOfferHasTheDateAndTheCost() = test(offer) {
     onNodeWithText("Downloaded 21 Dec").assertIsDisplayed()
     onAllNodes(hasClickAction()).assertCountEquals(1)
@@ -108,6 +142,8 @@ class CatalogNoticeTest {
   @Test
   fun render() {
     val notices = mapOf(
+      "not-in-build" to CatalogNotice.NotInBuild,
+      "refreshing" to offer.copy(isRefreshing = true),
       "no-key" to CatalogNotice.NoKey,
       "limit-reached" to CatalogNotice.LimitReached,
       "refresh-offered" to offer,
@@ -132,6 +168,7 @@ class CatalogNoticeTest {
     notice: CatalogNotice,
     isDark: Boolean = false,
     fontScale: Float = 1f,
+    hasSettings: Boolean = true,
     block: ComposeUiTest.() -> Unit,
   ) = runDesktopComposeUiTest(width = 480, height = 800) {
     setContent {
@@ -142,7 +179,11 @@ class CatalogNoticeTest {
         DeckBoxTheme(useDarkColors = isDark) {
           Surface(Modifier.testTag(SCENE)) {
             Box(Modifier.padding(16.dp).width(400.dp)) {
-              CatalogNotice(notice, onOpenSettings = { events += "settings" }, onRefresh = { events += "refresh" })
+              CatalogNotice(
+                notice = notice,
+                onOpenSettings = if (hasSettings) ({ events += "settings" }) else null,
+                onRefresh = { events += "refresh" },
+              )
             }
           }
         }
@@ -157,3 +198,5 @@ class CatalogNoticeTest {
 }
 
 private const val SCENE = "scene"
+
+private val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)

@@ -6,9 +6,9 @@ import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.games.Game
 import app.deckbox.core.session.UserSession
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.network.catalog.CatalogUnavailableException
 import app.deckbox.network.demo.DemoImageFetcher
 import app.deckbox.shared.di.CatalogSwitchOverRepositories
-import app.deckbox.shared.di.CatalogUnavailableException
 import app.deckbox.shared.di.UserComponent
 import app.deckbox.shared.di.UserSwitchOverRepositories
 import assertk.assertFailure
@@ -85,6 +85,36 @@ class SwitchOverGraphTest {
     }
   }
 
+  /** As after an update from a development build: the user's data is there, and the catalog is not. */
+  @Test
+  fun withoutACatalogTheUsersDataStays() = runBlocking<Unit> {
+    lateinit var deck: String
+    withUserSession { user ->
+      val card = catalog.catalogCards.observeCard(charizard).first().card
+      user.favorites.add(card)
+      user.collection.quickAdd(card, variant = card.variants.first().name)
+      deck = user.decks.import(Game.Pokemon, "Demo", listOf(Stacked(card, 2)))
+      val pack = user.boosterPacks.createDraft(Game.Pokemon)
+      user.boosterPacks.addCards(pack, listOf(Stacked(card, 1)))
+    }
+    directory.walk().filter { "catalog" in it.name && it.isFile }.forEach { it.delete() }
+
+    System.setProperty("jpackage.app-path", "/Applications/DeckBox.app")
+    try {
+      val packaged = createDesktopGraph(File(directory, "deckbox.db"))
+      withUserSession(packaged) { user ->
+        assertThat(user.decks.observeDecks().first().map { it.deck.name }).containsExactly("Demo")
+        assertThat(user.decks.observeContents(deck).first()?.cards?.get(MAIN_BOARD)?.map { it.card.key })
+          .isEqualTo(listOf(charizard))
+        assertThat(user.favorites.observeFavorites(Game.Pokemon).first().map { it.key }).containsExactly(charizard)
+        assertThat(user.collection.observeCounts().first()).isEqualTo(mapOf(charizard to 1))
+        assertThat(user.decks.removeCopies(deck, charizard, board = MAIN_BOARD)).isTrue()
+      }
+    } finally {
+      System.clearProperty("jpackage.app-path")
+    }
+  }
+
   @Test
   fun aDemoImageIsDrawnAndDecoded() = runBlocking<Unit> {
     val card = catalog.catalogCards.observeCard(charizard).first().card
@@ -95,7 +125,10 @@ class SwitchOverGraphTest {
     assertThat(result).isInstanceOf<SuccessResult>()
   }
 
-  private suspend fun withUserSession(block: suspend (UserSwitchOverRepositories) -> Unit) {
+  private suspend fun withUserSession(
+    graph: DesktopApplicationComponent = this.graph,
+    block: suspend (UserSwitchOverRepositories) -> Unit,
+  ) {
     graph.userComponentManager.create(UserSession.Anonymous(id = "test-session"))
     try {
       block(ComponentHolder.component<UserSwitchOverRepositories>())

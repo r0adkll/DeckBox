@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -15,13 +16,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.games.api.ExpansionGroup
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.blockedTitles
 import app.deckbox.ui.expansions.catalogExpansion
+import app.deckbox.ui.expansions.isAnnounced
 import app.deckbox.ui.expansions.japaneseExpansion
 import app.deckbox.ui.expansions.japaneseText
 import app.deckbox.ui.expansions.render
@@ -30,6 +35,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 
 /** The list with Pokémon's wording. Also writes what it draws to `build/renders`. */
@@ -66,6 +72,44 @@ class ExpansionsUiTest {
     onNodeWithText("Retry").performClick()
 
     assertThat(events).containsExactly(ExpansionsUiEvent.Retry)
+  }
+
+  @Test
+  fun `a list that cannot be asked for says why under the favorites`() {
+    for ((catalog, title) in blockedTitles) {
+      for (isDark in listOf(false, true)) {
+        runComposeUiTest {
+          setScreen(groups = LoadState.Error, catalog = catalog, isDark = isDark)
+          onNodeWithText(title).assertIsDisplayed().assert(isAnnounced)
+          onNodeWithText("Favorites").assertIsDisplayed()
+          onNodeWithText("Retry").assertDoesNotExist()
+          onNodeWithText("Open settings").assertDoesNotExist()
+          render("expansions-blocked-${catalog.blocked}-${if (isDark) "dark" else "light"}")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `an old list can be refreshed`() = runComposeUiTest {
+    setScreen(
+      catalog = CatalogStatus(
+        offer = CatalogNotice.RefreshOffered(Instant.parse("2026-12-21T09:30:00Z"), credits = 1),
+        canOpenSettings = true,
+      ),
+    )
+    render("expansions-refresh-offered")
+    onNodeWithText("Refresh · 1 credit").performClick()
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.Refresh)
+  }
+
+  @Test
+  fun `a list without expansions does not mention a search`() = runComposeUiTest {
+    setScreen(groups = LoadState.Loaded(emptyList()))
+
+    onNodeWithText("???", substring = true).assertDoesNotExist()
+    onNodeWithText("No cards found").assertDoesNotExist()
   }
 
   @Test
@@ -174,17 +218,20 @@ class ExpansionsUiTest {
     isDark: Boolean = false,
     hasFavorites: Boolean = true,
     languageScope: LanguageScope? = null,
-  ) = setScene(isDark) { Expansions(state(groups, style, hasFavorites, languageScope)) }
+    catalog: CatalogStatus = CatalogStatus(),
+  ) = setScene(isDark) { Expansions(state(groups, style, hasFavorites, languageScope, catalog)) }
 
   private fun state(
     groups: LoadState<out List<ExpansionGroup>>,
     style: ExpansionCardStyle = ExpansionCardStyle.Small,
     hasFavorites: Boolean = true,
     languageScope: LanguageScope? = null,
+    catalog: CatalogStatus = CatalogStatus(),
   ) = ExpansionsUiState(
     game = Game.Pokemon,
     languageScope = languageScope,
     groups = groups,
+    catalog = catalog,
     collectedCards = mapOf(obsidianFlames.key to 23),
     expansionCardStyle = style,
     query = null,
