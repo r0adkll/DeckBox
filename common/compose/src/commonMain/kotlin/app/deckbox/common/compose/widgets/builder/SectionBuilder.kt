@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -65,7 +66,9 @@ import deckbox.common.compose.generated.resources.builder_back
 import deckbox.common.compose.generated.resources.builder_edit_cards
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,7 +84,8 @@ private val ButtonSpace = 88.dp
  * @param bottomSheetContent below the field for the name
  * @param isValid false marks the header. The issues themselves belong in [bottomSheetContent]
  * @param format the deck's format in the sheet's header. Null for none, as for a game without legality data
- * @param onTipClick null turns tips off. This, [suggestedCards] and [onSuggestionClick] are as for [SectionList]
+ * @param onTipClick null turns tips off. This, [suggestedCards], [onSuggestionClick], [uncheckedCards] and
+ * [headerContent] are as for [SectionList]
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,11 +105,13 @@ fun SectionBuilder(
   onTipClick: ((DeckTip) -> Unit)? = null,
   suggestedCards: ImmutableMap<CardKey, Card> = persistentMapOf(),
   onSuggestionClick: (CardSuggestion) -> Unit = {},
+  uncheckedCards: ImmutableSet<CardKey> = persistentSetOf(),
   isValid: Boolean = true,
   format: Label? = null,
   columns: Int = DEFAULT_BUILDER_COLUMNS,
   cardSpacing: Dp = DefaultBuilderCardSpacing,
   topBarActions: @Composable RowScope.() -> Unit = {},
+  headerContent: LazyGridScope.() -> Unit = {},
   bottomSheetContent: @Composable ColumnScope.() -> Unit = {},
 ) {
   val coroutineScope = rememberCoroutineScope()
@@ -188,10 +194,12 @@ fun SectionBuilder(
           onTipClick = onTipClick,
           suggestedCards = suggestedCards,
           onSuggestionClick = onSuggestionClick,
+          uncheckedCards = uncheckedCards,
           state = gridState,
           columns = columns,
           cardSpacing = cardSpacing,
           contentPadding = paddingValues + PaddingValues(bottom = ButtonSpace),
+          headerContent = headerContent,
         )
         LoadState.Error -> DefaultEmptyView(Modifier.padding(paddingValues))
         LoadState.Loading -> SpinningPokeballLoadingIndicator(
