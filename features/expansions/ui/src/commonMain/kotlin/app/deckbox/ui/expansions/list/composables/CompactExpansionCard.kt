@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.CardHeader
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.extensions.readableFormat
+import app.deckbox.ui.expansions.ExpansionName
 import app.deckbox.ui.expansions.progressTotal
 import kotlin.math.roundToInt
 
@@ -48,7 +49,7 @@ internal fun CompactExpansionCard(
             ),
         )
         CardHeader(
-          title = { Text(expansion.name) },
+          title = { ExpansionName(expansion) },
           subtitle = { expansion.releaseDate?.let { Text(it.readableFormat) } },
           leading = {
             ExpansionLogo(expansion, Modifier.size(width = 100.dp, height = 48.dp))

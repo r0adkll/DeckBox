@@ -7,10 +7,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.core.games.Game
@@ -32,6 +35,14 @@ fun ComposeUiTest.setScene(isDark: Boolean = false, content: @Composable () -> U
     }
   }
 }
+
+/** The parts of a text that are tagged as Japanese. */
+fun SemanticsNodeInteraction.japaneseText(): List<String> =
+  fetchSemanticsNode().config[SemanticsProperties.Text].flatMap { text ->
+    text.spanStyles
+      .filter { it.item.localeList == LocaleList("ja") }
+      .map { text.substring(it.start, it.end) }
+  }
 
 /** Writes what the scene draws to `build/renders`. */
 @OptIn(ExperimentalTestApi::class)

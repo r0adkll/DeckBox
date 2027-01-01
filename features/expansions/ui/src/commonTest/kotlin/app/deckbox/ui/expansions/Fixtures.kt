@@ -24,4 +24,7 @@ fun catalogExpansion(id: String, name: String = id, series: String? = null, year
   symbol = null,
 )
 
+val japaneseExpansion = catalogExpansion("sv3_ja", "黒炎の支配者")
+  .copy(key = expansionKey("sv3_ja", "ja"), nameEn = "Ruler of the Black Flame")
+
 fun <T> stored(value: T) = Result.success(Stored(value, Freshness(Instant.DISTANT_PAST, Instant.DISTANT_PAST)))

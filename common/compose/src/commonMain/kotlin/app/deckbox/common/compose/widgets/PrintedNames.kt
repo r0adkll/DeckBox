@@ -2,6 +2,7 @@ package app.deckbox.common.compose.widgets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -11,6 +12,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
 import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.Expansion
 import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -35,6 +37,9 @@ fun AnnotatedString.Builder.appendPrinted(text: String, language: String) {
 /** The name to show beside the printed one. Null for a card in English, and when no English name is known. */
 val Card.englishNameBeside: String? get() = englishNameBeside(name, nameEn, language)
 
+/** The same for an expansion. */
+val Expansion.englishNameBeside: String? get() = englishNameBeside(name, nameEn, language)
+
 internal fun englishNameBeside(name: String, nameEn: String?, language: String): String? =
   nameEn?.takeIf { language != ENGLISH && it.isNotBlank() && it != name }
 
@@ -49,7 +54,7 @@ fun spokenName(name: String, nameEn: String?, language: String): AnnotatedString
 
 /** [resource] with [name] as its one argument, where [name] keeps its language. */
 @Composable
-internal fun stringResourceOfName(resource: StringResource, name: AnnotatedString): AnnotatedString {
+fun stringResourceOfName(resource: StringResource, name: AnnotatedString): AnnotatedString {
   val text = stringResource(resource, name.text)
   val start = text.indexOf(name.text)
   if (start < 0) return AnnotatedString(text)
@@ -61,6 +66,9 @@ internal fun stringResourceOfName(resource: StringResource, name: AnnotatedStrin
 }
 
 /** Describes an image or icon. A content description cannot have a language, so one that needs it is given as text. */
-fun Modifier.description(description: AnnotatedString): Modifier = semantics {
+fun Modifier.description(description: AnnotatedString): Modifier = semantics { describe(description) }
+
+/** What [Modifier.description] sets, for a node that has other semantics too. */
+fun SemanticsPropertyReceiver.describe(description: AnnotatedString) {
   if (description.spanStyles.isEmpty()) contentDescription = description.text else text = description
 }

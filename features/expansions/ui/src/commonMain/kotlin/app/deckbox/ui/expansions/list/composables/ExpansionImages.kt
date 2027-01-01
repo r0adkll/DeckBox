@@ -10,24 +10,34 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import app.deckbox.common.compose.widgets.Avatar
 import app.deckbox.common.compose.widgets.ImageAvatar
+import app.deckbox.common.compose.widgets.describe
+import app.deckbox.common.compose.widgets.printedText
+import app.deckbox.common.compose.widgets.stringResourceOfName
 import app.deckbox.core.cards.Expansion
 import coil3.compose.AsyncImage
 import deckbox.features.expansions.ui.generated.resources.Res
 import deckbox.features.expansions.ui.generated.resources.expansion_logo
-import org.jetbrains.compose.resources.stringResource
 
 /** The logo, or the code of an expansion that has none. Design 0006, Appendix D. */
 @Composable
 internal fun ExpansionLogo(expansion: Expansion, modifier: Modifier = Modifier) {
   val logo = expansion.logo
   if (logo != null) {
+    val name = printedText(expansion.name, expansion.language)
+    val description = stringResourceOfName(Res.string.expansion_logo, name)
     AsyncImage(
       model = logo,
-      contentDescription = stringResource(Res.string.expansion_logo, expansion.name),
+      contentDescription = null,
       contentScale = ContentScale.Fit,
-      modifier = modifier,
+      modifier = modifier.semantics {
+        role = Role.Image
+        describe(description)
+      },
     )
   } else {
     Box(modifier, contentAlignment = Alignment.Center) {

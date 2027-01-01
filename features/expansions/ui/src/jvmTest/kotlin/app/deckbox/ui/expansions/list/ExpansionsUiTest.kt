@@ -2,10 +2,13 @@ package app.deckbox.ui.expansions.list
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
@@ -13,9 +16,12 @@ import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.games.api.ExpansionGroup
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.ui.expansions.catalogExpansion
+import app.deckbox.ui.expansions.japaneseExpansion
+import app.deckbox.ui.expansions.japaneseText
 import app.deckbox.ui.expansions.render
 import app.deckbox.ui.expansions.setScene
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import kotlin.test.Test
 
@@ -62,6 +68,21 @@ class ExpansionsUiTest {
     onNodeWithText("Favorites").performClick()
 
     assertThat(events).containsExactly(ExpansionsUiEvent.FavoritesClick)
+  }
+
+  @Test
+  fun `a Japanese expansion has its printed name with the English one under it`() {
+    val groups = PokemonGameDefinition.groupExpansions(listOf(japaneseExpansion.copy(logo = "logo"), obsidianFlames))
+    for (style in ExpansionCardStyle.entries) {
+      runComposeUiTest {
+        setScreen(groups = LoadState.Loaded(groups), style = style)
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("黒炎の支配者"))
+
+        assertThat(onNodeWithText("黒炎の支配者", substring = false).japaneseText()).contains("黒炎の支配者")
+        onNode(hasText("Ruler of the Black Flame")).assertExists()
+        render("expansions-${style.name.lowercase()}-japanese")
+      }
+    }
   }
 
   @Test

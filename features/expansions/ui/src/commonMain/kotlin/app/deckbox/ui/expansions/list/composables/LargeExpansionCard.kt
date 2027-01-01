@@ -21,6 +21,7 @@ import app.deckbox.common.compose.widgets.CardHeader
 import app.deckbox.common.compose.widgets.CollectionBar
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.extensions.readableFormat
+import app.deckbox.ui.expansions.ExpansionName
 import app.deckbox.ui.expansions.progressText
 import app.deckbox.ui.expansions.progressTotal
 import deckbox.features.expansions.ui.generated.resources.Res
@@ -44,7 +45,7 @@ internal fun LargeExpansionCard(
         ExpansionSymbol(expansion)
       },
       title = {
-        Text(expansion.name)
+        ExpansionName(expansion)
       },
       subtitle = {
         expansion.series?.let { Text(it) }

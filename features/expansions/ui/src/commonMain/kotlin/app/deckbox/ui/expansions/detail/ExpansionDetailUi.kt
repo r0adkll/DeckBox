@@ -60,6 +60,7 @@ import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
 import app.deckbox.common.compose.widgets.PokeballLoadingIndicator
 import app.deckbox.common.compose.widgets.isFirstPageLoading
+import app.deckbox.common.compose.widgets.printedText
 import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
@@ -70,6 +71,7 @@ import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.ui.expansions.ErrorView
+import app.deckbox.ui.expansions.ExpansionName
 import app.deckbox.ui.expansions.progressText
 import app.deckbox.ui.expansions.progressTotal
 import app.deckbox.ui.filter.sheet.FilterSheet
@@ -133,7 +135,7 @@ internal fun ExpansionDetail(
     FilterSheet(
       state = state.filterUiState,
       snackbarHostState = snackbarHostState,
-      fixedFilter = { FixedFilterChip(expansion.data.name) },
+      fixedFilter = { FixedFilterChip(printedText(expansion.data.name, expansion.data.language)) },
     )
   }
 }
@@ -148,10 +150,12 @@ private fun ExpansionDetailTopBar(
 ) {
   val isLoaded = state.expansion is LoadState.Loaded
   DeckBoxAppBar(
-    title = if (isEditing) {
-      stringResource(Res.string.collection_editing_title)
-    } else {
-      state.expansion.dataOrNull?.name.orEmpty()
+    title = {
+      if (isEditing) {
+        Text(stringResource(Res.string.collection_editing_title))
+      } else {
+        state.expansion.dataOrNull?.let { Column { ExpansionName(it) } }
+      }
     },
     colors = if (isEditing) {
       TopAppBarDefaults.topAppBarColors(

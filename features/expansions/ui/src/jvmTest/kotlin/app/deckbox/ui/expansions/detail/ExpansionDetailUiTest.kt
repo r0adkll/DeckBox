@@ -28,6 +28,8 @@ import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
+import app.deckbox.ui.expansions.japaneseExpansion
+import app.deckbox.ui.expansions.japaneseText
 import app.deckbox.ui.expansions.render
 import app.deckbox.ui.expansions.setScene
 import app.deckbox.ui.filter.sheet.FilterPresenter
@@ -134,6 +136,22 @@ class ExpansionDetailUiTest {
 
     onNodeWithContentDescription("Fixed filter: Base Set").assertExists()
     onNodeWithText("Expansion").assertDoesNotExist()
+  }
+
+  @Test
+  fun `a Japanese expansion has both names and no badges`() = runComposeUiTest {
+    val card = testPokemonCard("sv3_ja-11", name = "ヒトカゲ", language = "ja").copy(images = emptyList())
+    setScreen(LoadState.Loaded(japaneseExpansion), flowOf(PagingData.from(listOf(card))))
+
+    waitUntilExactlyOneExists(hasText("ヒトカゲ"))
+    assertThat(onNodeWithText("黒炎の支配者").japaneseText()).containsExactly("黒炎の支配者")
+    onNodeWithText("Ruler of the Black Flame").assertExists()
+    onNodeWithText("JA").assertDoesNotExist()
+    onNodeWithText("Japanese", substring = true).assertDoesNotExist()
+    render("detail-japanese")
+
+    onNodeWithContentDescription("Filter the list of cards").performClick()
+    assertThat(onNodeWithText("Fixed filter: 黒炎の支配者").japaneseText()).containsExactly("黒炎の支配者")
   }
 
   @Test
