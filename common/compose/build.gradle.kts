@@ -48,6 +48,7 @@ kotlin {
     commonTest {
       dependencies {
         implementation(libs.bundles.test.common)
+        implementation(libs.compose.ui.test)
       }
     }
 
