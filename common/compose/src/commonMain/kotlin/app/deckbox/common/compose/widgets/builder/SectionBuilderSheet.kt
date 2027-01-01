@@ -67,7 +67,7 @@ private val CounterShape = RoundedCornerShape(50)
 /** The height of the part of the sheet that always shows: 56 dp, and more with larger text. */
 @Composable
 internal fun builderSheetHeaderHeight(): Dp =
-  HeaderPadding + with(LocalDensity.current) { HeaderLineHeight.toDp() }.coerceAtLeast(24.dp)
+  HeaderPadding + with(LocalDensity.current) { HeaderLineHeight.toPx().toDp() }.coerceAtLeast(24.dp)
 
 /** The content of the sheet of a [SectionBuilder], whose parameters these are. */
 @Composable
