@@ -9,8 +9,6 @@ kotlin {
       dependencies {
         api(projects.games.api)
         implementation(projects.games.publicUi)
-        implementation(projects.features.cards.api)
-        implementation(projects.features.expansions.api)
       }
     }
 

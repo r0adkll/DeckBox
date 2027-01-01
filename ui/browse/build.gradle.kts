@@ -9,7 +9,10 @@ kotlin {
         implementation(projects.features.cards.api)
         implementation(projects.features.decks.api)
         implementation(projects.features.boosterpacks.api)
+        implementation(projects.features.expansions.api)
         implementation(projects.features.settings.api)
+        implementation(projects.games.api)
+        implementation(projects.games.publicUi)
         implementation(projects.ui.filter)
       }
     }
@@ -21,6 +24,15 @@ kotlin {
         implementation(projects.features.decks.test)
         implementation(projects.features.expansions.test)
         implementation(projects.features.settings.test)
+        // Only tests see a game
+        implementation(projects.games.pokemon.impl)
+      }
+    }
+
+    jvmTest {
+      dependencies {
+        implementation(libs.compose.ui.test)
+        implementation(projects.games.pokemon.ui)
       }
     }
   }

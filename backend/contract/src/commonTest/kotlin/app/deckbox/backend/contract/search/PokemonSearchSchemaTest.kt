@@ -8,6 +8,7 @@ import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.containsOnly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
 
@@ -115,5 +116,11 @@ class PokemonSearchSchemaTest {
     assertThat(fields.getValue("subtypes").options)
       .containsAtLeast("Basic", "Stage 2", "ACE SPEC", "Radiant", "Prism Star", "MEGA", "GX")
     assertThat(fields.getValue("rarity").options).contains("Rare Holo")
+  }
+
+  @Test
+  fun aSchemaIsFoundByTheSlugOfItsGame() {
+    assertThat(searchSchemaOf("pokemon")).isEqualTo(PokemonSearchSchema)
+    assertThat(searchSchemaOf("lorcana")).isNull()
   }
 }

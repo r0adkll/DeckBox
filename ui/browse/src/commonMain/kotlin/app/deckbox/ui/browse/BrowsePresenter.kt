@@ -2,182 +2,187 @@ package app.deckbox.ui.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.SearchSchema
+import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.backend.contract.search.searchSchemaOf
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.stack
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.SearchFilter
-import app.deckbox.features.boosterpacks.api.BoosterPackRepository
-import app.deckbox.features.cards.api.CardRepository
-import app.deckbox.features.cards.api.model.CardQuery
-import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
-import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
+import app.deckbox.core.logging.bark
+import app.deckbox.expansions.catalog.CatalogExpansionRepository
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.api.screen.superTypeOfPicker
-import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.settings.api.DisplaySettings
-import app.deckbox.ui.filter.BrowseFilterPresenter
+import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.ui.filter.sheet.FilterPresenter
+import app.deckbox.ui.filter.sheet.toClauses
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private const val SEARCH_DEBOUNCE_MS = 500L
 
 @CircuitInject(BrowseScreen::class, UiScope::class)
 @Inject
 class BrowsePresenter(
   private val navigator: Navigator,
   private val screen: BrowseScreen,
-  private val cardRepository: CardRepository,
-  private val cardPagingSourceFactory: CardPagingSourceFactory,
-  private val cardRemoteMediatorFactory: CardRemoteMediatorFactory,
-  private val deckBuilderRepository: DeckBuilderRepository,
-  private val boosterPackRepository: BoosterPackRepository,
-  private val filterPresenter: BrowseFilterPresenter,
-  private val settings: DisplaySettings,
+  private val cardRepository: CatalogCardRepository,
+  private val expansionRepository: CatalogExpansionRepository,
+  private val deckRepository: UserDeckRepository,
+  private val boosterPackRepository: UserBoosterPackRepository,
+  private val filterPresenter: FilterPresenter,
+  private val displaySettings: DisplaySettings,
+  private val gameSettings: GameSettings,
+  games: GameDefinitions,
 ) : Presenter<BrowseUiState> {
+
+  private val definition = games[screen.game]
+  private val schema = searchSchemaOf(screen.game.slug) ?: SearchSchema(screen.game.slug, fields = emptyList())
+
+  /** An id that this build does not know, such as a saved one, restricts nothing. */
+  private val picker = screen.pickerId?.let { definition?.picker(it) }
 
   @OptIn(FlowPreview::class)
   @Composable
   override fun present(): BrowseUiState {
-    val queryPipeline = rememberRetained(screen) {
-      MutableSharedFlow<String?>()
-    }
-
     val coroutineScope = rememberCoroutineScope()
 
-    @Suppress("FlowOperatorInvokedInComposition")
-    val searchQuery by queryPipeline
-      .debounce(500L)
-      .collectAsRetainedState(null)
-
-    LaunchedEffect(searchQuery) {
-      queryPipeline.emit(searchQuery)
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val typedQuery = remember { mutableStateOf(query) }
+    LaunchedEffect(typedQuery) {
+      snapshotFlow { typedQuery.value }
+        .debounce(SEARCH_DEBOUNCE_MS)
+        .collect { query = it }
     }
 
-    val initialFilter = remember {
-      screen.pickerId?.let(::superTypeOfPicker)?.let {
-        SearchFilter(superTypes = setOf(it))
-      } ?: SearchFilter()
-    }
+    val language by remember { gameSettings.observeSearchLanguage(screen.game) }.collectAsState()
+
+    var expansions by rememberRetained(language) { mutableStateOf(emptyList<Expansion>()) }
     val filterUiState = filterPresenter.present(
-      key = screen.hashCode().toString(),
-      initialFilter = initialFilter,
+      schema = schema,
+      presentation = definition?.filterPresentation.orEmpty(),
+      language = language,
+      expansions = expansions,
     )
-
-    val query by remember(filterUiState.filter) {
-      derivedStateOf {
-        if (searchQuery.isNullOrBlank() && filterUiState.filter.isEmpty) {
-          CardQuery(
-            orderBy = "-set.releaseDate",
-            pageSize = 50, // TODO: Is this the best place for this? Should we set this globally?
-          )
-        } else {
-          CardQuery(
-            query = searchQuery?.let { "$it*" },
-            orderBy = "-set.releaseDate",
-            filter = filterUiState.filter,
-            pageSize = 50, // TODO: Is this the best place for this? Should we set this globally?
-          )
-        }
+    // Only the open sheet lists them, and fetching them can cost a credit that opening Browse should not.
+    // Opening the sheet again tries again
+    LaunchedEffect(filterUiState.isOpen, language) {
+      if (filterUiState.isOpen) {
+        expansionRepository.observeExpansions(screen.game, language)
+          .catch { bark(throwable = it) { "The filter has no expansions" } }
+          .collect { expansions = it.value }
       }
     }
 
-    // Retained so that the grid still has its loaded pages when returning from a card
-    val pager = rememberRetained(query) {
-      createPager(
-        remoteMediatorFactory = { cardRemoteMediatorFactory.create(query) },
-        pagingSourceFactory = { cardPagingSourceFactory.create(query) },
-      )
-    }
+    val listing = CardListing.Search(
+      game = screen.game,
+      language = language,
+      query = CardQuery(
+        text = query?.let { TextMatch(it, TextMatch.Mode.Contains) },
+        clauses = picker?.clauses.orEmpty() + filterUiState.applied.toClauses(schema),
+      ),
+    )
+    // Another instance would make the request again. See `rememberRetainedPagingItems`
+    val cards = rememberRetained(listing) { cardRepository.pageCards(listing) }
 
-    val countState by remember {
-      observeCountState()
-    }.collectAsRetainedState(null)
+    val counts by rememberRetained { observeCounts() }.collectAsRetainedState(emptyMap())
 
-    val gridStyle by remember {
-      settings.observeBrowseCardGridStyle()
-    }.collectAsRetainedState()
+    val gridStyle by remember { displaySettings.observeBrowseCardGridStyle() }.collectAsState()
 
     return BrowseUiState(
+      game = screen.game,
       isEditing = screen.deckId != null || screen.packId != null,
-      query = searchQuery,
+      query = query,
+      picker = picker?.label,
       filterUiState = filterUiState,
-      cardsPager = pager,
-      countState = countState,
+      cards = cards,
+      counts = counts,
       cardGridStyle = gridStyle,
     ) { event ->
       when (event) {
         BrowseUiEvent.NavigateBack -> navigator.pop()
+
+        is BrowseUiEvent.SearchUpdated -> typedQuery.value = event.query?.trim()?.ifEmpty { null }
+
         BrowseUiEvent.SearchCleared -> {
-          coroutineScope.launch { queryPipeline.emit(null) }
-        }
-        is BrowseUiEvent.SearchUpdated -> {
-          coroutineScope.launch { queryPipeline.emit(event.query) }
+          typedQuery.value = null
+          query = null
         }
 
-        is BrowseUiEvent.CardClicked -> {
-          when {
-            screen.deckId != null -> {
-              deckBuilderRepository.incrementCard(
-                deckId = screen.deckId!!,
-                cardId = event.card.id,
-              )
-            }
-
-            screen.packId != null -> {
-              boosterPackRepository.incrementCard(
-                id = screen.packId!!,
-                cardId = event.card.id,
-              )
-            }
-
-            else -> {
-              navigator.goTo(
-                CardDetailScreen(
-                  event.card,
-                  deckId = screen.deckId,
-                  packId = screen.packId,
-                ),
-              )
-            }
-          }
+        is BrowseUiEvent.CardClicked -> if (screen.deckId != null || screen.packId != null) {
+          coroutineScope.launch { add(event.card) }
+        } else {
+          openCard(event.card)
         }
 
-        is BrowseUiEvent.CardLongClicked -> {
-          navigator.goTo(
-            CardDetailScreen(
-              card = event.card,
-              deckId = screen.deckId,
-              packId = screen.packId,
-            ),
-          )
-        }
+        is BrowseUiEvent.CardLongClicked -> openCard(event.card)
 
-        is BrowseUiEvent.GridStyleChanged -> settings.browseCardGridStyle = event.style
+        is BrowseUiEvent.GridStyleChanged -> displaySettings.browseCardGridStyle = event.style
       }
     }
   }
 
-  private fun observeCountState(): Flow<Map<String, Stacked<Card>>?> {
-    return when {
-      screen.deckId != null -> cardRepository.observeCardsForDeck(screen.deckId!!)
-        .map { cards -> cards.associateBy { it.card.id } }
-      screen.packId != null -> cardRepository.observeCardsForBoosterPack(screen.packId!!)
-        .map { cards -> cards.associateBy { it.card.id } }
-      else -> flowOf(null)
+  private fun openCard(card: Card) {
+    navigator.goTo(CardDetailScreen(card, deckId = screen.deckId, packId = screen.packId))
+  }
+
+  /** Adds one copy. What cannot be stored is only logged, because nothing was lost. */
+  private suspend fun add(card: Card) {
+    val deckId = screen.deckId
+    val packId = screen.packId
+    try {
+      val isAdded = when {
+        deckId != null -> deckRepository.addCards(deckId, listOf(card.stack()), screen.board ?: MAIN_BOARD)
+        packId != null -> boosterPackRepository.addCards(packId, listOf(card.stack()))
+        else -> return
+      }
+      if (!isAdded) bark { "There is no deck or booster pack to add ${card.key} to" }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      bark(throwable = e) { "Could not add ${card.key}" }
     }
+  }
+
+  private fun observeCounts(): Flow<Map<CardKey, Int>> {
+    val deckId = screen.deckId
+    val packId = screen.packId
+    val cards: Flow<List<Stacked<Card>>> = when {
+      deckId != null -> deckRepository.observeContents(deckId)
+        .map { it?.cards?.get(screen.board ?: MAIN_BOARD).orEmpty() }
+      packId != null -> boosterPackRepository.observeCards(packId)
+      else -> flowOf(emptyList())
+    }
+    return cards.map { stacks -> stacks.associate { it.card.key to it.count } }
   }
 }

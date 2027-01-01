@@ -1,0 +1,170 @@
+package app.deckbox.ui.browse
+
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.dp
+import androidx.paging.PagingData
+import app.deckbox.backend.contract.search.PokemonFieldIds
+import app.deckbox.backend.contract.search.PokemonSearchSchema
+import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.core.games.Game
+import app.deckbox.core.settings.CardGridStyle
+import app.deckbox.games.api.Label
+import app.deckbox.games.api.ui.LocalGameUis
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.ui.filter.sheet.FieldSelection
+import app.deckbox.ui.filter.sheet.FilterPresenter
+import app.deckbox.ui.filter.sheet.FilterUiEvent
+import app.deckbox.ui.filter.sheet.FilterUiState
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isFalse
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+
+/** The screen with the real filter sheet and Pokémon's wording. Also writes what it draws to `build/renders`. */
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class BrowseUiTest {
+
+  private val cards = listOf("base1-4" to "Charizard", "base1-94" to "Potion")
+    .map { (id, name) -> testPokemonCard(id, name = name).copy(images = emptyList()) }
+  private val pages = flowOf(PagingData.from(cards))
+  private val events = mutableListOf<BrowseUiEvent>()
+  private lateinit var filter: FilterUiState
+
+  // Paging uses it, and a desktop test has none
+  @BeforeTest
+  fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+  @AfterTest
+  fun tearDown() = Dispatchers.resetMain()
+
+  @Test
+  fun `cards show their counts and can be tapped and held`() = runComposeUiTest {
+    setBrowse()
+
+    waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+    onNodeWithContentDescription("Charizard").assertTextEquals("2").performClick()
+    onNodeWithContentDescription("Potion").assertTextEquals().performTouchInput { longClick() }
+
+    assertThat(events)
+      .containsExactly(BrowseUiEvent.CardClicked(cards[0]), BrowseUiEvent.CardLongClicked(cards[1]))
+  }
+
+  @Test
+  fun `the picker is announced as fixed and cannot be removed`() = runComposeUiTest {
+    setBrowse(picker = Label("picker_evolves_from", listOf("Charmander")))
+
+    onNodeWithContentDescription("Fixed filter: evolves from Charmander")
+      .assertHasNoClickAction()
+      .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.Dismiss))
+  }
+
+  @Test
+  fun `the picker stays above the user's filters when they are cleared`() = runComposeUiTest {
+    setBrowse(picker = Label("picker_trainer"))
+    onNodeWithContentDescription("Filter the list of cards").performClick()
+    filter.eventSink(FilterUiEvent.Select(PokemonFieldIds.RARITY, FieldSelection.Values(setOf("Common"))))
+    waitForIdle()
+
+    // On the screen and in the sheet
+    onAllNodesWithContentDescription("Fixed filter: Trainer").assertCountEquals(2)
+    onNodeWithText("Clear all").performClick()
+    waitForIdle()
+
+    assertThat(filter.filter.selections).isEmpty()
+    onAllNodesWithContentDescription("Fixed filter: Trainer").assertCountEquals(2)
+  }
+
+  @Test
+  fun `the button of the sheet closes it`() = runComposeUiTest {
+    setBrowse()
+    onNodeWithContentDescription("Filter the list of cards").performClick()
+    onNodeWithText("Show results").performClick()
+    waitForIdle()
+
+    assertThat(filter.isOpen).isFalse()
+    onAllNodesWithContentDescription("Fixed filter", substring = true).assertCountEquals(0)
+  }
+
+  @Test
+  fun `renders with and without a picker in light and dark`() {
+    for (isDark in listOf(false, true)) {
+      for (picker in listOf(null, Label("picker_trainer"))) {
+        runComposeUiTest {
+          setBrowse(picker, isDark)
+          waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+          val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+          val name = "browse-${picker?.key ?: "root"}-${if (isDark) "dark" else "light"}"
+          ImageIO.write(image, "png", File("build/renders/$name.png").apply { parentFile.mkdirs() })
+        }
+      }
+    }
+  }
+
+  private fun ComposeUiTest.setBrowse(picker: Label? = null, isDark: Boolean = false) = setContent {
+    CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
+      DeckBoxTheme(useDarkColors = isDark) {
+        Browse(state(picker), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
+      }
+    }
+  }
+
+  @Composable
+  private fun state(picker: Label?): BrowseUiState {
+    val current = FilterPresenter()
+      .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, "en", expansions = emptyList())
+    SideEffect { filter = current }
+    return BrowseUiState(
+      game = Game.Pokemon,
+      isEditing = picker != null,
+      query = null,
+      picker = picker,
+      filterUiState = current,
+      cards = pages,
+      counts = mapOf(cards[0].key to 2),
+      cardGridStyle = CardGridStyle.Small,
+      eventSink = { events += it },
+    )
+  }
+
+  private companion object {
+    const val SCREEN = "screen"
+  }
+}
