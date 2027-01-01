@@ -28,6 +28,30 @@
 | A3 | Appendix B | `SettingsCapabilities` gains `shareExport`. |
 | A4 | Appendix H | Export and delete point to design 0007. Clearing the catalog closes and reopens its driver. |
 
+## Amendment 3 (2026-12-31): a stored key that cannot be read
+
+**Accepted by the maintainer on 2026-12-31** (PR #601, round 17). Appendix E has a status for a stored key that cannot be read, and #501 must show it, but neither `ScrydexKeyState` nor `SecretStore` can report it. Appendix C also sends a denied Keychain read to the this-run-only store, whose message ("Your key is kept until you quit") is wrong when there is no key in hand. The text below is corrected in place and marked "amendment 3".
+
+| # | Where | Change |
+|---|---|---|
+| A1 | Section 5, Appendix B | A third state, `ScrydexKeyState.Unreadable(storage, canRetry)`, and `retryRead()` to leave it. [The rules](#stored-key-unreadable) are in section 5. |
+| A2 | Appendix B | `SecretStore` calls throw `SecretStoreException` when they fail. Null from `get` only means that there is no such secret. |
+| A3 | Section 5, Appendices C and F | A store no longer falls back by itself. A failed read gives `Unreadable`; after a failed save the credential store keeps the key for this run. |
+| A4 | Section 2, Appendices A and C | What is saved in the preferences about a key, and [in what order](#key-records), so that a key is never left behind without a record. This also settles what `remove()` does. |
+| A5 | Appendix E | Texts for a read that can be tried again and for a failed removal. The this-run-only text no longer says that the computer has no credential store, since the store may only have refused. |
+| A6 | Section 5 | Catalog and price surfaces treat the state as no key. Design 0004 gets a pointer. |
+
+**Maintainer decisions** (2026-12-31, round 17)
+
+| # | Point | Decision |
+|---|---|---|
+| D1 | Where the state belongs | Its own `ScrydexKeyState` case, rather than a `KeyCheck` case under `Saved`. `KeyCheck` is what Scrydex said about a key; here nothing was asked, and there is no key to send. |
+| D2 | Where a new key goes after a failed read | To the system's store, and to memory only if that fails. One refused prompt then does not cost the user a key entry on every launch. On macOS the old item is deleted first, because overwriting it may keep what made it unreadable. |
+| D3 | The pane's texts | The three texts marked "amendment 3" in Appendix E. When reading again could work, the text offers *Try again* first, because the key may be fine. |
+| D4 | What prices and catalog screens show | The same as with no key (`RefreshOffer.NoKey`, "Connect Scrydex"). *Open settings* leads to the pane, which explains. |
+
+**Follow-up.** #496 builds A1 to A4 and the tests, and #501 builds A5, *Try again* and the failed removal. #497 and #499 drop the fallback inside the store, #497 also replaces `SecItemUpdate` with delete and add, #499 takes the `secret-tool` rules, and #498 takes the new manual checks. #493 follows the pointer in design 0004.
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -154,7 +178,7 @@ Low fidelity: structure and wording, not visual design.
 
 | Store | DI scope | Keys | Holds |
 |---|---|---|---|
-| App-wide | `AppScope` | as written, for example `pref_theme` | Theme mode, dynamic colour, the direct-mode daily limit and today's count, the saved key's hint and last check |
+| App-wide | `AppScope` | as written, for example `pref_theme` | Theme mode, dynamic colour, the direct-mode daily limit and today's count, the hint and last check of a key in the system's store, and the [leftover mark](#key-records) *(amendment 3, A4)* |
 | Per-user | `UserScope` | `user:<sessionId>:<key>` | Game and language settings, display options, sort orders |
 | Secrets | `AppScope` | one item in the OS credential store | The desktop Scrydex team id and key |
 
@@ -259,11 +283,12 @@ interface DirectModeUsage {
 ```kotlin
 // :data:network:api, bound in AppScope
 interface ScrydexCredentialStore {
-  fun observe(): StateFlow<ScrydexKeyState>                    // NoKey | Saved(keyHint, check, storage)
-  suspend fun credentials(): ScrydexCredentials?               // read by DirectCatalogApi for each request
+  fun observe(): StateFlow<ScrydexKeyState>                    // NoKey | Saved(keyHint, check, storage) | Unreadable(storage, canRetry)
+  suspend fun credentials(): ScrydexCredentials?               // read by DirectCatalogApi for each request; null for NoKey and Unreadable
   suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState   // stores, then checks
   suspend fun check(): ScrydexKeyState                         // re-checks the stored key
-  suspend fun remove()
+  suspend fun retryRead(): ScrydexKeyState                     // amendment 3: reads an unreadable key once more; asks Scrydex nothing
+  suspend fun remove()                                         // throws ScrydexKeyNotDeletedException (amendment 3)
 }
 
 class ScrydexCredentials(val teamId: String, val apiKey: String) {
@@ -284,12 +309,26 @@ This is the `ScrydexCredentialStore` that issue #431 already names. Its implemen
 | macOS | The login Keychain, one generic-password item | The Security framework's `SecItem` functions through JNA |
 | Windows | A file under `%LOCALAPPDATA%\DeckBox`, encrypted with DPAPI for the current Windows user | `Crypt32Util` in JNA's platform library |
 | Linux | The Secret Service, where one is running | `secret-tool`, with the secret passed on standard input |
-| Any, when the store is missing, refuses, or is not yet enabled for that OS | Memory, for this run only | The pane says the key will be asked for again next time |
+| Any, when the store is missing, refuses to save, or is not yet enabled for that OS | Memory, for this run only | The pane says the key will be asked for again next time |
 
 - **What this protects against:** the key sitting in a preferences file that is backed up, synced or readable by another user of the machine. **What it does not:** software running as the same user. The pane therefore says "stored in the macOS Keychain", not "secure".
 - **Never unprotected.** There is no option to save the key in plain preferences (maintainer decision).
 - **Enabled per operating system, after a manual check.** Each implementation is switched on by a build setting only once the checks in Appendix C have been run on that system and recorded on the implementation PR. Until then that system uses the this-run-only store. macOS is specified in full; Windows and Linux are specified so they can be verified on the maintainer's test machines.
 - **What satisfies the switch-over gate** (decided in round 8): the macOS Keychain store works in a signed, notarised build and has been checked by hand. The Windows and Linux stores are not part of the gate.
+
+<a id="stored-key-unreadable"></a>**A stored key that cannot be read** *(amendment 3)*. The state is `Unreadable(storage, canRetry)`, where `storage` is the system store that failed, never `ThisRunOnly`.
+
+- **When.** The system's store is enabled, a hint is saved, and reading the key fails: macOS refuses access or returns an error, the Windows file cannot be decrypted, `secret-tool` is missing, fails or times out, or the stored value cannot be parsed. It is known only after the first read; until then the pane shows `Saved` from the hint. `canRetry` is false for a value that cannot be decrypted or parsed, and true otherwise.
+- **When not.** If the system's store answers that it holds no key, the state is `NoKey` and the hint and last check are removed. If no hint is saved, the state is `NoKey` and the store is not read.
+- **How long.** Until the user tries again, saves or removes a key, or restarts the app. Nothing else reads the store again, so macOS does not prompt for each request. Nothing stored is deleted.
+- **Requests.** `credentials()` returns null; it never throws because a store failed. Nothing is sent, no credit is counted, and the call fails exactly as it does with no key. `check()` also sends nothing and returns the same state.
+- **The pane** shows the text in [Appendix E](#appendix-e-wording), *Try again* if `canRetry`, *Replace key* and *Remove key*. It shows no usage figures and no hint.
+- **Try again** calls `retryRead()`, which reads the store once and sends nothing to Scrydex, so it costs no credit. The result is `Saved` with the last check that was saved, `NoKey`, or `Unreadable` again.
+- **Save** works as from any state: it writes to the system's store, then checks. If the write fails, the key is kept for this run only.
+- **Remove** deletes the item without reading it, and the state is `NoKey` even if the system refuses. In that case `remove()` throws `ScrydexKeyNotDeletedException(storage)`, the pane says that the key is no longer used but is still stored, and "Delete my data" lists it (design 0007, section 8). So a missing `secret-tool` cannot trap the user in this state.
+- **Everywhere else** it counts as no key. Where this document or design 0004 says "no key", this state is included: `RefreshOffer.NoKey`, stored prices shown without a refresh button, and "Connect Scrydex" where nothing is stored.
+
+What is recorded about a key, and in what order, is in [Appendix C](#key-records).
 
 **Packaging and signing** (maintainer decision: Compose Multiplatform's own packaging, not Conveyor). A Keychain item belongs to the program that created it, so the macOS store needs a build signed with a stable Developer ID identity and notarised; the Compose Gradle plugin can do both, and the project has neither configured today. The certificate and credentials are available, and a setup wizard is prepared for the maintainer before that work ([Appendix C](#appendix-c-desktop-key-storage)). Unsigned and `./gradlew run` builds never use the Keychain. JNA under the hardened runtime is expected to work and is *unverified*.
 
@@ -422,7 +461,8 @@ Stage is where the setting first appears in the UI or is first read.
 | **Text on Japanese cards** | `GameSettings` | User | `CardTextMode` | English | `pref_card_text_mode` | Card detail | **B** |
 | **Japanese tip done** *(amendment 1)* | `GameSettings` | User | `Boolean` | `false` | `pref_japanese_tip_done` | Browse | **B** |
 | **Scrydex team id and key** | `ScrydexCredentialStore` | App, secret store | two strings | none | item `scrydex` | Direct-mode client | **B** (desktop) |
-| **Key hint, last check** | `ScrydexCredentialStore` | App | string, instant, enum | none | `scrydex_key_hint`, `scrydex_checked_at`, `scrydex_check_result` | Scrydex connection pane | **B** (desktop) |
+| **Key hint, last check** | `ScrydexCredentialStore` | App | string, instant, enum | none | `scrydex_key_hint`, `scrydex_checked_at`, `scrydex_check_result`; only for a key in the system's store *(amendment 3, A4)* | Scrydex connection pane | **B** (desktop) |
+| **Leftover mark** *(amendment 3, A4)* | `ScrydexCredentialStore` | App | `Boolean` | `false` | `scrydex_leftover` | `ScrydexCredentialStore` only | **B** (desktop) |
 | **Daily credit limit, today's count** | `DirectModeUsage` | App | `Int?`, date and `Int` | 150 | `direct_daily_limit`, `direct_spent_day`, `direct_spent_count` | Direct-mode client, the pane | **B** (desktop) |
 | My games, current game | `GameSettings` | User | `Set<Game>`, `Game` | Pokémon | `pref_my_games`, `pref_current_game` | Root, design 0006 | D |
 
@@ -479,7 +519,9 @@ data class SettingsCapabilities(
 sealed interface ScrydexKeyState {
   data object NoKey : ScrydexKeyState
   data class Saved(val keyHint: String, val check: KeyCheck, val storage: SecretStorageKind) : ScrydexKeyState
+  data class Unreadable(val storage: SecretStorageKind, val canRetry: Boolean) : ScrydexKeyState   // amendment 3, A1
 }
+class ScrydexKeyNotDeletedException(val storage: SecretStorageKind) : Exception("The stored key could not be deleted")   // amendment 3
 sealed interface KeyCheck {                    // the cases are confirmed after the spike (#425)
   data object NotChecked : KeyCheck            // saved while offline
   data object Checking : KeyCheck
@@ -494,12 +536,19 @@ enum class SecretStorageKind { MacKeychain, WindowsProtectedFile, LinuxSecretSer
 ```
 
 ```kotlin
-// :infra:secrets:api
+// :infra:secrets:api. Every function can throw SecretStoreException (amendment 3, A2)
 interface SecretStore {
-  val kind: SecretStorageKind
-  suspend fun get(name: String): String?
-  suspend fun put(name: String, value: String)
-  suspend fun remove(name: String)
+  val kind: SecretStorageKind                  // fixed: what this store is. A store never falls back to another
+  suspend fun get(name: String): String?       // null only when there is no such secret
+  suspend fun put(name: String, value: String) // replaces the item; on return, this build can read it back
+  suspend fun remove(name: String)             // returns normally when there is no such secret
+}
+class SecretStoreException(val kind: SecretStorageKind, val reason: Reason) : Exception("$kind: $reason") {   // no cause, no raw text
+  enum class Reason {
+    Unavailable,                               // the store could not be called, so nothing was written
+    Failed,                                    // refused, an error or a timeout; a write may have happened
+    Damaged,                                   // the value is there and cannot be decrypted
+  }
 }
 ```
 
@@ -537,6 +586,7 @@ sealed interface SettingsUiEvent : CircuitUiEvent {
   sealed interface ScrydexEvent : SettingsUiEvent {
     class Save(val credentials: ScrydexCredentials) : ScrydexEvent    // not a data class; text form is redacted
     data object CheckAgain : ScrydexEvent
+    data object TryAgain : ScrydexEvent                               // amendment 3: retryRead()
     data object RemoveKey : ScrydexEvent
     data class DailyLimit(val credits: Int?) : ScrydexEvent
     data object OpenPricing : ScrydexEvent
@@ -553,11 +603,24 @@ All of this is *unverified* until the checks below are run on real machines.
 **Handling the key**
 
 - **In the UI** the fields are a team id and a password field with a labelled show and hide control. Their text lives in plain `remember` state, not `rememberSaveable`, so it is never written to saved instance state. It reaches the presenter inside `ScrydexEvent.Save(credentials: ScrydexCredentials)`, whose text form is redacted, so event logging cannot print it.
-- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. Only those last four characters and the time and result of the last check are kept outside the secret store. The team id is not shown again either.
+- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. Only those last four characters and the time and result of the last check are kept outside the secret store, and only for a key in the system's store; for a key kept for this run they stay in memory *(amendment 3, A4)*. The team id is not shown again either.
 - **On the wire.** `DirectCatalogApi` asks `credentials()` for every request and sets `X-Api-Key` and `X-Team-ID` on that request only, so saving and removing take effect without a restart. The client's `Logging` plugin is configured to sanitise both headers.
 - **First read.** The secret is read on first use, on the IO dispatcher, and then held in memory for the run. Nothing touches the credential store before the first frame; the pane can draw "Key ending in 4f2a" from the stored hint alone.
 - **Errors** are a closed set of reasons. No exception message or response body is carried into UI state or logs.
 - **A test** drives the save, check and request paths with a recognisable fake key and asserts that it appears in no event's text form, no log line and no state object's text form.
+
+<a id="key-records"></a>**What is recorded, and in what order** *(amendment 3, A2 to A4)*
+
+Two things in the preferences describe the system's store. **The hint** is saved only after a successful write, so it means "a key is there: read it". **The leftover mark** means "an item may be there: do not read it, but delete it when asked". If a crash leaves both, the hint counts.
+
+- **Save.** (1) Set the mark, remove the hint and last check, and flush the preferences. (2) `put`. (3) Save the hint, then clear the mark. A crash at any point leaves the hint or the mark, so no key is left without a record.
+- **If `put` fails,** the credential store keeps the key in memory, reports `ThisRunOnly`, and calls the store's `remove` once. The mark is cleared if that succeeds, or if the store was `Unavailable` and neither a hint nor a mark was there before. Otherwise it stays, and the next start asks for a key instead of using one the user has replaced.
+- **Remove.** (1) Forget the key held in memory, set the mark, remove the hint and last check, and flush. (2) Call the store's `remove`. (3) Clear the mark. If step 2 fails the mark stays, so a later Remove, save or "Delete my data" tries again.
+- **With neither a hint nor a mark,** `remove()` does not touch the system's store and succeeds. "Delete my data" therefore cannot fail for someone who never stored a key. If the preferences themselves are lost, the app no longer knows about the item; the user can delete it in the system's own tool, and the next save replaces it.
+- **A build whose system store is not enabled** ignores the saved hint and mark and never changes them: it starts at `NoKey`, and save and remove touch only its own memory. `./gradlew run` shares the preferences node `app.deckbox` with the release, so otherwise a development run would erase the record of the release's key. For the same reason "Delete my data" in such a build leaves the release's key. A change that switches a store off after it has shipped must say what happens to the keys in it.
+- **Who falls back.** Only the credential store, as above. A `SecretStore` reports its own failures and has one fixed `kind`. Where no system store is enabled, the in-memory one is bound.
+- **Failures.** A store turns everything it catches except cancellation into `SecretStoreException`, including an `Error` such as `UnsatisfiedLinkError` when JNA does not load (`Unavailable`). The credential store discards the exception of a value that does not parse, since its message may quote the secret: it is never logged or wrapped.
+- **Cancellation.** Store calls run one at a time in the app's scope, and callers wait for the result. If the user leaves the screen during a system prompt, the call goes on and its result counts. Cancelling a caller is never a failed read and never causes a second prompt.
 
 **Packaging and signing**
 
@@ -570,26 +633,28 @@ All of this is *unverified* until the checks below are run on real machines.
 
 **macOS**
 
-- **API.** `SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate` and `SecItemDelete`. The older `SecKeychainAddGenericPassword` family is deprecated by Apple and is not used.
+- **API.** `SecItemAdd`, `SecItemCopyMatching` and `SecItemDelete`. `SecItemUpdate` is not used *(amendment 3; see Writes)*. The older `SecKeychainAddGenericPassword` family is deprecated by Apple and is not used.
 - **Item.** Class generic password; service: the app's bundle identifier; account: `scrydex`; data: the team id and key as UTF-8 JSON; a label the user will recognise in Keychain Access ("DeckBox Scrydex key").
-- **Bindings.** JNA's platform library has CoreFoundation bindings but none for the Security framework. The four functions and the `kSec…` constants are declared by hand, and queries are built as `CFDictionary` values. This is the bulk of the work: a few hundred lines with careful release of CoreFoundation objects, sized M to L.
+- **Bindings.** JNA's platform library has CoreFoundation bindings but none for the Security framework. The three functions and the `kSec…` constants are declared by hand, and queries are built as `CFDictionary` values. This is the bulk of the work: a few hundred lines with careful release of CoreFoundation objects, sized M to L.
 - **Dependencies.** Core JNA, which Campfire's catalog already has as `jna-jpms`, plus `jna-platform` as a second artifact, with keep rules in the desktop release build.
 - **When it is used.** Only when the release distribution's build setting enables it. Unsigned and development runs use the developer Gradle properties or the this-run-only store.
-- **Reads** happen on first use, off the main thread. macOS may show a permission prompt; if the user denies it, or any error status comes back, this run uses the in-memory store and the pane says so.
+- **Reads** happen on first use, off the main thread. macOS may show a permission prompt; if the user denies it, or any error status other than "item not found" comes back, the key is [unreadable](#stored-key-unreadable) *(amendment 3, A3)*.
+- **Writes** delete the item and then add it, and fail if either step fails *(amendment 3, A3)*. An update might keep the old item's access list: if that list no longer trusts the app, the new key would work in this run and be unreadable at every later start. That macOS behaves this way, and that it allows the delete, comes from general knowledge and has not been tested; manual check 6 covers it.
 - **Campfire's experience.** Its Conveyor configuration documents that JNA's `libjnidispatch.jnilib` was skipped by in-jar signing and refused by notarisation until it was extracted and signed at build time. Compose's packager signs native libraries inside jars; whether that covers JNA's is the first check.
 
 **Windows**
 
 - Encrypt the value with DPAPI in current-user scope (`Crypt32Util.cryptProtectData`) and write it to `scrydex.bin` under `%LOCALAPPDATA%\DeckBox` (the local, not the roaming, directory).
 - Read and decrypt on first use.
-- A decrypt failure (for example a profile moved to another machine) is reported as "the stored key could not be read". The file is kept; the user replaces or removes the key. Nothing is deleted on a failure.
+- A decrypt failure (for example a profile moved to another machine) is reported as "the stored key could not be read", which is the [unreadable](#stored-key-unreadable) state *(amendment 3, A1)*. The file is kept; the user replaces or removes the key. Nothing is deleted on a failure.
 
 **Linux**
 
 - `secret-tool store` with attributes naming the app, the secret written to its standard input; `secret-tool lookup` to read; `secret-tool clear` to remove.
 - `secret-tool` is a separate package on Debian and Ubuntu (`libsecret-tools`). The `.deb` declares it if the packager allows.
 - It needs a running Secret Service: GNOME Keyring, or KWallet on Plasma releases that provide that interface. Inside Flatpak or Snap neither the binary nor bus access is available; those formats are not targeted.
-- A missing binary, a non-zero exit or a five-second timeout (for example a locked keyring waiting on a prompt) switches this run to the in-memory store.
+- A missing binary is `Unavailable`. A five-second timeout (for example a locked keyring waiting on a prompt) or an exit with a message on standard error is `Failed`. Standard error may be tested for being empty and is never logged *(amendment 3)*.
+- **Exit code 1 with no message is ambiguous** *(amendment 3)*. In libsecret's source, `lookup` and `clear` end that way when there is no such item, but also when it is locked: `lookup` when the user dismisses the unlock prompt, and `clear` without prompting. The store then runs `secret-tool search` with the same attributes and without `--unlock`. If it exits with 0 and prints nothing, there is no such item: `get` returns null and `remove` succeeds. Anything else is `Failed`. The output can contain the secret, so it is only tested for being empty. All of this is to be verified on a real system (Appendix J, item 5).
 
 **All systems**
 
@@ -601,8 +666,10 @@ All of this is *unverified* until the checks below are run on real machines.
 1. Save a key, quit, relaunch, and confirm requests succeed without re-entering it.
 2. Install an update of the app (a second signed build) and confirm the key is still read, and whether a prompt appears.
 3. Remove the key and confirm the item is gone from the OS store.
-4. Deny access (macOS) or stop the keyring (Linux) and confirm the this-run-only path and its message.
+4. With a key saved, deny access (macOS) or stop the keyring (Linux), and confirm the unreadable status. Allow access and confirm that *Try again* restores the key. Then save a key while the store still refuses, and confirm the this-run-only path and its message *(amendment 3)*.
 5. Confirm the key appears in no log file the app writes.
+6. Make the saved key unreadable (macOS: remove DeckBox from the item's access list in Keychain Access), start the app, replace the key, quit, relaunch, and confirm that the new key is read without a prompt *(amendment 3)*.
+7. Linux: confirm the exit codes and output of `lookup`, `clear` and `search` with no item, with a locked keyring and with a dismissed prompt *(amendment 3)*.
 
 ## Appendix D: Campfire reference and departures
 
@@ -675,8 +742,12 @@ The figures are replaced with measured ones after the verification spike (#425).
 | Not accepted | Scrydex did not accept this key. Check the team ID and API key and try again. The key you saved is still stored. |
 | Credit cap reached | Your Scrydex credit cap has been reached. Scrydex will not answer requests until your billing cycle resets or you raise the cap. |
 | Failed | Could not reach Scrydex. Your key is saved and has not been checked. |
-| This run only | This computer has no credential store DeckBox can use. Your key is kept until you quit and will be asked for again. |
-| Stored key unreadable (Windows) | The stored key could not be read on this computer. Replace it or remove it. |
+| This run only *(amendment 3, A5)* | DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again. |
+| Stored key unreadable, trying again cannot help | The stored key could not be read on this computer. Replace it or remove it. |
+| Stored key unreadable, trying again may help *(amendment 3, A5)* | DeckBox could not read your key from {store}. Try again and allow access if your computer asks. You can also replace or remove the key. *Try again* |
+| Key removed, item not deleted *(amendment 3, A5)* | DeckBox no longer uses your key, but could not delete it from {store}. You can delete it there yourself. |
+
+{store} is "the macOS Keychain", "your keyring", or on Windows "the file {path}" *(amendment 3)*. Figure 3, panel B still shows the earlier this-run-only text.
 
 **Catalog states (desktop)**
 
@@ -719,14 +790,19 @@ Each later game adds its own notice with the game.
 
 **`:infra:secrets`**
 
-- Contract test (fake and in-memory fallback): absent returns null, put then get, overwrite, remove, remove when absent.
+- Contract test (fake and in-memory store): absent returns null, put then get, overwrite, remove, remove when absent.
 - Windows protected file: a corrupt file reads as "unreadable" and is not deleted (JVM test with the encryption step faked).
-- Linux: a missing binary, a non-zero exit and a timeout each select the in-memory store (process runner faked).
+- Linux (process runner faked) *(amendment 3)*: a missing binary is `Unavailable`; a timeout and a message on standard error are `Failed`; exit code 1 with no message is "absent" only if the search finds nothing, for `get` and for `remove`.
+- macOS (native calls faked) *(amendment 3)*: `put` deletes, then adds, and fails if either does. An `UnsatisfiedLinkError` is `Unavailable`.
 
 **`:data:network:direct`**
 
 - Save stores, then checks; each response maps to its `KeyCheck`. A failed check keeps the stored key. Remove clears the store, the hint and the last-check values.
-- The key hint is the last four characters and nothing else is written outside the secret store.
+- *(Amendment 3.)* With a hint saved and a read that throws or does not parse: `Unreadable`, `credentials()` is null, neither a catalog call nor `check()` sends a request, and the store is read once. `retryRead()` reads once more, sends no request and counts no credit.
+- *(Amendment 3.)* A system store's null removes the hint; with the in-memory store the saved hint and mark are ignored and unchanged, also after a save and a remove. Without a hint the system's store is not read.
+- *(Amendment 3.)* Stopping after each step of save and of remove leaves a hint or a mark while the item exists. A failed `put` gives `ThisRunOnly`. A failed removal gives `NoKey`, throws, and is tried again by the next `remove()`. With neither hint nor mark, `remove()` does not call the store.
+- *(Amendment 3.)* A caller cancelled during a read does not cause a second read, and the state follows the first one's result.
+- The key hint is the last four characters. Nothing else is written outside the secret store but the last check and the leftover mark.
 - `DirectCatalogApi` reads credentials per request: a request after `remove()` carries no key; a request after `save()` carries the new one.
 - **The key never leaks:** with a recognisable fake key, no event's text form, no state object's text form and no captured log line contains it, across save, check, a catalog request and a failed request.
 - `DirectModeUsage`: counts per request by design 0002's table; refuses at the limit; resets on a new day; `null` removes the limit.
@@ -812,10 +888,10 @@ Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test
 ## Appendix J: To verify before implementation
 
 1. That JNA loads and can call the Security framework from a packaged, signed and notarised Compose Desktop app, and survives the release build's shrinking rules.
-2. That a Keychain item written by the signed app is read back without a prompt after an app update, and what an unsigned build does.
+2. *(Amendment 3.)* Whether macOS lets the app delete and add again an item whose access list no longer trusts it. That a Keychain item written by the signed app is read back without a prompt after an app update, and what an unsigned build does.
 3. Which CoreFoundation bindings JNA's platform library provides, and which have to be declared by hand.
 4. That `Crypt32Util` is in the JNA platform artifact the build resolves.
-5. Which Linux desktops ship `secret-tool`, what it returns with no keyring running or a locked one, and whether the Compose packager can declare a package dependency for the `.deb`.
+5. Which Linux desktops ship `secret-tool`, what `lookup`, `clear` and `search` return with no such item, no keyring running, a locked one or a dismissed prompt, and whether the Compose packager can declare a package dependency for the `.deb`.
 6. Whether the usage endpoint costs a credit, its field names (the docs show two spellings), and how Scrydex answers a wrong key, a wrong team id, and a valid key whose plan lacks a game.
 7. The shape of `/v1/config`'s language list.
 8. The expanded-width breakpoint against whatever window-size API Phase 1 settles on after #402.

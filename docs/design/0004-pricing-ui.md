@@ -41,6 +41,12 @@
 
 #493 builds A2 and A3, including the count in `:core` and in `observeValue`. A1 is merged.
 
+**Erratum** (2026-12-31, with design 0005's amendment 3, PR #601; no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix B, "No key" | "No key" includes a stored key that cannot be read, `ScrydexKeyState.Unreadable`. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -469,7 +475,7 @@ data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 
 A deck with 59 of 60 prices stored shows its value while the last one loads. "Idle with cards not loaded" is the normal state in direct mode and in the backend's stored-only mode.
 
-**No key.** `RefreshOffer.NoKey` applies in direct mode whenever `ScrydexCredentialStore` (design 0005) reports no key, and takes precedence over `Offered` and `LimitReached`. It also takes precedence over a deck of only missing cards, which then shows the "Connect Scrydex" state. When a key is saved, the surface returns to the states above without a restart.
+**No key.** `RefreshOffer.NoKey` applies in direct mode whenever `ScrydexCredentialStore` (design 0005) reports no key, or a [stored key that cannot be read](0005-settings.md#stored-key-unreadable) *(erratum E1)*, and takes precedence over `Offered` and `LimitReached`. It also takes precedence over a deck of only missing cards, which then shows the "Connect Scrydex" state. When a key is saved, the surface returns to the states above without a restart.
 
 **What triggers a fetch.** In direct mode this needs a key; with none, nothing is sent.
 
