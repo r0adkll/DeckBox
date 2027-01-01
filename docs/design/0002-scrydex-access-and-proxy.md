@@ -92,6 +92,17 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 | A1 | "Client side" | `:data:network:api` gains `NoDirectModeUsage`, and `DirectModeUsage` gains `reset()`. | "Delete my data" resets the daily limit in every build, and iOS and release Android builds do not link `:data:network:direct`. |
 | A2 | "Scrydex's terms", "Open questions" | A tenth question to Scrydex. | The export file names the user's cards. The export is built without waiting for the answer. |
 
+<a id="amendment-6"></a>
+## Amendment 6 (2027-01-01): the time of a price in direct mode
+
+**Proposed, awaiting maintainer approval.** It goes with amendment 4 of designs 0004, 0005 and 0006, which list what the switch-over built. No route and no wire type changes. Nothing here is built: the direct client (#431) does not exist yet.
+
+| # | Where | Change | Why | Status |
+|---|---|---|---|---|
+| A1 | "Direct mode", `pricesFetchedAt` | "The time of the response" is the time in the server's `Date` header, not the device's clock. | The app replaces stored prices only with prices of the same age or newer (PR #620; design 0004, amendment 4, A13). If the device's clock was ahead and is then corrected, a refresh that the user paid for would be dropped. | **OPEN**. Recommended as a requirement on #431, tracked in [#629](https://github.com/r0adkll/DeckBox/issues/629) |
+
+"Direct mode" below also says when a credit is spent. Design 0005, amendment 4, A11 and design 0006, amendment 4, A33 list where the app's code does not keep to that.
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -354,9 +365,9 @@ Changes within `/v1` stay additive, but only an old app is safe with a new serve
 | Search | `GET /{game}/v1/[{lang}/]cards?q=<rendered>&orderBy=<rendered>&page=` with prices *(`orderBy`: amendment 4, A3)* | 1 per page |
 | Prices batch | The cards-batch request with `include=prices` | 1 per chunk or page |
 
-- `pricesFetchedAt` is the time of the response. `nextPriceRefreshNotBefore` is that time plus 24 hours.
+- `pricesFetchedAt` is the time of the response *(amendment 6, A1, proposed)*. `nextPriceRefreshNotBefore` is that time plus 24 hours.
 - The app's databases do the saving: a stored expansion, search or price is reused however old it is, and decks never load card by card (design 0001).
-- **Nothing stored is refetched automatically** *(amendment 1, A2 and A3)*. Each row above is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost.
+- **Nothing stored is refetched automatically** *(amendment 1, A2 and A3)*. Each row above is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost. *(design 0005, amendment 4, A11, and design 0006, amendment 4, A33, proposed)*
 - **A local daily credit limit** *(amendment 1, A3)*. `DirectCatalogApi` counts the credits it spends per day by this table and refuses further requests at a limit the user sets (design 0005). It is a guard, not Scrydex's own figure: Scrydex bills overage unless the user sets a cap in their Scrydex dashboard, and the settings screen says so.
 - **The key** *(amendment 1, A3)* is stored in the operating system's credential store where a usable one exists and is otherwise kept for the current run only, never saved unprotected. `DirectCatalogApi` reads it from `ScrydexCredentialStore` for each request, the client's logging sanitises the `X-Api-Key` and `X-Team-ID` headers, and no error text carries it. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action. Design 0005 specifies all of this.
 - **Desktop does not ship until this mode is complete.** There is no other way for a desktop build to get data.
