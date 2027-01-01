@@ -331,8 +331,8 @@ class DeckValueUiTest {
   private companion object {
     const val SCREEN = "screen"
     val Notices = mapOf(
-      CatalogAccess.NotInBuild to "The card catalog is not available in this build.",
-      CatalogAccess.NoKey to "Connect Scrydex to browse cards.",
+      CatalogAccess.NotInBuild to "Prices are not available in this build.",
+      CatalogAccess.NoKey to "Connect Scrydex to see prices.",
       CatalogAccess.LimitReached to "Today's credit limit is reached.",
     )
   }

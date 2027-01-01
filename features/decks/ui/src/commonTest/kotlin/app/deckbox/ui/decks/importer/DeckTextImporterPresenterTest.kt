@@ -120,6 +120,7 @@ class DeckTextImporterPresenterTest {
   fun linesThatAreNotLookedUpAreGreyedAndImportLooksThemUpFirst() = runTest {
     parser.content = content(Validation.None)
     parser.canLookUp = true
+    parser.lookUpCredits = 2
     parser.onLookUp = { DeckSpec(it, found) }
     presenter.test {
       val unchecked = settleOn(line, this@runTest)
@@ -127,6 +128,7 @@ class DeckTextImporterPresenterTest {
       assertThat(line.substring(span.start, span.end)).isEqualTo(line)
       assertThat(span.item.textDecoration).isNull()
       assertThat(unchecked.isImportEnabled).isTrue()
+      assertThat(unchecked.lookUpCredits).isEqualTo(2)
       assertThat(parser.lookedUpTexts).isEmpty()
 
       unchecked.eventSink(DeckTextImporterUiEvent.Import)

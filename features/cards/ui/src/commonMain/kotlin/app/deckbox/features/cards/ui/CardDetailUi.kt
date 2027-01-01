@@ -62,6 +62,7 @@ import app.deckbox.common.compose.message.UiMessageSnackBarEmitter
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.CardAspectRatio
 import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogNoticeSubject
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
@@ -322,7 +323,11 @@ private fun CardDetailContent(
           onRetry = { eventSink(CardDetailUiEvent.RetryPrices) },
           onRefresh = { eventSink(CardDetailUiEvent.RefreshPrices) },
           onOpenSettings = onOpenSettings,
-          connectScrydex = { if (blocked != null) CatalogNotice(blocked, onOpenSettings, onRefresh = {}) },
+          connectScrydex = {
+            if (blocked != null) {
+              CatalogNotice(blocked, onOpenSettings, onRefresh = {}, subject = CatalogNoticeSubject.Prices)
+            }
+          },
           modifier = Modifier.padding(horizontal = 16.dp),
         )
       }

@@ -49,6 +49,30 @@ class DeckTextImporterUiTest {
   }
 
   @Test
+  fun theImportAndTheRetryNameTheirCost() {
+    val labels = mapOf(
+      null to listOf("Import deck", "Retry"),
+      1 to listOf("Import deck · about 1 credit", "Retry · about 1 credit"),
+      2 to listOf("Import deck · about 2 credits", "Retry · about 2 credits"),
+    )
+    for ((credits, texts) in labels) {
+      runComposeUiTest {
+        val state = state("4 Charmander OBF 26", isImportEnabled = true)
+          .copy(isLookUpFailed = true, lookUpCredits = credits)
+        setContent {
+          DeckBoxTheme { DeckTextImporter(state, Modifier.requiredSize(400.dp, 800.dp).testTag(SCREEN)) }
+        }
+
+        onNodeWithContentDescription(texts[0]).assertIsDisplayed()
+        onNodeWithText(texts[1]).assertIsDisplayed()
+        val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+        val file = File("build/renders/importer-cost-$credits.png").apply { parentFile.mkdirs() }
+        ImageIO.write(image, "png", file)
+      }
+    }
+  }
+
+  @Test
   fun aFailedLookUpIsAnnouncedAboveTheText() {
     val messages = mapOf(
       CatalogStatus() to "Uh-oh! Unable to look up these cards",

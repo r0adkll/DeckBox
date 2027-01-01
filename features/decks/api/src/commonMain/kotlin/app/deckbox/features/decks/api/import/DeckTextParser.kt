@@ -22,7 +22,8 @@ interface DeckTextParser {
    *
    * In [CatalogMode.Backend] this makes the requests it needs, so do not call it at every key press. In
    * [CatalogMode.Direct], where they spend the user's credits, it makes none: a line that needs one keeps
-   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it.
+   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it
+   * and [DeckSpec.lookUpCredits] what that costs.
    */
   suspend fun parse(game: Game, text: String): DeckSpec
 
@@ -36,12 +37,15 @@ interface DeckTextParser {
  * @param content the parsed result, or failure states if unable to be parsed.
  * @param canLookUp whether [DeckTextParser.lookUp] may find every card that is missing. Only in [CatalogMode.Direct],
  * and not if a card is known not to exist, because then the requests would be spent on a text that cannot be imported.
+ * @param lookUpCredits about what [DeckTextParser.lookUp] costs the user in credits, which has to be shown before it is
+ * called. Only in [CatalogMode.Direct], and null if it would make no request
  * @param isLookUpFailed whether a request for the text was made and failed, so that [DeckTextParser.lookUp] may find more
  */
 data class DeckSpec(
   val originalText: String = "",
   val content: Content = Content.Empty,
   val canLookUp: Boolean = false,
+  val lookUpCredits: Int? = null,
   val isLookUpFailed: Boolean = false,
 ) {
 

@@ -265,7 +265,7 @@ class CardDetailPricesUiTest {
     for (isInSettings in listOf(true, false)) {
       runComposeUiTest {
         setScreen(CatalogMode.Direct, isInSettings = isInSettings)
-        show("Connect Scrydex to browse cards.")
+        show("Connect Scrydex to see prices.")
         onNodeWithText("Open settings").run { if (isInSettings) assertExists() else assertDoesNotExist() }
         capture("own-card-no-key-${if (isInSettings) "settings" else "hidden"}")
       }

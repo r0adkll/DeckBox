@@ -85,6 +85,7 @@ class DeckTextImporterPresenter(
       textField = richTextFieldState,
       isLoading = isLoading,
       isImportEnabled = isImportEnabled,
+      lookUpCredits = deckSpec.lookUpCredits,
       isLookUpFailed = isLookUpFailed,
       catalog = catalog,
     ) { event ->

@@ -92,6 +92,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Desktop] Importing a deck text says about how many credits it costs, on the Import button and on Retry, when cards or the list of expansions have to be fetched
+- Where a price or a value cannot be fetched, the message speaks of prices instead of browsing cards
 - Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default
 - Card detail says when a card was not found on Scrydex. Before, it said that the prices could not be loaded and to check the connection.
 - At today's credit limit, the message no longer says to raise it in Settings where Settings has no page for it

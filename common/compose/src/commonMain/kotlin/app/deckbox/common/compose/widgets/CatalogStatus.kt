@@ -124,7 +124,11 @@ fun CatalogErrorView(
   }
 }
 
-/** [CatalogErrorView] as high as it needs, for a place among other content. */
+/**
+ * [CatalogErrorView] as high as it needs, for a place among other content.
+ *
+ * @param retryText in place of "Retry", where trying again has a cost that has to be named
+ */
 @Composable
 fun CatalogError(
   status: CatalogStatus,
@@ -132,6 +136,7 @@ fun CatalogError(
   onRetry: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  retryText: String? = null,
 ) {
   val blocked = status.blocked
   if (blocked != null) {
@@ -142,7 +147,7 @@ fun CatalogError(
       modifier = modifier,
     )
   } else {
-    ErrorView(message, onRetry, modifier)
+    ErrorView(message, onRetry, modifier, retryText)
   }
 }
 

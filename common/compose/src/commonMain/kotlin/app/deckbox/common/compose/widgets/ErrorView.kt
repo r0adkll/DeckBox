@@ -25,7 +25,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Something failed to load, and there is nothing stored to show in its place. */
 @Composable
-fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorView(
+  message: String,
+  onRetry: () -> Unit,
+  modifier: Modifier = Modifier,
+  retryText: String? = null,
+) {
   Column(
     modifier = modifier
       .fillMaxSize()
@@ -42,7 +47,7 @@ fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifie
     )
     Spacer(Modifier.height(24.dp))
     Button(onClick = onRetry) {
-      Text(stringResource(Res.string.retry))
+      Text(retryText ?: stringResource(Res.string.retry))
     }
   }
 }

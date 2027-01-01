@@ -12,6 +12,7 @@ kotlin {
       dependencies {
         implementation(projects.core)
         implementation(projects.data.db.user)
+        implementation(projects.data.network.api)
 
         api(projects.features.decks.api)
         api(projects.features.cards.api)

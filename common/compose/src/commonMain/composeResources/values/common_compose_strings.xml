@@ -42,9 +42,13 @@
   <string name="catalog_limit_title">Today's credit limit is reached.</string>
   <string name="catalog_limit_message_no_settings">Cards already downloaded are still shown.</string>
   <string name="catalog_limit_message">Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
-  <!-- In no design yet -->
   <string name="catalog_not_in_build_title">The card catalog is not available in this build.</string>
   <string name="catalog_not_in_build_message">Your decks and collection work without it.</string>
+  <!-- The same states in place of a price -->
+  <string name="catalog_no_key_title_prices">Connect Scrydex to see prices.</string>
+  <string name="catalog_limit_message_no_settings_prices">Prices already downloaded are still shown.</string>
+  <string name="catalog_limit_message_prices">Prices already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
+  <string name="catalog_not_in_build_title_prices">Prices are not available in this build.</string>
   <string name="catalog_refreshing">Refreshing…</string>
 
   <string name="catalog_open_settings">Open settings</string>
