@@ -1,4 +1,4 @@
-package app.deckbox.ui.pricing
+package app.deckbox.common.compose.format
 
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

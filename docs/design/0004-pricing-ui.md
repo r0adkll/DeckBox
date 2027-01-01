@@ -27,6 +27,26 @@
 | A1 | Section 3, Appendix B | `nextPriceRefreshNotBefore` belongs to a variant's prices, not to the expansion. | Design 0002 amendment 3, A1. |
 | A2 | Appendix A | A card rebuilt from an unreadable snapshot counts as not loaded. | It has no variants, so the rule would have called it unpriced, as if its prices had been fetched. |
 
+## Amendment 3 (2026-12-31): cards the catalog does not have
+
+**Accepted by the maintainer on 2026-12-31** (PR #596). Appendix B shows the refresh button, or starts a refresh, whenever cards are not loaded. For a card that Scrydex does not know that never ends: in backend mode the deck would cost a request on every open, and in direct mode a credit on every press. PR #593 (#492) already leaves such cards out of the refresh; this amendment records that rule and says what the summary shows. The text below is corrected in place and marked "amendment 3".
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 3, Appendix B | A card reported missing starts no refresh, adds no credits and is not sent. [The rule](#cards-reported-missing) is in section 3. | Asking again would bring nothing and cost a request or a credit each time. |
+| A2 | Section 4, Appendices A and B | Such cards have their own count, `missingCards`, and their own line: "2 of 60 cards were not found on Scrydex." | "Not loaded" suggests that loading them would help. |
+| A3 | Section 4, Appendix B | The skeleton and "Prices not loaded" need at least one card that can still be fetched. A deck of only missing cards shows a dash and the line from A2. | With nothing stored and no refresh to come, the merged `ValueSummary` shows the skeleton forever. |
+
+**Maintainer decision** (2026-12-31): missing cards get their own line (option 1), rather than being counted in "Prices not loaded for N cards" with no button.
+
+#493 builds A2 and A3, including the count in `:core` and in `observeValue`. A1 is merged.
+
+**Erratum** (2026-12-31, with design 0005's amendment 3, PR #601; no change of design)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Appendix B, "No key" | "No key" includes a stored key that cannot be read, `ScrydexKeyState.Unreadable`. |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -156,16 +176,24 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 
 ### 3. Refreshing prices
 
-**Backend mode (Android and iOS).** A refresh costs no Scrydex credits (design 0002), so it is automatic: when a card or a deck is opened and its stored prices are past design 0002's freshness window, the app refetches behind the stored values, and not before the `nextPriceRefreshNotBefore` stored with them *(amendment 2, A1)*. There is no refresh button; the backend cannot return anything newer than it has.
+**Backend mode (Android and iOS).** A refresh costs no Scrydex credits (design 0002), so it is automatic: when a card or a deck is opened and its stored prices are past design 0002's freshness window, the app refetches behind the stored values, and not before the `nextPriceRefreshNotBefore` stored with them *(amendment 2, A1)*. A deck's cards that were reported missing are left out ([below](#cards-reported-missing)). There is no refresh button; the backend cannot return anything newer than it has.
 
 **Desktop direct mode.** Every request spends the user's own Scrydex credits, so, by maintainer decision:
 
 - **Loading something that is not stored yet happens automatically** and costs what design 0002's direct-mode table says. Opening a card that was never loaded is one credit.
-- **Nothing already stored is refreshed automatically,** however old. That is design 0005's rule for every kind of stored catalog data. A stale price shows its date and a "Refresh prices" button that states the cost (panel G).
+- **Nothing already stored is refreshed automatically,** however old. That is design 0005's rule for every kind of stored catalog data. A stale price shows its date and a "Refresh prices" button that states the cost (panel G). A deck has no button when the only cards it could refresh were reported missing ([below](#cards-reported-missing)).
 - **A local daily credit limit applies** (owned by design 0005). When it is reached the refresh buttons are disabled and say why (panel H); a fetch of something not stored fails with a "daily limit reached" error that links to Settings.
 - **With no key entered** nothing is fetched and no refresh is offered. Stored prices are shown with their date and no refresh button. Where nothing is stored, the price card and the value summary are replaced by the shared "Connect Scrydex" state, which links to the settings pane. Design 0005 (sections 4 and 8, Appendix E) defines that state, its wording and its composable; this document only uses it.
 
 In direct mode design 0002's 24-hour window therefore means "old enough to offer a refresh", not "refresh now". That is an amendment to design 0002, listed below.
+
+<a id="cards-reported-missing"></a>**Cards reported missing** *(amendment 3, A1)*. This applies to the deck and booster pack builders, in both modes.
+
+- **Which cards.** A card is *reported missing* when the last successful response about it listed it in `missing` (design 0002, the card and price batch routes). A failed request changes nothing.
+- **What changes.** The card does not start an automatic refresh, adds nothing to the credits on the button, and is not sent when the deck's other prices are refreshed or retried.
+- **Until when.** Until a later response returns the card, whichever screen asked for it and including an expansion price refresh, or until the app restarts. The list is kept in memory, so after a restart the card is asked for once more: by itself in backend mode, and in direct mode only when the user presses the button.
+- **A stored card that has since gone from the catalog** is treated the same. Its stored prices stay, count in the total and show their age.
+- **Card detail is unchanged.** Opening such a card still asks for it (section 2).
 
 ### 4. Deck and booster pack value
 
@@ -178,16 +206,17 @@ In direct mode design 0002's 24-hour window therefore means "old enough to offer
 1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants.
 2. **One subtotal per currency. Subtotals are never added together** and nothing is converted. Order is fixed: USD, then JPY, then any other code alphabetically, so the numbers do not swap places while editing.
 3. **A card with no near-mint market price is unpriced.** It adds nothing, and the summary says how many cards are unpriced. A missing price is never zero.
-4. **"At least" precedes a subtotal** whenever any card is unpriced or not loaded, so a partial sum is not read as the total.
+4. **"At least" precedes a subtotal** whenever any card is unpriced, not loaded or reported missing, so a partial sum is not read as the total.
 5. **Age.** If any price in the total is older than 48 hours, the summary says how many and gives the oldest date: "41 prices older than 2 days · oldest 21 Dec". On Starter most totals will carry this line; the count says what the total is made of.
 6. **"Cards" counts copies.** A 60-card deck has 60 cards, in strings and in types.
 7. **All boards count.** Per-board subtotals wait for a game that has more than one board.
 8. **The label is "Cheapest near-mint market prices"**, so the number is not read as a purchase quote.
 9. **Money is added in minor units** (cents, whole yen): each price is converted once (section 6) and multiplied by the count as an integer, so totals do not drift.
+10. **A card reported missing that has no stored prices has its own line** *(amendment 3, A2)*: "2 of 60 cards were not found on Scrydex.", or "1 of 60 cards was not found on Scrydex." It adds nothing to the total, and is counted neither as unpriced nor as not loaded.
 
 **Where it is computed.** The repository computes the value (0001 section 6); presenters stop computing totals. The deck's card keys come from the user database and the prices from the catalog database, which cannot be joined in SQL, so the value is a flow that combines the two in Kotlin and decodes each card's variants. For a deck that is at most a few dozen distinct cards. The price's age comes from the same decoded variant's fetch time, so nothing is joined and no column is added. This work is part of #438 (user-data repositories, validation, value) and uses #437's `refresh(keys, withPrices)`; it is not hidden inside the UI tasks.
 
-**States** follow one rule: stored prices render at once, and a skeleton appears only when nothing is stored. The table is in [Appendix B](#appendix-b-states-and-refresh).
+**States** follow one rule: stored prices render at once, and a skeleton appears only when nothing is stored and at least one card can still be fetched *(amendment 3, A3)*. The table is in [Appendix B](#appendix-b-states-and-refresh).
 
 ### 5. Collection card and editor
 
@@ -365,7 +394,8 @@ data class Valuation(
   val subtotals: List<Subtotal>,   // one per currency: USD, JPY, then by code
   val pricedCards: Int,            // copies
   val unpricedCards: Int,          // copies whose prices were fetched and hold no near-mint market value
-  val notLoadedCards: Int,         // copies whose prices have never been fetched
+  val notLoadedCards: Int,         // copies whose prices have never been fetched, without missingCards
+  val missingCards: Int,           // copies that would be not loaded, of a card reported missing (amendment 3)
   val stalePrices: Int,            // copies priced from a fetch older than 48 hours
   val oldestPriceAt: Instant?,
 )
@@ -375,15 +405,16 @@ data class Subtotal(val money: Money, val cards: Int)
 **How a card is counted** *(amendment 1, A1)*. `nearMintPrice()` reads `CardVariant.rawPrices` and takes `fetchedAt` from `CardVariant.pricesFetchedAt` (design 0001, section 4). Then, in this order:
 
 1. *Priced:* `cheapestPrice()` returns a price.
-2. *Not loaded:* it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group. So is a card with `Unreadable` attributes and no variants *(amendment 2, A2)*.
+2. *Not loaded*, or *missing* if the card was reported missing *(amendment 3, A2)*: it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group. So is a card with `Unreadable` attributes and no variants *(amendment 2, A2)*.
 3. *Unpriced:* anything else, including a card with no variants.
 
 If a card's variants were ever priced in more than one currency *(unverified; not expected)*, `cheapestPrice` compares only within the currency of the first priced variant.
 
 ```kotlin
-// :features:decks:api (the booster pack repository gains the same two functions)
+// :features:decks:api (the booster pack repository gains the same functions)
 interface DeckRepository {
   fun observeValue(deckId: String): Flow<Valuation>
+  fun observePriceRefresh(deckId: String): Flow<PriceRefresh>   // None | Automatic | OnRequest(credits); as merged in PR #593
   suspend fun refreshPrices(deckId: String): Result<Unit>
 }
 ```
@@ -426,23 +457,25 @@ data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 
 ## Appendix B: States and refresh
 
-**What `ValueSummary` shows.** `valuation` is whatever the stored prices give; `refresh` is the state of the last refresh.
+**What `ValueSummary` shows.** `valuation` is whatever the stored prices give; `refresh` is the state of the last refresh. "Not loaded" leaves out cards reported missing, which only add their own line to a row *(amendment 3)*.
 
 | Stored prices | Refresh | Shows | Panel |
 |---|---|---|---|
 | All cards loaded | Any | The valuation | A, B, C |
+| No card left to load, some reported missing | Any | The valuation, "N of M cards were not found on Scrydex.". A refresh button only if other cards' prices are stale (direct mode) | A, B, C with that line |
+| Nothing stored, every card reported missing | Any | A dash for the amount and "N of N cards were not found on Scrydex.". No skeleton, "At least", refresh button or Retry | None |
 | Some cards not loaded | Running | The valuation for what is stored, "Prices not loaded for N cards", "Loading prices…" | D |
 | Some cards not loaded | Idle | The valuation for what is stored, "Prices not loaded for N cards"; in direct mode the refresh button | H |
 | Some cards not loaded | Failed | The same, with Retry | G |
-| Nothing stored | Running | Skeleton | E |
-| Nothing stored | Failed | "Prices could not be loaded", with Retry | F |
-| Nothing stored | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button | H |
+| Nothing stored, some cards not loaded | Running | Skeleton | E |
+| Nothing stored, some cards not loaded | Failed | "Prices could not be loaded", with Retry | F |
+| Nothing stored, some cards not loaded | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button | H |
 | Some or all cards loaded, no key (direct mode) | Idle | The valuation for what is stored, with "Prices not loaded for N cards" where that applies, and no refresh button | A, B, C, or H without the button |
 | Nothing stored, no key (direct mode) | Idle | Design 0005's "Connect Scrydex" state in place of the summary | Design 0005, figure 3, panel D |
 
 A deck with 59 of 60 prices stored shows its value while the last one loads. "Idle with cards not loaded" is the normal state in direct mode and in the backend's stored-only mode.
 
-**No key.** `RefreshOffer.NoKey` applies in direct mode whenever `ScrydexCredentialStore` (design 0005) reports no key, and takes precedence over `Offered` and `LimitReached`. When a key is saved, the surface returns to the states above without a restart.
+**No key.** `RefreshOffer.NoKey` applies in direct mode whenever `ScrydexCredentialStore` (design 0005) reports no key, or a [stored key that cannot be read](0005-settings.md#stored-key-unreadable) *(erratum E1)*, and takes precedence over `Offered` and `LimitReached`. It also takes precedence over a deck of only missing cards, which then shows the "Connect Scrydex" state. When a key is saved, the surface returns to the states above without a restart.
 
 **What triggers a fetch.** In direct mode this needs a key; with none, nothing is sent.
 
@@ -453,6 +486,7 @@ A deck with 59 of 60 prices stored shows its value while the last one loads. "Id
 | Deck or booster pack builder, cards not loaded or past the window | Automatic on open: one `refresh(keys, withPrices)` call (0001 section 8) | **Never automatic.** "Refresh prices · about N credits", where N is one per 100 cards if id batching works *(unverified)*. If it does not, the button gives the cost of the fallback before anything is spent |
 | Everything else | Never; nothing else shows prices | The same |
 
+- In the builder row, cards reported missing are left out in both modes: if no other card needs its prices, nothing is sent and no button is shown ([section 3](#cards-reported-missing)) *(amendment 3, A1)*.
 - In backend mode none of these cost Scrydex credits, and the app does not refetch stored prices before the `nextPriceRefreshNotBefore` stored with them *(amendment 2, A1)*.
 - In direct mode opening an expansion for the first time loads its card pages with their prices, as design 0002's table says, and that fills the price card for its cards. A stored expansion is not refetched on its own either: the expansion screen offers a refresh with its cost (design 0005, section 4).
 - The credit figures on the buttons come from the same constants as design 0005's cost table, and both are replaced with measured figures after the spike (#425).

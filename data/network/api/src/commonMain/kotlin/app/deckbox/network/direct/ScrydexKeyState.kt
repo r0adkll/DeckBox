@@ -16,7 +16,20 @@ sealed interface ScrydexKeyState {
     val check: KeyCheck,
     val storage: SecretStorageKind,
   ) : ScrydexKeyState
+
+  /**
+   * A key is stored and cannot be read, so there is none to send. Everything but settings treats this as [NoKey].
+   *
+   * It lasts until [ScrydexCredentialStore.retryRead] succeeds, a key is saved or removed, or the app restarts.
+   *
+   * @property storage the system's store that failed, never [SecretStorageKind.ThisRunOnly]
+   * @property canRetry whether reading again could work. It cannot when the stored value is damaged.
+   */
+  data class Unreadable(val storage: SecretStorageKind, val canRetry: Boolean) : ScrydexKeyState
 }
+
+/** The key is no longer used, but [storage] still holds it, because the system did not delete it. */
+class ScrydexKeyNotDeletedException(val storage: SecretStorageKind) : Exception("The stored key could not be deleted")
 
 /**
  * The result of the last check of the key.
