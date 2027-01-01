@@ -17,6 +17,8 @@ import kotlinx.collections.immutable.ImmutableList
  * itself is not shown
  * @property isMissing whether [prices] are [LoadState.Error] because the catalog reported the card missing, and not
  * because a fetch failed
+ * @property isNotAskedFor whether [prices] are [LoadState.Error] because nothing has asked for them yet: in direct mode
+ * that can wait for the user
  */
 @Immutable
 data class PriceCardState(
@@ -26,6 +28,7 @@ data class PriceCardState(
   val refresh: RefreshOffer = RefreshOffer.None,
   val isRefreshing: Boolean = false,
   val isMissing: Boolean = false,
+  val isNotAskedFor: Boolean = false,
 ) {
   internal val hasStoredPrices: Boolean get() = prices is LoadState.Loaded || variants.any { it.hasPrices }
 }

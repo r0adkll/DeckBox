@@ -92,6 +92,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
+- A price request goes on when you leave the screen, so one tap never sends it twice
 - Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default
 - Card detail says when a card was not found on Scrydex. Before, it said that the prices could not be loaded and to check the connection.
 - At today's credit limit, the message no longer says to raise it in Settings where Settings has no page for it

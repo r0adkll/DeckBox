@@ -15,9 +15,11 @@ import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
 import coil3.Uri
 import coil3.fetch.Fetcher
+import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Temporary: stands in for the backend and direct mode until they can be bound (#440). Development builds get demo
@@ -33,12 +35,14 @@ interface CatalogApiComponent {
     credentialStore: ScrydexCredentialStore,
     usage: DirectModeUsage,
     capabilities: SettingsCapabilities,
+    @ForScope(AppScope::class) scope: CoroutineScope,
   ): CatalogConnection = DefaultCatalogConnection(
     source = if (applicationInfo.debugBuild) CatalogSource.Open else CatalogSource.None,
     credentialStore = credentialStore,
     usage = usage,
     // As settings decides whether to list the page
     isInSettings = capabilities.keyEntry && credentialStore.acceptsKeys,
+    scope = scope,
   )
 
   @SingleIn(AppScope::class)
