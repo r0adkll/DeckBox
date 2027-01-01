@@ -235,6 +235,15 @@ class PriceCardTest {
   }
 
   @Test
+  fun aCardReportedMissingDoesNotBlameTheConnection() = runComposeUiTest {
+    setCard(notStored(LoadState.Error, RefreshOffer.Offered(1)).copy(isMissing = true))
+
+    assertThat(texts()).containsExactly("Prices", "This card was not found on Scrydex.", "Retry · 1 credit")
+    onNodeWithText("Retry · 1 credit").performClick()
+    assertThat(events.log).containsExactly("retry")
+  }
+
+  @Test
   fun atTheLimitAFailedFetchLeadsToSettings() = runComposeUiTest {
     setCard(notStored(LoadState.Error, RefreshOffer.LimitReached(1)))
 

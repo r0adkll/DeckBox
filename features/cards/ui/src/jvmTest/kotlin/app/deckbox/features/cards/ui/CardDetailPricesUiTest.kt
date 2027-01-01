@@ -167,6 +167,28 @@ class CardDetailPricesUiTest {
   }
 
   @Test
+  fun aCardThatIsNotOnScrydexIsAnnouncedAndCanBeTriedAgain() = runComposeUiTest {
+    userCards.cards.value = listOf(card)
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+    catalog.onRefreshPrices = {
+      catalog.missingCards.value = setOf(card.key)
+      catalog.priceRefresh.value = PriceRefresh.None
+      Result.success(Unit)
+    }
+    setScreen()
+
+    show("This card was not found on Scrydex.")
+    onNodeWithText("This card was not found on Scrydex.").assert(isAnnounced)
+    onNodeWithText("Check your connection", substring = true).assertDoesNotExist()
+    onNodeWithText("Retry").performScrollTo()
+    capture("missing")
+    assertThat(catalog.priceRefreshes).containsExactly(listOf(card.key))
+
+    onNodeWithText("Retry").performClick()
+    waitUntil { catalog.refreshes.isNotEmpty() }
+  }
+
+  @Test
   fun inDirectModeTheRefreshSaysItsCostAndWaitsForATap() = runComposeUiTest {
     saveKey()
     store(priced(3.days))

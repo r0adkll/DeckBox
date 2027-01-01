@@ -41,6 +41,7 @@ import deckbox.ui.pricing.generated.resources.Res
 import deckbox.ui.pricing.generated.resources.limit_change
 import deckbox.ui.pricing.generated.resources.limit_reached
 import deckbox.ui.pricing.generated.resources.open_settings
+import deckbox.ui.pricing.generated.resources.prices_card_missing
 import deckbox.ui.pricing.generated.resources.prices_check_connection
 import deckbox.ui.pricing.generated.resources.prices_loading
 import deckbox.ui.pricing.generated.resources.prices_unavailable
@@ -237,6 +238,9 @@ internal fun RetryButton(offer: RefreshOffer, isEstimate: Boolean, onRetry: () -
 /**
  * What takes the place of prices that are not stored and could not be fetched. At the daily limit another try would
  * fail too, so it leads to Settings instead. Design 0004, section 3.
+ *
+ * @param isMissing whether the catalog answered that it does not have the card, so that nothing is wrong with the
+ * connection
  */
 @Composable
 internal fun FailedLoad(
@@ -245,15 +249,24 @@ internal fun FailedLoad(
   suggestsConnection: Boolean,
   onRetry: () -> Unit,
   onOpenSettings: (() -> Unit)?,
+  isMissing: Boolean = false,
 ) {
   if (offer is RefreshOffer.LimitReached) {
     BodyText(stringResource(Res.string.limit_reached))
     if (onOpenSettings != null) PriceButton(stringResource(Res.string.open_settings), onOpenSettings)
     return
   }
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    BodyText(stringResource(Res.string.prices_unavailable))
-    if (suggestsConnection) QuietText(stringResource(Res.string.prices_check_connection))
+  if (isMissing) {
+    BodyText(
+      text = stringResource(Res.string.prices_card_missing),
+      // It appears in place of something that was loading
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+  } else {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      BodyText(stringResource(Res.string.prices_unavailable))
+      if (suggestsConnection) QuietText(stringResource(Res.string.prices_check_connection))
+    }
   }
   RetryButton(offer, isEstimate, onRetry)
 }

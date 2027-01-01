@@ -110,6 +110,7 @@ internal val PriceCardStates: Map<String, PriceCardState> = mapOf(
   "e-variant-has-none" to loaded(NoRows, ThreeVariants, selected = "reverseHolofoil"),
   "f-unavailable" to notStored(LoadState.Error),
   "f-unavailable-limit" to notStored(LoadState.Error, RefreshOffer.LimitReached(1)),
+  "f-missing" to notStored(LoadState.Error).copy(isMissing = true),
   "f-variant-unavailable" to HiddenByThree,
   "g-refresh-offered" to loaded(StalePrices, refresh = RefreshOffer.Offered(1)),
   "h-limit-reached" to loaded(StalePrices, refresh = RefreshOffer.LimitReached(1)),
