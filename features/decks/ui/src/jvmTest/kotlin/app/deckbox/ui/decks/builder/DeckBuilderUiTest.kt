@@ -163,6 +163,7 @@ class DeckBuilderUiTest {
     setDeck(abra.stack(4), fireEnergy.stack(56))
     setBuilder()
 
+    onNodeWithContentDescription("Add cards").assertExists()
     onNodeWithText("No problems found · 60 of 60").assertExists()
     onNodeWithText("Construction rules only. Tap for details.").performClick()
     onNodeWithText("Deck check").assertExists()

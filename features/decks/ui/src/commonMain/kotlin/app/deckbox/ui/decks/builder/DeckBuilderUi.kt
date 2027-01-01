@@ -1,5 +1,6 @@
 package app.deckbox.ui.decks.builder
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
@@ -104,12 +106,8 @@ private fun DeckBuilder(
           expanded = !isScrolled,
           onClick = { eventSink(DeckBuilderUiEvent.AddCards()) },
           text = { Text(stringResource(Res.string.deck_builder_add_cards)) },
-          icon = {
-            Icon(
-              Icons.Rounded.AddCard,
-              contentDescription = stringResource(Res.string.deck_builder_add_cards).takeIf { isScrolled },
-            )
-          },
+          // Always described: the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.AddCard, stringResource(Res.string.deck_builder_add_cards)) },
         )
       }
     },
@@ -130,7 +128,9 @@ private fun DeckBuilder(
     headerContent = {
       // Always an item, or the list would stay at the section below it when the check arrives
       item(key = "check", span = { GridItemSpan(maxLineSpan) }) {
-        if (check != null) DeckCheckSummary(check, onClick = { isCheckOpen = true })
+        if (check != null) {
+          DeckCheckSummary(check, onClick = { isCheckOpen = true }, modifier = Modifier.padding(top = 8.dp))
+        }
       }
     },
     bottomSheetContent = { DeckBuilderBottomSheet(state) },
