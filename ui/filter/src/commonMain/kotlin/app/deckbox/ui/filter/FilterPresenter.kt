@@ -14,70 +14,10 @@ import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.Format
 import app.deckbox.core.model.SearchFilter
-import app.deckbox.expansions.ExpansionsRepository
-import app.deckbox.features.cards.api.RarityStore
-import app.deckbox.features.cards.api.SubtypeStore
-import app.deckbox.ui.filter.spec.AttackCostFilterSpec
-import app.deckbox.ui.filter.spec.AttackDamageFilterSpec
-import app.deckbox.ui.filter.spec.AttributeFilterSpec
-import app.deckbox.ui.filter.spec.ExpansionsFilterSpec
 import app.deckbox.ui.filter.spec.FilterSpec
-import app.deckbox.ui.filter.spec.HpFilterSpec
-import app.deckbox.ui.filter.spec.RarityFilterSpec
-import app.deckbox.ui.filter.spec.RetreatCostFilterSpec
-import app.deckbox.ui.filter.spec.TypeFilterSpec
 import app.deckbox.ui.filter.state.rememberSearchFilter
-import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
-
-@Inject
-class BrowseFilterPresenter(
-  private val expansionsRepository: ExpansionsRepository,
-  private val rarityStore: RarityStore,
-  private val subtypeStore: SubtypeStore,
-) : FilterPresenter(
-  specs = listOf(
-    TypeFilterSpec(
-      title = "Type",
-      getter = { types },
-      setter = { copy(types = it) },
-    ),
-    AttributeFilterSpec,
-    ExpansionsFilterSpec,
-    RarityFilterSpec,
-    HpFilterSpec,
-    AttackDamageFilterSpec,
-    AttackCostFilterSpec,
-    RetreatCostFilterSpec,
-    TypeFilterSpec(
-      title = "Weaknesses",
-      getter = { weaknesses },
-      setter = { copy(weaknesses = it) },
-    ),
-    TypeFilterSpec(
-      title = "Resistances",
-      getter = { resistances },
-      setter = { copy(resistances = it) },
-    ),
-  ),
-  getExpansions = { expansionsRepository.getExpansions() },
-  getRarities = { rarityStore.get() },
-  getSubtypes = { subtypeStore.get() },
-) {
-
-  /**
-   * There is a bug where Composable functions inside an interface (or abstract class/superclass)
-   * will crash on iOS for "No function found for symbol" due to some linkage error. The workaround is
-   * to propagate the function call up to the subclasses and call its super.
-   *
-   * https://github.com/JetBrains/compose-multiplatform/issues/3318
-   */
-  @Composable
-  override fun present(key: String, initialFilter: SearchFilter): FilterUiState {
-    return super.present(key, initialFilter)
-  }
-}
 
 open class FilterPresenter(
   private val specs: List<FilterSpec>,

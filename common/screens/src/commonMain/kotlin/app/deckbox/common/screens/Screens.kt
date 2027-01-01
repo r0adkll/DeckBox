@@ -38,6 +38,7 @@ data class BoosterPackPickerScreen(
 }
 
 /**
+ * @property board the id of the deck's board that cards are added to; null for the main one
  * @property pickerId the picker of the game's `GameDefinition` whose cards are listed; null for every card. Design 0006,
  * section 3
  */
@@ -46,6 +47,7 @@ data class BrowseScreen(
   override val game: Game,
   val deckId: String? = null,
   val packId: String? = null,
+  val board: String? = null,
   val pickerId: String? = null,
 ) : BaseScreen(name = "Browse()"), GameScreen {
   override val arguments
@@ -53,6 +55,7 @@ data class BrowseScreen(
       "game" to game,
       "deckId" to deckId,
       "packId" to packId,
+      "board" to board,
       "pickerId" to pickerId,
     )
 

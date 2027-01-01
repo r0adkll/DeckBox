@@ -35,6 +35,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
+- When Browse is opened from a deck or booster pack for one kind of card, a locked chip under the search bar and in the filter sheet says which.
 
 ### Changed
 
@@ -51,6 +52,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 - Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
+- Browse searches the cards of the new catalog and has the new filter sheet, whose selections apply when it closes. A search finds the text anywhere in a card's name, not only at its start. The grid size button moved from the filter to the search bar. In development builds Browse lists the made-up cards, and until the deck and booster pack builders move too, cards cannot be added to their decks and packs from it.
 
 ### Deprecated
 
