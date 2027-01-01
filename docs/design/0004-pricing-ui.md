@@ -75,7 +75,7 @@ A15 points to [#629](https://github.com/r0adkll/DeckBox/issues/629), which colle
 
 <a id="amendment-4-a1"></a>**A1. Missing cards on card detail.** Decided in round 19: card detail asks for a missing card once per run of the app, and then only on Retry. That replaces the last bullet of "Cards reported missing" in section 3, and limits "opening the card again also tries again" in section 2 and the first row of "What triggers a fetch" in Appendix B to cards that were not reported missing. It costs at most 1 credit per card and run, and none if another screen already had the card reported missing. Retry costs 1 credit each time, apart from A15.
 
-The same decision gives such a card a text of its own. The price card now says "Prices could not be loaded. Check your connection and try again.", which is not the reason. **The new text is pending:** the fix is in progress and was not on `phase3/switch-over` when this was written. This note gets the text that the fix ships.
+The same decision gives such a card a text of its own, instead of "Prices could not be loaded. Check your connection and try again." The price card says "This card was not found on Scrydex.", with Retry, and screen readers announce it (`FailedLoad`, PR #630). Stored prices still show, and the limit and no-key texts come first.
 
 <a id="amendment-4-a2"></a>**A2. Progress over a fully loaded value.** If accepted, the first row of Appendix B gains "and 'Loading prices…' while a refresh that the user asked for runs". If rejected, the button disappears until the refresh ends, with nothing in its place.
 
