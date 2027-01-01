@@ -1,156 +1,107 @@
 package app.deckbox.features.boosterpacks.ui.list
 
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.test.turbine.awaitItemMatching
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Legalities
-import app.deckbox.core.model.Legality
 import app.deckbox.core.settings.SortOption
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
-import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
-import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocation
-import app.deckbox.features.boosterpacks.test.testBoosterPack
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation
+import app.deckbox.features.boosterpacks.ui.boosterPack
+import app.deckbox.features.boosterpacks.ui.summary
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
-import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation as DeckWrite
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoosterPackPresenterTest {
 
-  private val screen = BoosterPackScreen(Game.Lorcana)
+  private val screen = BoosterPackScreen(Game.Pokemon)
   private val navigator = FakeNavigator(screen)
-  private val boosterPackRepository = FakeBoosterPackRepository()
-  private val deckBuilderRepository = FakeDeckBuilderRepository()
+  private val repository = FakeUserBoosterPackRepository()
+  private val deckRepository = FakeUserDeckRepository()
   private val settings = FakeDisplaySettings()
 
-  private val presenter = BoosterPackPresenter(
-    navigator = navigator,
-    screen = screen,
-    boosterPackRepository = boosterPackRepository,
-    deckBuilderRepository = deckBuilderRepository,
-    settings = settings,
-  )
-
   // Alphabetical, creation and update orders all differ
-  private val alpha = testBoosterPack("1", name = "Alpha", createdAt = day(2), updatedAt = day(4))
-  private val bravo = testBoosterPack("2", name = "Bravo", createdAt = day(3), updatedAt = day(6))
-  private val charlie = testBoosterPack("3", name = "Charlie", createdAt = day(1), updatedAt = day(5))
+  private val alpha = boosterPack("1", "Alpha", createdAt = day(2), updatedAt = day(4)).summary()
+  private val bravo = boosterPack("2", "Bravo", createdAt = day(3), updatedAt = day(6)).summary()
+  private val charlie = boosterPack("3", "Charlie", createdAt = day(1), updatedAt = day(5)).summary()
+  private val packs = listOf(alpha, bravo, charlie)
 
   @Test
-  fun showsLoadingUntilBoosterPacksArrive() = runTest {
-    presenter.test {
-      val state = awaitItem()
+  fun showsLoadingUntilBoosterPacksArrive() = testSettled { state ->
+    assertThat(state.game).isEqualTo(Game.Pokemon)
+    assertThat(state.packs).isEqualTo(LoadState.Loading)
+    assertThat(state.sortOption).isEqualTo(SortOption.UpdatedAt)
+  }
 
-      assertThat(state.game).isEqualTo(Game.Lorcana)
-      assertThat(state.packState).isEqualTo(BoosterPackLoadState.Loading)
+  @Test
+  fun showsOnlyThePacksOfItsGame() {
+    repository.boosterPacks.value = listOf(alpha, boosterPack("4", game = Game.Lorcana).summary())
+    testSettled { assertThat(it.packs.dataOrNull).isEqualTo(listOf(alpha)) }
+  }
+
+  @Test
+  fun showsAnEmptyListWhenThereAreNoBoosterPacks() {
+    repository.boosterPacks.value = emptyList()
+    testSettled { assertThat(it.packs.dataOrNull).isEqualTo(emptyList()) }
+  }
+
+  @Test
+  fun aLoadFailureIsShown() {
+    val failing = object : UserBoosterPackRepository by repository {
+      override fun observeBoosterPacks(): Flow<List<BoosterPackSummary>> = flow { error("failed to load") }
+    }
+    testSettled(failing) { assertThat(it.packs).isEqualTo(LoadState.Error) }
+  }
+
+  @Test
+  fun followsTheRepositoryAndTheSortOption() = runTest {
+    repository.boosterPacks.value = packs
+
+    presenter().test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.packs.dataOrNull).isEqualTo(listOf(bravo, charlie, alpha))
+
+      state.eventSink(BoosterPackUiEvent.ChangeSortOption(SortOption.Alphabetically))
+      assertThat(awaitSettledItem(this@runTest).packs.dataOrNull).isEqualTo(listOf(alpha, bravo, charlie))
+      assertThat(settings.boosterPackSortOrder).isEqualTo(SortOption.Alphabetically)
+
+      state.eventSink(BoosterPackUiEvent.ChangeSortOption(SortOption.CreatedAt))
+      assertThat(awaitSettledItem(this@runTest).packs.dataOrNull).isEqualTo(listOf(charlie, alpha, bravo))
+
+      repository.boosterPacks.value = listOf(bravo)
+      assertThat(awaitSettledItem(this@runTest).packs.dataOrNull).isEqualTo(listOf(bravo))
+    }
+  }
+
+  @Test
+  fun aSavedLegalityOrderIsShownAsTheDefaultOne() {
+    settings.boosterPackSortOrder = SortOption.Legality
+    repository.boosterPacks.value = packs
+    testSettled { state ->
       assertThat(state.sortOption).isEqualTo(SortOption.UpdatedAt)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-  }
-
-  @Test
-  fun showsBoosterPacksMostRecentlyUpdatedFirstByDefault() = runTest {
-    boosterPackRepository.boosterPacks.value = Result.success(listOf(alpha, bravo, charlie))
-
-    presenter.test {
-      val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
-
-      assertThat(state.packState).isEqualTo(BoosterPackLoadState.Loaded(listOf(bravo, charlie, alpha)))
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
-
-  @Test
-  fun showsAnEmptyListWhenThereAreNoBoosterPacks() = runTest {
-    boosterPackRepository.boosterPacks.value = Result.success(emptyList())
-
-    presenter.test {
-      val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
-
-      assertThat(state.packState).isEqualTo(BoosterPackLoadState.Loaded(emptyList()))
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
-
-  @Test
-  fun updatesWhenTheRepositoryEmitsAgain() = runTest {
-    boosterPackRepository.boosterPacks.value = Result.success(listOf(alpha))
-
-    presenter.test {
-      val before = BoosterPackLoadState.Loaded(listOf(alpha))
-      val after = BoosterPackLoadState.Loaded(listOf(bravo))
-      awaitItemMatching(pending = { it.isLoading }) { it.packState == before }
-
-      boosterPackRepository.boosterPacks.value = Result.success(listOf(bravo))
-
-      awaitItemMatching(pending = { it.packState == before }) { it.packState == after }
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
-
-  @Test
-  fun currentBehaviour_loadFailureStaysLoading() = runTest {
-    presenter.test {
-      assertThat(awaitItem().packState).isEqualTo(BoosterPackLoadState.Loading)
-      advanceUntilIdle()
-      assertThat(boosterPackRepository.boosterPacks.subscriptionCount.value).isEqualTo(1)
-
-      boosterPackRepository.boosterPacks.value = Result.failure(IllegalStateException("failed to load"))
-
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-  }
-
-  @Test
-  fun changeSortOptionAlphabetically() = testSortOption(
-    SortOption.Alphabetically,
-    packs = listOf(charlie, bravo, alpha),
-    expected = listOf(alpha, bravo, charlie),
-  )
-
-  @Test
-  fun currentBehaviour_changeSortOptionToCreatedAtListsOldestFirst() = testSortOption(
-    SortOption.CreatedAt,
-    packs = listOf(alpha, bravo, charlie),
-    expected = listOf(charlie, alpha, bravo),
-  )
-
-  @Test
-  fun currentBehaviour_changeSortOptionToLegalityListsIllegalPacksFirst() {
-    val standard = charlie.copy(legalities = Legalities(standard = Legality.LEGAL))
-    val expanded = alpha.copy(legalities = Legalities(expanded = Legality.LEGAL))
-    testSortOption(
-      SortOption.Legality,
-      packs = listOf(standard, expanded, bravo),
-      expected = listOf(bravo, expanded, standard),
-    )
-  }
-
-  @Test
-  fun showsTheSavedSortOption() = runTest {
-    settings.boosterPackSortOrder = SortOption.Alphabetically
-
-    presenter.test {
-      awaitItemMatching(
-        pending = { it.sortOption == SortOption.UpdatedAt },
-      ) { it.sortOption == SortOption.Alphabetically }
-      cancelAndIgnoreRemainingEvents()
+      assertThat(state.packs.dataOrNull).isEqualTo(listOf(bravo, charlie, alpha))
     }
   }
 
@@ -160,85 +111,63 @@ class BoosterPackPresenterTest {
   }
 
   @Test
-  fun createNewOpensANewSession() {
-    boosterPackRepository.nextSessionId = "session"
-    testEvent(BoosterPackUiEvent.CreateNew) {
-      assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen("session"))
-      assertThat(boosterPackRepository.invocations).containsExactly(Invocation.CreateSession)
-    }
+  fun createNewOpensADraft() = testEvent(BoosterPackUiEvent.CreateNew) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen(repository.draftId))
+    assertThat(repository.invocations).containsExactly(Invocation.CreateDraft(Game.Pokemon))
   }
 
   @Test
-  fun newDeckOpensANewDeckSession() {
-    deckBuilderRepository.nextSessionId = "session"
-    testEvent(BoosterPackUiEvent.NewDeck) {
-      assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen("session"))
-      assertThat(deckBuilderRepository.invocations)
-        .containsExactly(FakeDeckBuilderRepository.Invocation.CreateSession)
-    }
+  fun newDeckOpensADraft() = testEvent(BoosterPackUiEvent.NewDeck) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen(deckRepository.draftId))
+    assertThat(deckRepository.invocations).containsExactly(DeckWrite.CreateDraft(Game.Pokemon))
   }
 
   @Test
-  fun clickingABoosterPackOpensIt() = testEvent(BoosterPackUiEvent.BoosterPackClick(alpha)) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen(alpha.id))
+  fun clickingABoosterPackOpensIt() = testEvent(BoosterPackUiEvent.BoosterPackClick("1")) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen("1"))
   }
 
   @Test
-  fun deleteRemovesTheBoosterPack() = testEvent(BoosterPackUiEvent.Delete(alpha)) {
-    assertThat(boosterPackRepository.invocations).containsExactly(Invocation.Delete(alpha.id))
+  fun deleteRemovesTheBoosterPack() = testEvent(BoosterPackUiEvent.Delete("1")) {
+    assertThat(repository.invocations).containsExactly(Invocation.Delete("1"))
     navigator.expectNoGoToEvents()
   }
 
   @Test
-  fun duplicateCopiesTheBoosterPackWithoutOpeningIt() = testEvent(BoosterPackUiEvent.Duplicate(alpha)) {
-    assertThat(boosterPackRepository.invocations).containsExactly(Invocation.Duplicate(alpha.id))
+  fun duplicateCopiesTheBoosterPackWithoutOpeningIt() = testEvent(BoosterPackUiEvent.Duplicate("1")) {
+    assertThat(repository.invocations).containsExactly(Invocation.Duplicate("1"))
     navigator.expectNoGoToEvents()
   }
 
   @Test
   fun addToDeckAddsTheBoosterPackToTheDeck() = testEvent(
-    BoosterPackUiEvent.AddToDeck(deck = DeckPickerScreen.Response.Deck("deck", "Deck"), pack = alpha),
+    BoosterPackUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck"), packId = "1"),
   ) {
-    assertThat(deckBuilderRepository.invocations).containsExactly(
-      FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = alpha.id),
-    )
+    assertThat(deckRepository.invocations).containsExactly(DeckWrite.AddBoosterPack("deck", "1", MAIN_BOARD))
     navigator.expectNoGoToEvents()
   }
 
-  private fun testSortOption(
-    sortOption: SortOption,
-    packs: List<BoosterPack>,
-    expected: List<BoosterPack>,
+  private fun presenter(repository: UserBoosterPackRepository = this.repository) =
+    BoosterPackPresenter(navigator, screen, repository, deckRepository, settings)
+
+  private fun testSettled(
+    repository: UserBoosterPackRepository = this.repository,
+    assertions: (BoosterPackUiState) -> Unit,
   ) = runTest {
-    boosterPackRepository.boosterPacks.value = Result.success(packs)
-
-    presenter.test {
-      val loaded = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
-      loaded.eventSink(BoosterPackUiEvent.ChangeSortOption(sortOption))
-
-      val sorted = awaitItemMatching(
-        pending = { it.packState == loaded.packState },
-      ) { it.sortOption == sortOption && it.packState != loaded.packState }
-
-      assertThat(sorted.packState).isEqualTo(BoosterPackLoadState.Loaded(expected))
-      assertThat(settings.boosterPackSortOrder).isEqualTo(sortOption)
-      cancelAndIgnoreRemainingEvents()
-    }
+    presenter(repository).test { assertions(awaitSettledItem(this@runTest)) }
   }
 
   private fun testEvent(
     event: BoosterPackUiEvent,
     assertions: suspend () -> Unit,
   ) = runTest {
-    presenter.test {
+    presenter().test {
       awaitItem().eventSink(event)
+      advanceUntilIdle()
       assertions()
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private val BoosterPackUiState.isLoading: Boolean
-    get() = packState == BoosterPackLoadState.Loading
-
-  private fun day(dayOfMonth: Int) = LocalDateTime(2024, 1, dayOfMonth, 0, 0)
+  private fun day(dayOfMonth: Int) = Instant.parse("2024-01-0${dayOfMonth}T00:00:00Z")
 }
