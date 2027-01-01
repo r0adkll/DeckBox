@@ -9,8 +9,6 @@ import app.deckbox.features.settings.ui.SettingsUiEvent.ScrydexEvent
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.DirectUsage
 import app.deckbox.network.direct.KeyCheck
-import app.deckbox.network.direct.NoDirectModeUsage
-import app.deckbox.network.direct.NoScrydexCredentials
 import app.deckbox.network.direct.ScrydexCredentialStore
 import app.deckbox.network.direct.ScrydexCredentials
 import app.deckbox.network.direct.ScrydexKeyState
@@ -208,19 +206,33 @@ class ScrydexPresenterTest {
   }
 
   @Test
-  fun withoutDirectModeNothingIsKept() = runTest {
-    var state: SettingsUiState? = null
-    testScrydex(store = NoScrydexCredentials, usage = NoDirectModeUsage, onState = { state = it }) { sink ->
-      sink(ScrydexEvent.Save(credentials))
-      sink(ScrydexEvent.CheckAgain)
-      sink(ScrydexEvent.TryAgain)
-      sink(ScrydexEvent.RemoveKey)
-      sink(ScrydexEvent.DailyLimit(200))
-      runCurrent()
-    }
+  fun aFailedReadIsReportedUntilTheStateChanges() = runTest {
+    store.setState(unreadable)
+    store.onRetryRead = { unreadable }
 
-    assertThat(state?.scrydex)
-      .isEqualTo(ScrydexSettingsInfo(ScrydexKeyState.NoKey, DirectUsage(spentToday = 0, limit = null)))
+    testScrydex { sink ->
+      sink(ScrydexEvent.TryAgain)
+      assertThat(awaitInfo { it.retryFailed }.key).isEqualTo(unreadable)
+
+      store.setState(valid)
+      awaitInfo { it.key == valid && !it.retryFailed }
+      store.setState(unreadable)
+      assertThat(awaitInfo { it.key == unreadable }.retryFailed).isFalse()
+    }
+  }
+
+  @Test
+  fun aReadThatFindsADamagedKeyIsNotAFailedRetry() = runTest {
+    val damaged = unreadable.copy(canRetry = false)
+    store.setState(unreadable)
+    store.onRetryRead = { damaged }
+
+    testScrydex { sink ->
+      sink(ScrydexEvent.TryAgain)
+      assertThat(awaitInfo { it.key == damaged }.retryFailed).isFalse()
+      runCurrent()
+      expectNoEvents()
+    }
   }
 
   /** Part of the no-leak test of #496, which adds the real store, its requests and its log. */

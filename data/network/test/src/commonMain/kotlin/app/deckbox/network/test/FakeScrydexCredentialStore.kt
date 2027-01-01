@@ -22,6 +22,8 @@ class FakeScrydexCredentialStore(
   private val storage: SecretStorageKind = SecretStorageKind.ThisRunOnly,
 ) : ScrydexCredentialStore {
 
+  override val acceptsKeys: Boolean = true
+
   private val mutex = Mutex()
   private val state = MutableStateFlow<ScrydexKeyState>(ScrydexKeyState.NoKey)
   private var stored: ScrydexCredentials? = null

@@ -11,10 +11,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -67,6 +65,7 @@ class ScrydexPaneRenderTest {
       "not-checked" to saved(KeyCheck.NotChecked),
       "this-run-only" to saved(works, SecretStorageKind.ThisRunOnly),
       "unreadable-retry" to info(unreadable),
+      "retry-failed" to info(unreadable).copy(retryFailed = true),
       "unreadable-damaged" to info(unreadable.copy(canRetry = false)),
       "not-deleted" to info(ScrydexKeyState.NoKey).copy(notDeletedFrom = SecretStorageKind.MacKeychain),
       "no-limit" to saved(works).copy(usage = DirectUsage(spentToday = 37, limit = null)),
@@ -83,6 +82,14 @@ class ScrydexPaneRenderTest {
     render("replacing-not-accepted", saved(KeyCheck.NotAccepted)) { onNodeWithText("Replace key").performClick() }
     render("blank-fields", info(ScrydexKeyState.NoKey).copy(missingFields = CredentialField.entries.toSet())) {
       onNodeWithText("Save and check").performClick()
+    }
+  }
+
+  @Test
+  fun theRemovalIsConfirmed() {
+    render("confirm-remove", saved(works), DpSize(600.dp, 800.dp)) { onNodeWithText("Remove key").performClick() }
+    render("desktop-confirm-remove", saved(works), DpSize(1080.dp, 800.dp)) {
+      onNodeWithText("Remove key").performClick()
     }
   }
 
@@ -108,7 +115,8 @@ class ScrydexPaneRenderTest {
           prepare()
           waitForIdle()
 
-          val image = onNodeWithTag(SCENE).captureToImage().toAwtImage()
+          // Of the whole scene, since a dialog is not part of the pane
+          val image = captureToImage().toAwtImage()
           val colors = image.getRGB(0, 0, image.width, image.height, null, 0, image.width).distinct()
           assertThat(colors.size).isGreaterThan(2)
           val file = "scrydex-$name-${if (isDark) "dark" else "light"}-${fontScale}x.png"

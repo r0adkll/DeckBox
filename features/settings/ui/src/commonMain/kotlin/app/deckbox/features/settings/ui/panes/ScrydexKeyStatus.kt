@@ -42,6 +42,7 @@ import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted_message
 import deckbox.features.settings.ui.generated.resources.scrydex_not_checked
 import deckbox.features.settings.ui.generated.resources.scrydex_not_deleted
+import deckbox.features.settings.ui.generated.resources.scrydex_retry_failed
 import deckbox.features.settings.ui.generated.resources.scrydex_store_linux
 import deckbox.features.settings.ui.generated.resources.scrydex_store_mac
 import deckbox.features.settings.ui.generated.resources.scrydex_store_windows
@@ -114,7 +115,10 @@ private fun statusOf(info: ScrydexSettingsInfo): Status {
       Status(
         icon = Icons.Rounded.Warning,
         title = stringResource(Res.string.scrydex_unreadable_retry, storeName(key.storage)),
-        details = listOf(stringResource(Res.string.scrydex_unreadable_retry_message)),
+        details = listOfNotNull(
+          stringResource(Res.string.scrydex_unreadable_retry_message),
+          if (info.retryFailed) stringResource(Res.string.scrydex_retry_failed) else null,
+        ),
       )
     } else {
       Status(

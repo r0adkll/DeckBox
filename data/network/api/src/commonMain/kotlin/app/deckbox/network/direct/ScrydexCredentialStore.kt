@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface ScrydexCredentialStore {
 
+  /** Whether this store takes a key at all. Settings lists the Scrydex connection only where it does. */
+  val acceptsKeys: Boolean
+
   /** What is known about the key, without the key itself. */
   fun observe(): StateFlow<ScrydexKeyState>
 

@@ -50,6 +50,7 @@
   <!-- %1$s here and below is one of the scrydex_store names -->
   <string name="scrydex_unreadable_retry">DeckBox could not read your key from %1$s.</string>
   <string name="scrydex_unreadable_retry_message">Try again and allow access if your computer asks. You can also replace or remove the key.</string>
+  <string name="scrydex_retry_failed">Still could not read your key.</string>
   <string name="scrydex_not_deleted">DeckBox no longer uses your key, but could not delete it from %1$s. You can delete it there yourself.</string>
   <string name="scrydex_store_mac">the macOS Keychain</string>
   <string name="scrydex_store_linux">your keyring</string>
@@ -72,6 +73,8 @@
   <string name="scrydex_try_again">Try again</string>
   <string name="scrydex_replace_key">Replace key</string>
   <string name="scrydex_remove_key">Remove key</string>
+  <string name="scrydex_remove_title">Remove your Scrydex key from this computer?</string>
+  <string name="scrydex_remove">Remove</string>
   <plurals name="scrydex_check_again">
     <item quantity="one">Check again · %1$d credit</item>
     <item quantity="other">Check again · %1$d credits</item>

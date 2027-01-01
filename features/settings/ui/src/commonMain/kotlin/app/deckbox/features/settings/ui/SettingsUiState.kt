@@ -67,6 +67,8 @@ data class ScrydexSettingsInfo(
   val missingFields: Set<CredentialField> = emptySet(),
   /** The store that still holds a key which the user removed, because the system did not delete it. */
   val notDeletedFrom: SecretStorageKind? = null,
+  /** Whether the user has just tried to read the key again and nothing changed. */
+  val retryFailed: Boolean = false,
 )
 
 enum class CredentialField { TeamId, ApiKey }

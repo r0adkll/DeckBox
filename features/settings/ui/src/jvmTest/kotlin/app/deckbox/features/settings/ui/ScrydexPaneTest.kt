@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -192,6 +193,56 @@ class ScrydexPaneTest {
   }
 
   @Test
+  fun aFailedTryAgainSaysSo() = test(unreadable) {
+    store.onRetryRead = { unreadable }
+    assertAbsent(STILL_UNREADABLE)
+
+    onNodeWithText("Try again").performClick()
+    waitForIdle()
+
+    status("DeckBox could not read your key from the macOS Keychain.", STILL_UNREADABLE)
+    onNodeWithText("Try again").assertExists()
+
+    store.setState(saved(valid()))
+    waitForIdle()
+    status("Key ending in 4f2a works.")
+    assertAbsent(STILL_UNREADABLE)
+  }
+
+  @Test
+  fun aKeyIsRemovedOnceConfirmed() = test(saved(valid())) {
+    onNodeWithText("Remove key").performClick()
+    onNodeWithText(REMOVE_QUESTION).assertIsDisplayed()
+    assertThat(store.removeCount, "before the answer").isEqualTo(0)
+
+    onNodeWithText("Remove").performClick()
+    waitForIdle()
+
+    assertAbsent(REMOVE_QUESTION)
+    assertThat(store.removeCount).isEqualTo(1)
+    status("Enter your Scrydex team ID and API key to browse cards and prices.")
+    teamId.assertIsFocused()
+  }
+
+  @Test
+  fun cancellingARemovalChangesNothing() = test(saved(valid())) {
+    val answers = listOf<ComposeUiTest.() -> Unit>(
+      { onNodeWithText("Cancel").performClick() },
+      { press(Key.Enter) }, // Cancel has the focus
+    )
+    for (answer in answers) {
+      onNodeWithText("Remove key").performClick()
+      onNodeWithText("Cancel").assertIsFocused()
+      answer()
+      waitForIdle()
+
+      assertAbsent(REMOVE_QUESTION)
+      status("Key ending in 4f2a works.")
+    }
+    assertThat(store.removeCount).isEqualTo(0)
+  }
+
+  @Test
   fun aDamagedKeyCanOnlyBeReplacedOrRemoved() = test(unreadable.copy(canRetry = false)) {
     status("The stored key could not be read on this computer.", "Replace it or remove it.")
     assertButtons("Replace key", "Remove key")
@@ -203,6 +254,7 @@ class ScrydexPaneTest {
     store.refusesToDelete = true
 
     onNodeWithText("Remove key").performClick()
+    onNodeWithText("Remove").performClick()
     waitForIdle()
 
     status(
@@ -341,6 +393,13 @@ class ScrydexPaneTest {
     press(Key.Tab)
     onNodeWithText("Remove key").assertIsFocused()
     press(Key.Spacebar)
+    onNodeWithText("Cancel").assertIsFocused()
+    press(Key.Enter)
+    onNodeWithText("Remove key").assertIsFocused()
+    press(Key.Spacebar)
+    press(Key.Tab)
+    onNodeWithText("Remove").assertIsFocused()
+    press(Key.Enter)
     assertThat(store.observe().value).isEqualTo(ScrydexKeyState.NoKey)
     teamId.assertIsFocused()
   }
@@ -418,26 +477,31 @@ class ScrydexPaneTest {
     assertThat(runBlocking { navigator.awaitNextScreen() }).isEqualTo(UrlScreen(SCRYDEX_PRICING_URL))
   }
 
-  /** What the desktop app shows until #496 and #500 bind the real stores. */
+  /** What the desktop app shows until #496 binds a store that accepts keys. */
   @Test
-  fun withTheStoresThatDoNothingASaveLeavesEmptyFields() = runComposeUiTest {
-    setRealSettings(
-      screen = SettingsScreen(Page.Scrydex),
-      keyEntry = true,
-      credentialStore = NoScrydexCredentials,
-      directModeUsage = NoDirectModeUsage,
-    )
-    teamId.performTextInput(TEAM_ID)
-    apiKey.performTextInput(API_KEY)
-    onNodeWithText("Save and check").performScrollTo().performClick()
-    waitForIdle()
+  fun withAStoreThatAcceptsNoKeyThePaneIsNotThere() {
+    for (size in listOf(phone, desktop)) {
+      runComposeUiTest {
+        setRealSettings(
+          screen = SettingsScreen(Page.Scrydex),
+          size = size,
+          keyEntry = true,
+          credentialStore = NoScrydexCredentials,
+        )
+        onNodeWithText("Settings").assertExists()
+        assertAbsent("Scrydex connection", "Team ID")
+      }
+    }
+  }
 
-    status("Enter your Scrydex team ID and API key to browse cards and prices.")
-    for (field in listOf(teamId, apiKey)) field.assertText("").assertError(null)
-    assertHasNoKey()
+  /** Until #500 binds a limit that is kept. */
+  @Test
+  fun aLimitThatIsNotKeptGoesBack() = runComposeUiTest {
+    setRealSettings(SettingsScreen(Page.Scrydex), keyEntry = true, directModeUsage = NoDirectModeUsage)
 
     limit.performTextInput("200")
     press(Key.Enter)
+
     limit.assertText("")
     onNodeWithText("No limit").assertExists()
   }
@@ -497,7 +561,8 @@ class ScrydexPaneTest {
   }
 
   private fun ComposeUiTest.press(key: Key) {
-    onNode(isRoot()).performKeyInput { pressKey(key) }
+    // A dialog is a second root, above the first
+    onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
     waitForIdle()
   }
 
@@ -513,6 +578,8 @@ class ScrydexPaneTest {
       .joinToString("\n")
 }
 
+private const val STILL_UNREADABLE = "Still could not read your key."
+private const val REMOVE_QUESTION = "Remove your Scrydex key from this computer?"
 private const val TEAM_ID = "fake-team-id"
 private const val API_KEY = "fake-api-key-4f2a"
 private val CheckedAt = FakeScrydexCredentialStore.CheckedAt

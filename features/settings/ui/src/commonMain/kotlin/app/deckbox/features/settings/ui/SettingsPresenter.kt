@@ -32,7 +32,7 @@ internal const val SCRYDEX_PRICING_URL = "https://scrydex.com/pricing"
 class SettingsPresenter(
   private val screen: SettingsScreen,
   private val navigator: Navigator,
-  private val capabilities: SettingsCapabilities,
+  capabilities: SettingsCapabilities,
   private val applicationInfo: ApplicationInfo,
   private val settingsPanes: SettingsPanes,
   private val themeSettings: ThemeSettings,
@@ -41,6 +41,11 @@ class SettingsPresenter(
   private val directModeUsage: DirectModeUsage,
   gameDefinitions: GameDefinitions,
 ) : Presenter<SettingsUiState> {
+
+  /** Without a store that accepts a key, the build has no key entry to show. */
+  private val capabilities = capabilities.copy(
+    keyEntry = capabilities.keyEntry && scrydexCredentialStore.acceptsKeys,
+  )
 
   /** What each game offers to switch on. English is first. */
   private val offeredLanguages = gameDefinitions.all

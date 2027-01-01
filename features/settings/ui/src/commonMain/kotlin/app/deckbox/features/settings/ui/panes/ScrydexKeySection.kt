@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,7 +44,9 @@ import deckbox.features.settings.ui.generated.resources.scrydex_api_key_missing
 import deckbox.features.settings.ui.generated.resources.scrydex_cancel
 import deckbox.features.settings.ui.generated.resources.scrydex_check_again
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted
+import deckbox.features.settings.ui.generated.resources.scrydex_remove
 import deckbox.features.settings.ui.generated.resources.scrydex_remove_key
+import deckbox.features.settings.ui.generated.resources.scrydex_remove_title
 import deckbox.features.settings.ui.generated.resources.scrydex_replace_key
 import deckbox.features.settings.ui.generated.resources.scrydex_save
 import deckbox.features.settings.ui.generated.resources.scrydex_team_id
@@ -61,6 +64,7 @@ internal fun KeySection(info: ScrydexSettingsInfo, onEvent: (ScrydexEvent) -> Un
   val key = info.key
   var isReplacing by remember { mutableStateOf(false) }
   var fields by remember { mutableStateOf(CredentialFields()) }
+  var isConfirmingRemoval by remember { mutableStateOf(false) }
   val showsFields = isReplacing || (key == ScrydexKeyState.NoKey && !info.saving)
   val actions = if (showsFields) emptyList() else actionsFor(info)
 
@@ -111,11 +115,11 @@ internal fun KeySection(info: ScrydexSettingsInfo, onEvent: (ScrydexEvent) -> Un
       KeyActions(
         actions = actions,
         onAction = { action ->
-          movesFocus = true
+          movesFocus = action != KeyAction.Remove
           when (action) {
             KeyAction.TryAgain -> onEvent(ScrydexEvent.TryAgain)
             KeyAction.Replace -> isReplacing = true
-            KeyAction.Remove -> onEvent(ScrydexEvent.RemoveKey)
+            KeyAction.Remove -> isConfirmingRemoval = true
             KeyAction.CheckAgain -> onEvent(ScrydexEvent.CheckAgain)
           }
         },
@@ -123,6 +127,35 @@ internal fun KeySection(info: ScrydexSettingsInfo, onEvent: (ScrydexEvent) -> Un
       )
     }
   }
+  if (isConfirmingRemoval) {
+    RemoveKeyDialog(
+      onConfirm = {
+        isConfirmingRemoval = false
+        movesFocus = true
+        onEvent(ScrydexEvent.RemoveKey)
+      },
+      onDismiss = { isConfirmingRemoval = false },
+    )
+  }
+}
+
+/** Focus starts on the button that changes nothing. */
+@Composable
+private fun RemoveKeyDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+  val cancel = remember { FocusRequester() }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(Res.string.scrydex_remove_title)) },
+    confirmButton = {
+      TextButton(onClick = onConfirm) { Text(stringResource(Res.string.scrydex_remove)) }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(cancel)) {
+        Text(stringResource(Res.string.scrydex_cancel))
+      }
+      LaunchedEffect(Unit) { cancel.requestFocus() }
+    },
+  )
 }
 
 private enum class KeyAction { TryAgain, Replace, Remove, CheckAgain }
