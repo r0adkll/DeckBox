@@ -1,6 +1,7 @@
 package app.deckbox.ui.expansions.list
 
 import androidx.compose.runtime.Stable
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.coroutines.LoadState
@@ -11,12 +12,14 @@ import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
 /**
+ * @property languageScope the language of the expansions; null while the game has only one language on
  * @property groups the expansions that match [query], as the game groups them
  * @property collectedCards how many different cards of an expansion the user owns, for those with any
  */
 @Stable
 data class ExpansionsUiState(
   val game: Game,
+  val languageScope: LanguageScope?,
   val groups: LoadState<out List<ExpansionGroup>>,
   val collectedCards: Map<ExpansionKey, Int>,
   val expansionCardStyle: ExpansionCardStyle,
@@ -32,5 +35,8 @@ sealed interface ExpansionsUiEvent : CircuitUiEvent {
   data class ExpansionClicked(val expansion: Expansion) : ExpansionsUiEvent
   data class SearchUpdated(val query: String?) : ExpansionsUiEvent
   data object SearchCleared : ExpansionsUiEvent
+
+  /** Lists the expansions of another language, here and wherever else the game's catalog is shown. */
+  data class LanguageChanged(val language: String) : ExpansionsUiEvent
   data object FavoritesClick : ExpansionsUiEvent
 }

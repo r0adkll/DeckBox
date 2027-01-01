@@ -39,4 +39,6 @@
   <string name="builder_issues">Has problems</string>
   <!-- Read out for the badge "JA" -->
   <string name="language_japanese">Japanese</string>
+  <!-- Read out for the switch "English | 日本語" -->
+  <string name="language_scope">Card language</string>
 </resources>

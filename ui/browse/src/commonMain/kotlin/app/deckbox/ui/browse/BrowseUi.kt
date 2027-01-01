@@ -1,7 +1,9 @@
 package app.deckbox.ui.browse
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -25,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,7 @@ import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
+import app.deckbox.common.compose.widgets.LanguageScopeSwitch
 import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.common.compose.widgets.SearchEmptyView
@@ -43,6 +49,7 @@ import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.columnsForStyles
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.ui.filter.sheet.FilterSheet
 import app.deckbox.ui.filter.sheet.FilterUiEvent
@@ -114,18 +121,31 @@ private fun BrowseTopBar(state: BrowseUiState) {
         }
       },
     )
-    if (state.picker != null) {
-      PickerChip(state.picker, Modifier.padding(top = 8.dp))
+    if (state.hasScopeRow) {
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 8.dp),
+      ) {
+        state.languageScope?.let { scope ->
+          LanguageScopeSwitch(scope, onLanguageChange = { state.eventSink(BrowseUiEvent.LanguageChanged(it)) })
+        }
+        state.picker?.let { PickerChip(it) }
+      }
     }
   }
 }
+
+/** Whether something under the search bar says which cards are searched. */
+private val BrowseUiState.hasScopeRow: Boolean get() = languageScope != null || picker != null
 
 /** @param paddingValues what the top bar and the system's bars cover */
 @Composable
 private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
   val focusManager = LocalFocusManager.current
-  val gridState = rememberLazyGridState()
-  val isScrolled by remember {
+  // Other cards start at the top, also when the language was changed on another screen
+  val gridState = key(state.languageScope?.selected ?: ENGLISH) { rememberLazyGridState() }
+  val isScrolled by remember(gridState) {
     derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
   }
   LaunchedEffect(isScrolled) {
@@ -134,12 +154,14 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
     }
   }
 
-  // Cards scroll away behind the round search bar, but not behind a chip under it
-  val overlap = if (state.picker == null) SearchBarHeight / 2 else 0.dp
+  // Cards scroll away behind the round search bar, but not behind what is under it
+  val overlap = if (state.hasScopeRow) 0.dp else SearchBarHeight / 2
+
+  val cards = rememberRetainedPagingItems(state.cards)
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     CardGrid(
-      cards = rememberRetainedPagingItems(state.cards),
+      cards = cards,
       onClick = { card -> state.eventSink(BrowseUiEvent.CardClicked(card)) },
       onLongClick = { card -> state.eventSink(BrowseUiEvent.CardLongClicked(card)) },
       contentPadding = PaddingValues(
@@ -150,14 +172,28 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
       ),
       columns = state.cardGridStyle.columnsForStyles(isLarge = maxWidth > AdaptiveExpandedThreshold),
       counts = { key -> state.counts[key]?.let { CardCounts(count = it, collected = null) } },
+      headerContent = {
+        // Without cards, the loading grid or the empty view would be drawn over it
+        if (state.showJapaneseTip && cards.itemCount > 0) {
+          item(key = "JapaneseTip", span = { GridItemSpan(maxLineSpan) }) { JapaneseTip(state) }
+        }
+      },
       emptyContent = {
-        if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
-          SearchEmptyView(
-            query = state.query,
-            modifier = Modifier.imePadding(),
-          )
-        } else {
-          DefaultEmptyView()
+        Column {
+          if (state.showJapaneseTip) {
+            JapaneseTip(
+              state,
+              Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding + overlap),
+            )
+          }
+          if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
+            SearchEmptyView(
+              query = state.query,
+              modifier = Modifier.imePadding(),
+            )
+          } else {
+            DefaultEmptyView()
+          }
         }
       },
       state = gridState,
@@ -165,3 +201,10 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
     )
   }
 }
+
+@Composable
+private fun JapaneseTip(state: BrowseUiState, modifier: Modifier = Modifier) = JapaneseTip(
+  onOpenSettings = { state.eventSink(BrowseUiEvent.OpenLanguageSettings) },
+  onDismiss = { state.eventSink(BrowseUiEvent.JapaneseTipDismissed) },
+  modifier = modifier,
+)

@@ -14,6 +14,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.backend.contract.search.searchSchemaOf
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
@@ -33,6 +34,8 @@ import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.GameSettings.Companion.JAPANESE
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import app.deckbox.ui.filter.sheet.toClauses
@@ -74,6 +77,9 @@ class BrowsePresenter(
   /** An id that this build does not know, such as a saved one, restricts nothing. */
   private val picker = screen.pickerId?.let { definition?.picker(it) }
 
+  private val isEditing = screen.deckId != null || screen.packId != null
+  private val offersJapanese = JAPANESE in definition?.capabilities?.languages.orEmpty()
+
   @OptIn(FlowPreview::class)
   @Composable
   override fun present(): BrowseUiState {
@@ -87,7 +93,17 @@ class BrowsePresenter(
         .collect { query = it }
     }
 
-    val language by remember { gameSettings.observeSearchLanguage(screen.game) }.collectAsState()
+    var language by remember { mutableStateOf(gameSettings.searchLanguage(screen.game)) }
+    LaunchedEffect(Unit) {
+      gameSettings.observeSearchLanguage(screen.game).collect {
+        // Together with the text typed so far, which would otherwise be a second search once typing pauses
+        query = typedQuery.value
+        language = it
+      }
+    }
+    val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
+
+    val isJapaneseTipDone by remember { gameSettings.observeJapaneseTipDone() }.collectAsState()
 
     var expansions by rememberRetained(language) { mutableStateOf(emptyList<Expansion>()) }
     val filterUiState = filterPresenter.present(
@@ -123,8 +139,10 @@ class BrowsePresenter(
 
     return BrowseUiState(
       game = screen.game,
-      isEditing = screen.deckId != null || screen.packId != null,
+      isEditing = isEditing,
       query = query,
+      languageScope = LanguageScope.of(languages, selected = language),
+      showJapaneseTip = offersJapanese && !isEditing && !isJapaneseTipDone && JAPANESE !in languages,
       picker = picker?.label,
       filterUiState = filterUiState,
       cards = cards,
@@ -141,7 +159,13 @@ class BrowsePresenter(
           query = null
         }
 
-        is BrowseUiEvent.CardClicked -> if (screen.deckId != null || screen.packId != null) {
+        is BrowseUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)
+
+        BrowseUiEvent.OpenLanguageSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Games))
+
+        BrowseUiEvent.JapaneseTipDismissed -> gameSettings.japaneseTipDone = true
+
+        is BrowseUiEvent.CardClicked -> if (isEditing) {
           coroutineScope.launch { add(event.card) }
         } else {
           openCard(event.card, listing)

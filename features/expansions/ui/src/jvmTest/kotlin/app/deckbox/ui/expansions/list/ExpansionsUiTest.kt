@@ -1,7 +1,12 @@
 package app.deckbox.ui.expansions.list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.ExpansionCardStyle
@@ -24,6 +30,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 
 /** The list with Pokémon's wording. Also writes what it draws to `build/renders`. */
 @OptIn(ExperimentalTestApi::class)
@@ -70,6 +77,69 @@ class ExpansionsUiTest {
     assertThat(events).containsExactly(ExpansionsUiEvent.FavoritesClick)
   }
 
+  /** They are stored apart from the catalog. */
+  @Test
+  fun `favorites open while the expansions load and when they failed`() {
+    for (groups in listOf(LoadState.Loading, LoadState.Error)) {
+      runComposeUiTest {
+        // The loading animation never ends
+        mainClock.autoAdvance = false
+        setScreen(groups = groups)
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("Favorites").performClick()
+        render("expansions-favorites-$groups")
+      }
+      runComposeUiTest {
+        mainClock.autoAdvance = false
+        setScreen(groups = groups, hasFavorites = false)
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("Favorites").assertDoesNotExist()
+      }
+    }
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.FavoritesClick, ExpansionsUiEvent.FavoritesClick)
+  }
+
+  @Test
+  fun `the language switch is shown only when there is a choice`() {
+    runComposeUiTest {
+      setScreen()
+      onNodeWithText("English").assertDoesNotExist()
+    }
+    runComposeUiTest {
+      setScreen(
+        groups = LoadState.Loaded(PokemonGameDefinition.groupExpansions(listOf(japaneseExpansion))),
+        style = ExpansionCardStyle.Small,
+        languageScope = LanguageScope(persistentListOf("en", "ja"), selected = "ja"),
+      )
+      onNodeWithText("日本語").assertIsSelected()
+      render("expansions-scope")
+      onNodeWithText("English").performClick()
+    }
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.LanguageChanged("en"))
+  }
+
+  @Test
+  fun `another language starts at the top`() = runComposeUiTest {
+    var language by mutableStateOf("en")
+    setScene {
+      val groups = PokemonGameDefinition.groupExpansions(List(30) { catalogExpansion("$language$it") })
+      Expansions(
+        state(
+          groups = LoadState.Loaded(groups),
+          languageScope = LanguageScope(persistentListOf("en", "ja"), selected = language),
+        ),
+      )
+    }
+    onNode(hasScrollToNodeAction()).performScrollToNode(hasText("en25"))
+    onNodeWithText("Favorites").assertDoesNotExist()
+
+    language = "ja"
+
+    onNodeWithText("Favorites").assertIsDisplayed()
+  }
+
   @Test
   fun `a Japanese expansion has its printed name with the English one under it`() {
     val groups = PokemonGameDefinition.groupExpansions(listOf(japaneseExpansion.copy(logo = "logo"), obsidianFlames))
@@ -102,17 +172,23 @@ class ExpansionsUiTest {
     groups: LoadState<out List<ExpansionGroup>> = this@ExpansionsUiTest.groups,
     style: ExpansionCardStyle = ExpansionCardStyle.Large,
     isDark: Boolean = false,
-  ) = setScene(isDark) {
-    Expansions(
-      ExpansionsUiState(
-        game = Game.Pokemon,
-        groups = groups,
-        collectedCards = mapOf(obsidianFlames.key to 23),
-        expansionCardStyle = style,
-        query = null,
-        hasFavorites = true,
-        eventSink = { events += it },
-      ),
-    )
-  }
+    hasFavorites: Boolean = true,
+    languageScope: LanguageScope? = null,
+  ) = setScene(isDark) { Expansions(state(groups, style, hasFavorites, languageScope)) }
+
+  private fun state(
+    groups: LoadState<out List<ExpansionGroup>>,
+    style: ExpansionCardStyle = ExpansionCardStyle.Small,
+    hasFavorites: Boolean = true,
+    languageScope: LanguageScope? = null,
+  ) = ExpansionsUiState(
+    game = Game.Pokemon,
+    languageScope = languageScope,
+    groups = groups,
+    collectedCards = mapOf(obsidianFlames.key to 23),
+    expansionCardStyle = style,
+    query = null,
+    hasFavorites = hasFavorites,
+    eventSink = { events += it },
+  )
 }

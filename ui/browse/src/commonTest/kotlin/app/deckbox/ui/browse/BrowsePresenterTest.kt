@@ -8,6 +8,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
@@ -27,6 +28,7 @@ import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
@@ -39,6 +41,7 @@ import app.deckbox.ui.filter.sheet.FilterUiEvent
 import app.deckbox.ui.filter.sheet.FilterUiState
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.containsOnly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -52,7 +55,9 @@ import com.slack.circuit.test.presenterTestOf
 import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -194,6 +199,148 @@ class BrowsePresenterTest {
       assertThat(cardRepository.pagedListings).containsExactly(search())
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  // endregion
+
+  // region Language
+
+  @Test
+  fun oneLanguageIsNoScope() = testState(BrowseScreen(Game.Pokemon)) { state ->
+    assertThat(state.languageScope).isNull()
+  }
+
+  @Test
+  fun changingTheLanguageSearchesInItAndIsRemembered() = testWithJapanese { screen ->
+    presenter(screen).test {
+      val state = awaitSettledItem(this@testWithJapanese)
+      assertThat(state.languageScope).isEqualTo(scope("en"))
+
+      state.eventSink(BrowseUiEvent.LanguageChanged("ja"))
+
+      val changed = awaitSettledItem(this@testWithJapanese)
+      assertThat(changed.languageScope).isEqualTo(scope("ja"))
+      assertThat(changed.cards).isNotSameInstanceAs(state.cards)
+      assertThat(cardRepository.pagedListings).containsExactly(search(), search(language = "ja"))
+      assertThat(gameSettings.searchLanguage(Game.Pokemon)).isEqualTo("ja")
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun followsALanguageChangedElsewhere() = testWithJapanese { screen ->
+    presenter(screen).test {
+      awaitSettledItem(this@testWithJapanese)
+
+      gameSettings.setSearchLanguage(Game.Pokemon, "ja")
+
+      assertThat(awaitSettledItem(this@testWithJapanese).languageScope).isEqualTo(scope("ja"))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun switchingJapaneseOffReturnsToEnglishWithoutAScope() = testWithJapanese { screen ->
+    gameSettings.setSearchLanguage(Game.Pokemon, "ja")
+
+    presenter(screen).test {
+      assertThat(awaitSettledItem(this@testWithJapanese).languageScope).isEqualTo(scope("ja"))
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = false)
+
+      assertThat(awaitSettledItem(this@testWithJapanese).languageScope).isNull()
+      assertThat(cardRepository.pagedListings).containsExactly(search(language = "ja"), search())
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  /** Each search that is not stored costs a credit in direct mode. */
+  @Test
+  fun changingTheLanguageMakesOneSearchThatKeepsAllButTheExpansion() = testWithJapanese { screen ->
+    presenter(screen).test {
+      awaitSettledItem(this@testWithJapanese).filterUiState.select("Common")
+      awaitSettledItem(this@testWithJapanese).filterUiState.eventSink(
+        FilterUiEvent.Select(PokemonFieldIds.EXPANSION, FieldSelection.Values(setOf("base1"))),
+      )
+      awaitSettledItem(this@testWithJapanese).eventSink(BrowseUiEvent.SearchUpdated("oak"))
+      val searched = awaitSettledItem(this@testWithJapanese)
+      assertThat(searched.filterUiState.applied.selections.keys)
+        .containsOnly(PokemonFieldIds.RARITY, PokemonFieldIds.EXPANSION)
+      cardRepository.pagedListings.clear()
+
+      searched.eventSink(BrowseUiEvent.LanguageChanged("ja"))
+
+      val changed = awaitSettledItem(this@testWithJapanese)
+      assertThat(changed.query).isEqualTo("oak")
+      assertThat(changed.filterUiState.expansionCleared).isTrue()
+      assertThat(cardRepository.pagedListings)
+        .containsExactly(search("oak", clauses = listOf(common), language = "ja"))
+      assertThat(expansionRepository.observedLists).isEmpty()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun changingTheLanguageWhileTypingMakesOneSearch() = testWithJapanese { screen ->
+    presenter(screen).test {
+      val state = awaitSettledItem(this@testWithJapanese)
+      state.eventSink(BrowseUiEvent.SearchUpdated("char"))
+      advanceTimeBy(100)
+      state.eventSink(BrowseUiEvent.LanguageChanged("ja"))
+
+      assertThat(awaitSettledItem(this@testWithJapanese).query).isEqualTo("char")
+      assertThat(cardRepository.pagedListings).containsExactly(search(), search("char", language = "ja"))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  // endregion
+
+  // region Tip about Japanese cards
+
+  @Test
+  fun theTipIsShownUntilItIsDismissed() = runTest {
+    presenter().test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.showJapaneseTip).isTrue()
+
+      state.eventSink(BrowseUiEvent.JapaneseTipDismissed)
+
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+    // A presenter made after a restart reads the same settings
+    testState(BrowseScreen(Game.Pokemon)) { assertThat(it.showJapaneseTip).isFalse() }
+  }
+
+  @Test
+  fun theTipDoesNotComeBackAfterJapaneseWasOn() = runTest {
+    presenter().test {
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isTrue()
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = false)
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun thereIsNoTipWhilePickingCardsOrForAGameWithoutJapanese() {
+    testState(BrowseScreen(Game.Pokemon, deckId = "deck")) { assertThat(it.showJapaneseTip).isFalse() }
+    testState(BrowseScreen(Game.Pokemon, packId = "pack")) { assertThat(it.showJapaneseTip).isFalse() }
+    testState(BrowseScreen(Game.Lorcana)) { assertThat(it.showJapaneseTip).isFalse() }
+  }
+
+  @Test
+  fun theTipOpensTheGamesPageAndStays() = testEvent(
+    BrowseScreen(Game.Pokemon),
+    BrowseUiEvent.OpenLanguageSettings,
+  ) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Games))
+    assertThat(gameSettings.japaneseTipDone).isFalse()
   }
 
   // endregion
@@ -401,6 +548,17 @@ class BrowsePresenterTest {
   }
 
   // endregion
+
+  private fun scope(selected: String) = LanguageScope(persistentListOf("en", "ja"), selected)
+
+  /** Runs [block] for Browse and for the card picker, with Japanese on. */
+  private fun testWithJapanese(block: suspend TestScope.(BrowseScreen) -> Unit) =
+    listOf(BrowseScreen(Game.Pokemon), BrowseScreen(Game.Pokemon, deckId = "deck")).forEach { screen ->
+      gameSettings.reset()
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+      cardRepository.pagedListings.clear()
+      runTest { block(screen) }
+    }
 
   private fun search(
     text: String? = null,

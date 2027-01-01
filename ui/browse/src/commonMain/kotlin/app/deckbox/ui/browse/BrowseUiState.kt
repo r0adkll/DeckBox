@@ -2,6 +2,7 @@ package app.deckbox.ui.browse
 
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.games.Game
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * @property isEditing whether a tap adds the card to a deck or booster pack, instead of opening it
  * @property query the text that [cards] were searched with; null for none
+ * @property languageScope the language of [cards]; null while the game has only one language on
+ * @property showJapaneseTip whether to say that Japanese cards can be switched on
  * @property picker words the part of the search that the user cannot change; null when there is none
  * @property cards the same instance until the search changes
  * @property counts the copies of each card in the deck or booster pack
@@ -24,6 +27,8 @@ data class BrowseUiState(
   val game: Game,
   val isEditing: Boolean,
   val query: String?,
+  val languageScope: LanguageScope?,
+  val showJapaneseTip: Boolean,
   val picker: Label?,
   val filterUiState: FilterUiState,
   val cards: Flow<PagingData<Card>>,
@@ -38,5 +43,12 @@ sealed interface BrowseUiEvent : CircuitUiEvent {
   data class GridStyleChanged(val style: CardGridStyle) : BrowseUiEvent
   data class SearchUpdated(val query: String?) : BrowseUiEvent
   data object SearchCleared : BrowseUiEvent
+
+  /** Searches in another language, here and wherever else the game's catalog is shown. */
+  data class LanguageChanged(val language: String) : BrowseUiEvent
+
+  /** Opens the setting that the tip about Japanese cards is about. The tip stays until it is used or dismissed. */
+  data object OpenLanguageSettings : BrowseUiEvent
+  data object JapaneseTipDismissed : BrowseUiEvent
   data object NavigateBack : BrowseUiEvent
 }
