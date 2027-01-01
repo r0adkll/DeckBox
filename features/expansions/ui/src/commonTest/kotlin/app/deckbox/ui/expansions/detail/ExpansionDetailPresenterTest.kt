@@ -10,7 +10,6 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Collection
-import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.CardGridStyle
@@ -19,7 +18,6 @@ import app.deckbox.expansions.test.FakeExpansionsRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.cards.test.FakeExpansionCardRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
@@ -44,7 +42,6 @@ class ExpansionDetailPresenterTest {
   private val navigator = FakeNavigator(ExpansionDetailScreen(expansionKey("base1")))
   private val expansionsRepository = FakeExpansionsRepository()
   private val expansionCardRepository = FakeExpansionCardRepository()
-  private val cardRepository = FakeCardRepository()
   private val collectionRepository = FakeCollectionRepository()
   private val settings = FakeDisplaySettings()
 
@@ -53,7 +50,6 @@ class ExpansionDetailPresenterTest {
     screen = ExpansionDetailScreen(expansionKey(expansionId)),
     expansionRepository = expansionsRepository,
     expansionCardRepository = expansionCardRepository,
-    cardRepository = cardRepository,
     collectionRepository = collectionRepository,
     settings = settings,
   )
@@ -116,37 +112,6 @@ class ExpansionDetailPresenterTest {
 
     testLoaded(listOf(alakazam)) { state ->
       assertThat(state.collection).isEqualTo(collection)
-    }
-  }
-
-  @Test
-  fun showsFavoritesWithoutLoadingAnExpansion() = runTest {
-    cardRepository.favoriteCards.value = Result.success(listOf(bill, alakazam))
-
-    presenter(Expansion.FAVORITES).test {
-      val state = awaitSettledItem(this@runTest).loaded()
-
-      assertThat(state.expansion).isEqualTo(Expansion.Favorites)
-      // Favorites keep the repository's order
-      assertThat(state.cards.dataOrNull).isEqualTo(listOf(bill, alakazam))
-      cancelAndIgnoreRemainingEvents()
-    }
-
-    assertThat(expansionsRepository.requestedIds).isEmpty()
-    assertThat(expansionCardRepository.requestedExpansions).isEmpty()
-  }
-
-  @Test
-  fun updatesWhenFavoritesChange() = runTest {
-    cardRepository.favoriteCards.value = Result.success(listOf(bill))
-
-    presenter(Expansion.FAVORITES).test {
-      awaitSettledItem(this@runTest)
-
-      cardRepository.favoriteCards.value = Result.success(emptyList())
-
-      assertThat(awaitSettledItem(this@runTest).loaded().cards.dataOrNull).isEqualTo(emptyList())
-      cancelAndIgnoreRemainingEvents()
     }
   }
 

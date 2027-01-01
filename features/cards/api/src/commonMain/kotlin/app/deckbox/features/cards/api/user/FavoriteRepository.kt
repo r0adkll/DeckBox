@@ -2,17 +2,18 @@ package app.deckbox.features.cards.api.user
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.games.Game
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The cards of every game that the user marked. Design 0001, section 5.3. Nothing uses it until the switch-over (#440).
+ * The cards of every game that the user marked. Design 0001, section 5.3.
  *
  * It reads the user database alone, so it works without the catalog and makes no request.
  */
 interface FavoriteRepository {
 
-  /** The marked cards, the one marked last first. They have no prices. */
-  fun observeFavorites(): Flow<List<Card>>
+  /** The marked cards of [game] in every language, the one marked last first. They have no prices. */
+  fun observeFavorites(game: Game): Flow<List<Card>>
 
   fun observeFavoriteKeys(): Flow<Set<CardKey>>
 

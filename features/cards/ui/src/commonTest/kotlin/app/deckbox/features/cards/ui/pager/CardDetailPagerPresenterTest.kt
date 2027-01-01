@@ -1,22 +1,34 @@
 package app.deckbox.features.cards.ui.pager
 
-import app.deckbox.common.test.fixtures.testCard
-import app.deckbox.common.test.fixtures.testExpansion
+import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Expansion
-import app.deckbox.core.model.SuperType
-import app.deckbox.expansions.test.FakeExpansionsRepository
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.api.screen.key
-import app.deckbox.features.cards.test.FakeCardRepository
-import app.deckbox.features.cards.test.FakeExpansionCardRepository
+import app.deckbox.features.cards.api.user.FavoriteRepository
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository.NextPage
+import app.deckbox.features.cards.test.user.FakeFavoriteRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -25,185 +37,253 @@ import assertk.assertions.isSameInstanceAs
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 
 class CardDetailPagerPresenterTest {
 
-  private val cardRepository = FakeCardRepository()
-  private val expansionsRepository = FakeExpansionsRepository()
-  private val expansionCardRepository = FakeExpansionCardRepository()
+  private val catalog = FakeCatalogCardRepository()
+  private val favorites = FakeFavoriteRepository()
+  private val decks = FakeUserDeckRepository()
+  private val boosterPacks = FakeUserBoosterPackRepository()
 
-  private val expansion = testExpansion("base1")
-  private val abra = testCard("base1-43", name = "Abra")
-  private val zubat = testCard("base1-5", name = "Zubat")
-  private val potion = testCard("base1-94", name = "Potion").copy(supertype = SuperType.TRAINER)
-  private val energy = testCard("base1-98", name = "Fire Energy").copy(supertype = SuperType.ENERGY)
-  private val unknown = testCard("base1-99", name = "Unknown").copy(supertype = SuperType.UNKNOWN)
+  private val abra = testPokemonCard("base1-43", "Abra")
+  private val zubat = testPokemonCard("base1-5", "Zubat")
+  private val potion = testPokemonCard("base1-94", "Potion").ofSupertype("Trainer")
+  private val energy = testPokemonCard("base1-98", "Fire Energy").ofSupertype("Energy")
 
   private val initial = CardDetailScreen(abra)
-  private val asExpansion = PagedCards.AsExpansion(initial, ExpansionKey.of(Game.Pokemon, "en", "base1"))
-  private val asFavorites = PagedCards.AsExpansion(initial, Expansion.Favorites.key)
+  private val expansionKey = ExpansionKey.of(Game.Pokemon, "en", "base1")
+  private val query = CardQuery(text = TextMatch("a", TextMatch.Mode.Contains))
+  private val asExpansion = PagedCards.AsExpansion(initial, expansionKey)
+  private val asSearch = PagedCards.AsSearch(initial, Game.Pokemon, "ja", query)
+  private val asFavorites = PagedCards.AsFavorites(initial, Game.Pokemon)
   private val asDeck = PagedCards.AsDeck(CardDetailScreen(abra, deckId = "deck"), "deck")
   private val asBoosterPack = PagedCards.AsBoosterPack(CardDetailScreen(abra, packId = "pack"), "pack")
 
-  @Test
-  fun listShowsTheCardsOfTheScreen() {
-    val cards = listOf(CardDetailScreen(zubat), CardDetailScreen(abra))
+  private val listings = mapOf(
+    asExpansion to CardListing.OfExpansion(expansionKey),
+    asSearch to CardListing.Search(Game.Pokemon, "ja", query),
+  )
+  private val sources = listOf(asExpansion, asSearch, asFavorites, asDeck, asBoosterPack)
 
-    testSettled(PagedCards.AsList(initial, cards)) { page ->
-      assertThat(page).isEqualTo(CardDetailPage(initial, cards))
-      assertThat(page.initialIndex).isEqualTo(1)
-      assertThat(page.size).isEqualTo(2)
+  // region Each source
+
+  @Test
+  fun everySourceStartsAtTheTappedCard() {
+    val cards = listOf(zubat, abra)
+    catalog.storedListedCards.value = cards
+    favorites.favorites.value = cards
+    decks.contents.value = contents(cards.map { it.stack(2) })
+    boosterPacks.cards.value = cards.map { it.stack(1) }
+
+    sources.forEach { source ->
+      testSettled(source) { page ->
+        assertThat(page.screens.map { it.key }.toSet(), "$source").isEqualTo(setOf(zubat.key, abra.key))
+        assertThat(page.screens[page.initialIndex], "$source").isEqualTo(source.initialCard)
+      }
     }
   }
 
   @Test
-  fun showsOnlyTheInitialCardWhileLoading() = runTest {
-    listOf(asExpansion, asFavorites, asDeck, asBoosterPack).forEach { pagedCards ->
-      presenter(pagedCards).test {
-        val page = awaitSettledItem(this@runTest).detailPage
-
-        assertThat(page.screens).containsExactly(page.initialScreen)
-        assertThat(page.initialIndex).isEqualTo(0)
+  fun everySourceShowsTheTappedCardUntilItHasLoaded() = runTest {
+    sources.forEach { source ->
+      presenter(source).test {
+        assertThat(awaitItem().detailPage).isEqualTo(CardDetailPage(source.initialCard, listOf(source.initialCard)))
         cancelAndIgnoreRemainingEvents()
       }
     }
-
-    assertThat(expansionsRepository.requestedIds).containsExactly("base1")
-    assertThat(cardRepository.observedDeckIds).containsExactly("deck")
-    assertThat(cardRepository.observedBoosterPackIds).containsExactly("pack")
   }
 
   @Test
-  fun expansionShowsItsCardsByNumber() {
-    loadExpansion(potion, abra, zubat)
-
-    testSettled(asExpansion) { page ->
-      assertThat(page.screens).containsExactly(
-        CardDetailScreen(zubat),
-        CardDetailScreen(abra),
-        CardDetailScreen(potion),
-      )
-      assertThat(page.initialIndex).isEqualTo(1)
-      assertThat(expansionCardRepository.requestedExpansions).containsExactly(expansion)
-    }
+  fun everySourceKeepsTheTappedCardWhenItCannotBeRead() = sources.forEach { source ->
+    testSettled(brokenPresenter(source)) { page -> assertThat(page.screens).containsExactly(source.initialCard) }
   }
 
   @Test
-  fun currentBehaviour_expansionCardsWithoutANumericNumberSortAsNumberOne() {
-    val gallery = testCard("base1-TG01")
-    loadExpansion(abra, zubat, gallery)
-
-    testSettled(asExpansion) { page ->
-      assertThat(page.screens).containsExactly(
-        CardDetailScreen(gallery),
-        CardDetailScreen(zubat),
-        CardDetailScreen(abra),
-      )
-    }
-  }
-
-  @Test
-  fun currentBehaviour_initialIndexIsNegativeWhenTheInitialCardIsMissing() {
-    loadExpansion(zubat)
-
-    testSettled(asExpansion) { page ->
-      assertThat(page.initialIndex).isEqualTo(-1)
-    }
-  }
-
-  @Test
-  fun favoritesKeepTheRepositoryOrder() {
-    cardRepository.favoriteCards.value = Result.success(listOf(potion, abra, zubat))
+  fun aTappedCardThatTheSourceLacksComesFirst() {
+    favorites.favorites.value = listOf(potion, zubat)
 
     testSettled(asFavorites) { page ->
-      assertThat(page.screens).containsExactly(
-        CardDetailScreen(potion),
-        CardDetailScreen(abra),
-        CardDetailScreen(zubat),
-      )
-      assertThat(expansionsRepository.requestedIds).isEmpty()
+      assertThat(page.screens).containsExactly(initial, CardDetailScreen(potion), CardDetailScreen(zubat))
+      assertThat(page.initialIndex).isEqualTo(0)
     }
   }
 
   @Test
-  fun favoritesDoNotUpdateOnceLoaded() = runTest {
-    cardRepository.favoriteCards.value = Result.success(listOf(abra, zubat))
+  fun expansionsAndSearchesKeepTheOrderOfTheListing() {
+    catalog.storedListedCards.value = listOf(potion, abra, zubat)
+
+    listings.keys.forEach { source ->
+      testSettled(source) { page ->
+        assertThat(page.screens.map { it.key }).containsExactly(potion.key, abra.key, zubat.key)
+      }
+    }
+  }
+
+  @Test
+  fun aSearchForADeckKeepsTheDeck() {
+    catalog.storedListedCards.value = listOf(zubat, abra)
+    val forDeck = asSearch.copy(initialCard = CardDetailScreen(abra, deckId = "deck"))
+
+    testSettled(forDeck) { page -> assertThat(page.screens.map { it.deckId }).containsExactly("deck", "deck") }
+  }
+
+  @Test
+  fun favoritesKeepTheirOrderAndAreThoseOfTheGame() {
+    val lorcana = abra.copy(key = CardKey.of(Game.Lorcana, "en", "1-1"))
+    favorites.favorites.value = listOf(potion, lorcana, abra, zubat)
+
+    testSettled(asFavorites) { page ->
+      assertThat(page.screens.map { it.key }).containsExactly(potion.key, abra.key, zubat.key)
+    }
+  }
+
+  @Test
+  fun aFavoriteThatIsUnmarkedKeepsItsPage() = runTest {
+    favorites.favorites.value = listOf(abra, zubat)
 
     presenter(asFavorites).test {
       awaitSettledItem(this@runTest)
 
-      cardRepository.favoriteCards.value = Result.success(listOf(zubat))
+      favorites.favorites.value = listOf(zubat)
 
       assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
     }
   }
 
   @Test
-  fun deckShowsItsCardsInDeckOrder() {
-    cardRepository.deckCards.value = Result.success(listOf(energy, potion, zubat, abra).map { it.stack(2) })
+  fun deckAndBoosterPackHaveTheOrderOfTheirBuilder() {
+    val stacks = listOf(energy, potion, zubat, abra).map { it.stack(1) }
+    decks.contents.value = contents(stacks)
+    boosterPacks.cards.value = stacks
+    val builderOrder = PokemonGameDefinition.sections(PokemonGameDefinition.boards.single(), stacks)
+      .flatMap { section -> section.items.flatMap { it.cards } }
+      .map { it.card.key }
 
     testSettled(asDeck) { page ->
-      assertThat(page.screens).containsExactly(
-        CardDetailScreen(abra, deckId = "deck"),
-        CardDetailScreen(zubat, deckId = "deck"),
-        CardDetailScreen(potion, deckId = "deck"),
-        CardDetailScreen(energy, deckId = "deck"),
-      )
-      assertThat(page.initialIndex).isEqualTo(0)
+      assertThat(page.screens.map { it.key }).isEqualTo(builderOrder)
+      assertThat(page.screens.map { it.deckId }.distinct()).containsExactly("deck")
     }
-  }
-
-  @Test
-  fun boosterPackShowsItsCardsInDeckOrder() {
-    cardRepository.boosterPackCards.value = Result.success(listOf(energy, potion, zubat, abra).map { it.stack(1) })
-
     testSettled(asBoosterPack) { page ->
-      assertThat(page.screens).containsExactly(
-        CardDetailScreen(abra, packId = "pack"),
-        CardDetailScreen(zubat, packId = "pack"),
-        CardDetailScreen(potion, packId = "pack"),
-        CardDetailScreen(energy, packId = "pack"),
-      )
+      assertThat(page.screens.map { it.key }).isEqualTo(builderOrder)
+      assertThat(page.screens.map { it.packId }.distinct()).containsExactly("pack")
+    }
+    assertThat(builderOrder.takeLast(2)).containsExactly(potion.key, energy.key)
+  }
+
+  @Test
+  fun aCardOnTwoBoardsHasOnePage() {
+    decks.contents.value = DeckContents(
+      Game.Pokemon,
+      format = null,
+      cards = mapOf("side" to listOf(abra.stack(1), zubat.stack(1)), MAIN_BOARD to listOf(abra.stack(1))),
+    )
+
+    testSettled(asDeck) { page -> assertThat(page.screens.map { it.key }).containsExactly(abra.key, zubat.key) }
+  }
+
+  // endregion
+
+  // region Fetching more
+
+  @Test
+  fun openingFetchesNothingWhileTheEndIsFar() = runTest {
+    catalog.storedListedCards.value = cards(1..10)
+
+    listings.keys.forEach { source ->
+      presenter(source.startingAt(1)).test {
+        awaitSettledItem(this@runTest).eventSink(CardDetailPagerUiEvent.PageShown(6))
+        cancelAndConsumeSettledItems(this@runTest)
+      }
+    }
+
+    assertThat(catalog.nextPages).isEmpty()
+  }
+
+  @Test
+  fun gettingNearTheEndFetchesTheNextCardsOnceAndKeepsThePage() = runTest {
+    listings.forEach { (source, listing) ->
+      catalog.nextPages.clear()
+      catalog.storedListedCards.value = cards(1..10)
+      catalog.onFetchNextPage = {
+        catalog.storedListedCards.value = cards(1..20)
+        Result.success(Unit)
+      }
+
+      presenter(source.startingAt(8)).test {
+        val state = awaitSettledItem(this@runTest)
+        state.eventSink(CardDetailPagerUiEvent.PageShown(7))
+
+        val more = awaitSettledItem(this@runTest).detailPage
+        assertThat(more.size).isEqualTo(20)
+        assertThat(more.initialIndex).isEqualTo(state.detailPage.initialIndex)
+
+        state.eventSink(CardDetailPagerUiEvent.PageShown(8))
+        state.eventSink(CardDetailPagerUiEvent.PageShown(9))
+        cancelAndConsumeSettledItems(this@runTest)
+      }
+
+      assertThat(catalog.nextPages).containsExactly(NextPage(listing, after = cards(10..10).single().key))
     }
   }
 
   @Test
-  fun currentBehaviour_deckLeavesOutCardsOfUnknownSuperType() {
-    cardRepository.deckCards.value = Result.success(listOf(abra.stack(1), unknown.stack(1)))
+  fun aFailedRequestIsMadeAgainOnlyWhenTheUserComesBackToTheEnd() = runTest {
+    catalog.storedListedCards.value = cards(1..10)
+    catalog.onFetchNextPage = { Result.failure(IllegalStateException("offline")) }
 
-    testSettled(asDeck) { page ->
-      assertThat(page.screens).containsExactly(CardDetailScreen(abra, deckId = "deck"))
+    presenter(asExpansion.startingAt(8)).test {
+      val state = awaitSettledItem(this@runTest)
+      listOf(7 to 1, 8 to 1, 9 to 1, 2 to 1, 8 to 2).forEach { (page, requests) ->
+        state.eventSink(CardDetailPagerUiEvent.PageShown(page))
+        testScheduler.advanceUntilIdle()
+        assertThat(catalog.nextPages.size, "at page $page").isEqualTo(requests)
+      }
+      cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun keepsTheInitialCardWhenTheExpansionFailsToLoad() = testKeepsTheInitialCard(asExpansion) {
-    expansionsRepository.expansion.value = Result.failure(IllegalStateException("failed to load"))
+  fun aListingThatIsNotStoredIsFetchedFromItsStart() = runTest {
+    catalog.onFetchNextPage = {
+      catalog.storedListedCards.value = listOf(zubat, abra)
+      Result.success(Unit)
+    }
+
+    presenter(asExpansion).test {
+      awaitItem().eventSink(CardDetailPagerUiEvent.PageShown(0))
+
+      // The tapped card stays where it was shown
+      assertThat(awaitSettledItem(this@runTest).detailPage.screens).containsExactly(initial, CardDetailScreen(zubat))
+      cancelAndIgnoreRemainingEvents()
+    }
+
+    assertThat(catalog.nextPages.first().after).isEqualTo(null)
   }
 
   @Test
-  fun keepsTheInitialCardWhenTheCardsOfTheExpansionFailToLoad() = testKeepsTheInitialCard(asExpansion) {
-    expansionsRepository.expansion.value = Result.success(expansion)
-    expansionCardRepository.cards.value = Result.failure(IllegalStateException("failed to load"))
+  fun theUsersOwnCardsMakeNoRequest() = runTest {
+    listOf(asFavorites, asDeck, asBoosterPack).forEach { source ->
+      presenter(source).test {
+        awaitItem().eventSink(CardDetailPagerUiEvent.PageShown(0))
+        cancelAndConsumeSettledItems(this@runTest)
+      }
+    }
+
+    assertThat(catalog.nextPages).isEmpty()
+    assertThat(catalog.pagedListings).isEmpty()
+    assertThat(catalog.observedCards).isEmpty()
   }
 
-  @Test
-  fun keepsTheInitialCardWhenTheDeckFailsToLoad() = testKeepsTheInitialCard(asDeck) {
-    cardRepository.deckCards.value = Result.failure(IllegalStateException("failed to load"))
-  }
-
-  @Test
-  fun keepsTheInitialCardWhenTheBoosterPackFailsToLoad() = testKeepsTheInitialCard(asBoosterPack) {
-    cardRepository.boosterPackCards.value = Result.failure(IllegalStateException("failed to load"))
-  }
+  // endregion
 
   @Test
   fun navigateBackPops() = runTest {
-    val screen = CardDetailPagerScreen(PagedCards.AsList(initial, listOf(initial)))
-    val navigator = FakeNavigator(screen)
+    val navigator = FakeNavigator(CardDetailPagerScreen(asFavorites))
 
-    presenter(screen.pagedCards, navigator).test {
+    presenter(asFavorites, navigator).test {
       val state = awaitItem()
       assertThat(state.navigator).isSameInstanceAs(navigator)
 
@@ -216,35 +296,64 @@ class CardDetailPagerPresenterTest {
   }
 
   private fun presenter(
-    pagedCards: PagedCards,
-    navigator: FakeNavigator = FakeNavigator(CardDetailPagerScreen(pagedCards)),
+    source: PagedCards,
+    navigator: FakeNavigator = FakeNavigator(CardDetailPagerScreen(source)),
+    catalog: CatalogCardRepository = this.catalog,
+    favorites: FavoriteRepository = this.favorites,
+    decks: UserDeckRepository = this.decks,
+    boosterPacks: UserBoosterPackRepository = this.boosterPacks,
   ) = CardDetailPagerPresenter(
     navigator = navigator,
-    screen = CardDetailPagerScreen(pagedCards),
-    cardRepository = cardRepository,
-    expansionRepository = expansionsRepository,
-    expansionCardRepository = expansionCardRepository,
+    screen = CardDetailPagerScreen(source),
+    catalogCardRepository = catalog,
+    favoriteRepository = favorites,
+    deckRepository = decks,
+    boosterPackRepository = boosterPacks,
+    gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
-  private fun loadExpansion(vararg cards: Card) {
-    expansionsRepository.expansion.value = Result.success(expansion)
-    expansionCardRepository.cards.value = Result.success(cards.toList())
-  }
+  private fun brokenPresenter(source: PagedCards) = presenter(
+    source = source,
+    catalog = object : CatalogCardRepository by catalog {
+      override fun observeListedCards(listing: CardListing): Flow<List<Card>?> = broken()
+    },
+    favorites = object : FavoriteRepository by favorites {
+      override fun observeFavorites(game: Game): Flow<List<Card>> = broken()
+    },
+    decks = object : UserDeckRepository by decks {
+      override fun observeContents(deckId: String): Flow<DeckContents?> = broken()
+    },
+    boosterPacks = object : UserBoosterPackRepository by boosterPacks {
+      override fun observeCards(id: String): Flow<List<Stacked<Card>>> = broken()
+    },
+  )
 
-  private fun testSettled(pagedCards: PagedCards, assertions: (CardDetailPage) -> Unit) = runTest {
-    presenter(pagedCards).test {
+  private fun <T> broken(): Flow<T> = flow { error("failed to load") }
+
+  private fun testSettled(source: PagedCards, assertions: (CardDetailPage) -> Unit) =
+    testSettled(presenter(source), assertions)
+
+  private fun testSettled(presenter: CardDetailPagerPresenter, assertions: (CardDetailPage) -> Unit) = runTest {
+    presenter.test {
       assertions(awaitSettledItem(this@runTest).detailPage)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun testKeepsTheInitialCard(pagedCards: PagedCards, fail: () -> Unit) = runTest {
-    presenter(pagedCards).test {
-      assertThat(awaitSettledItem(this@runTest).detailPage.size).isEqualTo(1)
+  private fun cards(numbers: IntRange) = numbers.map { testPokemonCard("base1-$it") }
 
-      fail()
-
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+  private fun PagedCards.startingAt(number: Int): PagedCards {
+    val card = CardDetailScreen(testPokemonCard("base1-$number"))
+    return when (this) {
+      is PagedCards.AsExpansion -> copy(initialCard = card)
+      is PagedCards.AsSearch -> copy(initialCard = card)
+      is PagedCards.AsBoosterPack, is PagedCards.AsDeck, is PagedCards.AsFavorites -> error("Not a listing")
     }
   }
+
+  private fun contents(cards: List<Stacked<Card>>) =
+    DeckContents(Game.Pokemon, format = null, cards = mapOf(MAIN_BOARD to cards))
+
+  private fun Card.ofSupertype(supertype: String) =
+    copy(attributes = (attributes as CardAttributes.Pokemon).copy(supertype = supertype))
 }

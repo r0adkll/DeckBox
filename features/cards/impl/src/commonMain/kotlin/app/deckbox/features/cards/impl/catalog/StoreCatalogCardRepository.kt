@@ -17,6 +17,7 @@ import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
+import app.deckbox.db.catalog.ResultRequest
 import app.deckbox.db.mapping.store.CatalogStore
 import app.deckbox.db.mapping.toCatalogCard
 import app.deckbox.db.mapping.toCatalogCards
@@ -34,6 +35,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,7 +57,7 @@ class StoreCatalogCardRepository(
   private val dao: CatalogDao,
   private val mode: CatalogMode,
   private val fatherTime: FatherTime,
-  @ForScope(AppScope::class) scope: CoroutineScope,
+  @ForScope(AppScope::class) private val scope: CoroutineScope,
 ) : CatalogCardRepository {
 
   private val cards = CatalogStore<CardKey, CardDto, StoredCard>(
@@ -77,6 +80,9 @@ class StoreCatalogCardRepository(
   private val unknown = MutableStateFlow(emptyMap<CardKey, Instant>())
 
   private val priceRefreshes = Mutex()
+
+  /** One for each listing that was opened, so that its next page is fetched once. See [CardListingFetcher]. */
+  private val nextPages = MutableStateFlow(emptyMap<ResultRequest, Mutex>())
 
   override val fetchedCards: Flow<List<CardKey>> = dao.savedCards
 
@@ -171,7 +177,7 @@ class StoreCatalogCardRepository(
     }
     val pager = Pager(
       config = PagingConfig,
-      remoteMediator = CardListingRemoteMediator(listing, api, dao, mode, fatherTime),
+      remoteMediator = CardListingRemoteMediator(listing, fetcher(listing), dao, mode, fatherTime),
       pagingSourceFactory = sources,
     )
     pager.flow.collect(::send)
@@ -181,6 +187,29 @@ class StoreCatalogCardRepository(
     dao.observeResultPages(listing.toResultRequest())
       .map { it.toStoredListing(listing.window(mode)) }
       .distinctUntilChanged()
+
+  override fun observeListedCards(listing: CardListing): Flow<List<Card>?> {
+    val request = listing.toResultRequest()
+    return dao.observeResultPages(request)
+      .map { pages -> pages.withoutGaps().ifEmpty { null }?.let { dao.listedCards(request, it) } }
+      .distinctUntilChanged()
+  }
+
+  override suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit> = scope.async {
+    try {
+      fetcher(listing).fetchNext(after)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Result.failure(e)
+    }
+  }.await()
+
+  private fun fetcher(listing: CardListing): CardListingFetcher {
+    val request = listing.toResultRequest()
+    val mutex = nextPages.updateAndGet { if (request in it) it else it + (request to Mutex()) }.getValue(request)
+    return CardListingFetcher(listing, api, dao, fatherTime, mutex)
+  }
 
   /** Stores a response with [save]. A database that cannot take it is a failure too, not a crash. */
   private suspend fun <T> Result<T>.store(save: suspend (T) -> Unit): Result<Unit> = fold(

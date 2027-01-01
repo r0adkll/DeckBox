@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -60,12 +62,15 @@ fun CardDetailPager(
   modifier: Modifier = Modifier,
 ) {
   val detailPage = state.detailPage
-//  val eventSink = state.eventSink
 
   val pagerState = key(detailPage.initialIndex) {
     rememberPagerState(
       initialPage = detailPage.initialIndex,
     ) { detailPage.size }
+  }
+
+  LaunchedEffect(pagerState, pagerState.currentPage) {
+    state.eventSink(CardDetailPagerUiEvent.PageShown(pagerState.currentPage))
   }
 
   Box(modifier) {
@@ -220,8 +225,18 @@ private fun CardIndicator(
       ),
     contentAlignment = Alignment.Center,
   ) {
-    val painter = key(card.cardImageLarge) { rememberAsyncImagePainter(card.cardImageLarge!!) }
-    val imageState by key(card.cardImageLarge) { painter.state.collectAsState() }
+    val imageUrl = card.cardImageLarge
+    if (imageUrl == null) {
+      Box(
+        Modifier
+          .size(CardIndicatorSize)
+          .background(MaterialTheme.colorScheme.surfaceDim)
+          .semantics { contentDescription = card.cardName },
+      )
+      return@Box
+    }
+    val painter = key(imageUrl) { rememberAsyncImagePainter(imageUrl) }
+    val imageState by key(imageUrl) { painter.state.collectAsState() }
 
     Image(
       painter = painter,

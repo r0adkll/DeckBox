@@ -15,6 +15,7 @@ import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -79,6 +80,7 @@ class DesktopGraphTest {
     CardCollectionEditorScreen(cardKey),
     cardDetailScreen,
     CardDetailPagerScreen(CardDetailPagerScreen.PagedCards.AsDeck(cardDetailScreen, deckId = "deck-id")),
+    FavoritesScreen(Game.Pokemon),
     SettingsScreen(),
   )
 

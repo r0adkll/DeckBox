@@ -3,6 +3,7 @@ package app.deckbox.features.cards.impl.user
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.di.UserScope
+import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.user.Favorites
@@ -27,10 +28,10 @@ class DatabaseFavoriteRepository(
   private val fatherTime: FatherTime,
 ) : FavoriteRepository {
 
-  override fun observeFavorites(): Flow<List<Card>> = reader.observe(
+  override fun observeFavorites(game: Game): Flow<List<Card>> = reader.observe(
     queries = { listOf(favoriteQueries.selectAll(), userCardQueries.selectByKeys(emptyList())) },
     read = {
-      val keys = favoriteQueries.selectAll().decodeAsList().map { it.card_key }
+      val keys = favoriteQueries.selectAll().decodeAsList().map { it.card_key }.filter { it.game == game }
       val snapshots = snapshotsOf(keys)
       keys.mapNotNull(snapshots::get)
     },

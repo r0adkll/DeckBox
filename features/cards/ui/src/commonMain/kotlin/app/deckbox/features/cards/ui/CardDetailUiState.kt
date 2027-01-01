@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
  * @property textMode which text a card that is not in English shows
  * @property deckState null when the card was not opened from a deck or booster pack
  * @property collection the variants of the card, and those the user owns that it no longer has
- * @property related empty until the card has loaded
+ * @property related empty until the card has loaded. In direct mode a row that is not stored is left out
  */
 @Stable
 data class CardDetailUiState(
@@ -61,7 +61,8 @@ data class VariantCount(
  * A row of related cards, which the card's game decides.
  *
  * @property label resolved by the game's `GameUi`
- * @property cards the same instance for as long as the screen is on the back stack
+ * @property cards the same instance for as long as the screen is on the back stack and, if it is only what is stored,
+ * that does not change
  */
 @Stable
 data class RelatedRow(

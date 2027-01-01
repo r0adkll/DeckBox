@@ -3,11 +3,13 @@ package app.deckbox.features.cards.impl.catalog
 import app.deckbox.backend.contract.ContractJson
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
+import app.deckbox.core.cards.Card
 import app.deckbox.core.catalog.CatalogFreshness
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.db.catalog.Card_variants
 import app.deckbox.db.catalog.CatalogCard
+import app.deckbox.db.catalog.CatalogDao
 import app.deckbox.db.catalog.ResultRequest
 import app.deckbox.db.catalog.Result_pages
 import app.deckbox.db.mapping.toCard
@@ -49,6 +51,10 @@ internal fun List<Result_pages>.withoutGaps(): List<Result_pages> {
     page.next_page?.takeIf { it > page.page }?.let(byNumber::get)
   }.toList()
 }
+
+/** The cards of [pages] of [request] that can be read, in order. */
+internal suspend fun CatalogDao.listedCards(request: ResultRequest, pages: List<Result_pages>): List<Card> =
+  pages.flatMap { resultPage(request, it.page)?.cards.orEmpty() }.mapNotNull { it.toCard() }
 
 /** What these pages of one listing amount to, or null if its first page is not stored. */
 internal fun List<Result_pages>.toStoredListing(window: Duration): StoredListing? = withoutGaps().let { pages ->
