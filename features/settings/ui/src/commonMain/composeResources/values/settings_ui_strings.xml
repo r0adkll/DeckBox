@@ -24,4 +24,100 @@
   <string name="setting_theme_dark">Dark</string>
   <string name="setting_dynamic_color_title">Dynamic color</string>
   <string name="setting_dynamic_color_description">Use colors from your wallpaper</string>
+
+  <!-- Design 0005, Appendix E. The sentences of a text there are separate strings here. -->
+  <string name="settings_scrydex_title">Scrydex connection</string>
+  <string name="scrydex_notice_title">The desktop app needs your own paid Scrydex plan.</string>
+  <string name="scrydex_notice_message">DeckBox does not include or sell one. Every request this app sends is billed to your Scrydex account in credits. Scrydex keeps charging past your plan's credits unless you set a cap in your Scrydex dashboard. Set one. Decks, collections and favorites keep working without a key.</string>
+  <string name="scrydex_notice_action">See Scrydex plans</string>
+
+  <string name="scrydex_no_key">Enter your Scrydex team ID and API key to browse cards and prices.</string>
+  <string name="scrydex_checking">Checking your key...</string>
+  <string name="scrydex_valid">Key ending in %1$s works.</string>
+  <string name="scrydex_checked_today">Checked today at %1$s.</string>
+  <!-- A date and a time -->
+  <string name="scrydex_checked_on">Checked %1$s at %2$s.</string>
+  <string name="scrydex_not_accepted">Scrydex did not accept this key.</string>
+  <string name="scrydex_not_accepted_message">Check the team ID and API key and try again. The key you saved is still stored.</string>
+  <string name="scrydex_cap_reached">Your Scrydex credit cap has been reached.</string>
+  <string name="scrydex_cap_reached_message">Scrydex will not answer requests until your billing cycle resets or you raise the cap.</string>
+  <string name="scrydex_failed">Could not reach Scrydex.</string>
+  <string name="scrydex_limit_reached">Today's credit limit is reached.</string>
+  <string name="scrydex_not_checked">Your key is saved and has not been checked.</string>
+  <string name="scrydex_this_run_only">DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again.</string>
+  <string name="scrydex_unreadable">The stored key could not be read on this computer.</string>
+  <string name="scrydex_unreadable_message">Replace it or remove it.</string>
+  <!-- %1$s here and below is one of the scrydex_store names -->
+  <string name="scrydex_unreadable_retry">DeckBox could not read your key from %1$s.</string>
+  <string name="scrydex_unreadable_retry_message">Try again and allow access if your computer asks. You can also replace or remove the key.</string>
+  <string name="scrydex_not_deleted">DeckBox no longer uses your key, but could not delete it from %1$s. You can delete it there yourself.</string>
+  <string name="scrydex_store_mac">the macOS Keychain</string>
+  <string name="scrydex_store_linux">your keyring</string>
+  <string name="scrydex_store_windows">the file %1$s</string>
+  <string name="scrydex_key_hint">Key ending in %1$s</string>
+  <string name="scrydex_stored_in">Stored in %1$s, not in DeckBox's files.</string>
+  <!-- On Windows the store is a file of DeckBox -->
+  <string name="scrydex_stored_in_windows">Stored in %1$s.</string>
+
+  <string name="scrydex_team_id">Team ID</string>
+  <string name="scrydex_team_id_missing">Enter your Scrydex team ID.</string>
+  <string name="scrydex_api_key">API key</string>
+  <string name="scrydex_api_key_missing">Enter your Scrydex API key.</string>
+  <string name="scrydex_show">Show</string>
+  <string name="scrydex_show_content_description">Show API key</string>
+  <string name="scrydex_hide">Hide</string>
+  <string name="scrydex_hide_content_description">Hide API key</string>
+  <string name="scrydex_save">Save and check</string>
+  <string name="scrydex_cancel">Cancel</string>
+  <string name="scrydex_try_again">Try again</string>
+  <string name="scrydex_replace_key">Replace key</string>
+  <string name="scrydex_remove_key">Remove key</string>
+  <plurals name="scrydex_check_again">
+    <item quantity="one">Check again · %1$d credit</item>
+    <item quantity="other">Check again · %1$d credits</item>
+  </plurals>
+
+  <string name="scrydex_cycle_usage">Credits used this billing cycle: %1$s of %2$s.</string>
+  <string name="scrydex_cycle_usage_lag">Scrydex updates this figure every 20 to 30 minutes.</string>
+  <string name="scrydex_past_plan">You are past your plan's credits. Scrydex bills the extra.</string>
+
+  <string name="scrydex_daily_limit">Daily limit in this app</string>
+  <string name="scrydex_daily_limit_none">No limit</string>
+  <string name="scrydex_daily_usage">credits a day · %1$s used today · resets at midnight</string>
+  <string name="scrydex_daily_usage_no_limit">%1$s used today · resets at midnight</string>
+  <string name="scrydex_daily_limit_message">When the limit is reached this app stops sending requests until tomorrow or until you raise it. This is DeckBox's own count, not Scrydex's.</string>
+
+  <string name="scrydex_costs_title">What each action costs</string>
+  <string name="scrydex_costs_notice">Estimates from Scrydex's published rates. Scrydex decides the actual charge.</string>
+  <string name="scrydex_action_open_expansion">Open an expansion for the first time</string>
+  <string name="scrydex_action_search">Search</string>
+  <string name="scrydex_action_open_card">Open a card that is not loaded yet</string>
+  <string name="scrydex_action_refresh_card">Refresh a card's prices, when you ask</string>
+  <string name="scrydex_action_refresh_many">Refresh an expansion or a deck's prices, when you ask</string>
+  <string name="scrydex_action_expansion_list">Load or refresh the expansion list</string>
+  <string name="scrydex_action_show_stored">Show cards and prices already downloaded</string>
+  <string name="scrydex_action_deck">Open, edit or validate a deck</string>
+  <string name="scrydex_action_check">Check this key</string>
+  <string name="scrydex_cost_free">Free</string>
+  <string name="scrydex_cost_free_stored">Free. Never refreshed unless you ask</string>
+  <plurals name="scrydex_cost_credits">
+    <item quantity="one">%1$d credit</item>
+    <item quantity="other">%1$d credits</item>
+  </plurals>
+  <plurals name="scrydex_cost_per_page">
+    <item quantity="one">%1$d credit per page</item>
+    <item quantity="other">%1$d credits per page</item>
+  </plurals>
+  <plurals name="scrydex_cost_per_results">
+    <item quantity="one">%1$d credit per page of %2$d results</item>
+    <item quantity="other">%1$d credits per page of %2$d results</item>
+  </plurals>
+  <plurals name="scrydex_cost_per_cards">
+    <item quantity="one">%1$d credit per %2$d cards, prices included</item>
+    <item quantity="other">%1$d credits per %2$d cards, prices included</item>
+  </plurals>
+  <plurals name="scrydex_cost_about_per_cards">
+    <item quantity="one">about %1$d credit per %2$d cards</item>
+    <item quantity="other">about %1$d credits per %2$d cards</item>
+  </plurals>
 </resources>

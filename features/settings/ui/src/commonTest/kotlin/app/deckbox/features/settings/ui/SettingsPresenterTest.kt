@@ -13,6 +13,8 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.features.settings.test.FakeThemeSettings
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
 import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -52,9 +54,20 @@ class SettingsPresenterTest {
   }
 
   @Test
-  fun everyBuildHasTheGamesAndAppearancePanes(build: Build) {
-    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page })
-      .containsExactly(Page.Games, Page.Appearance)
+  fun onlyABuildWithKeyEntryHasTheScrydexPane(build: Build) {
+    val expected = when (build) {
+      Build.DesktopDirect -> listOf(Page.Games, Page.Appearance, Page.Scrydex)
+      Build.MobileWithBackend, Build.AndroidDebugDirect -> listOf(Page.Games, Page.Appearance)
+    }
+
+    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page }).isEqualTo(expected)
+  }
+
+  @Test
+  fun onlyABuildWithKeyEntryHasTheScrydexState(build: Build) = runTest {
+    presenter(build.capabilities).test {
+      assertThat(awaitItem().scrydex != null).isEqualTo(build == Build.DesktopDirect)
+    }
   }
 
   @Test
@@ -222,6 +235,8 @@ class SettingsPresenterTest {
     settingsPanes = testPanes,
     themeSettings = themeSettings,
     gameSettings = gameSettings,
+    scrydexCredentialStore = FakeScrydexCredentialStore(),
+    directModeUsage = FakeDirectModeUsage(),
     gameDefinitions = testGameDefinitions,
   )
 }

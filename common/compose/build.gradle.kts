@@ -45,9 +45,14 @@ kotlin {
       dependsOn(jvmCommon)
     }
 
-    jvmTest {
+    commonTest {
       dependencies {
         implementation(libs.bundles.test.common)
+      }
+    }
+
+    jvmTest {
+      dependencies {
         implementation(libs.compose.ui.test)
       }
     }

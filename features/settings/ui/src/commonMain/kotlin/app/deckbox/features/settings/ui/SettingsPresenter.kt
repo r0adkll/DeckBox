@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.di.UiScope
 import app.deckbox.features.settings.api.GameSettings
@@ -13,12 +15,17 @@ import app.deckbox.features.settings.api.ThemeSettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
 import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
+import app.deckbox.features.settings.ui.SettingsUiEvent.ScrydexEvent
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.network.direct.DirectModeUsage
+import app.deckbox.network.direct.ScrydexCredentialStore
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.popUntil
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+
+internal const val SCRYDEX_PRICING_URL = "https://scrydex.com/pricing"
 
 @CircuitInject(SettingsScreen::class, UiScope::class)
 @Inject
@@ -30,6 +37,8 @@ class SettingsPresenter(
   private val settingsPanes: SettingsPanes,
   private val themeSettings: ThemeSettings,
   private val gameSettings: GameSettings,
+  private val scrydexCredentialStore: ScrydexCredentialStore,
+  private val directModeUsage: DirectModeUsage,
   gameDefinitions: GameDefinitions,
 ) : Presenter<SettingsUiState> {
 
@@ -45,6 +54,9 @@ class SettingsPresenter(
     val themeMode by themeSettings.observeThemeMode().collectAsState()
     val useDynamicColors by themeSettings.observeUseDynamicColors().collectAsState()
 
+    val scope = rememberCoroutineScope()
+    val scrydex = remember { ScrydexConnection(scrydexCredentialStore, directModeUsage, scope) }
+
     return SettingsUiState(
       panes = panes,
       applicationInfo = applicationInfo,
@@ -53,6 +65,7 @@ class SettingsPresenter(
         themeMode = themeMode,
         useDynamicColors = useDynamicColors.takeIf { capabilities.dynamicColor },
       ),
+      scrydex = if (capabilities.keyEntry) scrydex.info(shownPage) else null,
     ) { event ->
       when (event) {
         SettingsUiEvent.Back -> navigator.pop()
@@ -64,6 +77,12 @@ class SettingsPresenter(
         is GamesEvent.CardText -> gameSettings.cardTextMode = event.mode
         is AppearanceEvent.Theme -> themeSettings.themeMode = event.mode
         is AppearanceEvent.DynamicColors -> themeSettings.useDynamicColors = event.enabled
+        is ScrydexEvent.Save -> scrydex.save(event)
+        ScrydexEvent.CheckAgain -> scrydex.checkAgain()
+        ScrydexEvent.TryAgain -> scrydex.tryAgain()
+        ScrydexEvent.RemoveKey -> scrydex.remove()
+        is ScrydexEvent.DailyLimit -> scrydex.setDailyLimit(event.credits)
+        ScrydexEvent.OpenPricing -> navigator.goTo(UrlScreen(SCRYDEX_PRICING_URL))
       }
     }
   }
