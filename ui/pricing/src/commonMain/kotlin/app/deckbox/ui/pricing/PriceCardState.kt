@@ -15,6 +15,8 @@ import kotlinx.collections.immutable.ImmutableList
  * [LoadState.Error] when it failed. A failed refresh of stored prices stays [LoadState.Loaded]
  * @property isRefreshing whether the refresh of [prices] that the user asked for is running. One that the app starts by
  * itself is not shown
+ * @property isMissing whether [prices] are [LoadState.Error] because the catalog reported the card missing, and not
+ * because a fetch failed
  */
 @Immutable
 data class PriceCardState(
@@ -23,6 +25,7 @@ data class PriceCardState(
   val prices: LoadState<out VariantPrices>,
   val refresh: RefreshOffer = RefreshOffer.None,
   val isRefreshing: Boolean = false,
+  val isMissing: Boolean = false,
 ) {
   internal val hasStoredPrices: Boolean get() = prices is LoadState.Loaded || variants.any { it.hasPrices }
 }
