@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.extensions.timeAgo
 import app.deckbox.common.compose.icons.outline.BoosterPack
 import app.deckbox.common.compose.icons.rounded.AddDeck
-import app.deckbox.core.model.Deck
+import app.deckbox.features.decks.api.user.DeckSummary
 import coil3.compose.rememberAsyncImagePainter
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_last_updated
@@ -33,13 +32,13 @@ import org.jetbrains.compose.resources.stringResource
 
 @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
-fun DeckPickerItem(
-  deck: Deck,
+internal fun DeckPickerItem(
+  deck: DeckSummary,
   modifier: Modifier = Modifier,
 ) {
   ListItem(
     headlineContent = { Text(deckTitle(deck)) },
-    supportingContent = { Text(stringResource(Res.string.deck_last_updated, deck.updatedAt.timeAgo)) },
+    supportingContent = { Text(stringResource(Res.string.deck_last_updated, deck.deck.updatedAt.timeAgo)) },
     leadingContent = {
       Thumbnail(deck)
     },
@@ -51,8 +50,9 @@ fun DeckPickerItem(
 }
 
 @Composable
-fun deckTitle(deck: Deck): AnnotatedString {
-  return if (deck.name.isBlank()) {
+private fun deckTitle(deck: DeckSummary): AnnotatedString {
+  val name = deck.deck.name
+  return if (name.isNullOrBlank()) {
     AnnotatedString(
       text = stringResource(Res.string.deck_no_name),
       spanStyle = SpanStyle(
@@ -61,18 +61,16 @@ fun deckTitle(deck: Deck): AnnotatedString {
       ),
     )
   } else {
-    AnnotatedString(deck.name)
+    AnnotatedString(name)
   }
 }
 
 @Composable
 private fun Thumbnail(
-  deck: Deck,
+  deck: DeckSummary,
   modifier: Modifier = Modifier,
 ) {
-  val packImage = remember {
-    deck.cardImages.firstOrNull()
-  }
+  val packImage = deck.images.firstOrNull()
 
   val shape = RoundedCornerShape(8.dp)
   if (packImage != null) {

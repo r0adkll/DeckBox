@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.deckbox.common.compose.icons.rounded.Duplicate
 import app.deckbox.common.compose.widgets.DeleteConfirmation
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
+import app.deckbox.features.decks.api.ui.DeckCardState
 import app.deckbox.features.decks.api.ui.LocalDeckInteractionSource
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import deckbox.features.decks.public_ui.generated.resources.Res
@@ -37,7 +37,7 @@ class ActionSlice : ComposeSlice {
   override val config: DeckCardSlice = DeckCardSlice.Actions.Full
 
   @Composable
-  override fun ColumnScope.Content(deck: Deck, eventSink: (DeckCardEvent) -> Unit) {
+  override fun ColumnScope.Content(state: DeckCardState, eventSink: (DeckCardEvent) -> Unit) {
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     val interactionSource = LocalDeckInteractionSource.current
