@@ -13,6 +13,10 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.features.settings.test.FakeThemeSettings
 import app.deckbox.features.settings.ui.SettingsUiEvent.AppearanceEvent
 import app.deckbox.features.settings.ui.SettingsUiEvent.GamesEvent
+import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.ScrydexCredentialStore
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -52,9 +56,32 @@ class SettingsPresenterTest {
   }
 
   @Test
-  fun everyBuildHasTheGamesAndAppearancePanes(build: Build) {
-    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page })
-      .containsExactly(Page.Games, Page.Appearance)
+  fun onlyABuildWithKeyEntryHasTheScrydexPane(build: Build) {
+    val expected = when (build) {
+      Build.DesktopDirect -> listOf(Page.Games, Page.Appearance, Page.Scrydex)
+      Build.MobileWithBackend, Build.AndroidDebugDirect -> listOf(Page.Games, Page.Appearance)
+    }
+
+    assertThat(SettingsPanes().availableIn(build.capabilities).map { it.page }).isEqualTo(expected)
+  }
+
+  @Test
+  fun onlyABuildWithKeyEntryHasTheScrydexState(build: Build) = runTest {
+    presenter(build.capabilities).test {
+      assertThat(awaitItem().scrydex != null).isEqualTo(build == Build.DesktopDirect)
+    }
+  }
+
+  @Test
+  fun theScrydexPaneIsListedOnlyWithAStoreThatAcceptsKeys() = runTest {
+    val stores = mapOf(FakeScrydexCredentialStore() to true, NoScrydexCredentials to false)
+    for ((store, isListed) in stores) {
+      presenter(ScrydexCapabilities, panes = SettingsPanes(), credentialStore = store).test {
+        val state = awaitItem()
+        assertThat(Page.Scrydex in state.panes.map { it.page }).isEqualTo(isListed)
+        assertThat(state.scrydex != null).isEqualTo(isListed)
+      }
+    }
   }
 
   @Test
@@ -214,14 +241,20 @@ class SettingsPresenterTest {
 
   private data class SizesState(val size: Int) : CircuitUiState
 
-  private fun presenter(capabilities: SettingsCapabilities = Build.DesktopDirect.capabilities) = SettingsPresenter(
+  private fun presenter(
+    capabilities: SettingsCapabilities = Build.DesktopDirect.capabilities,
+    panes: SettingsPanes = testPanes,
+    credentialStore: ScrydexCredentialStore = FakeScrydexCredentialStore(),
+  ) = SettingsPresenter(
     screen = SettingsScreen(),
     navigator = navigator,
     capabilities = capabilities,
     applicationInfo = testApplicationInfo,
-    settingsPanes = testPanes,
+    settingsPanes = panes,
     themeSettings = themeSettings,
     gameSettings = gameSettings,
+    scrydexCredentialStore = credentialStore,
+    directModeUsage = FakeDirectModeUsage(),
     gameDefinitions = testGameDefinitions,
   )
 }

@@ -205,6 +205,7 @@ class SettingsUiTest {
               applicationInfo = testApplicationInfo,
               games = GamesSettingsInfo(games = emptyList(), cardTextMode = null),
               appearance = AppearanceSettingsInfo(ThemeMode.System, useDynamicColors = null),
+              scrydex = null,
               eventSink = events::add,
             ),
             paneContent = { pane, onBackClick ->

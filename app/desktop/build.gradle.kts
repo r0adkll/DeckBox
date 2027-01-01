@@ -16,6 +16,7 @@ dependencies {
 
   testImplementation(projects.features.settings.test)
   testImplementation(libs.bundles.test.common)
+  testImplementation(libs.bundles.test.ui)
 }
 
 // This is a plain JVM module, so its test task is `test`. The alias makes `./gradlew jvmTest` run the desktop graph
