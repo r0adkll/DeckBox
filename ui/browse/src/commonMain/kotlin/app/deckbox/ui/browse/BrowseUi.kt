@@ -43,7 +43,7 @@ import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
 import app.deckbox.common.compose.widgets.LanguageScopeSwitch
-import app.deckbox.common.compose.widgets.OnCatalogUnblocked
+import app.deckbox.common.compose.widgets.RetryOnceUnblocked
 import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.common.compose.widgets.SearchEmptyView
@@ -164,7 +164,7 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
 
   val cards = rememberRetainedPagingItems(state.cards)
   val onOpenSettings = { state.eventSink(BrowseUiEvent.OpenDirectModeSettings) }
-  OnCatalogUnblocked(state.catalog) { cards.retry() }
+  RetryOnceUnblocked(cards, state.catalog)
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     CardGrid(

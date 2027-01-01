@@ -3,9 +3,12 @@ package app.deckbox.features.cards.ui.pager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
@@ -77,18 +80,30 @@ class CardDetailPagerPresenter(
     }
   }
 
-  /** A request that fails is made again when the user comes back to the end. */
+  /**
+   * A request that fails is made again when the user comes back to the end. One that the catalog's state did not allow
+   * waits for the user to change that, or to swipe on.
+   */
   @Composable
   private fun FetchNextCards(pages: Pages?, shownPage: Int?) {
     val listing = screen.pagedCards.listing ?: return
     val isNearEnd = pages != null && shownPage != null && shownPage >= pages.screens.size - PREFETCH_DISTANCE
-    val isBlocked = catalogStatusPresenter.present().blocked != null
-    LaunchedEffect(isNearEnd, isBlocked, pages?.lastCard) {
+    val catalog = catalogStatusPresenter.present()
+    val isBlocked = catalog.blocked != null
+    var attempt by remember { mutableIntStateOf(0) }
+    var isWaiting by rememberRetained { mutableStateOf(false) }
+    OnCatalogUnblocked(catalog) { attempt++ }
+    LaunchedEffect(isNearEnd, attempt, pages?.lastCard) {
+      isWaiting = isNearEnd && isBlocked
       if (isNearEnd && !isBlocked) {
         catalogCardRepository.fetchNextPage(listing, after = pages.lastCard).onFailure { e ->
           bark(LogPriority.WARN, throwable = e) { "Could not fetch more cards for the pager" }
         }
       }
+    }
+    // After the other, which has already fetched if this page is what brought the user near the end
+    LaunchedEffect(shownPage) {
+      if (isWaiting && !isBlocked) attempt++
     }
   }
 
@@ -116,7 +131,9 @@ class CardDetailPagerPresenter(
   private fun Flow<List<Card>>.toPages(): Flow<Pages> = flow {
     var isInitialCardAdded = false
     collect { cards ->
-      val screens = cards.map { CardDetailScreen(it, initialCard.deckId, initialCard.packId) }.distinctBy { it.key }
+      val screens = cards.map {
+        CardDetailScreen(it, initialCard.deckId, initialCard.packId, isSwipedTo = it.key != initialCard.key)
+      }.distinctBy { it.key }
       if (screens.isNotEmpty() && screens.none { it.key == initialCard.key }) isInitialCardAdded = true
       emit(
         Pages(

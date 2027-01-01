@@ -42,7 +42,8 @@ interface CatalogCardRepository {
 
   /**
    * Fetches [keys] however fresh they are, with one request for every 100 cards of a game and language. After a failed
-   * request no more are sent, and the cards of earlier ones stay stored. An unknown card is not a failure.
+   * request no more are sent, and the cards of earlier ones stay stored. An unknown card is not a failure. It is carried
+   * out even if the caller is cancelled, so that asking again does not spend a request twice.
    *
    * @param withPrices whether graded prices are wanted too. Raw prices always come along. Up to 100 cards that are
    * stored and not stale are refreshed with a request for prices alone, which has both; any others with one for whole

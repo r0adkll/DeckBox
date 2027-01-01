@@ -62,6 +62,7 @@ class BackStackRestoreTest : SavedStateTestCase() {
       DecksScreen(Game.Pokemon),
       CardDetailScreen(key, cardName = "Name"),
       CardDetailScreen(key, cardName = "Name", cardImageLarge = "large", deckId = "deck", packId = "pack"),
+      CardDetailScreen(key, cardName = "Name", isSwipedTo = true),
       CardCollectionEditorScreen(key),
     )
   }

@@ -91,7 +91,10 @@ class StoreCatalogCardRepository(
   override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> =
     dao.observeCards(keys).map { cards -> cards.mapNotNull { it.toStoredCard(mode) } }
 
-  override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
+  override suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit> =
+    carryOut { fetch(keys, withPrices) }
+
+  private suspend fun fetch(keys: List<CardKey>, withPrices: Boolean): Result<Unit> {
     for (batch in keys.toBatches()) {
       // A card that does not exist is never stored, and must not keep graded prices from the others
       val pricesOnly = withPrices && areStoredAndCurrent(batch - unknown.value.keys)
@@ -120,7 +123,7 @@ class StoreCatalogCardRepository(
     .distinctUntilChanged()
 
   override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = carryOut {
-    priceRefreshes.withLock { refresh(observeKeysThatWantPrices(keys).first(), withPrices = true) }
+    priceRefreshes.withLock { fetch(observeKeysThatWantPrices(keys).first(), withPrices = true) }
   }
 
   /**

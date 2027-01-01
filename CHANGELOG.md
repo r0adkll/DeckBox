@@ -92,6 +92,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
+- A price request goes on when you leave the screen, so one tap never sends it twice
 - [Desktop] Refreshing old cards fetches every downloaded page again, says what all of them cost, and keeps each page until its new one is there. Before, "Refresh · 1 credit" on a long search removed the later pages, and scrolling to them cost more.
 - [Desktop] A refresh of cards or expansions that fails says so next to the button
 - Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default

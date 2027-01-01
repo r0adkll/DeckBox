@@ -69,6 +69,10 @@ fun PriceCard(
       }
       // Another variant has prices, and this one's cannot be fetched
       state.refresh == RefreshOffer.NoKey -> BodyText(stringResource(Res.string.prices_not_loaded))
+      state.isNotAskedFor && state.refresh is RefreshOffer.Offered -> {
+        BodyText(stringResource(Res.string.prices_not_loaded))
+        RefreshControl(state.refresh, isEstimate = false, explains = false, onOpenSettings != null, onRefresh)
+      }
       state.prices is LoadState.Error -> FailedLoad(
         offer = state.refresh,
         isEstimate = false,

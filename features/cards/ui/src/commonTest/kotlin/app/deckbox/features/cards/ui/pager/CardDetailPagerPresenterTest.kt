@@ -113,7 +113,11 @@ class CardDetailPagerPresenterTest {
     favorites.favorites.value = listOf(potion, zubat)
 
     testSettled(asFavorites) { page ->
-      assertThat(page.screens).containsExactly(initial, CardDetailScreen(potion), CardDetailScreen(zubat))
+      assertThat(page.screens).containsExactly(
+        initial,
+        CardDetailScreen(potion, isSwipedTo = true),
+        CardDetailScreen(zubat, isSwipedTo = true),
+      )
       assertThat(page.initialIndex).isEqualTo(0)
     }
   }
@@ -259,6 +263,28 @@ class CardDetailPagerPresenterTest {
   }
 
   @Test
+  fun atTheDailyLimitTheNextCardsWaitForTheUser() = runTest {
+    catalog.storedListedCards.value = cards(1..10)
+    connection.access = CatalogAccess.LimitReached
+
+    presenter(asSearch.startingAt(8)).test {
+      val state = awaitSettledItem(this@runTest)
+      state.eventSink(CardDetailPagerUiEvent.PageShown(7))
+      testScheduler.advanceUntilIdle()
+
+      // At midnight nobody may be there
+      connection.startNewDay()
+      testScheduler.advanceUntilIdle()
+      assertThat(catalog.nextPages).isEmpty()
+
+      state.eventSink(CardDetailPagerUiEvent.PageShown(8))
+      testScheduler.advanceUntilIdle()
+      assertThat(catalog.nextPages.size).isEqualTo(1)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun aFailedRequestIsMadeAgainOnlyWhenTheUserComesBackToTheEnd() = runTest {
     catalog.storedListedCards.value = cards(1..10)
     catalog.onFetchNextPage = { Result.failure(IllegalStateException("offline")) }
@@ -285,7 +311,7 @@ class CardDetailPagerPresenterTest {
       awaitItem().eventSink(CardDetailPagerUiEvent.PageShown(0))
 
       val page = awaitSettledItem(this@runTest).detailPage
-      assertThat(page.screens).containsExactly(CardDetailScreen(zubat), initial)
+      assertThat(page.screens).containsExactly(CardDetailScreen(zubat, isSwipedTo = true), initial)
       assertThat(page.initialIndex).isEqualTo(1)
       cancelAndIgnoreRemainingEvents()
     }

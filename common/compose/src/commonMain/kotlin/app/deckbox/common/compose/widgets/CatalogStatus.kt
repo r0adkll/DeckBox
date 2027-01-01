@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState as PagingLoadState
 import androidx.paging.compose.LazyPagingItems
 import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogAccessState
 import app.deckbox.core.catalog.CatalogConnection
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
@@ -39,6 +40,8 @@ import org.jetbrains.compose.resources.stringResource
  * @property blocked why nothing can be fetched. Say so where something is not stored, and not where it is
  * @property offer goes above stored data that is past its window, in direct mode
  * @property canOpenSettings whether [blocked] and [offer] may lead to settings
+ * @property userUnblocks in direct mode, how many times the user has ended a block: see [CatalogAccessState]. Null in
+ * backend mode, where it does not matter why one ended. For [OnCatalogUnblocked]
  * @property totalCount how many items what the screen shows has in the catalog, or null if that is not stored
  */
 @Immutable
@@ -46,6 +49,7 @@ data class CatalogStatus(
   val blocked: CatalogNotice.Blocked? = null,
   val offer: CatalogNotice.RefreshOffered? = null,
   val canOpenSettings: Boolean = false,
+  val userUnblocks: Int? = null,
   val totalCount: Int? = null,
 )
 
@@ -64,8 +68,9 @@ class CatalogStatusPresenter(
    */
   @Composable
   fun present(freshness: Freshness? = null, credits: Int = 0, totalCount: Int? = null): CatalogStatus {
-    val access by remember { connection.observeAccess() }.collectAsState(connection.access)
-    return remember(access, freshness, credits, totalCount) {
+    val state by remember { connection.observeAccess() }.collectAsState()
+    val access = state.access
+    return remember(state, freshness, credits, totalCount) {
       CatalogStatus(
         blocked = access.notice,
         offer = freshness
@@ -74,6 +79,7 @@ class CatalogStatusPresenter(
           ?.takeIf { access == CatalogAccess.Allowed || access == CatalogAccess.LimitReached }
           ?.let { CatalogNotice.RefreshOffered(it.fetchedAt, credits, access == CatalogAccess.LimitReached) },
         canOpenSettings = connection.isInSettings,
+        userUnblocks = state.userUnblocks.takeIf { mode == CatalogMode.Direct },
         totalCount = totalCount,
       )
     }
@@ -91,15 +97,32 @@ class CatalogStatusPresenter(
 /**
  * Calls [onUnblocked] when requests can be sent again, such as after a key was saved, so that a screen does not go on
  * showing a failure whose reason is gone. Also when that happened while the screen was on the back stack.
+ *
+ * In direct mode a request costs the user a credit. So there it is called only if the user ended the block, and not
+ * when the day's count started again: then the screen waits for a tap. Design 0005, amendment 4, A11.
  */
 @Composable
 fun OnCatalogUnblocked(status: CatalogStatus, onUnblocked: () -> Unit) {
   val isBlocked = status.blocked != null
   var wasBlocked by rememberSaveable { mutableStateOf(isBlocked) }
-  LaunchedEffect(isBlocked) {
-    if (wasBlocked && !isBlocked) onUnblocked()
+  val unblocks = status.userUnblocks
+  var seenUnblocks by rememberSaveable { mutableStateOf(unblocks) }
+  LaunchedEffect(isBlocked, unblocks) {
+    val isByUser = unblocks == null || unblocks > (seenUnblocks ?: 0)
+    if (wasBlocked && !isBlocked && isByUser) onUnblocked()
     wasBlocked = isBlocked
+    seenUnblocks = unblocks
   }
+}
+
+/**
+ * [OnCatalogUnblocked] for the pages of a listing. In direct mode it does not repeat a refresh of [cards] that are
+ * stored: that one has a cost that the user has to see first, so the offer stands again instead.
+ */
+@Composable
+fun RetryOnceUnblocked(cards: LazyPagingItems<*>, status: CatalogStatus) = OnCatalogUnblocked(status) {
+  val isFailedRefresh = cards.itemCount > 0 && cards.loadState.refresh is PagingLoadState.Error
+  if (status.userUnblocks == null || !isFailedRefresh) cards.retry()
 }
 
 /**

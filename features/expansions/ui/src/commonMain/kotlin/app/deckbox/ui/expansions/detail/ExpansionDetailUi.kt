@@ -59,8 +59,8 @@ import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
-import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.common.compose.widgets.PokeballLoadingIndicator
+import app.deckbox.common.compose.widgets.RetryOnceUnblocked
 import app.deckbox.common.compose.widgets.hasFirstPageFailed
 import app.deckbox.common.compose.widgets.isFirstPageLoading
 import app.deckbox.common.compose.widgets.laterPageError
@@ -219,7 +219,7 @@ private fun ExpansionCards(
   val cards = rememberRetainedPagingItems(state.cards)
   val isFirstPageLoading = cards.isFirstPageLoading
   val onOpenSettings = { state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings) }
-  OnCatalogUnblocked(state.catalog) { cards.retry() }
+  RetryOnceUnblocked(cards, state.catalog)
   // Other cards start at the top
   val gridState = key(state.filterUiState?.applied) { rememberLazyGridState() }
 
