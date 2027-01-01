@@ -6,8 +6,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
@@ -42,6 +46,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.CatalogSource
 import app.deckbox.network.direct.KeyCheck
 import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
@@ -172,8 +177,12 @@ class CardDetailPricesUiTest {
     capture("stale-direct")
     assertThat(catalog.priceRefreshes).isEmpty()
 
+    catalog.onRefreshPrices = { awaitCancellation() }
     onNodeWithText("Refresh prices · 1 credit").performClick()
-    waitForIdle()
+    waitUntilExactlyOneExists(hasText("Loading prices…"))
+    onNodeWithText("Loading prices…").assert(isAnnounced)
+    onNodeWithText("Lightly Played").assertExists()
+    capture("refreshing")
     assertThat(catalog.priceRefreshes).containsExactly(listOf(card.key))
   }
 
@@ -199,6 +208,46 @@ class CardDetailPricesUiTest {
     show("Lightly Played")
     onNodeWithText("Refresh prices", substring = true).assertDoesNotExist()
     capture("no-key")
+  }
+
+  @Test
+  fun aCardThatCannotBeAskedForSaysWhyOnce() {
+    val cases = listOf(
+      Triple("not-in-build", CatalogSource.None, "The card catalog is not available in this build."),
+      Triple("no-key", CatalogSource.Direct, "Connect Scrydex to browse cards."),
+      Triple("limit", CatalogSource.Direct, "Today's credit limit is reached."),
+    )
+    for ((name, source, title) in cases) {
+      if (name == "limit") {
+        saveKey()
+        usage.spentToday = 150
+      }
+      runComposeUiTest {
+        setScreen(CatalogMode.Direct, source)
+        show(title)
+        onNodeWithText(title).assert(isAnnounced)
+        onNodeWithText("Open settings").run {
+          if (source == CatalogSource.None) assertDoesNotExist() else assertExists()
+        }
+        capture("card-blocked-$name")
+      }
+    }
+    assertThat(catalog.priceRefreshes).isEmpty()
+    assertThat(catalog.refreshes).isEmpty()
+  }
+
+  @Test
+  fun theUsersCardWithoutPricesSaysWhyInThePriceCard() {
+    userCards.cards.value = listOf(card)
+    catalog.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    for (isInSettings in listOf(true, false)) {
+      runComposeUiTest {
+        setScreen(CatalogMode.Direct, isInSettings = isInSettings)
+        show("Connect Scrydex to browse cards.")
+        onNodeWithText("Open settings").run { if (isInSettings) assertExists() else assertDoesNotExist() }
+        capture("own-card-no-key-${if (isInSettings) "settings" else "hidden"}")
+      }
+    }
   }
 
   private fun saveKey() =
@@ -233,7 +282,12 @@ class CardDetailPricesUiTest {
     ImageIO.write(image, "png", File("build/renders/card-detail-prices-$name.png").apply { parentFile.mkdirs() })
   }
 
-  private fun ComposeUiTest.setScreen(mode: CatalogMode = CatalogMode.Backend) {
+  private fun ComposeUiTest.setScreen(
+    mode: CatalogMode = CatalogMode.Backend,
+    source: CatalogSource = if (mode == CatalogMode.Direct) CatalogSource.Direct else CatalogSource.Open,
+    isInSettings: Boolean = true,
+  ) {
+    val status = catalogStatusPresenter(mode, credentials, usage, time, source, isInSettings)
     val presenter = CardDetailPresenter(
       navigator = FakeNavigator(CardDetailScreen(card)),
       screen = CardDetailScreen(card),
@@ -246,7 +300,7 @@ class CardDetailPricesUiTest {
       gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       gameSettings = FakeGameSettings(),
       catalogMode = mode,
-      pricesPresenter = CardPricesPresenter(catalog, mode, credentials, usage, time),
+      pricesPresenter = CardPricesPresenter(catalog, mode, status, time),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
@@ -261,5 +315,7 @@ class CardDetailPricesUiTest {
 
   private companion object {
     const val SCREEN = "screen"
+
+    val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
   }
 }

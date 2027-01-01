@@ -13,6 +13,8 @@ import kotlinx.collections.immutable.ImmutableList
  * @property selectedVariant the name of one of [variants]
  * @property prices the selected variant's. [LoadState.Loading] while a fetch runs for prices that are not stored, and
  * [LoadState.Error] when it failed. A failed refresh of stored prices stays [LoadState.Loaded]
+ * @property isRefreshing whether the refresh of [prices] that the user asked for is running. One that the app starts by
+ * itself is not shown
  */
 @Immutable
 data class PriceCardState(
@@ -20,6 +22,7 @@ data class PriceCardState(
   val selectedVariant: String,
   val prices: LoadState<out VariantPrices>,
   val refresh: RefreshOffer = RefreshOffer.None,
+  val isRefreshing: Boolean = false,
 ) {
   internal val hasStoredPrices: Boolean get() = prices is LoadState.Loaded || variants.any { it.hasPrices }
 }

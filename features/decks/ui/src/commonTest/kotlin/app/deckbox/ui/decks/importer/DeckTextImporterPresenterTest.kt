@@ -1,7 +1,13 @@
 package app.deckbox.ui.decks.importer
 
 import androidx.compose.ui.text.input.TextFieldValue
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
@@ -38,7 +44,9 @@ class DeckTextImporterPresenterTest {
   private val navigator = FakeNavigator(screen)
   private val parser = FakeDeckTextParser()
   private val repository = FakeUserDeckRepository()
-  private val presenter = DeckTextImporterPresenter(navigator, screen, parser, repository)
+  private val connection = FakeCatalogConnection()
+  private val status = CatalogStatusPresenter(connection, CatalogMode.Direct, FakeFatherTime())
+  private val presenter = DeckTextImporterPresenter(navigator, screen, parser, repository, status)
 
   private val line = "4 Charmander OBF 26"
   private val found = content(Validation.Success(charmander.stack(4)))
@@ -146,6 +154,75 @@ class DeckTextImporterPresenterTest {
       val marked = state.textField.annotatedString.spanStyles.filter { it.item.textDecoration != null }
       assertThat(marked.map { line.substring(it.start, it.end) }).containsExactly("26")
       assertThat(repository.invocations).isEmpty()
+    }
+  }
+
+  @Test
+  fun aLookUpThatFailedCanBeRetriedWithoutImporting() = runTest {
+    parser.content = content(Validation.None)
+    parser.isLookUpFailed = true
+    parser.onLookUp = { DeckSpec(it, found) }
+    presenter.test {
+      val failed = settleOn(line, this@runTest)
+      assertThat(failed.isLookUpFailed).isTrue()
+      assertThat(failed.catalog.blocked).isNull()
+      assertThat(failed.isImportEnabled).isFalse()
+      assertThat(failed.textField.annotatedString.spanStyles.none { it.item.textDecoration != null }).isTrue()
+
+      failed.eventSink(DeckTextImporterUiEvent.RetryLookUp)
+      failed.eventSink(DeckTextImporterUiEvent.RetryLookUp)
+      advanceUntilIdle()
+
+      val state = expectMostRecentItem()
+      assertThat(state.isLookUpFailed).isFalse()
+      assertThat(state.isImportEnabled).isTrue()
+      assertThat(parser.lookedUpTexts).containsExactly(line)
+      assertThat(repository.invocations).isEmpty()
+    }
+  }
+
+  @Test
+  fun cardsThatAreNotStoredSayWhyTheCatalogCannotBeAsked() {
+    parser.content = content(Validation.None)
+    parser.canLookUp = true
+    val notices = mapOf(
+      CatalogAccess.NotInBuild to CatalogNotice.NotInBuild,
+      CatalogAccess.NoKey to CatalogNotice.NoKey,
+      CatalogAccess.LimitReached to CatalogNotice.LimitReached,
+    )
+    for ((access, notice) in notices) {
+      connection.access = access
+      runTest {
+        presenter.test {
+          val state = settleOn(line, this@runTest)
+          assertThat(state.isLookUpFailed).isTrue()
+          assertThat(state.catalog.blocked).isEqualTo(notice)
+          assertThat(state.isImportEnabled).isFalse()
+
+          state.eventSink(DeckTextImporterUiEvent.Import)
+          state.eventSink(DeckTextImporterUiEvent.RetryLookUp)
+          advanceUntilIdle()
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+    }
+    assertThat(parser.lookedUpTexts).isEmpty()
+    assertThat(repository.invocations).isEmpty()
+  }
+
+  @Test
+  fun aTextOfStoredCardsIsImportedWithoutTheCatalog() = runTest {
+    connection.access = CatalogAccess.NotInBuild
+    parser.content = found
+    presenter.test {
+      val state = settleOn(line, this@runTest)
+      assertThat(state.isLookUpFailed).isFalse()
+
+      state.eventSink(DeckTextImporterUiEvent.Import)
+      advanceUntilIdle()
+
+      assertThat(repository.invocations.size).isEqualTo(1)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

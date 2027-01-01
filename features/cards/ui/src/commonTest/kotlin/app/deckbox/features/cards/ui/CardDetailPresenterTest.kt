@@ -129,8 +129,12 @@ class CardDetailPresenterTest {
     pricesPresenter = CardPricesPresenter(
       catalogCardRepository = catalog,
       catalogMode = mode,
-      credentialStore = FakeScrydexCredentialStore(),
-      directModeUsage = FakeDirectModeUsage(),
+      catalogStatusPresenter = catalogStatusPresenter(
+        mode,
+        FakeScrydexCredentialStore(),
+        FakeDirectModeUsage(),
+        FakeFatherTime(),
+      ),
       fatherTime = FakeFatherTime(),
     ),
   )

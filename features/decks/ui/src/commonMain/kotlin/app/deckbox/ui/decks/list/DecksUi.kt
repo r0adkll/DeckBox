@@ -44,6 +44,7 @@ import app.deckbox.common.compose.navigation.LocalDetailNavigation
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DropdownHeaderText
 import app.deckbox.common.compose.widgets.DropdownIconButton
+import app.deckbox.common.compose.widgets.ErrorView
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.DeckCardConfig
@@ -64,6 +65,7 @@ import app.deckbox.ui.decks.list.composables.WelcomeTips
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.decks
+import deckbox.features.decks.ui.generated.resources.decks_error_message
 import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
 import deckbox.features.decks.ui.generated.resources.import_deck_menu_header
 import kotlinx.collections.immutable.ImmutableList
@@ -164,6 +166,12 @@ internal fun Decks(
       Box(Modifier.fillMaxSize()) {
         SpinningPokeballLoadingIndicator(size = ContentLoadingSize)
       }
+    } else if (state.isFailed) {
+      ErrorView(
+        message = stringResource(Res.string.decks_error_message),
+        onRetry = { eventSink(DecksUiEvent.Retry) },
+        modifier = Modifier.padding(paddingValues),
+      )
     } else if (state.decks.isEmpty()) {
       WelcomeTips(
         onNewDeckClick = { eventSink(DecksUiEvent.CreateNewDeck) },

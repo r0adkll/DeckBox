@@ -2,7 +2,10 @@ package app.deckbox.features.cards.ui.pager
 
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.Card
@@ -11,6 +14,8 @@ import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
@@ -67,6 +72,8 @@ class CardDetailPagerPresenterTest {
     asSearch to CardListing.Search(Game.Pokemon, "ja", query),
   )
   private val sources = listOf(asExpansion, asSearch, asFavorites, asDeck, asBoosterPack)
+
+  private val connection = FakeCatalogConnection()
 
   // region Each source
 
@@ -231,6 +238,27 @@ class CardDetailPagerPresenterTest {
   }
 
   @Test
+  fun theNextCardsWaitUntilTheCatalogCanBeAsked() = runTest {
+    catalog.storedListedCards.value = cards(1..10)
+    connection.access = CatalogAccess.NotInBuild
+
+    presenter(asExpansion.startingAt(8)).test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.detailPage.size).isEqualTo(10)
+      state.eventSink(CardDetailPagerUiEvent.PageShown(8))
+      for (access in listOf(CatalogAccess.NoKey, CatalogAccess.LimitReached)) {
+        connection.access = access
+        testScheduler.advanceUntilIdle()
+        assertThat(catalog.nextPages, "$access").isEmpty()
+      }
+
+      connection.access = CatalogAccess.Allowed
+      cancelAndConsumeSettledItems(this@runTest)
+    }
+    assertThat(catalog.nextPages.size).isEqualTo(1)
+  }
+
+  @Test
   fun aFailedRequestIsMadeAgainOnlyWhenTheUserComesBackToTheEnd() = runTest {
     catalog.storedListedCards.value = cards(1..10)
     catalog.onFetchNextPage = { Result.failure(IllegalStateException("offline")) }
@@ -331,6 +359,7 @@ class CardDetailPagerPresenterTest {
     deckRepository = decks,
     boosterPackRepository = boosterPacks,
     gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
+    catalogStatusPresenter = CatalogStatusPresenter(connection, CatalogMode.Direct, FakeFatherTime()),
   )
 
   private fun brokenPresenter(source: PagedCards) = presenter(

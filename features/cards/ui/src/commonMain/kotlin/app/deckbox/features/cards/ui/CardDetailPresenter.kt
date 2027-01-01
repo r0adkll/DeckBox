@@ -118,10 +118,11 @@ class CardDetailPresenter(
       canSwitchText = card.canSwitchText,
       isUntranslated = card.isUntranslated,
       prices = prices.state,
+      catalog = prices.catalog,
       deckState = deckState,
       collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
-      related = relatedRows(card),
+      related = relatedRows(card, isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null),
       uiMessage = message,
     ) { event ->
       when (event) {
@@ -248,20 +249,20 @@ class CardDetailPresenter(
   }
 
   @Composable
-  private fun relatedRows(card: Card?): List<RelatedRow> {
+  private fun relatedRows(card: Card?, isStoredOnly: Boolean): List<RelatedRow> {
     val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
     return related.mapNotNull { row ->
       key(row) {
         val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
-        when (catalogMode) {
-          CatalogMode.Backend -> rememberRetained {
+        if (isStoredOnly) {
+          // Each row is a search, so in direct mode fetching it would spend a credit that the user did not ask for
+          rememberRetained { observeStoredRow(row.label, listing) }.collectAsRetainedState(null).value
+        } else {
+          rememberRetained {
             // A query cannot leave out the card it is about
             val cards = catalogCardRepository.pageCards(listing).map { page -> page.filter { it.key != cardKey } }
             RelatedRow(row.label, cards)
           }
-          // Each row is a search, so fetching it would spend a credit that the user did not ask for
-          CatalogMode.Direct -> rememberRetained { observeStoredRow(row.label, listing) }
-            .collectAsRetainedState(null).value
         }
       }
     }
