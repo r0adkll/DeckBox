@@ -272,6 +272,21 @@ class ValuePresenterTest {
     assertThat(cards.refreshes).isEqualTo(0)
   }
 
+  /** Design 0004, amendment 3. Stored prices stay, and nothing is sent. */
+  @Test
+  fun aKeyThatCannotBeReadCountsAsNoKey() {
+    keys.setState(ScrydexKeyState.Unreadable(SecretStorageKind.ThisRunOnly, canRetry = true))
+    cards.value.value = Stale
+    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    present(CatalogMode.Direct) { scope ->
+      val state = awaitSettledItem(scope)
+      assertThat(state.state).isEqualTo(ValueState(Stale, RefreshState.Idle, RefreshOffer.NoKey))
+      state.onRefresh()
+      scope.runCurrent()
+    }
+    assertThat(cards.refreshes).isEqualTo(0)
+  }
+
   /** "Connect Scrydex" takes the place of a deck of only missing cards, so the summary has to know of it. */
   @Test
   fun noKeyIsSaidEvenWhereNothingWantsARefresh() {
