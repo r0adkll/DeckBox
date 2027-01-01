@@ -1,9 +1,9 @@
 package app.deckbox.sharing
 
 import androidx.compose.ui.graphics.toAwtImage
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
-import app.deckbox.core.model.Deck
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.model.ShareAction
 import app.deckbox.features.decks.api.export.DeckExporter

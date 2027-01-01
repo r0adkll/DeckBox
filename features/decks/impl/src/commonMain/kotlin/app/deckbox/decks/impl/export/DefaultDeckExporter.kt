@@ -2,8 +2,8 @@ package app.deckbox.decks.impl.export
 
 import androidx.compose.ui.graphics.ImageBitmap
 import app.deckbox.core.coroutines.DispatcherProvider
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.di.UserScope
-import app.deckbox.core.model.Deck
 import app.deckbox.features.decks.api.export.DeckExporter
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

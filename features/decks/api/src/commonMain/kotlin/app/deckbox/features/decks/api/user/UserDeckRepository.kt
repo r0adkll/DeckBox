@@ -12,8 +12,7 @@ import app.deckbox.games.api.Validation
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The user's decks of every game. Design 0001, sections 5.2 and 5.3. The deck list, the
- * deck picker and the builder use it. Import and export move to it later in #440.
+ * The user's decks of every game. Design 0001, sections 5.2 and 5.3.
  *
  * It reads the snapshots in the user database, so a deck opens without the catalog. Only [refreshPrices] makes a
  * request.

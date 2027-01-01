@@ -67,7 +67,10 @@ fun DeckTextImporter(
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
   Scaffold(
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = modifier
+      .nestedScroll(scrollBehavior.nestedScrollConnection)
+      // Around everything, so that the keyboard does not cover the import button
+      .imePadding(),
     contentWindowInsets = WindowInsets.deckBoxSystemBars,
     topBar = {
       DeckBoxAppBar(
@@ -101,7 +104,8 @@ fun DeckTextImporter(
       AnimatedVisibility(state.isImportEnabled) {
         ExtendedFloatingActionButton(
           text = { Text(stringResource(Res.string.fab_action_import)) },
-          icon = { Icon(Icons.Rounded.Import, contentDescription = null) },
+          // Described here, because the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.Import, contentDescription = stringResource(Res.string.fab_action_import)) },
           onClick = { eventSink(DeckTextImporterUiEvent.Import) },
         )
       }
@@ -110,8 +114,7 @@ fun DeckTextImporter(
     Column(
       modifier = Modifier
         .padding(paddingValues)
-        .padding(horizontal = 16.dp)
-        .imePadding(),
+        .padding(horizontal = 16.dp),
     ) {
       Box(
         modifier = Modifier
@@ -159,6 +162,9 @@ fun DeckTextImporter(
             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
               append("[COUNT] [CARD NAME] [SET CODE] [SET NUMBER]")
             }
+
+            appendLine()
+            appendLine()
 
             append(
               """

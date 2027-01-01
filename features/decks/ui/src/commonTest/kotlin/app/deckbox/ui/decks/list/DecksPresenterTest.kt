@@ -3,13 +3,17 @@ package app.deckbox.ui.decks.list
 import app.deckbox.common.test.turbine.awaitItemMatching
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
+import app.deckbox.core.model.DeckShareAction
+import app.deckbox.core.model.DeckShareAction.ExportType
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.core.settings.SortOption
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
+import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.features.decks.api.user.DeckSummary
 import app.deckbox.features.decks.api.user.UserDeckRepository
@@ -23,7 +27,11 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.sharing.test.FakeShareManager
 import app.deckbox.ui.decks.GameWithLegalities
+import app.deckbox.ui.decks.builder.charmander
+import app.deckbox.ui.decks.builder.contentsOf
+import app.deckbox.ui.decks.builder.unnamed
 import app.deckbox.ui.decks.deckSummary
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -53,6 +61,7 @@ class DecksPresenterTest {
   private val deckRepository = FakeUserDeckRepository()
   private val deckCardConfigurator = FakeDeckCardConfigurator()
   private val settings = FakeDisplaySettings()
+  private val shareManager = FakeShareManager()
 
   private val presenter = presenter(PokemonGameDefinition)
 
@@ -63,6 +72,7 @@ class DecksPresenterTest {
     games = GameDefinitions(listOfNotNull(definition).associateBy { it.game }),
     deckCardConfigurator = deckCardConfigurator,
     settings = settings,
+    shareManager = shareManager,
   )
 
   // Alphabetical, creation and update orders all differ
@@ -340,6 +350,55 @@ class DecksPresenterTest {
   ) {
     assertThat(deckRepository.invocations).containsExactly(Invocation.Duplicate("1"))
     navigator.expectNoGoToEvents()
+  }
+
+  @Test
+  fun exportSharesTheDeckAsTextOrImage() {
+    deckRepository.deck.value = alpha.deck
+    deckRepository.contents.value = contentsOf(charmander.stack(4))
+
+    testEvent(DecksUiEvent.CardEvent("1", DeckCardEvent.Export(DeckExportOption.Text))) {
+      assertThat(shareManager.shared).containsExactly(DeckShareAction(alpha.deck, ExportType.Text))
+    }
+    shareManager.shared.clear()
+    testEvent(DecksUiEvent.CardEvent("1", DeckCardEvent.Export(DeckExportOption.Image))) {
+      assertThat(shareManager.shared).containsExactly(DeckShareAction(alpha.deck, ExportType.Image))
+    }
+  }
+
+  @Test
+  fun aDeckWithJapaneseCardsIsSharedAsTextOnlyAfterTheWarning() = runTest {
+    deckRepository.deck.value = alpha.deck
+    deckRepository.contents.value = contentsOf(charmander.stack(4), unnamed.stack())
+    deckRepository.decks.value = listOf(alpha)
+    val exportText = DecksUiEvent.CardEvent("1", DeckCardEvent.Export(DeckExportOption.Text))
+
+    presenter.test {
+      awaitSettledItem(this@runTest).eventSink(exportText)
+      val warned = awaitSettledItem(this@runTest)
+      assertThat(warned.isTextExportWarningShown).isTrue()
+      warned.eventSink(DecksUiEvent.DismissTextExport)
+
+      val dismissed = awaitSettledItem(this@runTest)
+      assertThat(dismissed.isTextExportWarningShown).isFalse()
+      assertThat(shareManager.shared).isEmpty()
+
+      dismissed.eventSink(exportText)
+      awaitSettledItem(this@runTest).eventSink(DecksUiEvent.ConfirmTextExport)
+      assertThat(awaitSettledItem(this@runTest).isTextExportWarningShown).isFalse()
+      assertThat(shareManager.shared).containsExactly(DeckShareAction(alpha.deck, ExportType.Text))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun anImageOfADeckWithJapaneseCardsNeedsNoWarning() {
+    deckRepository.deck.value = alpha.deck
+    deckRepository.contents.value = contentsOf(unnamed.stack())
+
+    testEvent(DecksUiEvent.CardEvent("1", DeckCardEvent.Export(DeckExportOption.Image))) {
+      assertThat(shareManager.shared).containsExactly(DeckShareAction(alpha.deck, ExportType.Image))
+    }
   }
 
   private fun testSortOrder(
