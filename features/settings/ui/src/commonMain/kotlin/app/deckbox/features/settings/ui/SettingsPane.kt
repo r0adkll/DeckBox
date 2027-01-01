@@ -1,6 +1,7 @@
 package app.deckbox.features.settings.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Immutable
@@ -10,6 +11,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.settings_appearance_title
 import deckbox.features.settings.ui.generated.resources.settings_games_title
+import deckbox.features.settings.ui.generated.resources.settings_scrydex_title
 import dev.zacsweers.metro.Inject
 import org.jetbrains.compose.resources.StringResource
 
@@ -42,6 +44,16 @@ class SettingsPanes internal constructor(private val entries: List<Entry>) {
           icon = Icons.Rounded.Palette,
         ),
       ),
+      Entry(
+        SettingsPane(
+          page = SettingsScreen.Page.Scrydex,
+          title = Res.string.settings_scrydex_title,
+          icon = Icons.Rounded.Key,
+        ),
+        isAvailable = { it.keyEntry },
+      ),
+      // GAP: the About pane, with the card attribution, goes here. The attribution's wording in design 0005,
+      // Appendix E is a draft that the maintainer has not approved, so it is in no string yet.
     ),
   )
 

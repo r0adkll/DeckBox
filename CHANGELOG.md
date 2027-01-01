@@ -33,6 +33,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Made-up card data in development builds, with drawn placeholder images, until the app can reach Scrydex. Release builds have no card data of the new kind yet. No screen shows it yet.
 - The new user database is opened and tidied in the background each time the app starts. The app still keeps its decks and collection in the old one.
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
+- [Desktop] A Scrydex connection pane for Settings: what the paid plan means, fields for your own Scrydex key, its status, a daily credit limit and what each action costs. Settings does not list it until the app can keep a key.
+- The messages a catalog screen shows on desktop when there is no Scrydex key, when today's credit limit is reached, and when stored data can be refreshed for a number of credits. No screen shows them yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
 - A deck check above the cards in the deck builder, with its details in a sheet. It counts English and Japanese prints of a card together. Cards that cannot be checked are marked and listed with what to check by hand, and a deck with such a card never reads as free of problems.
@@ -104,6 +106,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - On Android, Back closes the filter on an expansion instead of leaving the screen
 - The app no longer crashes when a pokemontcg.io request fails. Saved cards and expansions are shown if there are any, the Expansions list shows an error instead of loading forever, and Browse retries filter options that failed to load the next time the filter is opened.
 - The id of the user session is saved before the app first uses it, so closing the app during its first run cannot leave decks and settings under an id that is forgotten.
+- A list or search that returns older prices for a card no longer replaces newer prices that are already stored.
 
 ### Other Notes & Contributions
 

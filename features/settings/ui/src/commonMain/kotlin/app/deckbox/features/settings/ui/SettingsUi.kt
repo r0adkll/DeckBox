@@ -42,6 +42,7 @@ import app.deckbox.features.settings.ui.composables.SettingPaneListItem
 import app.deckbox.features.settings.ui.composables.settingsWindowInsets
 import app.deckbox.features.settings.ui.panes.AppearancePane
 import app.deckbox.features.settings.ui.panes.GamesPane
+import app.deckbox.features.settings.ui.panes.ScrydexPane
 import app.deckbox.features.settings.ui.panes.gameName
 import app.deckbox.features.settings.ui.panes.languageName
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -73,6 +74,10 @@ fun SettingsUi(
       when (pane.page) {
         SettingsScreen.Page.Games -> GamesPane(state.games, state.eventSink, onBackClick)
         SettingsScreen.Page.Appearance -> AppearancePane(state.appearance, state.eventSink, onBackClick)
+        SettingsScreen.Page.Scrydex -> {
+          val scrydex = checkNotNull(state.scrydex) { "The Scrydex pane is listed without its state" }
+          ScrydexPane(scrydex, state.eventSink, onBackClick)
+        }
         else -> error("SettingsUi has no content for ${pane.page}")
       }
     },

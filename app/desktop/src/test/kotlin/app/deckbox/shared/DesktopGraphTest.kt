@@ -22,6 +22,7 @@ import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.settings.api.screen.SettingsScreen
+import app.deckbox.features.settings.ui.SettingsUiState
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import app.deckbox.network.direct.NoDirectModeUsage
@@ -38,6 +39,7 @@ import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
+import com.slack.circuit.test.presenterTestOf
 import java.io.File
 import java.lang.reflect.Modifier
 import java.nio.file.Files
@@ -45,6 +47,7 @@ import java.util.jar.JarFile
 import java.util.prefs.Preferences
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlinx.coroutines.test.runTest
 
 /**
  * Smoke test for the desktop object graph: every screen must resolve a presenter and a UI.
@@ -171,6 +174,19 @@ class DesktopGraphTest {
 
     assertThat(graph.scrydexCredentialStore).isSameInstanceAs(NoScrydexCredentials)
     assertThat(graph.directModeUsage).isSameInstanceAs(NoDirectModeUsage)
+  }
+
+  /** #496 binds a store that accepts keys. Then the pane is listed, and this test expects it. */
+  @Test
+  fun theScrydexPaneIsNotListedUntilAKeyCanBeKept() = runTest {
+    val circuit = createDesktopCircuit(databaseFile)
+    val presenter = checkNotNull(circuit.presenter(SettingsScreen(), Navigator.NoOp))
+
+    presenterTestOf({ presenter.present() as SettingsUiState }) {
+      assertThat(awaitItem().panes.map { it.page })
+        .containsExactly(SettingsScreen.Page.Games, SettingsScreen.Page.Appearance)
+      cancelAndIgnoreRemainingEvents()
+    }
   }
 
   @Test

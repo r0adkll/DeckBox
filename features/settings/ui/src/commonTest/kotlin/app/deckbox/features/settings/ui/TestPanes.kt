@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.Settings
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.features.settings.api.DataSource
+import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.features.settings.api.screen.SettingsScreen.Page
 import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.setting_theme_dark
@@ -28,4 +29,12 @@ internal val testApplicationInfo = ApplicationInfo(
   flavor = Flavor.Standard,
   versionName = "1.2.3",
   versionCode = 45,
+)
+
+/** A build where the user enters a Scrydex key. */
+internal val ScrydexCapabilities = SettingsCapabilities(
+  dynamicColor = false,
+  dataSource = DataSource.Direct,
+  keyEntry = true,
+  shareExport = false,
 )
