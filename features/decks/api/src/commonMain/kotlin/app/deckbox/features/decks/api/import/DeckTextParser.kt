@@ -2,41 +2,52 @@ package app.deckbox.features.decks.api.import
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 
 /**
  * Reads deck text. Use one instance for as long as the user edits a text: it remembers which cards were not found, so
  * that they are not asked for again at each change.
+ *
+ * Expansions and cards that are stored cost no request. For the others there is one request for the list of expansions
+ * and one for every 100 cards of a language, and never one for each card.
+ *
+ * A request that fails is not an error of its own: the lines that needed it are marked as not found.
  */
 interface DeckTextParser {
 
   /**
-   * Finds the cards of a deck list of [game], one line at a time.
+   * Finds the cards of a deck list of [game], while the user edits it.
    *
-   * Expansions and cards that are stored cost no request. For the others it makes one request for the list of expansions
-   * and one for every 100 cards of a language, and never one for each card. In direct mode these spend the user's
-   * credits, so do not call this at every key press.
-   *
-   * A request that fails is not an error of its own: the lines that needed it are marked as not found.
+   * In [CatalogMode.Backend] this makes the requests it needs, so do not call it at every key press. In
+   * [CatalogMode.Direct], where they spend the user's credits, it makes none: a line that needs one keeps
+   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it.
    */
   suspend fun parse(game: Game, text: String): DeckSpec
+
+  /** As [parse], with the requests it needs in both modes. Call it only when the user asked for the import. */
+  suspend fun lookUp(game: Game, text: String): DeckSpec
 }
 
 /**
  * The resulting parsed (or otherwise) spec for an entire deck list text block.
  * @param originalText the original text that was parsed
  * @param content the parsed result, or failure states if unable to be parsed.
+ * @param canLookUp whether [DeckTextParser.lookUp] may find every card that is missing. Only in [CatalogMode.Direct],
+ * and not if a card is known not to exist, because then the requests would be spent on a text that cannot be imported.
  */
 data class DeckSpec(
   val originalText: String = "",
   val content: Content = Content.Empty,
+  val canLookUp: Boolean = false,
 ) {
 
-  /** Whether the text has cards and every one of them was found. */
+  /** Whether the text has cards and every one of them was looked up and found. */
   val canImport: Boolean
     get() {
       if (content !is Content.Parsed) return false
-      return cards.isNotEmpty() && content.cards.none { it.validation is CardSpec.Validation.Failure }
+      val lines = content.cards.filter { it.result is CardSpec.ParseResult.Success }
+      return lines.isNotEmpty() && lines.all { it.validation is CardSpec.Validation.Success }
     }
 
   val cards: List<Stacked<Card>>
@@ -88,6 +99,7 @@ data class CardSpec(
   }
 
   sealed interface Validation {
+    /** Not a card, or not looked up yet, which says nothing about whether the card exists. */
     data object None : Validation
 
     data class Success(

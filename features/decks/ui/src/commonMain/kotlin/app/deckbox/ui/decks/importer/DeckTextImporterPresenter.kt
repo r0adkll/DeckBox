@@ -2,7 +2,7 @@ package app.deckbox.ui.decks.importer
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +35,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @CircuitInject(DeckTextImporterScreen::class, UiScope::class)
@@ -53,19 +52,20 @@ class DeckTextImporterPresenter(
     val coroutineScope = rememberCoroutineScope()
     var textFieldState by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var isImporting by remember { mutableStateOf(false) }
+    var deckSpec by remember { mutableStateOf(DeckSpec()) }
 
-    val deckSpec by remember {
+    LaunchedEffect(Unit) {
       snapshotFlow { textFieldState.text }
         .debounce { text -> if (text.isEmpty()) Duration.ZERO else ParseDelay }
-        // A lookup is finished even if the text changes meanwhile, because its request is already paid for
-        .map { deckTextParser.parse(screen.game, it) }
-    }.collectAsState(DeckSpec())
+        // A lookup is finished even if the text changes meanwhile, because its request is already made
+        .collect { deckSpec = deckTextParser.parse(screen.game, it) }
+    }
 
     val richTextFieldState = enrichTextFieldValue(textFieldState, deckSpec)
     val isLoading = textFieldState.text != deckSpec.originalText
 
     // Not for an earlier text than the one shown
-    val isImportEnabled = deckSpec.canImport && !isLoading && !isImporting
+    val isImportEnabled = (deckSpec.canImport || deckSpec.canLookUp) && !isLoading && !isImporting
 
     return DeckTextImporterUiState(
       textField = richTextFieldState,
@@ -76,7 +76,14 @@ class DeckTextImporterPresenter(
         DeckTextImporterUiEvent.NavigateBack -> navigator.pop()
         DeckTextImporterUiEvent.Import -> if (isImportEnabled) {
           isImporting = true
-          coroutineScope.launch { isImporting = importDeck(deckSpec) }
+          coroutineScope.launch {
+            if (!deckSpec.canImport) {
+              val lookedUp = deckTextParser.lookUp(screen.game, deckSpec.originalText)
+              // A text that changed meanwhile is not the one the user wanted to import
+              if (textFieldState.text == lookedUp.originalText) deckSpec = lookedUp
+            }
+            isImporting = textFieldState.text == deckSpec.originalText && deckSpec.canImport && importDeck(deckSpec)
+          }
         }
 
         is DeckTextImporterUiEvent.TextFieldUpdated -> textFieldState = event.field
@@ -119,7 +126,8 @@ class DeckTextImporterPresenter(
               CardSpec.ParseResult.Error.Invalid -> Unit
               CardSpec.ParseResult.Error.MissingCount -> Unit
               is CardSpec.ParseResult.Success -> when (spec.validation) {
-                CardSpec.Validation.None -> Unit
+                // Not looked up yet, as the whole text is before its first lookup
+                CardSpec.Validation.None -> addStyle(DisabledSpanStyle, lineOffset, lineOffset + spec.line.length)
                 is CardSpec.Validation.Failure.InvalidNumber -> {
                   addStyleCardSpec(
                     lineOffset = lineOffset,
@@ -194,8 +202,8 @@ class DeckTextImporterPresenter(
 }
 
 /**
- * How long the text has to stay the same before its cards are looked up. A lookup can cost the user credits, so the
- * numbers that are passed while typing one are not looked up.
+ * How long the text has to stay the same before its cards are looked up, so that the numbers that are passed while
+ * typing one are not.
  */
 internal val ParseDelay = 500.milliseconds
 

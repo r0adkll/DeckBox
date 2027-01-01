@@ -26,6 +26,8 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // TODO: This is very hard-coded and prone to breaking. We should find a more robust way of identifying basic energy
@@ -58,75 +60,104 @@ class DefaultDeckTextParser(
   /** Cards that were asked for and do not exist. */
   private val notFound = mutableSetOf<CardKey>()
 
-  override suspend fun parse(game: Game, text: String): DeckSpec = withContext(dispatcherProvider.computation) {
-    if (text.isEmpty()) return@withContext DeckSpec(text, DeckSpec.Content.Empty)
+  /** The text can change during a [lookUp], and two calls must not ask for the same cards. */
+  private val mutex = Mutex()
 
+  override suspend fun parse(game: Game, text: String): DeckSpec =
+    resolve(game, text, mayRequest = mode == CatalogMode.Backend)
+
+  override suspend fun lookUp(game: Game, text: String): DeckSpec = resolve(game, text, mayRequest = true)
+
+  private suspend fun resolve(game: Game, text: String, mayRequest: Boolean): DeckSpec =
+    withContext(dispatcherProvider.computation) {
+      if (text.isEmpty()) DeckSpec(text) else mutex.withLock { resolveLines(game, text, mayRequest) }
+    }
+
+  private suspend fun resolveLines(game: Game, text: String, mayRequest: Boolean): DeckSpec {
     val specs = text.split(NewlineRegex).map(::parseLine)
     val lines = specs.mapNotNull { it.result as? ParseResult.Success }.distinct()
-    val expansions = findExpansions(game, lines.mapTo(mutableSetOf()) { it.setCode })
+    val expansions = findExpansions(game, lines.mapTo(mutableSetOf()) { it.setCode }, mayRequest)
     val candidates = lines.associateWith { line ->
-      Candidates(line.name, expansions.getValue(line.setCode).map { DecklistIds.cardKey(it, line.setNumber) })
+      Candidates(line.name, expansions.withCode(line.setCode).map { DecklistIds.cardKey(it, line.setNumber) })
     }
-    val cards = findCards(candidates.values)
+    val cards = findCards(candidates.values, mayRequest)
 
-    DeckSpec(
+    // The lines for which a request can still change the outcome
+    val open = candidates.filter { (_, candidate) ->
+      if (candidate.keys.isEmpty()) !expansions.isCurrent else candidate.missingFrom(cards).any { it !in notFound }
+    }.keys
+    val validations = candidates.mapValues { (line, candidate) ->
+      val card = candidate.bestOf(cards)
+      when {
+        line in open && !mayRequest -> Validation.None
+        candidate.keys.isEmpty() -> Validation.Failure.InvalidSetCode(line.setCode)
+        // A deck cannot store a card that this build cannot read
+        line in open || card == null || card.attributes == CardAttributes.Unreadable ->
+          Validation.Failure.InvalidNumber(line.setCode, line.setNumber)
+        else -> Validation.Success(card.stack(line.count))
+      }
+    }
+
+    return DeckSpec(
       originalText = text,
       content = DeckSpec.Content.Parsed(
-        specs.map { spec ->
-          val line = spec.result as? ParseResult.Success ?: return@map spec
-          val candidate = candidates.getValue(line)
-          val card = candidate.bestOf(cards)
-          spec.copy(
-            validation = when {
-              candidate.keys.isEmpty() -> Validation.Failure.InvalidSetCode(line.setCode)
-              // A deck cannot store a card that this build cannot read
-              card == null || card.attributes == CardAttributes.Unreadable ->
-                Validation.Failure.InvalidNumber(line.setCode, line.setNumber)
-              else -> Validation.Success(card.stack(line.count))
-            },
-          )
-        },
+        specs.map { spec -> validations[spec.result]?.let { spec.copy(validation = it) } ?: spec },
       ),
+      canLookUp = mode == CatalogMode.Direct && open.isNotEmpty() &&
+        validations.none { (line, validation) -> line !in open && validation is Validation.Failure },
     )
   }
 
-  /** The expansions that each of [setCodes] can stand for. Several can share a code, such as a subset with its parent. */
-  private suspend fun findExpansions(game: Game, setCodes: Set<String>): Map<String, List<ExpansionKey>> {
-    val japanese = setCodes.associateWith { DecklistIds.japaneseExpansion(game, it) }
-    val englishCodes = setCodes.filter { japanese[it] == null }
-    val english = if (englishCodes.isEmpty()) emptyList() else englishExpansions(game, englishCodes)
-    return japanese.mapValues { (code, key) -> if (key != null) listOf(key) else english.withCode(code) }
-  }
+  private suspend fun findExpansions(game: Game, setCodes: Set<String>, mayRequest: Boolean): Expansions {
+    val japanese = setCodes.mapNotNull { code -> DecklistIds.japaneseExpansion(game, code)?.let { code to it } }.toMap()
+    val englishCodes = setCodes - japanese.keys
+    if (englishCodes.isEmpty()) return Expansions(japanese, emptyList(), isCurrent = true)
 
-  private suspend fun englishExpansions(game: Game, codes: List<String>): List<Expansion> = try {
-    val stored = expansionRepository.observeExpansions(game, ENGLISH).first()
-    // The list can be older than an expansion in the text. Only where asking again is free
-    val isOutdated = codes.any { stored.value.withCode(it).isEmpty() } &&
-      mode.refetches(stored.freshness, fatherTime.nowInstant())
-    if (isOutdated && expansionRepository.refreshExpansions(game, ENGLISH).isSuccess) {
-      expansionRepository.observeExpansions(game, ENGLISH).first().value
-    } else {
-      stored.value
+    fun List<Expansion>.haveAll() = englishCodes.all { withCode(it).isNotEmpty() }
+    return try {
+      val stored = if (mayRequest) {
+        expansionRepository.observeExpansions(game, ENGLISH).first()
+      } else {
+        expansionRepository.observeStoredExpansions(game, ENGLISH).first()
+      }
+      // The list can be older than an expansion in the text
+      val isStale = stored?.freshness?.isStale(fatherTime.nowInstant()) ?: true
+      if (stored != null && isStale && mayRequest && !stored.value.haveAll()) {
+        val isRefreshed = expansionRepository.refreshExpansions(game, ENGLISH).isSuccess
+        val list = if (isRefreshed) expansionRepository.observeExpansions(game, ENGLISH).first() else stored
+        Expansions(japanese, list.value, isCurrent = isRefreshed)
+      } else {
+        Expansions(japanese, stored?.value.orEmpty(), isCurrent = !isStale)
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      bark(throwable = e) { "Error loading expansions: $englishCodes" }
+      Expansions(japanese, emptyList(), isCurrent = false)
     }
-  } catch (e: CancellationException) {
-    throw e
-  } catch (e: Exception) {
-    bark(throwable = e) { "Error loading expansions: $codes" }
-    emptyList()
   }
 
-  /** By code, or by id, which an export has where it knows no code. */
-  private fun List<Expansion>.withCode(code: String): List<ExpansionKey> =
-    filter { it.code.equals(code, ignoreCase = true) }
-      .ifEmpty { filter { it.key.id.equals(code, ignoreCase = true) } }
-      .map { it.key }
+  /**
+   * The expansions that a text can mean.
+   *
+   * @property japanese by the text that stands for them
+   * @property isCurrent whether a code that is not in [english] is known not to exist
+   */
+  private class Expansions(
+    private val japanese: Map<String, ExpansionKey>,
+    private val english: List<Expansion>,
+    val isCurrent: Boolean,
+  ) {
+    /** Several can share a code, such as a subset with its parent. */
+    fun withCode(code: String): List<ExpansionKey> = japanese[code]?.let(::listOf) ?: english.withCode(code)
+  }
 
-  /** The cards of [candidates], from what is stored and then, all together, from the catalog. */
-  private suspend fun findCards(candidates: Collection<Candidates>): Map<CardKey, Card> = try {
+  /** The stored cards of [candidates], after one request for all that are missing if [mayRequest]. */
+  private suspend fun findCards(candidates: Collection<Candidates>, mayRequest: Boolean): Map<CardKey, Card> = try {
     val keys = candidates.flatMap { it.keys }.distinct()
     val stored = storedCards(keys)
-    val wanted = candidates.filterNot { it.isSettledBy(stored) }.flatMap { it.keys }.toSet() - stored.keys - notFound
-    if (wanted.isEmpty()) {
+    val wanted = candidates.flatMap { it.missingFrom(stored) }.toSet() - notFound
+    if (wanted.isEmpty() || !mayRequest) {
       stored
     } else {
       val result = cardRepository.refresh(wanted.toList(), withPrices = false)
@@ -148,8 +179,9 @@ class DefaultDeckTextParser(
   /** The cards that a line can mean: one for each expansion with its code. */
   private class Candidates(private val name: String?, val keys: List<CardKey>) {
 
-    /** Whether the line's card is among [cards] for sure, so that the candidates that are not need no request. */
-    fun isSettledBy(cards: Map<CardKey, Card>): Boolean = keys.all { it in cards } || named(cards) != null
+    /** The candidates that are not in [cards]. None if the card with the line's name is, because that is the one. */
+    fun missingFrom(cards: Map<CardKey, Card>): List<CardKey> =
+      if (named(cards) != null) emptyList() else keys.filterNot { it in cards }
 
     fun bestOf(cards: Map<CardKey, Card>): Card? = named(cards) ?: keys.firstNotNullOfOrNull { cards[it] }
 
@@ -191,3 +223,9 @@ class DefaultDeckTextParser(
     const val MIN_PARTS = 3
   }
 }
+
+/** By code, or by id, which an export has where it knows no code. */
+private fun List<Expansion>.withCode(code: String): List<ExpansionKey> =
+  filter { it.code.equals(code, ignoreCase = true) }
+    .ifEmpty { filter { it.key.id.equals(code, ignoreCase = true) } }
+    .map { it.key }

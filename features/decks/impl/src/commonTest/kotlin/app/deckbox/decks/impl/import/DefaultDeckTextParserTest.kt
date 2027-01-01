@@ -61,16 +61,6 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
   }
 
   @Test
-  fun `stored data is used however old it is in direct mode`() = deckTextTest { text ->
-    text.parse(SixtyCards)
-    api.calls.clear()
-    passDays(90)
-
-    assertThat(text.parse("$SixtyCards\n1 Pikachu XXX 5").canImport).isFalse()
-    assertThat(api.calls).isEmpty()
-  }
-
-  @Test
   fun `in backend mode an old expansion list is fetched again for a code that is not in it`() =
     deckTextTest(CatalogMode.Backend) { text ->
       val answer = api.onGetExpansions
@@ -127,6 +117,116 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
       Validation.Failure.InvalidSetCode("OBF"),
       Validation.Failure.InvalidSetCode("BS"),
     )
+  }
+
+  // endregion
+
+  // region Direct mode, where a request costs credits
+
+  @Test
+  fun `in direct mode only the import makes the requests for 60 cards`() = deckTextTest(CatalogMode.Direct) { text ->
+    // As it is typed, line by line
+    val lines = SixtyCards.lines()
+    lines.indices.forEach { text.parse(lines.take(it + 1).joinToString("\n")) }
+
+    val unchecked = text.parse(SixtyCards)
+    assertThat(api.calls).isEmpty()
+    assertThat(unchecked.lines.map { it.validation }.distinct()).containsExactly(Validation.None)
+    assertThat(unchecked.canImport).isFalse()
+    assertThat(unchecked.canLookUp).isTrue()
+
+    val spec = text.lookUp(SixtyCards)
+    assertThat(spec.canImport).isTrue()
+    assertThat(spec.canLookUp).isFalse()
+    assertThat(api.calls).containsExactly(
+      expansionList,
+      Call.GetCards(Game.Pokemon, "en", spec.cards.map { it.card.key.id }),
+    )
+  }
+
+  @Test
+  fun `in direct mode stored cards are found while typing however old they are`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      text.lookUp(SixtyCards)
+      api.calls.clear()
+      passDays(90)
+
+      assertThat(text.newParser().parse(Game.Pokemon, SixtyCards).canImport).isTrue()
+      assertThat(text.newParser().lookUp(Game.Pokemon, SixtyCards).canImport).isTrue()
+      assertThat(api.calls).isEmpty()
+    }
+
+  @Test
+  fun `in direct mode the import asks only for the lines that are not stored`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      text.lookUp("4 Charmander OBF 26")
+      api.calls.clear()
+
+      val changed = "4 Charmander OBF 26\n1 Charmeleon OBF 27\n2 x sv3_ja 11"
+      val spec = text.parse(changed)
+      assertThat(spec.cards.map { it.card.key.id }).containsExactly("sv3-26")
+      assertThat(spec.lines.drop(1).map { it.validation }).containsExactly(Validation.None, Validation.None)
+      assertThat(api.calls).isEmpty()
+
+      assertThat(text.lookUp(changed).canImport).isTrue()
+      assertThat(api.calls).containsExactly(
+        Call.GetCards(Game.Pokemon, "en", listOf("sv3-27")),
+        Call.GetCards(Game.Pokemon, "ja", listOf("sv3_ja-11")),
+      )
+    }
+
+  @Test
+  fun `in direct mode a card the import did not find stays not found and is not asked for again`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      val spec = text.lookUp("4 Charmander OBF 26\n1 Nobody OBF 999")
+      assertThat(spec.lines.last().validation).isEqualTo(Validation.Failure.InvalidNumber("OBF", "999"))
+      assertThat(spec.canImport).isFalse()
+      assertThat(spec.canLookUp).isFalse()
+      api.calls.clear()
+
+      // With another line that is not looked up yet: the requests would be for a text that cannot be imported
+      val changed = text.parse("4 Charmander OBF 26\n1 Nobody OBF 999\n1 Charmeleon OBF 27")
+      assertThat(changed.lines.map { it.validation }.drop(1))
+        .containsExactly(Validation.Failure.InvalidNumber("OBF", "999"), Validation.None)
+      assertThat(changed.canLookUp).isFalse()
+      assertThat(api.calls).isEmpty()
+    }
+
+  @Test
+  fun `in direct mode an unknown code is not found in a fresh list and not checked in an old one`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      text.lookUp("4 Charmander OBF 26")
+      api.calls.clear()
+      val unknown = "4 Charmander OBF 26\n1 Pikachu XXX 5"
+
+      assertThat(text.parse(unknown).lines.last().validation).isEqualTo(Validation.Failure.InvalidSetCode("XXX"))
+
+      passDays(2)
+      assertThat(text.parse(unknown).lines.last().validation).isEqualTo(Validation.None)
+      assertThat(api.calls).isEmpty()
+
+      assertThat(text.lookUp(unknown).lines.last().validation).isEqualTo(Validation.Failure.InvalidSetCode("XXX"))
+      assertThat(api.calls).containsExactly(expansionList)
+    }
+
+  @Test
+  fun `in direct mode an import whose request failed can be tried again`() = deckTextTest(CatalogMode.Direct) { text ->
+    val answer = api.onGetCards
+    api.onGetCards = { Result.failure(IllegalStateException("offline")) }
+    val spec = text.lookUp("4 Charmander OBF 26")
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("OBF", "26"))
+    assertThat(spec.canImport).isFalse()
+    assertThat(spec.canLookUp).isTrue()
+
+    api.onGetCards = answer
+    assertThat(text.lookUp("4 Charmander OBF 26").canImport).isTrue()
+  }
+
+  @Test
+  fun `in backend mode there is nothing left to look up`() = deckTextTest { text ->
+    assertThat(text.parse("4 Charmander OBF 26\n1 Nobody OBF 999").canLookUp).isFalse()
+    api.onGetCards = { Result.failure(IllegalStateException("offline")) }
+    assertThat(text.parse("1 Charmeleon OBF 27").canLookUp).isFalse()
   }
 
   // endregion

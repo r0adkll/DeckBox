@@ -22,6 +22,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import kotlin.test.Test
@@ -61,6 +62,21 @@ class StoreCatalogExpansionRepositoryTest {
     assertThat(stored.freshness.isStale(time.nowInstant() + 23.hours)).isFalse()
     assertThat(stored.freshness.isStale(time.nowInstant() + 24.hours)).isTrue()
     assertThat(api.calls).containsExactly(Call.GetExpansions(Game.Pokemon, "en"))
+  }
+
+  @Test
+  fun theStoredListIsReadWithoutACallInBothModes() = CatalogMode.entries.forEach { mode ->
+    repositoryTest(mode) { repository, dao ->
+      assertThat(repository.observeStoredExpansions(Game.Pokemon, "en").first()).isNull()
+
+      dao.saveList(base)
+      pass(90.days)
+
+      val stored = repository.observeStoredExpansions(Game.Pokemon, "en").first()
+      assertThat(stored?.value?.map { it.key.id }).isEqualTo(listOf("base1"))
+      runCurrent()
+      assertThat(api.calls).isEmpty()
+    }
   }
 
   @Test

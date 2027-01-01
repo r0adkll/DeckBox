@@ -18,11 +18,13 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -103,6 +105,68 @@ class DeckTextImporterPresenterTest {
       assertThat(state.isImportEnabled).isFalse()
       val marked = state.textField.annotatedString.spanStyles.filter { it.item.textDecoration != null }
       assertThat(marked.map { line.substring(it.start, it.end) }).containsExactly("26")
+    }
+  }
+
+  @Test
+  fun linesThatAreNotLookedUpAreGreyedAndImportLooksThemUpFirst() = runTest {
+    parser.content = content(Validation.None)
+    parser.canLookUp = true
+    parser.onLookUp = { DeckSpec(it, found) }
+    presenter.test {
+      val unchecked = settleOn(line, this@runTest)
+      val span = unchecked.textField.annotatedString.spanStyles.single()
+      assertThat(line.substring(span.start, span.end)).isEqualTo(line)
+      assertThat(span.item.textDecoration).isNull()
+      assertThat(unchecked.isImportEnabled).isTrue()
+      assertThat(parser.lookedUpTexts).isEmpty()
+
+      unchecked.eventSink(DeckTextImporterUiEvent.Import)
+      expectMostRecentItemOrNull()?.eventSink?.invoke(DeckTextImporterUiEvent.Import)
+      advanceUntilIdle()
+
+      assertThat(parser.lookedUpTexts).containsExactly(line)
+      assertThat(repository.invocations)
+        .containsExactly(Invocation.Import(Game.Pokemon, "", listOf(charmander.stack(4))))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aCardThatTheImportDoesNotFindIsMarkedAndNoDeckIsMade() = runTest {
+    parser.content = content(Validation.None)
+    parser.canLookUp = true
+    parser.onLookUp = { DeckSpec(it, content(Validation.Failure.InvalidNumber("OBF", "26"))) }
+    presenter.test {
+      settleOn(line, this@runTest).eventSink(DeckTextImporterUiEvent.Import)
+      advanceUntilIdle()
+
+      val state = expectMostRecentItem()
+      assertThat(state.isImportEnabled).isFalse()
+      val marked = state.textField.annotatedString.spanStyles.filter { it.item.textDecoration != null }
+      assertThat(marked.map { line.substring(it.start, it.end) }).containsExactly("26")
+      assertThat(repository.invocations).isEmpty()
+    }
+  }
+
+  @Test
+  fun aTextThatChangesWhileTheImportLooksItUpIsNotImported() = runTest {
+    parser.content = content(Validation.None)
+    parser.canLookUp = true
+    val answer = CompletableDeferred<Unit>()
+    parser.onLookUp = {
+      answer.await()
+      DeckSpec(it, found)
+    }
+    presenter.test {
+      settleOn(line, this@runTest).eventSink(DeckTextImporterUiEvent.Import)
+      advanceUntilIdle()
+      expectMostRecentItem().type("3 Charmander OBF 26")
+      answer.complete(Unit)
+      advanceUntilIdle()
+
+      assertThat(repository.invocations).isEmpty()
+      assertThat(expectMostRecentItem().isImportEnabled).isTrue()
     }
   }
 

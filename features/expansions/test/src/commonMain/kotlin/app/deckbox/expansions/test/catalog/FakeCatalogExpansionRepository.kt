@@ -23,6 +23,10 @@ class FakeCatalogExpansionRepository : CatalogExpansionRepository {
     return expansions.filterNotNull().map { it.getOrThrow() }
   }
 
+  /** What is set in [expansions], or null. A failure counts as nothing stored. */
+  override fun observeStoredExpansions(game: Game, language: String): Flow<Stored<List<Expansion>>?> =
+    expansions.map { it?.getOrNull() }
+
   val expansion = MutableStateFlow<Result<Stored<Expansion>>?>(null)
   val observedKeys = mutableListOf<ExpansionKey>()
   override fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>> {

@@ -6,8 +6,9 @@ import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
 /**
- * @property textField the text, with the parts of each line styled by whether its card was found
- * @property isLoading whether the cards of the text as it is now are still being looked up
+ * @property textField the text, with the parts of each line styled by whether its card was found or is not looked up yet
+ * @property isLoading whether the text as it is now was not read yet
+ * @property isImportEnabled whether the text can be imported, if need be after looking up the cards that are not stored
  */
 @Stable
 data class DeckTextImporterUiState(

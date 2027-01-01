@@ -26,6 +26,9 @@ interface CatalogExpansionRepository {
    */
   fun observeExpansions(game: Game, language: String): Flow<Stored<List<Expansion>>>
 
+  /** What is stored of [observeExpansions], or null while the list was never fetched. Never makes a request. */
+  fun observeStoredExpansions(game: Game, language: String): Flow<Stored<List<Expansion>>?>
+
   /** One expansion. [refreshExpansions] refreshes it too. */
   fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>>
 

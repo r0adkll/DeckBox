@@ -35,7 +35,7 @@ abstract class DeckTextTestCase {
   }
 
   protected fun deckTextTest(
-    mode: CatalogMode = CatalogMode.Direct,
+    mode: CatalogMode = CatalogMode.Backend,
     block: suspend TestScope.(DeckText) -> Unit,
   ) = testDatabases { databases -> block(DeckText(this, databases, mode)) }
 
@@ -57,6 +57,8 @@ abstract class DeckTextTestCase {
     private val parser = newParser()
 
     suspend fun parse(text: String): DeckSpec = parser.parse(Game.Pokemon, text)
+
+    suspend fun lookUp(text: String): DeckSpec = parser.lookUp(Game.Pokemon, text)
 
     suspend fun clearCatalog() = databases.catalogCleaner.clear()
 
