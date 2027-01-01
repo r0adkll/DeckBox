@@ -14,6 +14,7 @@ kotlin {
         api(projects.core)
         api(projects.common.screens)
         api(projects.features.settings.api)
+        api(projects.games.api)
 
         api(projects.thirdparty.shimmer)
 
