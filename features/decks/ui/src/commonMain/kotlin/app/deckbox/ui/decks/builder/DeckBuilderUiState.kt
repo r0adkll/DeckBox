@@ -51,7 +51,12 @@ sealed interface DeckSession {
     override fun deckOrNull(): Deck = deck
   }
 
-  /** It could not be read, or there is no such deck, as after an unchanged new one was lost with the process. */
+  /** There is no such deck, as after an unchanged new one was lost with the process. The builder closes. */
+  data object Missing : DeckSession {
+    override fun deckOrNull(): Deck? = null
+  }
+
+  /** It could not be read. */
   data object Error : DeckSession {
     override fun deckOrNull(): Deck? = null
   }

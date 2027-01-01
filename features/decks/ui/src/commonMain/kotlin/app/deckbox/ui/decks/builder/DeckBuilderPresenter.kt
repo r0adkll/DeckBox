@@ -1,6 +1,7 @@
 package app.deckbox.ui.decks.builder
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +82,15 @@ class DeckBuilderPresenter(
     val validation by rememberRetained { observeValidation() }.collectAsRetainedState(LoadState.Loading)
     val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
 
+    // As if the unchanged deck had just been left
+    val isMissing = session == DeckSession.Missing
+    LaunchedEffect(isMissing) {
+      if (isMissing) {
+        bark(TAG, LogPriority.WARN) { "There is no deck ${screen.id}" }
+        navigator.pop()
+      }
+    }
+
     val sections = arrangement.dataOrNull?.sections
     val suggestions = remember(sections) { sections.orEmpty().mapNotNull { it.tip?.suggestion?.card } }
     val suggestedCards by rememberRetained(suggestions) {
@@ -145,14 +155,14 @@ class DeckBuilderPresenter(
   }
 
   private fun observeSession(): Flow<DeckSession> = deckRepository.observeDeck(screen.id)
-    .map { deck -> if (deck != null) DeckSession.Loaded(deck) else DeckSession.Error }
+    .map { deck -> if (deck != null) DeckSession.Loaded(deck) else DeckSession.Missing }
     .catch { e ->
       logFailure(e, "load")
       emit(DeckSession.Error)
     }
 
   private fun observeArrangement(): Flow<LoadState<out Arrangement>> = deckRepository.observeContents(screen.id)
-    .map { it?.arrange() }
+    .map { contents -> contents?.let { it.arrange() ?: error("This build has no ${it.game}") } }
     .flowOn(dispatcherProvider.computation)
     .asLoadState("arrange")
 
@@ -204,9 +214,9 @@ class DeckBuilderPresenter(
     emit(emptyList())
   }
 
-  /** Null, as for a deck that is not there, is an error. */
+  /** Null is a deck that is not there, and then the builder closes. */
   private fun <T : Any> Flow<T?>.asLoadState(action: String): Flow<LoadState<out T>> =
-    map<T?, LoadState<out T>> { if (it != null) LoadState.Loaded(it) else LoadState.Error }
+    map<T?, LoadState<out T>> { if (it != null) LoadState.Loaded(it) else LoadState.Loading }
       .catch { e ->
         logFailure(e, action)
         emit(LoadState.Error)

@@ -81,14 +81,14 @@ class DeckBuilderPresenterTest {
   }
 
   @Test
-  fun aDeckThatIsNotThereIsAnErrorThatCannotBeChanged() {
+  fun aDeckThatIsNotThereClosesTheBuilder() {
     repository.deck.value = null
     repository.contents.value = null
     repository.validations.value = emptyMap()
     testState { state ->
-      assertThat(state.session).isEqualTo(DeckSession.Error)
-      assertThat(state.sections).isEqualTo(LoadState.Error)
-      assertThat(state.isMarkedInvalid).isTrue()
+      assertThat(state.session).isEqualTo(DeckSession.Missing)
+      assertThat(state.sections).isEqualTo(LoadState.Loading)
+      navigator.awaitPop()
 
       state.eventSink(DeckBuilderUiEvent.IncrementCard(abra))
       state.eventSink(DeckBuilderUiEvent.AddCards())
@@ -96,6 +96,7 @@ class DeckBuilderPresenterTest {
 
       assertThat(repository.invocations).isEmpty()
       navigator.expectNoGoToEvents()
+      navigator.expectNoPopEvents()
     }
   }
 
@@ -108,6 +109,7 @@ class DeckBuilderPresenterTest {
     testState(decks = broken) { state ->
       assertThat(state.session).isEqualTo(DeckSession.Error)
       assertThat(state.isMarkedInvalid).isTrue()
+      navigator.expectNoPopEvents()
     }
   }
 
