@@ -8,12 +8,14 @@ import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
@@ -212,6 +214,81 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
       assertThat(api.calls).containsExactly(expansionList)
     }
 
+  /** Of every text whose cost is named, and the demo catalog fits on one page. */
+  @Test
+  fun `in direct mode the cost of the import is that of its requests`() {
+    val oldList = "4 Charmander OBF 26\n1 Pikachu XXX 5"
+    val cases = mapOf(
+      // The list of expansions, and the cards
+      SixtyCards to LookUpCost(2, isMinimum = true),
+      // Japanese cards need no list
+      "2 x sv3_ja 11" to LookUpCost(1),
+      "4 Charmander OBF 26\n2 x sv3_ja 11" to LookUpCost(3, isMinimum = true),
+    )
+    for ((body, cost) in cases) {
+      deckTextTest(CatalogMode.Direct) { text ->
+        assertThat(text.parse(body).lookUpCost).isEqualTo(cost)
+        assertThat(api.calls).isEmpty()
+
+        assertThat(text.lookUp(body).lookUpCost).isNull()
+        assertThat(api.calls.size).isEqualTo(cost.credits)
+        api.calls.clear()
+        assertThat(text.parse(body).lookUpCost).isNull()
+      }
+    }
+    deckTextTest(CatalogMode.Direct) { text ->
+      text.lookUp("4 Charmander OBF 26")
+      passDays(2)
+      api.calls.clear()
+
+      // The old list again, and the card if it turns out to exist
+      assertThat(text.parse(oldList).lookUpCost).isEqualTo(LookUpCost(2))
+      // Every code is in the old list, so that stays as it is
+      assertThat(text.parse("1 Charmeleon OBF 27").lookUpCost).isEqualTo(LookUpCost(1))
+      text.lookUp("1 Charmeleon OBF 27")
+      assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf("sv3-27")))
+    }
+  }
+
+  @Test
+  fun `in direct mode an old list tells how many pages a new one has`() = deckTextTest(CatalogMode.Direct) { text ->
+    val answer = api.onGetExpansions
+    api.onGetExpansions = { call ->
+      answer(call).map { list -> list + List(150) { list.first().copy(id = "other$it", code = "O$it") } }
+    }
+    val unknown = "4 Charmander OBF 26\n1 Pikachu XXX 5"
+    assertThat(text.parse(unknown).lookUpCost).isEqualTo(LookUpCost(2, isMinimum = true))
+    text.lookUp("4 Charmander OBF 26")
+
+    passDays(2)
+
+    // Two pages of expansions and a card
+    assertThat(text.parse(unknown).lookUpCost).isEqualTo(LookUpCost(3))
+  }
+
+  @Test
+  fun `in direct mode without a list a request that failed still costs at least that`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      api.onGetExpansions = { Result.failure(IllegalStateException("offline")) }
+
+      val spec = text.lookUp("4 Charmander OBF 26")
+
+      assertThat(spec.isLookUpFailed).isTrue()
+      assertThat(spec.lookUpCost).isEqualTo(LookUpCost(2, isMinimum = true))
+    }
+
+  @Test
+  fun `in direct mode a request that failed can be repeated for a known cost beside a wrong code`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      api.onGetCards = { Result.failure(IllegalStateException("offline")) }
+
+      val spec = text.lookUp("4 Charmander OBF 26\n1 Pikachu XXX 5")
+
+      assertThat(spec.isLookUpFailed).isTrue()
+      assertThat(spec.canLookUp).isFalse()
+      assertThat(spec.lookUpCost).isEqualTo(LookUpCost(1))
+    }
+
   @Test
   fun `in direct mode an import whose request failed can be tried again`() = deckTextTest(CatalogMode.Direct) { text ->
     val answer = api.onGetCards
@@ -230,7 +307,9 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
   fun `in backend mode there is nothing left to look up`() = deckTextTest { text ->
     assertThat(text.parse("4 Charmander OBF 26\n1 Nobody OBF 999").canLookUp).isFalse()
     api.onGetCards = { Result.failure(IllegalStateException("offline")) }
-    assertThat(text.parse("1 Charmeleon OBF 27").canLookUp).isFalse()
+    val failed = text.parse("1 Charmeleon OBF 27")
+    assertThat(failed.canLookUp).isFalse()
+    assertThat(failed.lookUpCost).isNull()
   }
 
   // endregion

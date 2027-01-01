@@ -23,6 +23,7 @@ import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogNoticeSubject
 import app.deckbox.common.compose.widgets.builder.BuilderSlots
 import app.deckbox.common.compose.widgets.builder.BuilderTipText
 import app.deckbox.common.compose.widgets.builder.SectionBuilder
@@ -158,7 +159,11 @@ private fun BoosterPackBuilder(
           onRetry = { eventSink(RetryValue) },
           onRefresh = { eventSink(RefreshValue) },
           onOpenSettings = onOpenSettings,
-          connectScrydex = { state.catalog.blocked?.let { CatalogNotice(it, onOpenSettings, onRefresh = {}) } },
+          connectScrydex = {
+            state.catalog.blocked?.let {
+              CatalogNotice(it, onOpenSettings, onRefresh = {}, subject = CatalogNoticeSubject.Prices)
+            }
+          },
           modifier = Modifier.padding(horizontal = 16.dp),
         )
       }

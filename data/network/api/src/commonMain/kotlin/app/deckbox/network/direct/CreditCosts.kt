@@ -35,6 +35,9 @@ object CreditCosts {
   /** One request to the usage endpoint. Whether Scrydex charges for it is unverified. */
   const val KEY_CHECK: Int = 1
 
+  /** [cardCount] cards of one game and language, asked for by their ids. */
+  fun cardBatches(cardCount: Int): Int = pages(cardCount) * CARD_BATCH
+
   /** An expansion with [cardCount] cards, loaded or refreshed as a whole. */
   fun expansionCards(cardCount: Int): Int = pages(cardCount) * EXPANSION_CARDS_PAGE
 

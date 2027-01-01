@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatus
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.ui.decks.importer.DeckTextImporter
 import app.deckbox.ui.decks.importer.DeckTextImporterUiState
 import java.io.File
@@ -46,6 +47,35 @@ class DeckTextImporterUiTest {
 
     onNodeWithContentDescription("Import deck").assertExists()
     onAllNodesWithText("For example", substring = true).assertCountEquals(0)
+  }
+
+  @Test
+  fun theImportAndTheRetryNameTheirCost() {
+    val labels = mapOf(
+      null to listOf("Import deck", "Retry"),
+      LookUpCost(1) to listOf("Import deck · about 1 credit", "Retry · about 1 credit"),
+      LookUpCost(2) to listOf("Import deck · about 2 credits", "Retry · about 2 credits"),
+      LookUpCost(1, isMinimum = true) to
+        listOf("Import deck · at least 1 credit", "Retry · at least 1 credit"),
+      LookUpCost(2, isMinimum = true) to
+        listOf("Import deck · at least 2 credits", "Retry · at least 2 credits"),
+    )
+    for ((cost, texts) in labels) {
+      runComposeUiTest {
+        val state = state("4 Charmander OBF 26", isImportEnabled = true)
+          .copy(isLookUpFailed = true, lookUpCost = cost)
+        setContent {
+          DeckBoxTheme { DeckTextImporter(state, Modifier.requiredSize(400.dp, 800.dp).testTag(SCREEN)) }
+        }
+
+        onNodeWithContentDescription(texts[0]).assertIsDisplayed()
+        onNodeWithText(texts[1]).assertIsDisplayed()
+        val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+        val name = "importer-cost-${cost?.credits}-${cost?.isMinimum}"
+        val file = File("build/renders/$name.png").apply { parentFile.mkdirs() }
+        ImageIO.write(image, "png", file)
+      }
+    }
   }
 
   @Test

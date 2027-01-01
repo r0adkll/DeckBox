@@ -93,6 +93,23 @@ class CatalogNoticeTest {
   }
 
   @Test
+  fun inPlaceOfAPriceItSpeaksOfPrices() {
+    val limit = "Prices already downloaded are still shown."
+    val texts = listOf(
+      Triple(CatalogNotice.NotInBuild, true, listOf("Prices are not available in this build.", WorksWithoutIt)),
+      Triple(CatalogNotice.NoKey, true, listOf("Connect Scrydex to see prices.", UsesYourKey)),
+      Triple(CatalogNotice.LimitReached, true, listOf("$limit Raise the limit in Settings, or wait until tomorrow.")),
+      Triple(CatalogNotice.LimitReached, false, listOf("Today's credit limit is reached.", limit)),
+    )
+    for ((notice, hasSettings, lines) in texts) {
+      test(notice, hasSettings = hasSettings, subject = CatalogNoticeSubject.Prices) {
+        for (line in lines) onNodeWithText(line).assertIsDisplayed()
+        onNodeWithText("cards", substring = true, ignoreCase = true).assertDoesNotExist()
+      }
+    }
+  }
+
+  @Test
   fun whatTakesThePlaceOfTheContentIsAnnounced() {
     val titles = mapOf(
       CatalogNotice.NotInBuild to "The card catalog is not available in this build.",
@@ -188,6 +205,7 @@ class CatalogNoticeTest {
     isDark: Boolean = false,
     fontScale: Float = 1f,
     hasSettings: Boolean = true,
+    subject: CatalogNoticeSubject = CatalogNoticeSubject.Cards,
     block: ComposeUiTest.() -> Unit,
   ) = runDesktopComposeUiTest(width = 480, height = 800) {
     setContent {
@@ -202,6 +220,7 @@ class CatalogNoticeTest {
                 notice = notice,
                 onOpenSettings = if (hasSettings) ({ events += "settings" }) else null,
                 onRefresh = { events += "refresh" },
+                subject = subject,
               )
             }
           }
@@ -217,5 +236,8 @@ class CatalogNoticeTest {
 }
 
 private const val SCENE = "scene"
+private const val WorksWithoutIt = "Your decks and collection work without it."
+private const val UsesYourKey =
+  "The desktop app uses your own Scrydex key. Your decks and collection work without one."
 
 private val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)

@@ -22,7 +22,8 @@ interface DeckTextParser {
    *
    * In [CatalogMode.Backend] this makes the requests it needs, so do not call it at every key press. In
    * [CatalogMode.Direct], where they spend the user's credits, it makes none: a line that needs one keeps
-   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it.
+   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it
+   * and [DeckSpec.lookUpCost] what that costs.
    */
   suspend fun parse(game: Game, text: String): DeckSpec
 
@@ -36,12 +37,15 @@ interface DeckTextParser {
  * @param content the parsed result, or failure states if unable to be parsed.
  * @param canLookUp whether [DeckTextParser.lookUp] may find every card that is missing. Only in [CatalogMode.Direct],
  * and not if a card is known not to exist, because then the requests would be spent on a text that cannot be imported.
+ * @param lookUpCost what [DeckTextParser.lookUp] costs the user, which has to be shown before it is called. Only in
+ * [CatalogMode.Direct], and null if it would make no request
  * @param isLookUpFailed whether a request for the text was made and failed, so that [DeckTextParser.lookUp] may find more
  */
 data class DeckSpec(
   val originalText: String = "",
   val content: Content = Content.Empty,
   val canLookUp: Boolean = false,
+  val lookUpCost: LookUpCost? = null,
   val isLookUpFailed: Boolean = false,
 ) {
 
@@ -70,6 +74,15 @@ data class DeckSpec(
     data object Invalid : Content
   }
 }
+
+/**
+ * An estimate, because which cards a line means is not always known before its expansion is.
+ *
+ * @property credits what it costs if every card exists
+ * @property isMinimum whether it can cost more, because the list of expansions has to be fetched and how long that is
+ * is not known. The user has to be told
+ */
+data class LookUpCost(val credits: Int, val isMinimum: Boolean = false)
 
 /**
  * The parsed spec for each line in a deck list that details the card information

@@ -60,8 +60,8 @@ Status:
 
 - **Accepted as built:** this document was silent, and the built behaviour is now the design. Where the text below says nothing on a point, the table is the specification.
 - **Departure, accepted as built:** the code contradicted this document, whose text is corrected below.
-- **Changed:** the built behaviour was not accepted. The text below states the decided behaviour, and the code does not conform yet.
-- **Follow-up accepted:** accepted 2027-01-01, not built. The row describes what is built now, and the note what was decided.
+- **Changed:** the built behaviour was not accepted. The text below states the decided behaviour, and the code does not conform until the row names the pull request that built it.
+- **Follow-up accepted:** accepted 2027-01-01, and not built until the row names the pull request that did. The row describes what was built at the time, and the note what was decided.
 
 | # | Where | This document | Built | Why | Status |
 |---|---|---|---|---|---|
@@ -75,16 +75,16 @@ Status:
 | A8 | Appendix E, "Key removed, item not deleted" | Silent on how long the text stays | In the phone layout it is lost when the user leaves the page (PR #604) | It is kept with the page and nowhere else | Accepted as built (round 18) |
 | A9 | Section 8; figure 3, panel F | The offer is shown above a stored expansion, search or expansion list | **Browse and picker:** above the cards, below the tip. **Expansions:** below the Favorites row; 1 credit per 100 expansions. **Expansion:** above the progress bar; 1 credit per 100 cards, which is right for all its pages together, although they are fetched as the user scrolls (`refreshOffer` in `CatalogStatus.kt`, `ExpansionsContent`, PR #623). A search is A15 | The figure gives no exact place | Accepted as built |
 | A10 | Appendix E, "Stored data past its window" | Silent on a refresh that is running | "Refreshing…" with a spinner, in place of the button (`CatalogNotice`, PR #623) | Nothing would show that the tap did anything | Accepted as built |
-| A11 | Section 8; design 0002, "Direct mode" | Silent on what happens to a screen when a block ends. Design 0002: a credit is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost | The screen tries again by itself (`OnCatalogUnblocked`, PR #623; `CardPricesPresenter`). On Browse, in the picker and on an expansion that repeats **any** load that failed, also a refresh of cards that are stored. Card detail fetches prices that are not stored. A block also ends when the day's count starts again at midnight, so a blocked screen that was left open could spend a credit with nobody there | The reason for the failure is gone, for example because a key was saved. The cost was not thought through | **Changed**, code to follow in [#629](https://github.com/r0adkll/DeckBox/issues/629) ([note](#amendment-4-a11)) |
+| A11 | Section 8; design 0002, "Direct mode" | Silent on what happens to a screen when a block ends. Design 0002: a credit is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost | The screen tries again by itself (`OnCatalogUnblocked`, PR #623; `CardPricesPresenter`). On Browse, in the picker and on an expansion that repeats **any** load that failed, also a refresh of cards that are stored. Card detail fetches prices that are not stored. A block also ends when the day's count starts again at midnight, so a blocked screen that was left open could spend a credit with nobody there | The reason for the failure is gone, for example because a key was saved. The cost was not thought through | **Changed**, built in [#637](https://github.com/r0adkll/DeckBox/pull/637) ([note](#amendment-4-a11)) |
 | A12 | Section 8 | The states are for Browse, Expansions, expansion detail and prices | Also on card detail for a card that is not stored, and in the deck text importer, above the text (PR #624) | They cannot ask the catalog either | Accepted as built |
 | A13 | Design 0006, section 2, "The tip" | "Browse shows a one-time tip" | Not in the card picker. On Browse it scrolls away with the cards, and is not drawn while the first page loads (`BrowsePresenter`, `BrowseUi`, PR #619) | Its button would lead out of building a deck | Accepted as built |
-| A14 | Appendix E, "Catalog states" | "Connect Scrydex to browse cards." and "Cards already downloaded are still shown." | The same texts where the notice stands in for a price card or a deck's value. The limit notice and A3's "The card catalog is not available in this build." stand in for a value too (`CatalogNotice`, PRs #624 and #625) | This document gives no others, but they speak of browsing cards, and there the user looks at a price | **Follow-up accepted**, not built: [#636](https://github.com/r0adkll/DeckBox/issues/636) ([note](#amendment-4-a14)) |
-| A15 | Section 4, "The daily limit"; section 8 | "Everything already downloaded stays usable." Silent on what a refresh of several pages discards | Fetching the first page of a list deletes its other stored pages (`CardListingFetcher.fetch`). **Search, and an expansion with a filter on:** "Refresh · 1 credit" on a result of 3 pages drops pages 2 and 3, and scrolling to them costs 1 credit each, which nothing says. **Expansion:** the stated total is right, but if the limit or a failure comes midway, the later cards are no longer listed | Pages of two different fetches may not fit together | **Changed**, code to follow in [#629](https://github.com/r0adkll/DeckBox/issues/629) ([note](#amendment-4-a15)) |
-| A16 | Section 8, "The three catalog states" | Silent on a refresh that fails. Design 0004 makes that silent for prices only | When a refresh of stored cards or expansions fails, the offer comes back and nothing says why. Only where the list of cards is cut short does an error follow the last card (`laterPageError` in `CatalogStatus.kt`, `ExpansionsPresenter`, PR #623) | The stored data stays, with its date. But the user asked, and a failed request may have cost a credit | **Follow-up accepted**, not built: [#629](https://github.com/r0adkll/DeckBox/issues/629) ([note](#amendment-4-a16)) |
+| A14 | Appendix E, "Catalog states" | "Connect Scrydex to browse cards." and "Cards already downloaded are still shown." | The same texts where the notice stands in for a price card or a deck's value. The limit notice and A3's "The card catalog is not available in this build." stand in for a value too (`CatalogNotice`, PRs #624 and #625) | This document gives no others, but they speak of browsing cards, and there the user looks at a price | **Follow-up accepted**, built in [#639](https://github.com/r0adkll/DeckBox/pull/639) ([note](#amendment-4-a14)) |
+| A15 | Section 4, "The daily limit"; section 8 | "Everything already downloaded stays usable." Silent on what a refresh of several pages discards | Fetching the first page of a list deletes its other stored pages (`CardListingFetcher.fetch`). **Search, and an expansion with a filter on:** "Refresh · 1 credit" on a result of 3 pages drops pages 2 and 3, and scrolling to them costs 1 credit each, which nothing says. **Expansion:** the stated total is right, but if the limit or a failure comes midway, the later cards are no longer listed | Pages of two different fetches may not fit together | **Changed**, built in [#638](https://github.com/r0adkll/DeckBox/pull/638) ([note](#amendment-4-a15)) |
+| A16 | Section 8, "The three catalog states" | Silent on a refresh that fails. Design 0004 makes that silent for prices only | When a refresh of stored cards or expansions fails, the offer comes back and nothing says why. Only where the list of cards is cut short does an error follow the last card (`laterPageError` in `CatalogStatus.kt`, `ExpansionsPresenter`, PR #623) | The stored data stays, with its date. But the user asked, and a failed request may have cost a credit | **Follow-up accepted**, built in [#638](https://github.com/r0adkll/DeckBox/pull/638) ([note](#amendment-4-a16)) |
 
 A4 to A8 were decided in round 18 (PR #604).
 
-Items that point to [#629](https://github.com/r0adkll/DeckBox/issues/629) can spend Scrydex credits in a way the designs do not allow or do not say, or hide that a request failed. None of them can happen yet, because no build links a direct client. #629 blocks the one that will (#431). The table describes them as built, and the notes say what was decided.
+A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629), and A14 from [#636](https://github.com/r0adkll/DeckBox/issues/636). All four are built ([#637](https://github.com/r0adkll/DeckBox/pull/637), [#638](https://github.com/r0adkll/DeckBox/pull/638), [#639](https://github.com/r0adkll/DeckBox/pull/639)). As first built, the items of #629 could spend Scrydex credits in a way the designs do not allow or do not say, or hide that a request failed. None of them could happen, because no build links a direct client yet. #629 blocks the one that will (#431). The table describes them as built, and the notes say what was decided.
 
 <a id="amendment-4-a1"></a>**A1. Notices without a button.** This applies only until #496 lets Settings list the page.
 
@@ -102,6 +102,11 @@ Items that point to [#629](https://github.com/r0adkll/DeckBox/issues/629) can sp
 |---|---|---|
 | **1. Keep the old pages until each is replaced (preferred)** | As stated on the button | Cards can appear twice or be missing where the two fetches meet |
 | 2. Keep dropping them, and state the full cost | 1 credit per stored page, for example "Refresh · 3 credits" | A limit or a failure midway still shortens the list |
+
+**Decided by the implementation, not yet seen by the maintainer** ([#638](https://github.com/r0adkll/DeckBox/pull/638)). Option 1 is built, with two things that the option does not say:
+
+- **A refresh of a search fetches every stored page that is out of date, and its button counts all stored pages**, for example "Refresh · 3 credits". With only the first page fetched, the others would stay out of date and the offer would never go away.
+- **The button of an expansion can say more than is spent.** It keeps the number of A9, 1 credit per 100 cards of the whole expansion, but only stored pages are fetched. Any refresh that is continued after a failure also spends less than its button says, because the pages that were already replaced are not fetched again.
 
 <a id="amendment-4-a16"></a>**A16. A refresh that failed.** Decided: one line with the offer, such as "Could not refresh. Try again later.", for cards and expansions.
 
@@ -317,7 +322,7 @@ interface DirectModeUsage {
 - The default is 150 a day, which is roughly Scrydex's smallest plan spread over a month. The user can change it or remove it.
 - Builds that do not link `:data:network:direct` bind a `NoDirectModeUsage` object that does nothing, declared beside the interface *(amendment 2, A2)*.
 - The count is kept locally, per calendar day in the device's time zone. It is an estimate of Scrydex's own figure, and the pane says so.
-- When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane if Settings lists it *(amendment 4, A1)*, and refresh buttons are disabled. Everything already downloaded stays usable. So a refresh of a list keeps its old pages until each is replaced, or its button states the cost of all of them *(amendment 4, A15)*. The code does not do that yet ([#629](https://github.com/r0adkll/DeckBox/issues/629)).
+- When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane if Settings lists it *(amendment 4, A1)*, and refresh buttons are disabled. Everything already downloaded stays usable. So a refresh of a list keeps its old pages until each is replaced, or its button states the cost of all of them *(amendment 4, A15)*. Built in [#638](https://github.com/r0adkll/DeckBox/pull/638).
 - The key check counts against it.
 
 **What the pane says.** Design 0002 requires two things in plain words.
@@ -424,7 +429,7 @@ data class SettingsScreen(val page: Page = Page.Root) : BaseScreen(name = "Setti
 
 **The three catalog states** on desktop (figure 3, panels D to F) are one shared composable in `:common:compose`, used by Browse, Expansions and expansion detail: no key, daily limit reached, and the refresh offer above stored data. Design 0004's price card and value summary carry their own refresh buttons, and use the no-key state where no prices are stored.
 
-**When a block ends** *(amendment 4, A11)*, in backend mode the screen tries again by itself. In direct mode it does so only after the user has saved a key or raised the limit, never when the day's count starts again, and it never repeats a refresh. The code does not make that difference yet ([#629](https://github.com/r0adkll/DeckBox/issues/629)).
+**When a block ends** *(amendment 4, A11)*, in backend mode the screen tries again by itself. In direct mode it does so only after the user has saved a key or raised the limit, never when the day's count starts again, and it never repeats a refresh. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637).
 
 **Platform differences** (dynamic colour on Android only, the Scrydex pane on desktop only, how links open) are passed to the presenter as a small `SettingsCapabilities` value; the table is in [Appendix I](#appendix-i-platform-differences-strings-and-tests).
 
@@ -812,12 +817,12 @@ The figures are replaced with measured ones after the verification spike (#425).
 | Daily limit reached | **Today's credit limit is reached.** Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow. *Open settings* |
 | Stored data past its window | Downloaded {date}. *Refresh · {n} credits* |
 | A refresh of it is running *(amendment 4, A10)* | Downloaded {date}. Refreshing… |
-| A refresh of it failed *(amendment 4, A16; not built, [#629](https://github.com/r0adkll/DeckBox/issues/629))* | Could not refresh. Try again later. |
+| A refresh of it failed *(amendment 4, A16; built in [#638](https://github.com/r0adkll/DeckBox/pull/638))* | Could not refresh. Try again later. |
 | No catalog in this build *(amendment 4, A3)* | **The card catalog is not available in this build.** Your decks and collection work without it. |
 
 *Open settings*, and the sentence about Settings, are left out where Settings does not list the Scrydex page *(amendment 4, A1)*.
 
-**The same states in place of a price card or a deck's value** *(amendment 4, A14; not built, [#636](https://github.com/r0adkll/DeckBox/issues/636))*
+**The same states in place of a price card or a deck's value** *(amendment 4, A14; built in [#639](https://github.com/r0adkll/DeckBox/pull/639))*
 
 | State | Text |
 |---|---|

@@ -48,12 +48,19 @@ import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
 import app.deckbox.common.compose.widgets.CatalogError
 import app.deckbox.core.di.UiScope
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.fab_action_import
+import deckbox.features.decks.ui.generated.resources.import_about_cost
 import deckbox.features.decks.ui.generated.resources.import_error_message
+import deckbox.features.decks.ui.generated.resources.import_minimum_cost
+import deckbox.features.decks.ui.generated.resources.import_retry_about_cost
+import deckbox.features.decks.ui.generated.resources.import_retry_minimum_cost
 import deckbox.features.decks.ui.generated.resources.import_text_title
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val LimitlessTcgUrl = "https://limitlesstcg.com"
@@ -106,10 +113,12 @@ fun DeckTextImporter(
     },
     floatingActionButton = {
       AnimatedVisibility(state.isImportEnabled) {
+        val label = state.lookUpCost?.label(Res.plurals.import_about_cost, Res.plurals.import_minimum_cost)
+          ?: stringResource(Res.string.fab_action_import)
         ExtendedFloatingActionButton(
-          text = { Text(stringResource(Res.string.fab_action_import)) },
+          text = { Text(label) },
           // Described here, because the button hides its text from screen readers
-          icon = { Icon(Icons.Rounded.Import, contentDescription = stringResource(Res.string.fab_action_import)) },
+          icon = { Icon(Icons.Rounded.Import, contentDescription = label) },
           onClick = { eventSink(DeckTextImporterUiEvent.Import) },
         )
       }
@@ -133,6 +142,8 @@ fun DeckTextImporter(
             onRetry = { eventSink(DeckTextImporterUiEvent.RetryLookUp) },
             onOpenSettings = { eventSink(DeckTextImporterUiEvent.OpenDirectModeSettings) },
             modifier = Modifier.padding(bottom = 16.dp),
+            retryText = state.lookUpCost
+              ?.label(Res.plurals.import_retry_about_cost, Res.plurals.import_retry_minimum_cost),
           )
         }
       }
@@ -215,3 +226,8 @@ fun DeckTextImporter(
     }
   }
 }
+
+/** A button never promises less than is spent without saying so. */
+@Composable
+private fun LookUpCost.label(about: PluralStringResource, atLeast: PluralStringResource): String =
+  pluralStringResource(if (isMinimum) atLeast else about, credits, credits)

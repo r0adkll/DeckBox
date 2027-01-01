@@ -31,11 +31,15 @@ import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.catalog_downloaded
 import deckbox.common.compose.generated.resources.catalog_limit_message
 import deckbox.common.compose.generated.resources.catalog_limit_message_no_settings
+import deckbox.common.compose.generated.resources.catalog_limit_message_no_settings_prices
+import deckbox.common.compose.generated.resources.catalog_limit_message_prices
 import deckbox.common.compose.generated.resources.catalog_limit_title
 import deckbox.common.compose.generated.resources.catalog_no_key_message
 import deckbox.common.compose.generated.resources.catalog_no_key_title
+import deckbox.common.compose.generated.resources.catalog_no_key_title_prices
 import deckbox.common.compose.generated.resources.catalog_not_in_build_message
 import deckbox.common.compose.generated.resources.catalog_not_in_build_title
+import deckbox.common.compose.generated.resources.catalog_not_in_build_title_prices
 import deckbox.common.compose.generated.resources.catalog_open_settings
 import deckbox.common.compose.generated.resources.catalog_refresh
 import deckbox.common.compose.generated.resources.catalog_refresh_failed
@@ -54,7 +58,7 @@ sealed interface CatalogNotice {
   /** Nothing can be fetched, for a reason that trying again does not change. Takes the place of what is not stored. */
   sealed interface Blocked : CatalogNotice
 
-  /** This build has no catalog. In no design yet, so its wording is provisional. */
+  /** This build has no catalog. */
   data object NotInBuild : Blocked
 
   /** There is no Scrydex key, or the stored one cannot be read. Takes the place of the content, also of prices. */
@@ -80,11 +84,15 @@ sealed interface CatalogNotice {
   ) : CatalogNotice
 }
 
+/** What a [CatalogNotice] stands in for, which its text names. */
+enum class CatalogNoticeSubject { Cards, Prices }
+
 /**
  * Draws [notice] as wide as it is allowed to be and as high as it needs.
  *
  * @param onOpenSettings opens the Scrydex page of settings. Null where settings does not list it, and then there is no
  * button, and nothing tells the user to go there
+ * @param subject [CatalogNoticeSubject.Prices] in place of a price or a value. Only for a [CatalogNotice.Blocked]
  */
 @Composable
 fun CatalogNotice(
@@ -92,17 +100,23 @@ fun CatalogNotice(
   onOpenSettings: (() -> Unit)?,
   onRefresh: () -> Unit,
   modifier: Modifier = Modifier,
+  subject: CatalogNoticeSubject = CatalogNoticeSubject.Cards,
 ) {
+  val isOfPrices = subject == CatalogNoticeSubject.Prices
   val openSettings = @Composable { Text(stringResource(Res.string.catalog_open_settings)) }
   when (notice) {
     CatalogNotice.NotInBuild -> Message(
-      title = stringResource(Res.string.catalog_not_in_build_title),
+      title = stringResource(
+        if (isOfPrices) Res.string.catalog_not_in_build_title_prices else Res.string.catalog_not_in_build_title,
+      ),
       message = stringResource(Res.string.catalog_not_in_build_message),
       action = null,
       modifier = modifier,
     )
     CatalogNotice.NoKey -> Message(
-      title = stringResource(Res.string.catalog_no_key_title),
+      title = stringResource(
+        if (isOfPrices) Res.string.catalog_no_key_title_prices else Res.string.catalog_no_key_title,
+      ),
       message = stringResource(Res.string.catalog_no_key_message),
       action = onOpenSettings?.let { { Button(onClick = it) { openSettings() } } },
       modifier = modifier,
@@ -110,10 +124,11 @@ fun CatalogNotice(
     CatalogNotice.LimitReached -> Message(
       title = stringResource(Res.string.catalog_limit_title),
       message = stringResource(
-        if (onOpenSettings == null) {
-          Res.string.catalog_limit_message_no_settings
-        } else {
-          Res.string.catalog_limit_message
+        when {
+          onOpenSettings == null && isOfPrices -> Res.string.catalog_limit_message_no_settings_prices
+          onOpenSettings == null -> Res.string.catalog_limit_message_no_settings
+          isOfPrices -> Res.string.catalog_limit_message_prices
+          else -> Res.string.catalog_limit_message
         },
       ),
       action = onOpenSettings?.let { { OutlinedButton(onClick = it, colors = actionColors()) { openSettings() } } },
