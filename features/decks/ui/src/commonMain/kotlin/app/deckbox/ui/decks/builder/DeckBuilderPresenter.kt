@@ -23,13 +23,14 @@ import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.OldModelGame
 import app.deckbox.core.model.SuperType
 import app.deckbox.core.model.Type
 import app.deckbox.core.model.energyTypeFromCardName
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.OldModelGame
+import app.deckbox.features.cards.api.screen.pickerId
 import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
@@ -253,7 +254,7 @@ class DeckBuilderPresenter(
   private fun onEvent(deckId: String, event: DeckBuilderUiEvent) {
     when (event) {
       NavigateBack -> navigator.pop()
-      is AddCards -> navigator.goTo(BrowseScreen(OldModelGame, deckId = deckId, superType = event.superType))
+      is AddCards -> navigator.goTo(BrowseScreen(OldModelGame, deckId = deckId, pickerId = event.superType?.pickerId))
       is CardClick -> navigator.goTo(
         CardDetailPagerScreen(
           pagedCards = CardDetailPagerScreen.PagedCards.AsDeck(

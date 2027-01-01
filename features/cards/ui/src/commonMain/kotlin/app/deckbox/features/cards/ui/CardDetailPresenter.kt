@@ -33,6 +33,7 @@ import deckbox.features.cards.ui.generated.resources.Res
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack_no_name
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck
+import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck_no_name
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -150,14 +151,17 @@ class CardDetailPresenter(
         is CardDetailUiEvent.AddToDeck -> {
           deckBuilderRepository.incrementCard(event.deck.id, cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
-            stringResource(Res.string.card_detail_added_to_deck, event.deck.name)
+            event.deck.name?.takeIf { it.isNotBlank() }
+              ?.let { name -> stringResource(Res.string.card_detail_added_to_deck, name) }
+              ?: stringResource(Res.string.card_detail_added_to_deck_no_name)
           }
         }
 
         is CardDetailUiEvent.AddToBoosterPack -> {
           boosterPackRepository.incrementCard(event.boosterPack.id, cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
-            event.boosterPack.name?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
+            event.boosterPack.name?.takeIf { it.isNotBlank() }
+              ?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
               ?: stringResource(Res.string.card_detail_added_to_booster_pack_no_name)
           }
         }

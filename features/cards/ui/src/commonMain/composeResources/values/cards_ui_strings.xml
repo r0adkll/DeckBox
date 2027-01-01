@@ -29,6 +29,7 @@
   <string name="evolves_to_error_label">Uh-oh! Unable to load cards that this evolves to</string>
   <string name="evolves_to_empty_label">No cards found that this one evolves to</string>
   <string name="card_detail_added_to_deck">Added to "%1$s"</string>
+  <string name="card_detail_added_to_deck_no_name">Added to deck</string>
   <string name="card_detail_added_to_booster_pack">Added to "%1$s"</string>
   <string name="card_detail_added_to_booster_pack_no_name">Added to booster pack</string>
 </resources>

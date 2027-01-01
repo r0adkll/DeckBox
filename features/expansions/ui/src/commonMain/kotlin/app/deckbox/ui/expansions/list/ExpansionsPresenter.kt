@@ -13,11 +13,11 @@ import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Collection
 import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.collected
-import app.deckbox.core.model.key
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.screen.key
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.features.settings.api.DisplaySettings
 import com.slack.circuit.codegen.annotations.CircuitInject

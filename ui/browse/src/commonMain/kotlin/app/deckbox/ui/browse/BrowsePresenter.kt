@@ -17,6 +17,7 @@ import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.paging.CardPagingSourceFactory
 import app.deckbox.features.cards.api.paging.CardRemoteMediatorFactory
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.superTypeOfPicker
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.ui.filter.BrowseFilterPresenter
@@ -67,7 +68,7 @@ class BrowsePresenter(
     }
 
     val initialFilter = remember {
-      screen.superType?.let {
+      screen.pickerId?.let(::superTypeOfPicker)?.let {
         SearchFilter(superTypes = setOf(it))
       } ?: SearchFilter()
     }

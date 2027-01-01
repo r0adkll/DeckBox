@@ -34,6 +34,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The new user database is opened and tidied in the background each time the app starts. The app still keeps its decks and collection in the old one.
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
+- A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
 
 ### Changed
 

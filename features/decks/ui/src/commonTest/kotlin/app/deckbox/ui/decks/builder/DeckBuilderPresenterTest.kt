@@ -3,6 +3,7 @@ package app.deckbox.ui.decks.builder
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip
 import app.deckbox.common.screens.BoosterPackBuilderScreen
+import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.fixtures.testCard
@@ -13,7 +14,6 @@ import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Evolution
 import app.deckbox.core.model.SuperType
@@ -45,7 +45,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeckBuilderPresenterTest {
@@ -297,7 +296,7 @@ class DeckBuilderPresenterTest {
   @Test
   fun addCardsBrowsesForTheDeck() = testEvent(DeckBuilderUiEvent.AddCards(SuperType.TRAINER)) {
     assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", superType = SuperType.TRAINER))
+      .isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", pickerId = "trainer"))
   }
 
   @Test
@@ -376,9 +375,8 @@ class DeckBuilderPresenterTest {
 
   @Test
   fun addBoosterPackUpdatesTheDeck() {
-    val timestamp = LocalDateTime(2024, 1, 1, 0, 0)
     testMutation(
-      DeckBuilderUiEvent.AddBoosterPack(BoosterPack(id = "pack", createdAt = timestamp, updatedAt = timestamp)),
+      DeckBuilderUiEvent.AddBoosterPack(BoosterPackPickerScreen.Response.Pack("pack", "Pack")),
       Invocation.AddBoosterPack("deck", "pack"),
     )
   }

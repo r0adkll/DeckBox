@@ -47,7 +47,10 @@ kotlin {
 
     jvmTest {
       dependencies {
+        implementation(projects.common.test)
         implementation(libs.bundles.test.common)
+        implementation(compose.desktop.currentOs)
+        implementation(libs.compose.ui.test)
       }
     }
 

@@ -118,7 +118,7 @@ class BrowsePresenterTest {
 
   @Test
   fun startsFilteredByTheSuperTypeOfTheScreen() =
-    testState(BrowseScreen(Game.Pokemon, superType = SuperType.TRAINER)) { state ->
+    testState(BrowseScreen(Game.Pokemon, pickerId = "trainer")) { state ->
       assertThat(state.filterUiState.filter).isEqualTo(trainers)
       assertThat(remoteMediatorFactory.queries).containsExactly(defaultQuery.copy(filter = trainers))
     }
@@ -210,7 +210,7 @@ class BrowsePresenterTest {
 
   @Test
   fun currentBehaviour_blankSearchWithAFilterSearchesForAWildcard() = runTest {
-    presenter(BrowseScreen(Game.Pokemon, superType = SuperType.TRAINER)).test {
+    presenter(BrowseScreen(Game.Pokemon, pickerId = "trainer")).test {
       awaitSettledItem(this@runTest).eventSink(BrowseUiEvent.SearchUpdated(""))
       awaitSettledItem(this@runTest)
 

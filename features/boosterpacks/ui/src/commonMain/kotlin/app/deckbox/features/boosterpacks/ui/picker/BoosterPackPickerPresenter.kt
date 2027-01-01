@@ -42,7 +42,9 @@ class BoosterPackPickerPresenter(
       when (event) {
         BoosterPackPickerUiEvent.Close -> navigator.pop()
         BoosterPackPickerUiEvent.NewPackClick -> navigator.overlayResult(Response.NewPack)
-        is BoosterPackPickerUiEvent.BoosterPackClick -> navigator.overlayResult(Response.Pack(event.boosterPack))
+        is BoosterPackPickerUiEvent.BoosterPackClick -> navigator.overlayResult(
+          Response.Pack(event.boosterPack.id, event.boosterPack.name),
+        )
       }
     }
   }
