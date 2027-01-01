@@ -30,7 +30,7 @@
 
 ## Amendment 3 (2026-12-31): a stored key that cannot be read
 
-**Proposed, awaiting maintainer approval.** Appendix E has a status for a stored key that cannot be read, and #501 must show it, but neither `ScrydexKeyState` nor `SecretStore` can report it. Appendix C also sends a denied Keychain read to the this-run-only store, whose message ("Your key is kept until you quit") is wrong when there is no key in hand. The text below is corrected in place and marked "amendment 3".
+**Accepted by the maintainer on 2026-12-31** (PR #601, round 17). Appendix E has a status for a stored key that cannot be read, and #501 must show it, but neither `ScrydexKeyState` nor `SecretStore` can report it. Appendix C also sends a denied Keychain read to the this-run-only store, whose message ("Your key is kept until you quit") is wrong when there is no key in hand. The text below is corrected in place and marked "amendment 3".
 
 | # | Where | Change |
 |---|---|---|
@@ -41,16 +41,16 @@
 | A5 | Appendix E | Texts for a read that can be tried again and for a failed removal. The this-run-only text no longer says that the computer has no credential store, since the store may only have refused. |
 | A6 | Section 5 | Catalog and price surfaces treat the state as no key. Design 0004 gets a pointer. |
 
-**Decisions for the maintainer.** The text below follows each recommendation.
+**Maintainer decisions** (2026-12-31, round 17)
 
-| # | Question | Recommended | Alternative |
-|---|---|---|---|
-| D1 | Where does the state belong? | Its own `ScrydexKeyState` case. `KeyCheck` is what Scrydex said about a key; here nothing was asked. Code that sees `Saved` may also assume there is a key to send. | A `KeyCheck` case under `Saved`. Every reader of `Saved` must then look inside `check` before it offers a request. |
-| D2 | After a failed read, where does a new key go? | To the system's store, and to memory only if that fails. One refused prompt then does not cost the user a key entry on every launch. On macOS the old item is deleted first, because overwriting it may keep what made it unreadable. | Straight to memory for the rest of the run on macOS and Linux, as Appendix C said. |
-| D3 | What does the pane say when reading again could work, as after a refused prompt or with a locked keyring? | Its own text, which offers *Try again* first, because the key may be fine. Where trying again cannot help, the existing text stays. The other texts marked "proposed wording" in Appendix E are part of this decision. | The existing text everywhere. It tells the user to replace a key that may be fine. |
-| D4 | What do prices and catalog screens show? | The same as with no key (`RefreshOffer.NoKey`, "Connect Scrydex"). *Open settings* leads to the pane, which explains. | A case and a text of their own on each surface. |
+| # | Point | Decision |
+|---|---|---|
+| D1 | Where the state belongs | Its own `ScrydexKeyState` case, rather than a `KeyCheck` case under `Saved`. `KeyCheck` is what Scrydex said about a key; here nothing was asked, and there is no key to send. |
+| D2 | Where a new key goes after a failed read | To the system's store, and to memory only if that fails. One refused prompt then does not cost the user a key entry on every launch. On macOS the old item is deleted first, because overwriting it may keep what made it unreadable. |
+| D3 | The pane's texts | The three texts marked "amendment 3" in Appendix E. When reading again could work, the text offers *Try again* first, because the key may be fine. |
+| D4 | What prices and catalog screens show | The same as with no key (`RefreshOffer.NoKey`, "Connect Scrydex"). *Open settings* leads to the pane, which explains. |
 
-**Follow-up if accepted.** #496 builds A1 to A4 and the tests, and #501 builds A5, *Try again* and the failed removal. #497 and #499 drop the fallback inside the store, #497 also replaces `SecItemUpdate` with delete and add, #499 takes the `secret-tool` rules, and #498 takes the new manual checks. #493 follows the pointer in design 0004.
+**Follow-up.** #496 builds A1 to A4 and the tests, and #501 builds A5, *Try again* and the failed removal. #497 and #499 drop the fallback inside the store, #497 also replaces `SecItemUpdate` with delete and add, #499 takes the `secret-tool` rules, and #498 takes the new manual checks. #493 follows the pointer in design 0004.
 
 ## Changes in this revision
 
@@ -742,10 +742,10 @@ The figures are replaced with measured ones after the verification spike (#425).
 | Not accepted | Scrydex did not accept this key. Check the team ID and API key and try again. The key you saved is still stored. |
 | Credit cap reached | Your Scrydex credit cap has been reached. Scrydex will not answer requests until your billing cycle resets or you raise the cap. |
 | Failed | Could not reach Scrydex. Your key is saved and has not been checked. |
-| This run only *(amendment 3, A5; proposed wording)* | DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again. |
+| This run only *(amendment 3, A5)* | DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again. |
 | Stored key unreadable, trying again cannot help | The stored key could not be read on this computer. Replace it or remove it. |
-| Stored key unreadable, trying again may help *(amendment 3, A5; proposed wording)* | DeckBox could not read your key from {store}. Try again and allow access if your computer asks. You can also replace or remove the key. *Try again* |
-| Key removed, item not deleted *(amendment 3, A5; proposed wording)* | DeckBox no longer uses your key, but could not delete it from {store}. You can delete it there yourself. |
+| Stored key unreadable, trying again may help *(amendment 3, A5)* | DeckBox could not read your key from {store}. Try again and allow access if your computer asks. You can also replace or remove the key. *Try again* |
+| Key removed, item not deleted *(amendment 3, A5)* | DeckBox no longer uses your key, but could not delete it from {store}. You can delete it there yourself. |
 
 {store} is "the macOS Keychain", "your keyring", or on Windows "the file {path}" *(amendment 3)*. Figure 3, panel B still shows the earlier this-run-only text.
 

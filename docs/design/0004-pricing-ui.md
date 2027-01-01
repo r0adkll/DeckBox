@@ -41,7 +41,7 @@
 
 #493 builds A2 and A3, including the count in `:core` and in `observeValue`. A1 is merged.
 
-**Erratum** (proposed with design 0005's amendment 3; no change to this design)
+**Erratum** (2026-12-31, with design 0005's amendment 3, PR #601; no change of design)
 
 | # | Where | Correction |
 |---|---|---|
