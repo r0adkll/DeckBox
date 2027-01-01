@@ -265,7 +265,14 @@ class CardDetailPresenter(
 /** The variants of [card] in its order, whether owned or not, then those owned that it does not have. */
 private fun variantCounts(card: Card?, collected: List<CollectedVariant>): List<VariantCount> {
   val offered = card?.variants.orEmpty().map { it.name }
-  val counts = collected.associate { it.name to it.count }
-  return offered.map { VariantCount(it, counts[it] ?: 0, isOffered = true) } +
-    (counts - offered.toSet()).map { (name, count) -> VariantCount(name, count, isOffered = false) }
+  val byName = collected.associateBy { it.name }
+  return (offered + byName.keys).distinct().map { name ->
+    val entries = byName[name]?.entries.orEmpty()
+    VariantCount(
+      name = name,
+      count = entries.sumOf { it.count },
+      plainCount = entries.filter { it.identity.condition == null && it.identity.grade == null }.sumOf { it.count },
+      isOffered = name in offered,
+    )
+  }
 }

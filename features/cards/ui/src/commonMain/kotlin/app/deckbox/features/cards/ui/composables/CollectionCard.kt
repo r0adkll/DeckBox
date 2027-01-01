@@ -62,6 +62,7 @@ internal fun CollectionCard(
             onIncrementClick = { onIncrementClick(variant.name) },
             onDecrementClick = { onDecrementClick(variant.name) },
             isIncrementEnabled = variant.isOffered,
+            canDecrement = variant.plainCount > 0,
           )
         }
       }

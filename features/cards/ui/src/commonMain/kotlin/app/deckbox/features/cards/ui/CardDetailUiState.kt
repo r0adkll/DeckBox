@@ -45,12 +45,15 @@ data class DeckState(
  * How many copies of a variant the user owns.
  *
  * @property name the upstream variant name
+ * @property count every copy, whatever its condition or grade
+ * @property plainCount the copies with no condition and no grade, which are the only ones this screen removes
  * @property isOffered whether copies can be added. False for a variant that the card no longer has
  */
 @Immutable
 data class VariantCount(
   val name: String,
   val count: Int,
+  val plainCount: Int,
   val isOffered: Boolean,
 )
 

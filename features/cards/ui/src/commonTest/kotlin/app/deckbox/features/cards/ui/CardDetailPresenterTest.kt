@@ -260,9 +260,26 @@ class CardDetailPresenterTest {
 
     testSettled { state ->
       assertThat(state.collection).containsExactly(
-        VariantCount("holofoil", 0, isOffered = true),
-        VariantCount("normal", 2, isOffered = true),
-        VariantCount("shadowless", 1, isOffered = false),
+        VariantCount("holofoil", 0, plainCount = 0, isOffered = true),
+        VariantCount("normal", 2, plainCount = 2, isOffered = true),
+        VariantCount("shadowless", 1, plainCount = 1, isOffered = false),
+      )
+    }
+  }
+
+  @Test
+  fun countsGradedCopiesButDoesNotOfferToRemoveThem() {
+    val time = Instant.fromEpochSeconds(0)
+    val graded = CollectionEntry.Identity(key, "normal", gradeCompany = "PSA", grade = "10")
+    val plain = owned("normal", 2)
+    collection.variants.value = mapOf(
+      key to listOf(plain.copy(entries = plain.entries + CollectionEntry("graded", graded, 1, time, time))),
+    )
+
+    testSettled { state ->
+      assertThat(state.collection).containsExactly(
+        VariantCount("holofoil", 0, plainCount = 0, isOffered = true),
+        VariantCount("normal", 3, plainCount = 2, isOffered = true),
       )
     }
   }
@@ -272,7 +289,7 @@ class CardDetailPresenterTest {
     collection.variants.value = mapOf(key to listOf(owned("normal", 2)))
 
     testSettled(card = null) { state ->
-      assertThat(state.collection).containsExactly(VariantCount("normal", 2, isOffered = false))
+      assertThat(state.collection).containsExactly(VariantCount("normal", 2, plainCount = 2, isOffered = false))
     }
   }
 
