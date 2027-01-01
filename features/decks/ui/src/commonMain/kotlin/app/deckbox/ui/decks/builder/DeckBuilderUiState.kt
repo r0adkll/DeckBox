@@ -9,7 +9,6 @@ import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOA
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.DeckSection
-import app.deckbox.games.api.Validation
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.collections.immutable.ImmutableList
@@ -26,16 +25,16 @@ data class DeckBuilderUiState(
   val sections: LoadState<out ImmutableList<DeckSection>>,
   val counters: ImmutableList<DeckCounter>,
   val suggestedCards: ImmutableMap<CardKey, Card>,
-  val validation: LoadState<out Validation>,
+  val check: LoadState<out DeckCheck>,
   val eventSink: (DeckBuilderUiEvent) -> Unit,
 ) : CircuitUiState {
 
   /** A deck whose check failed is not valid either. */
   val isMarkedInvalid: Boolean
-    get() = when (validation) {
+    get() = when (check) {
       LoadState.Loading -> false
       LoadState.Error -> true
-      is LoadState.Loaded -> !validation.data.isValid
+      is LoadState.Loaded -> !check.data.isValid
     }
 }
 

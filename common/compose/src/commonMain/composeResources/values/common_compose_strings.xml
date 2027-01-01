@@ -35,5 +35,6 @@
   <string name="builder_remove_copy">Remove a copy of %1$s</string>
   <string name="builder_name">Name</string>
   <string name="builder_counter_total">Cards</string>
+  <string name="builder_not_checked">Not checked</string>
   <string name="builder_issues">Has problems</string>
 </resources>

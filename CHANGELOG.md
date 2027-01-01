@@ -35,6 +35,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
+- A deck check above the cards in the deck builder, with its details in a sheet. It counts English and Japanese prints of a card together. Cards that cannot be checked are marked and listed with what to check by hand, and a deck with such a card never reads as free of problems.
 - When Browse is opened from a deck or booster pack for one kind of card, a locked chip under the search bar and in the filter sheet says which.
 - A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. The deck builder uses it.
 

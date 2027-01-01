@@ -18,4 +18,55 @@
   <string name="deck_builder_add_booster_pack">Add a booster pack</string>
   <string name="deck_builder_description">Description</string>
   <string name="deck_builder_only_collection">Only show cards in collection</string>
+  <string name="deck_check_title">Deck check</string>
+  <string name="deck_check_note">Construction rules only. Not a legality check.</string>
+  <string name="deck_check_tap">Tap for details.</string>
+  <string name="deck_check_tap_construction">Construction rules only. Tap for details.</string>
+  <plurals name="deck_check_problems">
+    <item quantity="one">%1$d problem</item>
+    <item quantity="other">%1$d problems</item>
+  </plurals>
+  <plurals name="deck_check_unchecked_cards">
+    <item quantity="one">%1$d card not checked</item>
+    <item quantity="other">%1$d cards not checked</item>
+  </plurals>
+  <string name="deck_check_no_problems">No problems found</string>
+  <string name="deck_check_not_checked">Not checked</string>
+  <string name="deck_check_cards_of">%1$d of %2$d</string>
+  <plurals name="deck_check_cards">
+    <item quantity="one">%1$d card</item>
+    <item quantity="other">%1$d cards</item>
+  </plurals>
+  <string name="deck_check_header_problems">Problems</string>
+  <string name="deck_check_header_unchecked">Could not be checked</string>
+  <string name="deck_check_too_few">Too few cards</string>
+  <string name="deck_check_too_many">Too many cards</string>
+  <plurals name="deck_check_size_exactly">
+    <item quantity="one">%1$d card; the deck needs exactly %2$d.</item>
+    <item quantity="other">%1$d cards; the deck needs exactly %2$d.</item>
+  </plurals>
+  <plurals name="deck_check_size_min">
+    <item quantity="one">%1$d card; the deck needs at least %2$d.</item>
+    <item quantity="other">%1$d cards; the deck needs at least %2$d.</item>
+  </plurals>
+  <plurals name="deck_check_size_max">
+    <item quantity="one">%1$d card; the limit is %2$d.</item>
+    <item quantity="other">%1$d cards; the limit is %2$d.</item>
+  </plurals>
+  <string name="deck_check_copies_title">Too many copies of %1$s</string>
+  <plurals name="deck_check_copies">
+    <item quantity="one">%1$d copy; the limit is %2$d.</item>
+    <item quantity="other">%1$d copies; the limit is %2$d.</item>
+  </plurals>
+  <string name="deck_check_copies_languages">English and Japanese prints of the same card count together.</string>
+  <string name="deck_check_no_english_name">No English name from Scrydex</string>
+  <plurals name="deck_check_no_english_name_advice">
+    <item quantity="one">The copy limit could not be checked for this card. Count its copies yourself, together with any English print of the same card.</item>
+    <item quantity="other">The copy limit could not be checked for these cards. Count their copies yourself, together with any English prints of the same cards.</item>
+  </plurals>
+  <string name="deck_check_incomplete">Some of its details are missing</string>
+  <plurals name="deck_check_incomplete_advice">
+    <item quantity="one">The rules could not be checked for this card. Check yourself that the deck may have it, and how many copies.</item>
+    <item quantity="other">The rules could not be checked for these cards. Check yourself that the deck may have them, and how many copies.</item>
+  </plurals>
 </resources>

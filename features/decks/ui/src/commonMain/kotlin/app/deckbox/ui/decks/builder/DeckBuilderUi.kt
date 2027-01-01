@@ -1,5 +1,7 @@
 package app.deckbox.ui.decks.builder
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -11,12 +13,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
@@ -32,12 +36,15 @@ import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.api.ui.rememberBuilderSlots
 import app.deckbox.ui.decks.builder.composables.DeckBuilderBottomSheet
+import app.deckbox.ui.decks.builder.composables.DeckCheckSheet
+import app.deckbox.ui.decks.builder.composables.DeckCheckSummary
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_builder_add_booster_pack
 import deckbox.features.decks.ui.generated.resources.deck_builder_add_cards
 import deckbox.features.decks.ui.generated.resources.deck_title_no_name
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,6 +71,8 @@ private fun DeckBuilder(
 ) {
   val eventSink = state.eventSink
   val deck = state.session.deckOrNull()
+  val check = state.check.dataOrNull
+  var isCheckOpen by rememberSaveable { mutableStateOf(false) }
   var deckName by remember(deck != null) { mutableStateOf(TextFieldValue(deck?.name.orEmpty())) }
   SectionBuilder(
     sections = state.sections,
@@ -97,12 +106,8 @@ private fun DeckBuilder(
           expanded = !isScrolled,
           onClick = { eventSink(DeckBuilderUiEvent.AddCards()) },
           text = { Text(stringResource(Res.string.deck_builder_add_cards)) },
-          icon = {
-            Icon(
-              Icons.Rounded.AddCard,
-              contentDescription = stringResource(Res.string.deck_builder_add_cards).takeIf { isScrolled },
-            )
-          },
+          // Always described: the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.AddCard, stringResource(Res.string.deck_builder_add_cards)) },
         )
       }
     },
@@ -114,13 +119,33 @@ private fun DeckBuilder(
         eventSink(DeckBuilderUiEvent.IncrementCard(card, suggestion.count))
       }
     },
+    uncheckedCards = check?.uncheckedCards ?: persistentSetOf(),
     isValid = !state.isMarkedInvalid,
     format = state.formatTag?.let { Label(it.labelKey) },
     topBarActions = {
       if (deck != null) AddBoosterPackButton(deck.game, eventSink)
     },
+    headerContent = {
+      // Always an item, or the list would stay at the section below it when the check arrives
+      item(key = "check", span = { GridItemSpan(maxLineSpan) }) {
+        if (check != null) {
+          DeckCheckSummary(check, onClick = { isCheckOpen = true }, modifier = Modifier.padding(top = 8.dp))
+        }
+      }
+    },
     bottomSheetContent = { DeckBuilderBottomSheet(state) },
   )
+
+  if (isCheckOpen && check != null) {
+    DeckCheckSheet(
+      check = check,
+      onCardClick = { card ->
+        isCheckOpen = false
+        eventSink(DeckBuilderUiEvent.CardClick(card))
+      },
+      onDismiss = { isCheckOpen = false },
+    )
+  }
 }
 
 @Composable

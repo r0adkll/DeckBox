@@ -5,8 +5,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,10 +20,15 @@ import androidx.compose.ui.text.TextRange
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.coroutines.testDispatcherProvider
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
+import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
@@ -31,6 +38,7 @@ import app.deckbox.games.api.GameDefinition
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ui.LocalGameUis
+import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import app.deckbox.ui.decks.GameWithLegalities
@@ -151,6 +159,81 @@ class DeckBuilderUiTest {
   }
 
   @Test
+  fun aValidDeckSaysThatOnlyItsConstructionWasChecked() = runTallUiTest {
+    setDeck(abra.stack(4), fireEnergy.stack(56))
+    setBuilder()
+
+    onNodeWithContentDescription("Add cards").assertExists()
+    onNodeWithText("No problems found · 60 of 60").assertExists()
+    onNodeWithText("Construction rules only. Tap for details.").performClick()
+    onNodeWithText("Deck check").assertExists()
+    onNodeWithText("Construction rules only. Not a legality check.").assertExists()
+    onNodeWithText("No problems found").assertExists()
+  }
+
+  @Test
+  fun copiesInTwoLanguagesCountTogether() = runTallUiTest {
+    setDeck(
+      abra.stack(3),
+      builderCard("sv3_ja-80", "ケーシィ", type = "Psychic", language = "ja").copy(nameEn = "Abra").stack(2),
+      fireEnergy.stack(55),
+    )
+    setBuilder()
+
+    onNodeWithText("1 problem · 60 of 60").performClick()
+    onNodeWithText("Too many copies of Abra").assertExists()
+    onNodeWithText("5 copies; the limit is 4. English and Japanese prints of the same card count together.")
+      .assertExists()
+  }
+
+  @Test
+  fun aCardWithoutAnEnglishNameIsListedAndMarkedAsNotChecked() = runTallUiTest {
+    setDeck(abra.stack(4), unnamed.stack(4), fireEnergy.stack(52))
+    setBuilder()
+
+    onNodeWithText("Not checked").assertExists()
+    onAllNodesWithText("No problems", substring = true).assertCountEquals(0)
+    onNodeWithText("1 card not checked · 60 of 60").performClick()
+
+    onNodeWithText("COULD NOT BE CHECKED").assertExists()
+    onNodeWithText("No English name from Scrydex").assertExists()
+    onNodeWithText("The copy limit could not be checked for this card.", substring = true).assertExists()
+    onAllNodesWithText("PROBLEMS").assertCountEquals(0)
+    onAllNodesWithText("No problems", substring = true).assertCountEquals(0)
+
+    onNodeWithText("ミュウex").assertExists()
+    onAllNodesWithContentDescription("ミュウex").onLast().performClick()
+    waitForIdle()
+    assertThat(runBlocking { navigator.awaitNextScreen() })
+      .isEqualTo(CardDetailPagerScreen(PagedCards.AsDeck(CardDetailScreen(unnamed, deckId = "deck"), "deck")))
+    onAllNodesWithText("Deck check").assertCountEquals(0)
+  }
+
+  @Test
+  fun sharedAndGameIssuesAreWorded() = runTallUiTest {
+    setDeck(potion.stack(1))
+    setBuilder()
+
+    onNodeWithText("2 problems · 1 of 60").performClick()
+    onNodeWithText("Too few cards").assertExists()
+    onNodeWithText("1 card; the deck needs exactly 60.").assertExists()
+    onNodeWithText("The deck has no Basic Pokémon").assertExists()
+  }
+
+  @Test
+  fun theSummaryIsInViewWhenTheCheckArrivesLast() = runTallUiTest {
+    repository.contents.value = contentsOf(abra.stack(4), fireEnergy.stack(56))
+    repository.validations.value = emptyMap()
+    setBuilder()
+    onAllNodesWithText("Tap for details", substring = true).assertCountEquals(0)
+
+    repository.validations.value = mapOf(null to Validation.Valid)
+    waitForIdle()
+
+    onNodeWithText("No problems found · 60 of 60").assertIsDisplayed()
+  }
+
+  @Test
   fun aDeckThatIsNotThereOffersNothingToAdd() = runTallUiTest {
     repository.deck.value = null
     repository.contents.value = null
@@ -160,6 +243,13 @@ class DeckBuilderUiTest {
     onAllNodesWithText("Add cards").assertCountEquals(0)
     onAllNodesWithContentDescription("Add a booster pack").assertCountEquals(0)
     onNodeWithContentDescription("Back").assertExists()
+  }
+
+  /** The deck with what Pokémon's own rules say about it. */
+  private fun setDeck(vararg cards: Stacked<Card>) {
+    val contents = contentsOf(*cards)
+    repository.contents.value = contents
+    repository.validations.value = mapOf(null to PokemonGameDefinition.validate(contents))
   }
 
   /** Tall enough for every section and tip. */

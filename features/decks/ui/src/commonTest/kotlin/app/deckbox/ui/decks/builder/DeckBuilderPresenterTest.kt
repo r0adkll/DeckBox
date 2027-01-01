@@ -31,6 +31,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
+import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
@@ -46,6 +47,7 @@ import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
@@ -74,7 +76,7 @@ class DeckBuilderPresenterTest {
 
       assertThat(state.session).isEqualTo(DeckSession.Loading)
       assertThat(state.sections).isEqualTo(LoadState.Loading)
-      assertThat(state.validation).isEqualTo(LoadState.Loading)
+      assertThat(state.check).isEqualTo(LoadState.Loading)
       assertThat(state.isMarkedInvalid).isFalse()
       cancelAndIgnoreRemainingEvents()
     }
@@ -214,25 +216,68 @@ class DeckBuilderPresenterTest {
   //region The check and the format
 
   @Test
-  fun showsTheDecksCheck() {
-    val validation = Validation(listOf(ValidationIssue.DeckSize(actual = 2, min = 60, max = 60)))
-    repository.validations.value = mapOf(null to validation)
+  fun aValidDeckIsNotMarkedAndOnlyItsConstructionWasChecked() = testCards(abra.stack(60)) { state ->
+    assertThat(state.isMarkedInvalid).isFalse()
+    assertThat(state.check.dataOrNull).isEqualTo(
+      DeckCheck(
+        problems = persistentListOf(),
+        unchecked = persistentListOf(),
+        cardCount = 60,
+        deckSize = 60,
+        isConstructionOnly = true,
+      ),
+    )
+  }
+
+  @Test
+  fun aBrokenRuleIsAProblem() {
+    val size = ValidationIssue.DeckSize(actual = 2, min = 60, max = 60)
+    repository.validations.value = mapOf(null to Validation(listOf(size)))
     testCards(abra.stack(2)) { state ->
-      assertThat(state.validation.dataOrNull).isEqualTo(validation)
+      assertThat(state.check.dataOrNull!!.problems).containsExactly(size)
       assertThat(state.isMarkedInvalid).isTrue()
     }
   }
 
   @Test
-  fun aValidDeckIsNotMarked() = testCards(abra.stack(2)) { state -> assertThat(state.isMarkedInvalid).isFalse() }
+  fun aCardThatCouldNotBeCheckedKeepsTheDeckFromBeingValid() {
+    val cards = arrayOf(abra.stack(56), unnamed.stack(4))
+    repository.validations.value = mapOf(null to PokemonGameDefinition.validate(contentsOf(*cards)))
+    testCards(*cards) { state ->
+      val check = state.check.dataOrNull!!
+
+      assertThat(check.problems.map { it::class }).containsExactly(ValidationIssue.CopyLimit::class)
+      assertThat(check.unchecked).containsExactly(
+        UncheckedGroup(UncheckedReason.NoEnglishName, persistentListOf(unnamed.key), persistentListOf(unnamed)),
+      )
+      assertThat(check.copy(problems = persistentListOf()).isValid).isFalse()
+    }
+  }
 
   @Test
-  fun aDeckOfAGameWithoutRulesIsNeverValid() {
+  fun aDeckWithAFormatIsCheckedForLegalityToo() {
+    repository.deck.value = repository.deck.value?.copy(format = "standard")
+    repository.validations.value = mapOf("standard" to Validation.Valid)
+    repository.contents.value = contentsOf(format = "standard")
+    testState(definition = GameWithLegalities) { state ->
+      assertThat(state.check.dataOrNull!!.isConstructionOnly).isFalse()
+    }
+    testState(definition = PokemonGameDefinition) { state ->
+      assertThat(state.check.dataOrNull!!.isConstructionOnly).isTrue()
+    }
+  }
+
+  @Test
+  fun aDeckOfAGameWithoutRulesIsNeverValidEvenWithoutCards() {
     // What the repository reports without a definition
-    val unchecked = Validation(listOf(ValidationIssue.Unchecked(UncheckedReason.Incomplete, cards = emptyList())))
-    repository.validations.value = mapOf(null to unchecked)
+    repository.validations.value =
+      mapOf(null to Validation(listOf(ValidationIssue.Unchecked(UncheckedReason.Incomplete, cards = emptyList()))))
     testState(definition = null) { state ->
-      assertThat(state.validation.dataOrNull).isEqualTo(unchecked)
+      val check = state.check.dataOrNull!!
+
+      assertThat(check.isValid).isFalse()
+      assertThat(check.isConstructionOnly).isFalse()
+      assertThat(check.uncheckedCards).isEmpty()
       assertThat(state.isMarkedInvalid).isTrue()
       assertThat(state.formatTag).isNull()
     }

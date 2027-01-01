@@ -32,7 +32,6 @@ import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.DeckSection
 import app.deckbox.games.api.GameDefinitions
-import app.deckbox.games.api.Validation
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -79,7 +78,7 @@ class DeckBuilderPresenter(
     // Retained, so that the deck is there at once on the way back from Browse or a card
     val session by rememberRetained { observeSession() }.collectAsRetainedState(DeckSession.Loading)
     val arrangement by rememberRetained { observeArrangement() }.collectAsRetainedState(LoadState.Loading)
-    val validation by rememberRetained { observeValidation() }.collectAsRetainedState(LoadState.Loading)
+    val check by rememberRetained { observeCheck() }.collectAsRetainedState(LoadState.Loading)
     val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
 
     // As if the unchanged deck had just been left
@@ -103,7 +102,7 @@ class DeckBuilderPresenter(
       sections = remember(arrangement) { arrangement.map { it.sections } },
       counters = arrangement.dataOrNull?.counters ?: persistentListOf(),
       suggestedCards = suggestedCards,
-      validation = validation,
+      check = check,
     ) { event ->
       if (event == DeckBuilderUiEvent.NavigateBack) {
         navigator.pop()
@@ -166,8 +165,12 @@ class DeckBuilderPresenter(
     .flowOn(dispatcherProvider.computation)
     .asLoadState("arrange")
 
-  private fun observeValidation(): Flow<LoadState<out Validation>> =
-    deckRepository.observeValidation(screen.id).asLoadState("check")
+  private fun observeCheck(): Flow<LoadState<out DeckCheck>> = combine(
+    deckRepository.observeValidation(screen.id),
+    deckRepository.observeContents(screen.id),
+  ) { validation, contents ->
+    if (validation != null && contents != null) deckCheck(validation, contents, games[contents.game]) else null
+  }.asLoadState("check")
 
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun observeFormatTag(): Flow<DeckFormat?> = deckRepository.observeDeck(screen.id)
