@@ -4,20 +4,31 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
@@ -39,6 +50,7 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.PriceRefresh
+import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
@@ -62,6 +74,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -71,6 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -139,7 +154,8 @@ class CardDetailTest {
     names.forEach { assertThat(it.japaneseText()).containsExactly("リザードンex") }
 
     assertThat(onNodeWithText("Charizard ex").fetchSemanticsNode().text().japaneseText()).isEmpty()
-    assertThat(onNodeWithText("黒炎の支配者").fetchSemanticsNode().text().japaneseText()).containsExactly("黒炎の支配者")
+    val link = onNodeWithText("Open expansion 黒炎の支配者").fetchSemanticsNode().text()
+    assertThat(link.japaneseText()).containsExactly("黒炎の支配者")
     // The attack has an English name, and its text is only printed
     val attack = onNodeWithText("このワザのダメージ。").fetchSemanticsNode().config[SemanticsProperties.Text]
     assertThat(attack.flatMap { it.japaneseText() }).containsExactly("このワザのダメージ。")
@@ -173,6 +189,26 @@ class CardDetailTest {
     waitUntilExactlyOneExists(hasText("This card has no English translation from Scrydex."))
     onNodeWithText("バーニングダーク").assertExists()
     onNodeWithContentDescription("Card text").assertDoesNotExist()
+  }
+
+  @Test
+  fun theExpansionIsALinkThatIsNamedAndWorksWithAKeyboard() = runComposeUiTest {
+    catalog.storedCards.value = listOf(charizard.stored())
+    setScreen()
+
+    waitUntilExactlyOneExists(hasText("HP 120"))
+    val link = onNodeWithContentDescription("Open expansion ${charizard.expansion.name}")
+    link.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    link.assertHasClickAction()
+    // The name alone would be read a second time
+    onNodeWithText(charizard.expansion.name).assertDoesNotExist()
+    val file = File("build/renders/card-detail-expansion-link.png").apply { parentFile.mkdirs() }
+    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+
+    link.performScrollTo().requestFocus().assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+
+    assertThat(runBlocking { navigator.awaitNextScreen() })
+      .isEqualTo(ExpansionDetailScreen(charizard.expansion.key))
   }
 
   @Test

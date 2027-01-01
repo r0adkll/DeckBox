@@ -287,6 +287,7 @@ private fun CardDetailContent(
         canSwitchText = state.canSwitchText,
         isUntranslated = state.isUntranslated,
         onTextModeChange = { eventSink(CardDetailUiEvent.SwitchText(it)) },
+        onOpenExpansion = { eventSink(CardDetailUiEvent.OpenExpansion) },
         modifier = Modifier.padding(horizontal = 16.dp),
       )
 

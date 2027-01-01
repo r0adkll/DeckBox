@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- The expansion's name on a card's page opens that expansion
 - The deck and booster pack builders say why prices cannot be fetched when none are downloaded. The tip about Japanese cards waits until cards can be browsed.
 - A card that is not downloaded, and a deck text with such cards, say why the app cannot fetch them. Your own cards, decks and collection work all the same.
 - Refreshing a card's prices shows that it is running
