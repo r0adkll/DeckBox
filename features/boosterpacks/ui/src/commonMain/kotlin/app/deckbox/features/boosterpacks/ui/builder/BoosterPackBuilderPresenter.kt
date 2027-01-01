@@ -65,7 +65,11 @@ class BoosterPackBuilderPresenter(
       when (event) {
         NavigateBack -> navigator.pop()
         NewDeck -> if (pack != null) {
-          navigator.goTo(DeckBuilderScreen(deckRepository.createDraft(pack.boosterPack.game)))
+          coroutineScope.launchWrite {
+            val deckId = deckRepository.createDraft(pack.boosterPack.game)
+            deckRepository.addBoosterPack(deckId, screen.id)
+            navigator.goTo(DeckBuilderScreen(deckId))
+          }
         }
         AddCards -> if (pack != null) {
           navigator.goTo(BrowseScreen(pack.boosterPack.game, packId = screen.id))

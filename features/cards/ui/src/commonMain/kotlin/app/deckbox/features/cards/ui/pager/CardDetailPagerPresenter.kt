@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
-import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
@@ -96,9 +95,10 @@ class CardDetailPagerPresenter(
       catalogCardRepository.observeListedCards(checkNotNull(source.listing)).map { it.orEmpty() }
     is PagedCards.AsFavorites -> favoriteRepository.observeFavorites(source.game).take(1)
     is PagedCards.AsDeck -> deckRepository.observeContents(source.deckId).take(1)
-      .map { it?.inBuilderOrder().orEmpty() }
+      // The only board that the builder draws
+      .map { it?.cards?.get(MAIN_BOARD).orEmpty().inBuilderOrder() }
     is PagedCards.AsBoosterPack -> boosterPackRepository.observeCards(source.packId).take(1)
-      .map { it.inBuilderOrder(MAIN_BOARD) }
+      .map { it.inBuilderOrder() }
   }
     .toPages()
     .catch { e ->
@@ -128,15 +128,10 @@ class CardDetailPagerPresenter(
     }
   }
 
-  private fun DeckContents.inBuilderOrder(): List<Card> {
-    val boards = gameDefinitions[game]?.boards.orEmpty().map { it.id }
-    return (boards + cards.keys).distinct().flatMap { cards[it].orEmpty().inBuilderOrder(it) }
-  }
-
-  /** The order of the sections in the builder, if the game has the board. */
-  private fun List<Stacked<Card>>.inBuilderOrder(boardId: String): List<Card> {
+  /** The order of the sections in the builder, if this build has the game. */
+  private fun List<Stacked<Card>>.inBuilderOrder(): List<Card> {
     val definition = firstOrNull()?.let { gameDefinitions[it.card.game] }
-    val board = definition?.boards?.find { it.id == boardId }
+    val board = definition?.boards?.find { it.id == MAIN_BOARD }
     val stacks = if (definition != null && board != null) {
       definition.sections(board, this).flatMap { section -> section.items.flatMap { it.cards } }
     } else {

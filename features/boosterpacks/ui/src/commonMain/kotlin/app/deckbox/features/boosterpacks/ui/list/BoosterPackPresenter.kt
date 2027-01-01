@@ -60,7 +60,11 @@ class BoosterPackPresenter(
         BoosterPackUiEvent.CreateNew -> navigator.goTo(
           BoosterPackBuilderScreen(boosterPackRepository.createDraft(screen.game)),
         )
-        BoosterPackUiEvent.NewDeck -> navigator.goTo(DeckBuilderScreen(deckRepository.createDraft(screen.game)))
+        is BoosterPackUiEvent.NewDeck -> coroutineScope.launchWrite {
+          val deckId = deckRepository.createDraft(screen.game)
+          deckRepository.addBoosterPack(deckId, event.packId)
+          navigator.goTo(DeckBuilderScreen(deckId))
+        }
         is BoosterPackUiEvent.BoosterPackClick -> navigator.goTo(BoosterPackBuilderScreen(event.packId))
         is BoosterPackUiEvent.Delete -> coroutineScope.launchWrite { boosterPackRepository.delete(event.packId) }
         is BoosterPackUiEvent.Duplicate -> coroutineScope.launchWrite { boosterPackRepository.duplicate(event.packId) }

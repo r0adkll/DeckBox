@@ -25,7 +25,9 @@ sealed interface BoosterPackUiEvent {
   data class BoosterPackClick(val packId: String) : BoosterPackUiEvent
   data class Delete(val packId: String) : BoosterPackUiEvent
   data class Duplicate(val packId: String) : BoosterPackUiEvent
-  data object NewDeck : BoosterPackUiEvent
+
+  /** Opens a new deck with the cards of the pack. */
+  data class NewDeck(val packId: String) : BoosterPackUiEvent
   data class AddToDeck(
     val deck: DeckPickerScreen.Response.Deck,
     val packId: String,

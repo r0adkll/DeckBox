@@ -117,9 +117,12 @@ class BoosterPackPresenterTest {
   }
 
   @Test
-  fun newDeckOpensADraft() = testEvent(BoosterPackUiEvent.NewDeck) {
+  fun newDeckOpensADraftWithThePacksCards() = testEvent(BoosterPackUiEvent.NewDeck("1")) {
     assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen(deckRepository.draftId))
-    assertThat(deckRepository.invocations).containsExactly(DeckWrite.CreateDraft(Game.Pokemon))
+    assertThat(deckRepository.invocations).containsExactly(
+      DeckWrite.CreateDraft(Game.Pokemon),
+      DeckWrite.AddBoosterPack(deckRepository.draftId, "1", MAIN_BOARD),
+    )
   }
 
   @Test

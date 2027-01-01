@@ -155,7 +155,8 @@ class CardDetailPagerPresenterTest {
 
   @Test
   fun deckAndBoosterPackHaveTheOrderOfTheirBuilder() {
-    val stacks = listOf(energy, potion, zubat, abra).map { it.stack(1) }
+    val unreadable = testPokemonCard("base1-99", "Unknown").copy(attributes = CardAttributes.Unreadable)
+    val stacks = listOf(unreadable, energy, potion, zubat, abra).map { it.stack(1) }
     decks.contents.value = contents(stacks)
     boosterPacks.cards.value = stacks
     val builderOrder = PokemonGameDefinition.sections(PokemonGameDefinition.boards.single(), stacks)
@@ -170,15 +171,15 @@ class CardDetailPagerPresenterTest {
       assertThat(page.screens.map { it.key }).isEqualTo(builderOrder)
       assertThat(page.screens.map { it.packId }.distinct()).containsExactly("pack")
     }
-    assertThat(builderOrder.takeLast(2)).containsExactly(potion.key, energy.key)
+    assertThat(builderOrder.takeLast(3)).containsExactly(potion.key, energy.key, unreadable.key)
   }
 
   @Test
-  fun aCardOnTwoBoardsHasOnePage() {
+  fun aDeckShowsOnlyTheBoardThatItsBuilderDraws() {
     decks.contents.value = DeckContents(
       Game.Pokemon,
       format = null,
-      cards = mapOf("side" to listOf(abra.stack(1), zubat.stack(1)), MAIN_BOARD to listOf(abra.stack(1))),
+      cards = mapOf("side" to listOf(potion.stack(1)), MAIN_BOARD to listOf(abra.stack(1), zubat.stack(1))),
     )
 
     testSettled(asDeck) { page -> assertThat(page.screens.map { it.key }).containsExactly(abra.key, zubat.key) }
