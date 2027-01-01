@@ -1,4 +1,4 @@
-package app.deckbox.core.model
+package app.deckbox.sharing.api
 
 import app.deckbox.core.decks.Deck
 

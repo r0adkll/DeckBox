@@ -2,13 +2,13 @@
 
 #end
 #parse("File Header.java")
-import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
+import app.deckbox.db.catalog.CatalogDao
 import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.SourceOfTruth
 
 class ${NAME}SourceOfTruthFactory(
-  private val db: DeckBoxDatabase,
+  private val dao: CatalogDao,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 

@@ -38,8 +38,14 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.card_loading_content_description
+import deckbox.common.compose.generated.resources.pokemon_back_en
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+val CardCornerRadius = 8.dp
+
+/** The width of a card divided by its height. */
+const val CardAspectRatio = 0.7167969f
 
 /**
  * A card of any game as its small front image, with its counts in the corner. Design 0006, section 3. It is as wide as
@@ -168,7 +174,7 @@ private fun LoadingCardBack() {
 @Composable
 private fun CardBack(modifier: Modifier = Modifier) {
   Image(
-    painter = painterResource(CardBackType.English.resource),
+    painter = painterResource(Res.drawable.pokemon_back_en),
     contentDescription = null,
     modifier = modifier.fillMaxSize(),
   )

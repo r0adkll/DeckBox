@@ -29,7 +29,7 @@ interface CoreComponent : CatalogApiComponent {
   val initializers: AppInitializers
   val userComponentManager: UserComponentManager
 
-  /** The games this build supports. Only settings uses them until the switch-over (#440). */
+  /** The games this build supports. */
   val gameDefinitions: GameDefinitions
 
   /** What each of them draws and words, for `LocalGameUis`. */

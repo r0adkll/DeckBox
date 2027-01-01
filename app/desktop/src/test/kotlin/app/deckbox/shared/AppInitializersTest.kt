@@ -49,7 +49,7 @@ class AppInitializersTest {
   @Test
   fun initializeConfiguresTheSingletonImageLoader() {
     val images = File(directory, "images")
-    initializeDesktopApp(databaseFile = File(directory, "deckbox.db"), imageCacheDirectory = images)
+    initializeDesktopApp(directory, imageCacheDirectory = images)
 
     val diskCache = SingletonImageLoader.get(PlatformContext.INSTANCE).diskCache
 
@@ -83,7 +83,7 @@ class AppInitializersTest {
   @Test
   fun theSessionIdIsTheSameAfterARestart() {
     fun launch(): String? {
-      initializeDesktopApp(File(directory, "deckbox.db"), imageCacheDirectory = File(directory, "images"))
+      initializeDesktopApp(directory, imageCacheDirectory = File(directory, "images"))
       return Preferences.userRoot().node("app.deckbox").get("anonymous_session_id", null)
     }
 

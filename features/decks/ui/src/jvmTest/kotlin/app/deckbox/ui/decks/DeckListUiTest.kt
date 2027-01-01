@@ -30,7 +30,6 @@ import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -47,6 +46,7 @@ import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.sharing.api.DeckShareAction
 import app.deckbox.sharing.test.FakeShareManager
 import app.deckbox.ui.decks.builder.charmander
 import app.deckbox.ui.decks.builder.contentsOf

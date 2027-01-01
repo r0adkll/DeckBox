@@ -5,8 +5,6 @@ package app.deckbox.common.compose.icons
  */
 object DeckBoxIcons {
 
-  object Types
-
   object Outline
 
   object Filled

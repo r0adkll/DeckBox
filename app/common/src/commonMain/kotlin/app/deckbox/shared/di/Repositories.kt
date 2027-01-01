@@ -10,20 +10,16 @@ import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import dev.zacsweers.metro.ContributesTo
 
-/**
- * The repositories that the screens move to in #440. Until each has a screen that uses it, this makes every platform's
- * graph build it, so a missing binding fails the build and not the first screen that moves. The user's half is
- * [UserSwitchOverRepositories].
- */
+/** The repositories over the catalog, for code that has a graph and no screen, such as the tests of the graph. */
 @ContributesTo(AppScope::class)
-interface CatalogSwitchOverRepositories {
+interface CatalogRepositories {
   val catalogCards: CatalogCardRepository
   val catalogExpansions: CatalogExpansionRepository
 }
 
-/** See [CatalogSwitchOverRepositories]. */
+/** The same for the user's own data. */
 @ContributesTo(UserScope::class)
-interface UserSwitchOverRepositories {
+interface UserRepositories {
   val decks: UserDeckRepository
   val boosterPacks: UserBoosterPackRepository
   val collection: UserCollectionRepository

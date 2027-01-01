@@ -10,14 +10,10 @@ kotlin {
     commonMain {
       dependencies {
         implementation(projects.core)
-        implementation(projects.data.db)
         implementation(projects.data.db.user)
 
         api(projects.features.cards.api)
         api(projects.features.boosterpacks.api)
-
-        implementation(libs.store)
-        implementation(libs.kotlinx.atomicfu)
       }
     }
 

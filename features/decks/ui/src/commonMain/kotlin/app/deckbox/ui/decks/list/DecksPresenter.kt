@@ -15,8 +15,6 @@ import app.deckbox.core.decks.Deck
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
-import app.deckbox.core.model.DeckShareAction
-import app.deckbox.core.model.DeckShareAction.ExportType
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.SortOption
 import app.deckbox.features.decks.api.DeckCardConfigurator
@@ -33,6 +31,8 @@ import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.sharing.api.DeckShareAction
+import app.deckbox.sharing.api.DeckShareAction.ExportType
 import app.deckbox.sharing.api.ShareManager
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator

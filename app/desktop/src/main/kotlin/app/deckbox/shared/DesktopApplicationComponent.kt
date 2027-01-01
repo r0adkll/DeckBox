@@ -8,7 +8,6 @@ import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
-import app.deckbox.db.DesktopDatabaseFile
 import app.deckbox.db.catalog.DesktopCatalogDirectory
 import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.features.settings.api.DataSource
@@ -30,9 +29,6 @@ interface DesktopApplicationComponent : SharedAppComponent {
 
   /** Where the Scrydex key will be kept. Nothing uses it until #496. */
   val secretStore: SecretStore
-
-  /** The file of the old database. Nothing opens it any more, and the build fails on an unused input. Goes in #440. */
-  val oldDatabaseFile: DesktopDatabaseFile
 
   @SingleIn(AppScope::class)
   @Provides
@@ -93,7 +89,6 @@ interface DesktopApplicationComponent : SharedAppComponent {
   @DependencyGraph.Factory
   fun interface Factory {
     fun create(
-      @Provides databaseFile: DesktopDatabaseFile,
       @Provides catalogDirectory: DesktopCatalogDirectory,
       @Provides userDatabaseDirectory: DesktopUserDatabaseDirectory,
       @Provides imageCacheDirectory: ImageCacheDirectory,
