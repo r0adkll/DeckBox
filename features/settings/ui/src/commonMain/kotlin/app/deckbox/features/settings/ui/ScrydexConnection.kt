@@ -23,6 +23,10 @@ internal class ScrydexConnection(
   private val directModeUsage: DirectModeUsage,
   private val scope: CoroutineScope,
 ) {
+  // So that the first frame does not show another state
+  private val firstKey = credentialStore.observe().value
+  private val firstUsage = directModeUsage.observe().value
+
   private var runningSaves by mutableIntStateOf(0)
   private var missingFields by mutableStateOf(emptySet<CredentialField>())
   private var notDeletedFrom by mutableStateOf<SecretStorageKind?>(null)
@@ -32,12 +36,8 @@ internal class ScrydexConnection(
 
   @Composable
   fun info(shownPage: ShownPage): ScrydexSettingsInfo {
-    val key by shownPage.collectWhileShown(SettingsScreen.Page.Scrydex, credentialStore.observe().value) {
-      credentialStore.observe()
-    }
-    val usage by shownPage.collectWhileShown(SettingsScreen.Page.Scrydex, directModeUsage.observe().value) {
-      directModeUsage.observe()
-    }
+    val key by shownPage.collectWhileShown(SettingsScreen.Page.Scrydex, firstKey) { credentialStore.observe() }
+    val usage by shownPage.collectWhileShown(SettingsScreen.Page.Scrydex, firstUsage) { directModeUsage.observe() }
     return ScrydexSettingsInfo(
       key = key,
       usage = usage,
