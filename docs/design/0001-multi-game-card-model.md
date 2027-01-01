@@ -100,6 +100,16 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | A4 | Sections 5.2 and 5.5 | The start-up purge and the snapshot clean-up run after a pending erase is handled. | Both run at app start. |
 | A5 | Section 5.5 | Design 0003 must define account-wide delete before sync ships. | With sync, hard deletes wait for acknowledgement, and other devices hold copies. |
 
+## Amendment 6 (2027-01-01): the old database file
+
+**Accepted by the maintainer on 2027-01-01** (PR #628). It goes with amendment 4 of designs 0004, 0005 and 0006, which list what the switch-over built.
+
+**Erratum** (a departure of the code from accepted text, accepted as built)
+
+| # | Where | Correction |
+|---|---|---|
+| E1 | Rollout, step 4 | It said that the old `deckbox.db` file is deleted on first launch, and so does #440. PR #626 does not delete it. Nothing opens the file, and it stays on the device until the user removes it, or on a phone until the app is removed. The reason in that PR: there is no continuity to protect, and the app should not delete files from a user's disk. The sentence is replaced. |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -676,7 +686,7 @@ This document changes nothing by itself. Nothing here starts before approval.
    - a Japanese card maps to canonical English values, including the missing-translation paths;
    - collection entries: quick add, refining to a condition, refining to a grade, and sums per variant.
 3. **Phase 3, fixtures:** record response fixtures per game and language from the live API, decode them in tests, and resolve the verification list. Update this document where the API differs.
-4. **Phase 3, switch-over (one change):** move every feature to the new model and, in the same change, delete the old model, the old schema and price types, the pokemontcg.io client, the `rarities` and `subtypes` stores, and the purchase buttons. On first launch the old `deckbox.db` file is deleted. There is no period in which old and new `Card` are both in use. Target: merged before 2027-03-01. If Phase 1 runs past that date, development builds have no card data until the switch-over lands; nothing else is affected.
+4. **Phase 3, switch-over (one change):** move every feature to the new model and, in the same change, delete the old model, the old schema and price types, the pokemontcg.io client, the `rarities` and `subtypes` stores, and the purchase buttons. The old `deckbox.db` file is neither opened nor deleted *(amendment 6, E1)*. There is no period in which old and new `Card` are both in use. Target: merged before 2027-03-01. If Phase 1 runs past that date, development builds have no card data until the switch-over lands; nothing else is affected.
 5. **Phase 4:** add Lorcana and Magic as attribute classes, game modules, rules and filter lists. No schema change is expected; needing one would mean this design missed something.
 
 ## Appendix A: per-game attributes
