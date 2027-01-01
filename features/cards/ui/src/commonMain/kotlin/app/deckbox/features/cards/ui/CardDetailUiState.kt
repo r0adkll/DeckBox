@@ -1,28 +1,37 @@
 package app.deckbox.features.cards.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.paging.PagingData
 import app.deckbox.common.compose.message.UiMessage
 import app.deckbox.common.screens.BoosterPackPickerScreen
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardTextMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.CollectionCount
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.games.api.Label
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
+import kotlinx.coroutines.flow.Flow
 
+/**
+ * @property textMode which text a card that is not in English shows
+ * @property deckState null when the card was not opened from a deck or booster pack
+ * @property collection the variants of the card, and those the user owns that it no longer has
+ * @property related empty until the card has loaded
+ */
 @Stable
 data class CardDetailUiState(
   val game: Game,
   val cardName: String,
   val cardImageUrl: String?,
   val card: LoadState<out Card>,
+  val textMode: CardTextMode,
   val deckState: DeckState?,
-  val collectionCount: CollectionCount,
+  val collection: List<VariantCount>,
   val isFavorite: Boolean,
-  val evolvesFrom: LoadState<out List<Card>>,
-  val evolvesTo: LoadState<out List<Card>>,
-  val similar: LoadState<out List<Card>>,
+  val related: List<RelatedRow>,
   val uiMessage: UiMessage? = null,
   val eventSink: (CardDetailUiEvent) -> Unit,
 ) : CircuitUiState
@@ -32,13 +41,41 @@ data class DeckState(
   val count: Int,
 )
 
+/**
+ * How many copies of a variant the user owns.
+ *
+ * @property name the upstream variant name
+ * @property count every copy, whatever its condition or grade
+ * @property plainCount the copies with no condition and no grade, which are the only ones this screen removes
+ * @property isOffered whether copies can be added. False for a variant that the card no longer has
+ */
+@Immutable
+data class VariantCount(
+  val name: String,
+  val count: Int,
+  val plainCount: Int,
+  val isOffered: Boolean,
+)
+
+/**
+ * A row of related cards, which the card's game decides.
+ *
+ * @property label resolved by the game's `GameUi`
+ * @property cards the same instance for as long as the screen is on the back stack
+ */
+@Stable
+data class RelatedRow(
+  val label: Label,
+  val cards: Flow<PagingData<Card>>,
+)
+
+/** An event that adds the card does nothing until the card has loaded, because its snapshot is stored with it. */
 sealed interface CardDetailUiEvent : CircuitUiEvent {
   data object NavigateBack : CardDetailUiEvent
   data object NewBoosterPack : CardDetailUiEvent
   data object NewDeck : CardDetailUiEvent
 
   data class ClearUiMessage(val id: Long) : CardDetailUiEvent
-  data class OpenUrl(val url: String) : CardDetailUiEvent
   data class Favorite(val value: Boolean) : CardDetailUiEvent
   data class CardClick(val card: Card) : CardDetailUiEvent
   data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : CardDetailUiEvent
@@ -46,14 +83,6 @@ sealed interface CardDetailUiEvent : CircuitUiEvent {
 
   data object IncrementCount : CardDetailUiEvent
   data object DecrementCount : CardDetailUiEvent
-  data class IncrementCollectionCount(
-    val variant: Card.Variant,
-  ) : CardDetailUiEvent
-
-  data class DecrementCollectionCount(
-    val variant: Card.Variant,
-  ) : CardDetailUiEvent
+  data class IncrementCollectionCount(val variant: String) : CardDetailUiEvent
+  data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 }
-
-val CardDetailUiState.pokemonCard: Card?
-  get() = (card as? LoadState.Loaded)?.data
