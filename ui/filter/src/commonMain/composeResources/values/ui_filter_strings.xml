@@ -1,15 +1,12 @@
 <resources>
-  <string name="less_than">Less than %1$d</string>
-  <string name="less_than_equal">Less than or equal to %1$d</string>
-  <string name="greater_than">Greater than %1$d</string>
-  <string name="greater_than_equal">Greater than or equal to %1$d</string>
-
   <!-- The filter sheet -->
   <string name="sheet_title">Filters</string>
   <string name="sheet_clear_all">Clear all</string>
   <string name="sheet_show_results">Show results</string>
   <string name="sheet_group_more">More</string>
   <string name="sheet_expansion_cleared">Expansion filter cleared: expansions differ by language</string>
+  <!-- Read out for the chip of a filter that the user cannot change, such as "Trainer" -->
+  <string name="sheet_fixed_filter">Fixed filter: %1$s</string>
   <string name="sheet_any">Any</string>
   <string name="sheet_selected_count">%1$d selected</string>
   <string name="sheet_range_between">%1$s to %2$s</string>

@@ -61,11 +61,21 @@ private class CachedPages<T : Any>(pages: Flow<PagingData<T>>) : RememberObserve
 }
 
 /**
+ * Whether there is nothing to show yet. Reading what is stored counts as well as a request: a list that is already
+ * stored makes no request, and its cards still take a moment.
+ */
+val LazyPagingItems<*>.isFirstPageLoading: Boolean
+  get() = itemCount == 0 &&
+    (loadState.refresh is PagingLoadState.Loading || loadState.source.refresh is PagingLoadState.Loading)
+
+/**
  * A grid of cards that load in pages as the user scrolls, such as a search. Design 0006, section 3.
  *
  * @param cards from [rememberRetainedPagingItems]. A screen can use the same object to refresh, and to see an error
- * @param counts the numbers on a card's tile; null for none
+ * @param counts the numbers on a card's tile; null for none. [itemContent] replaces them
+ * @param headerContent scrolls with the cards, and is shown in every state
  * @param emptyContent shown when nothing was found, and when the first page failed to load
+ * @param itemContent draws a card in place of the tile
  */
 @Composable
 fun CardGrid(
@@ -77,10 +87,12 @@ fun CardGrid(
   contentPadding: PaddingValues = PaddingValues(),
   columns: Int = DEFAULT_COLUMNS,
   counts: (CardKey) -> CardCounts? = { null },
+  headerContent: LazyGridScope.() -> Unit = {},
   emptyContent: @Composable () -> Unit = { DefaultEmptyView() },
+  itemContent: (@Composable (Card) -> Unit)? = null,
 ) {
   CardGrid(
-    isLoading = cards.itemCount == 0 && cards.loadState.refresh is PagingLoadState.Loading,
+    isLoading = cards.isFirstPageLoading,
     isEmpty = cards.itemCount == 0,
     modifier = modifier,
     state = state,
@@ -88,11 +100,16 @@ fun CardGrid(
     columns = columns,
     emptyContent = emptyContent,
   ) {
+    headerContent()
     items(
       count = cards.itemCount,
       key = cards.itemKey { it.gridKey },
     ) { index ->
       val card = cards[index]
+      if (card != null && itemContent != null) {
+        itemContent(card)
+        return@items
+      }
       val cardCounts = card?.let { counts(it.key) }
       CardTile(
         card = card,

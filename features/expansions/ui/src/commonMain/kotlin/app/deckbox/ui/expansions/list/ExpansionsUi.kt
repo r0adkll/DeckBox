@@ -32,9 +32,11 @@ import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.expansions.screen.ExpansionsScreen
+import app.deckbox.games.api.ui.GameScope
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ChangeCardStyle
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ExpansionClicked
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.FavoritesClick
+import app.deckbox.ui.expansions.list.ExpansionsUiEvent.Retry
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchCleared
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchUpdated
 import app.deckbox.ui.expansions.list.composables.ExpansionsContent
@@ -48,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun Expansions(
   state: ExpansionsUiState,
   modifier: Modifier = Modifier,
-) {
+) = GameScope(state.game) {
   Surface(
     modifier = modifier,
   ) {
@@ -106,11 +108,13 @@ internal fun Expansions(
       ExpansionsContent(
         state = lazyListState,
         query = state.query,
-        expansionState = state.expansionState,
+        groups = state.groups,
+        collectedCards = state.collectedCards,
         style = state.expansionCardStyle,
         hasFavorites = state.hasFavorites,
         onClick = { state.eventSink(ExpansionClicked(it)) },
         onFavoritesClick = { state.eventSink(FavoritesClick) },
+        onRetry = { state.eventSink(Retry) },
         contentPadding = PaddingValues(
           start = 16.dp,
           end = 16.dp,

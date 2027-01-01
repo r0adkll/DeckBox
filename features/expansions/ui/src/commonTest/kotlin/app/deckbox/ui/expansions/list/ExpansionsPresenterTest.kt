@@ -1,23 +1,27 @@
 package app.deckbox.ui.expansions.list
 
-import app.deckbox.common.test.fixtures.testExpansion
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.CardKey
-import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.cards.Expansion
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Collected
-import app.deckbox.core.model.Collection
-import app.deckbox.core.model.Expansion
 import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
-import app.deckbox.expansions.test.FakeExpansionsRepository
+import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
 import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.cards.test.user.FakeFavoriteRepository
-import app.deckbox.features.collection.test.FakeCollectionRepository
+import app.deckbox.features.collection.api.user.CollectedCount
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
 import app.deckbox.features.settings.test.FakeDisplaySettings
+import app.deckbox.features.settings.test.FakeGameSettings
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.api.Label
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.catalogExpansion
+import app.deckbox.ui.expansions.expansionKey
+import app.deckbox.ui.expansions.stored
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -30,104 +34,121 @@ import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpansionsPresenterTest {
 
   private val navigator = FakeNavigator(ExpansionsScreen(Game.Pokemon))
-  private val expansionsRepository = FakeExpansionsRepository()
+  private val expansionRepository = FakeCatalogExpansionRepository()
   private val favoriteRepository = FakeFavoriteRepository()
-  private val collectionRepository = FakeCollectionRepository()
-  private val settings = FakeDisplaySettings()
+  private val collectionRepository = FakeUserCollectionRepository()
+  private val displaySettings = FakeDisplaySettings()
+  private val gameSettings = FakeGameSettings()
 
   private val presenter = ExpansionsPresenter(
     navigator = navigator,
     screen = ExpansionsScreen(Game.Pokemon),
-    expansionsRepository = expansionsRepository,
+    expansionRepository = expansionRepository,
     favoriteRepository = favoriteRepository,
     collectionRepository = collectionRepository,
-    settings = settings,
+    displaySettings = displaySettings,
+    gameSettings = gameSettings,
+    games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
-  private val base = expansion("base1", "Base", series = "Base", year = 1999)
-  private val jungle = expansion("base2", "Jungle", series = "Base", year = 2000)
-  private val obsidianFlames = expansion("sv3", "Obsidian Flames", series = "Scarlet & Violet", year = 2023)
-    .copy(ptcgoCode = "OBF")
+  private val base = catalogExpansion("base1", "Base", series = "Base", year = 1999)
+  private val jungle = catalogExpansion("base2", "Jungle", series = "Base", year = 2000)
+  private val obsidianFlames = catalogExpansion("sv3", "Obsidian Flames", series = "Scarlet & Violet", year = 2023)
+    .copy(code = "OBF")
+  private val promo = catalogExpansion("x1", "Promo", year = 2024).copy(nameEn = "English promo")
 
   @Test
   fun showsLoadingUntilExpansionsArrive() = runTest {
     presenter.test {
-      val state = awaitItem()
-
-      assertThat(state.expansionState).isEqualTo(ExpansionState.Loading)
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.game).isEqualTo(Game.Pokemon)
+      assertThat(state.groups).isEqualTo(LoadState.Loading)
       assertThat(state.query).isNull()
       assertThat(state.hasFavorites).isFalse()
       assertThat(state.expansionCardStyle).isEqualTo(ExpansionCardStyle.Large)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-  }
-
-  @Test
-  fun groupsExpansionsBySeriesNewestFirst() = testLoaded(base, obsidianFlames, jungle) { state ->
-    assertThat(state.series()).containsExactly(
-      "Scarlet & Violet" to listOf(obsidianFlames),
-      "Base" to listOf(jungle, base),
-    )
-  }
-
-  @Test
-  fun ordersSeriesByTheirAverageReleaseDate() {
-    val first = expansion("a1", "A1", series = "A", year = 2000)
-    val last = expansion("a2", "A2", series = "A", year = 2020)
-    val middle = expansion("b1", "B1", series = "B", year = 2015)
-
-    testLoaded(first, last, middle) { state ->
-      assertThat(state.series()).containsExactly(
-        "B" to listOf(middle),
-        "A" to listOf(last, first),
-      )
-    }
-  }
-
-  @Test
-  fun showsNoSeriesWhenThereAreNoExpansions() = testLoaded { state ->
-    assertThat(state.expansionState).isEqualTo(ExpansionState.Loaded(emptyList()))
-  }
-
-  @Test
-  fun showsHowMuchOfEachExpansionIsCollected() {
-    collectionRepository.collection.value = Collection(mapOf("base1" to 12))
-
-    testLoaded(base, jungle) { state ->
-      assertThat((state.expansionState as ExpansionState.Loaded).groupedExpansions.single().expansions)
-        .containsExactly(Collected(jungle, 0), Collected(base, 12))
-    }
-  }
-
-  @Test
-  fun updatesWhenTheRepositoryEmitsAgain() = runTest {
-    expansionsRepository.expansions.value = Result.success(listOf(base))
-
-    presenter.test {
-      assertThat(awaitSettledItem(this@runTest).series()).containsExactly("Base" to listOf(base))
-
-      expansionsRepository.expansions.value = Result.success(listOf(base, jungle))
-
-      assertThat(awaitSettledItem(this@runTest).series()).containsExactly("Base" to listOf(jungle, base))
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en")
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun showsAnErrorWhenExpansionsFailToLoad() = runTest {
+  fun groupsExpansionsAsTheGameDoes() = testLoaded(base, promo, obsidianFlames, jungle) { state ->
+    assertThat(state.groups()).containsExactly(
+      "expansion_series(Scarlet & Violet)" to listOf(obsidianFlames),
+      "expansion_series(Base)" to listOf(jungle, base),
+      "expansion_other()" to listOf(promo),
+    )
+  }
+
+  @Test
+  fun listsTheLanguageLastUsed() {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+    gameSettings.setSearchLanguage(Game.Pokemon, "ja")
+
+    testLoaded(base) {
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "ja")
+    }
+  }
+
+  @Test
+  fun startsOverInAnotherLanguage() = runTest {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+    expansionRepository.expansions.value = stored(listOf(base))
+
     presenter.test {
-      assertThat(awaitItem().expansionState).isEqualTo(ExpansionState.Loading)
+      awaitSettledItem(this@runTest)
+      expansionRepository.expansions.value = null
 
-      expansionsRepository.expansions.value = Result.failure(IllegalStateException("failed to load"))
+      gameSettings.setSearchLanguage(Game.Pokemon, "ja")
 
-      assertThat(awaitSettledItem(this@runTest).expansionState)
-        .isEqualTo(ExpansionState.Error("Unable to load expansions"))
+      assertThat(awaitSettledItem(this@runTest).groups).isEqualTo(LoadState.Loading)
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "ja")
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun showsHowManyDifferentCardsAreCollected() {
+    collectionRepository.expansionCounts.value = mapOf(base.key to CollectedCount(cards = 2, copies = 7))
+
+    testLoaded(base, jungle) { state ->
+      assertThat(state.collectedCards).isEqualTo(mapOf(base.key to 2))
+    }
+  }
+
+  @Test
+  fun followsTheCollection() = runTest {
+    expansionRepository.expansions.value = stored(listOf(base))
+
+    presenter.test {
+      assertThat(awaitSettledItem(this@runTest).collectedCards).isEmpty()
+
+      collectionRepository.expansionCounts.value = mapOf(base.key to CollectedCount(cards = 1, copies = 1))
+
+      assertThat(awaitSettledItem(this@runTest).collectedCards).isEqualTo(mapOf(base.key to 1))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun expansionsThatFailToLoadCanBeRetried() = runTest {
+    expansionRepository.expansions.value = Result.failure(IllegalStateException("offline"))
+
+    presenter.test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.groups).isEqualTo(LoadState.Error)
+
+      expansionRepository.expansions.value = stored(listOf(base))
+      failed.eventSink(ExpansionsUiEvent.Retry)
+
+      assertThat(awaitSettledItem(this@runTest).groups())
+        .containsExactly("expansion_series(Base)" to listOf(base))
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "en")
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -148,38 +169,37 @@ class ExpansionsPresenterTest {
   }
 
   @Test
-  fun searchMatchesTheNameIgnoringCase() = testSearch("jUNg", "Base" to listOf(jungle))
+  fun searchMatchesTheNameIgnoringCase() = testSearch("jUNg", jungle)
 
   @Test
-  fun searchMatchesTheSeries() = testSearch("violet", "Scarlet & Violet" to listOf(obsidianFlames))
+  fun searchMatchesTheEnglishName() = testSearch("english", promo)
 
   @Test
-  fun searchMatchesThePtcgoCode() = testSearch("obf", "Scarlet & Violet" to listOf(obsidianFlames))
+  fun searchMatchesTheSeries() = testSearch("violet", obsidianFlames)
 
   @Test
-  fun searchWithoutAMatchShowsNoSeries() = testSearch("charizard")
+  fun searchMatchesTheCode() = testSearch("obf", obsidianFlames)
 
   @Test
-  fun blankSearchShowsEverything() = testSearch(
-    " ",
-    "Scarlet & Violet" to listOf(obsidianFlames),
-    "Base" to listOf(jungle, base),
-  )
+  fun searchWithoutAMatchShowsNothing() = testSearch("charizard")
+
+  @Test
+  fun blankSearchShowsEverything() = testSearch(" ", obsidianFlames, jungle, base, promo)
 
   @Test
   fun clearingTheSearchShowsEverythingAgain() = runTest {
-    expansionsRepository.expansions.value = Result.success(listOf(base, jungle))
+    expansionRepository.expansions.value = stored(listOf(base, jungle))
 
     presenter.test {
       awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.SearchUpdated("jungle"))
       val searched = awaitSettledItem(this@runTest)
-      assertThat(searched.series()).containsExactly("Base" to listOf(jungle))
+      assertThat(searched.expansions()).containsExactly(jungle)
 
       searched.eventSink(ExpansionsUiEvent.SearchCleared)
 
       val cleared = awaitSettledItem(this@runTest)
       assertThat(cleared.query).isNull()
-      assertThat(cleared.series()).containsExactly("Base" to listOf(jungle, base))
+      assertThat(cleared.expansions()).containsExactly(jungle, base)
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -187,32 +207,36 @@ class ExpansionsPresenterTest {
   @Test
   fun changingTheCardStyleSavesAndShowsIt() = runTest {
     presenter.test {
-      awaitItem().eventSink(ExpansionsUiEvent.ChangeCardStyle(ExpansionCardStyle.Compact))
+      awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.ChangeCardStyle(ExpansionCardStyle.Compact))
 
       assertThat(awaitSettledItem(this@runTest).expansionCardStyle).isEqualTo(ExpansionCardStyle.Compact)
-      assertThat(settings.expansionCardStyle).isEqualTo(ExpansionCardStyle.Compact)
+      assertThat(displaySettings.expansionCardStyle).isEqualTo(ExpansionCardStyle.Compact)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun clickingAnExpansionOpensIt() = testOpensExpansion(ExpansionsUiEvent.ExpansionClicked(jungle), "base2")
+  fun clickingAnExpansionOpensIt() = runTest {
+    presenter.test {
+      awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.ExpansionClicked(jungle))
+
+      assertThat(navigator.awaitNextScreen()).isEqualTo(ExpansionDetailScreen(expansionKey("base2")))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
 
   @Test
   fun clickingFavoritesOpensThem() = runTest {
     presenter.test {
-      awaitItem().eventSink(ExpansionsUiEvent.FavoritesClick)
+      awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.FavoritesClick)
 
       assertThat(navigator.awaitNextScreen()).isEqualTo(FavoritesScreen(Game.Pokemon))
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun testLoaded(
-    vararg expansions: Expansion,
-    assertions: (ExpansionsUiState) -> Unit,
-  ) = runTest {
-    expansionsRepository.expansions.value = Result.success(expansions.toList())
+  private fun testLoaded(vararg expansions: Expansion, assertions: (ExpansionsUiState) -> Unit) = runTest {
+    expansionRepository.expansions.value = stored(expansions.toList())
 
     presenter.test {
       assertions(awaitSettledItem(this@runTest))
@@ -220,38 +244,23 @@ class ExpansionsPresenterTest {
     }
   }
 
-  private fun testSearch(
-    query: String,
-    vararg expected: Pair<String, List<Expansion>>,
-  ) = runTest {
-    expansionsRepository.expansions.value = Result.success(listOf(base, jungle, obsidianFlames))
+  private fun testSearch(query: String, vararg expected: Expansion) = runTest {
+    expansionRepository.expansions.value = stored(listOf(base, promo, jungle, obsidianFlames))
 
     presenter.test {
       awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.SearchUpdated(query))
 
       val state = awaitSettledItem(this@runTest)
       assertThat(state.query).isEqualTo(query)
-      assertThat(state.series()).isEqualTo(expected.toList())
+      assertThat(state.expansions()).isEqualTo(expected.toList())
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun testOpensExpansion(event: ExpansionsUiEvent, expansionId: String) = runTest {
-    presenter.test {
-      awaitItem().eventSink(event)
+  private fun ExpansionsUiState.expansions(): List<Expansion> = groups().flatMap { it.second }
 
-      assertThat(navigator.awaitNextScreen())
-        .isEqualTo(ExpansionDetailScreen(ExpansionKey.of(Game.Pokemon, "en", expansionId)))
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
+  private fun ExpansionsUiState.groups(): List<Pair<String, List<Expansion>>> =
+    checkNotNull(groups.dataOrNull).map { it.label.described() to it.expansions }
 
-  private fun ExpansionsUiState.series(): List<Pair<String, List<Expansion>>> {
-    return (expansionState as ExpansionState.Loaded).groupedExpansions
-      .map { group -> group.series to group.expansions.map { it.item } }
-  }
-
-  private fun expansion(id: String, name: String, series: String, year: Int): Expansion {
-    return testExpansion(id, name).copy(series = series, releaseDate = LocalDate(year, 1, 1))
-  }
+  private fun Label.described() = "$key(${args.joinToString()})"
 }

@@ -1,0 +1,118 @@
+package app.deckbox.ui.expansions.list
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
+import app.deckbox.core.settings.ExpansionCardStyle
+import app.deckbox.games.api.ExpansionGroup
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.catalogExpansion
+import app.deckbox.ui.expansions.japaneseExpansion
+import app.deckbox.ui.expansions.japaneseText
+import app.deckbox.ui.expansions.render
+import app.deckbox.ui.expansions.setScene
+import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.containsExactly
+import kotlin.test.Test
+
+/** The list with Pokémon's wording. Also writes what it draws to `build/renders`. */
+@OptIn(ExperimentalTestApi::class)
+class ExpansionsUiTest {
+
+  private val obsidianFlames = catalogExpansion("sv3", "Obsidian Flames", series = "Scarlet & Violet", year = 2023)
+    .copy(code = "OBF")
+  private val bare = catalogExpansion("x1", "Promo")
+    .copy(total = null, printedTotal = null, releaseDate = null)
+  private val groups = LoadState.Loaded(PokemonGameDefinition.groupExpansions(listOf(bare, obsidianFlames)))
+  private val events = mutableListOf<ExpansionsUiEvent>()
+
+  @Test
+  fun `expansions are under their headings with the progress of the collection`() = runComposeUiTest {
+    setScreen(style = ExpansionCardStyle.Small)
+
+    onAllNodesWithText("Scarlet & Violet").onFirst().assertExists()
+    onNodeWithText("Other").assertExists()
+    onNodeWithText("23 of 100").assertExists()
+    onNodeWithText("0 of ?").assertExists()
+    // It has no logo
+    onNodeWithText("OBF").assertExists()
+    onNodeWithText("Obsidian Flames").performClick()
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.ExpansionClicked(obsidianFlames))
+  }
+
+  @Test
+  fun `a failed list can be retried`() = runComposeUiTest {
+    setScreen(groups = LoadState.Error)
+
+    onNodeWithText("Uh-oh! Looks like the expansions failed to load.").assertExists()
+    onNodeWithText("Retry").performClick()
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.Retry)
+  }
+
+  @Test
+  fun `favorites are above the expansions`() = runComposeUiTest {
+    setScreen()
+
+    onNodeWithText("Favorites").performClick()
+
+    assertThat(events).containsExactly(ExpansionsUiEvent.FavoritesClick)
+  }
+
+  @Test
+  fun `a Japanese expansion has its printed name with the English one under it`() {
+    val groups = PokemonGameDefinition.groupExpansions(listOf(japaneseExpansion.copy(logo = "logo"), obsidianFlames))
+    for (style in ExpansionCardStyle.entries) {
+      runComposeUiTest {
+        setScreen(groups = LoadState.Loaded(groups), style = style)
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("黒炎の支配者"))
+
+        assertThat(onNodeWithText("黒炎の支配者", substring = false).japaneseText()).contains("黒炎の支配者")
+        onNode(hasText("Ruler of the Black Flame")).assertExists()
+        render("expansions-${style.name.lowercase()}-japanese")
+      }
+    }
+  }
+
+  @Test
+  fun `renders in each style in light and dark`() {
+    for (isDark in listOf(false, true)) {
+      for (style in ExpansionCardStyle.entries) {
+        runComposeUiTest {
+          setScreen(style = style, isDark = isDark)
+          waitForIdle()
+          render("expansions-${style.name.lowercase()}-${if (isDark) "dark" else "light"}")
+        }
+      }
+    }
+  }
+
+  private fun ComposeUiTest.setScreen(
+    groups: LoadState<out List<ExpansionGroup>> = this@ExpansionsUiTest.groups,
+    style: ExpansionCardStyle = ExpansionCardStyle.Large,
+    isDark: Boolean = false,
+  ) = setScene(isDark) {
+    Expansions(
+      ExpansionsUiState(
+        game = Game.Pokemon,
+        groups = groups,
+        collectedCards = mapOf(obsidianFlames.key to 23),
+        expansionCardStyle = style,
+        query = null,
+        hasFavorites = true,
+        eventSink = { events += it },
+      ),
+    )
+  }
+}

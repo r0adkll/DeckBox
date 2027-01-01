@@ -31,6 +31,9 @@ interface DesktopApplicationComponent : SharedAppComponent {
   /** Where the Scrydex key will be kept. Nothing uses it until #496. */
   val secretStore: SecretStore
 
+  /** The file of the old database. Nothing opens it any more, and the build fails on an unused input. Goes in #440. */
+  val oldDatabaseFile: DesktopDatabaseFile
+
   @SingleIn(AppScope::class)
   @Provides
   fun provideApplicationId(): ApplicationInfo = ApplicationInfo(
