@@ -8,6 +8,7 @@
   <string name="prices_loading">Loading prices…</string>
   <string name="prices_not_loaded">Prices not loaded.</string>
   <string name="prices_unavailable">Prices could not be loaded.</string>
+  <string name="prices_card_missing">This card was not found on Scrydex.</string>
   <string name="prices_check_connection">Check your connection and try again.</string>
   <string name="column_condition">Condition</string>
   <string name="column_market">Market</string>
