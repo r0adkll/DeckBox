@@ -87,6 +87,12 @@ class CatalogNoticeTest {
   }
 
   @Test
+  fun atTheLimitHiddenSettingsAreNotMentioned() = test(CatalogNotice.LimitReached, hasSettings = false) {
+    onNodeWithText("Cards already downloaded are still shown.").assertIsDisplayed()
+    onNodeWithText("Settings", substring = true).assertDoesNotExist()
+  }
+
+  @Test
   fun whatTakesThePlaceOfTheContentIsAnnounced() {
     val titles = mapOf(
       CatalogNotice.NotInBuild to "The card catalog is not available in this build.",

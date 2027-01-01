@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -148,6 +149,16 @@ class DeckBuilderUiTest {
     onNodeWithText("Name").performTextClearance()
     waitForIdle()
     assertThat(repository.deck.value?.name).isNull()
+  }
+
+  /** "Only show cards in collection" was one, and did nothing. */
+  @Test
+  fun theSheetHasNoSwitch() = runTallUiTest {
+    setDeck(abra.stack(4))
+    setBuilder()
+
+    onNodeWithText("Description").assertExists()
+    onAllNodes(isToggleable()).assertCountEquals(0)
   }
 
   @Test

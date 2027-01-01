@@ -10,8 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -31,11 +29,9 @@ import app.deckbox.ui.decks.builder.DeckBuilderUiState
 import app.deckbox.ui.pricing.ValueSummary
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_builder_description
-import deckbox.features.decks.ui.generated.resources.deck_builder_only_collection
 import deckbox.features.decks.ui.generated.resources.deck_builder_value
 import org.jetbrains.compose.resources.stringResource
 
-@Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
 internal fun ColumnScope.DeckBuilderBottomSheet(
   state: DeckBuilderUiState,
@@ -65,13 +61,6 @@ internal fun ColumnScope.DeckBuilderBottomSheet(
 
   Spacer(Modifier.height(16.dp))
   HorizontalDivider()
-
-  // Does nothing yet, as before: filtering inside a deck is not built
-  var collectionMode by remember { mutableStateOf(false) }
-  ListItem(
-    headlineContent = { Text(stringResource(Res.string.deck_builder_only_collection)) },
-    trailingContent = { Switch(checked = collectionMode, onCheckedChange = { collectionMode = it }) },
-  )
 
   if (deck != null) {
     val onOpenSettings = { state.eventSink(DeckBuilderUiEvent.OpenDirectModeSettings) }
