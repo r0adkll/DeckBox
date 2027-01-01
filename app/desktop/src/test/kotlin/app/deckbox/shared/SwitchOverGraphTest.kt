@@ -89,12 +89,13 @@ class SwitchOverGraphTest {
   @Test
   fun withoutACatalogTheUsersDataStays() = runBlocking<Unit> {
     lateinit var deck: String
+    lateinit var pack: String
     withUserSession { user ->
       val card = catalog.catalogCards.observeCard(charizard).first().card
       user.favorites.add(card)
       user.collection.quickAdd(card, variant = card.variants.first().name)
       deck = user.decks.import(Game.Pokemon, "Demo", listOf(Stacked(card, 2)))
-      val pack = user.boosterPacks.createDraft(Game.Pokemon)
+      pack = user.boosterPacks.createDraft(Game.Pokemon)
       user.boosterPacks.addCards(pack, listOf(Stacked(card, 1)))
     }
     directory.walk().filter { "catalog" in it.name && it.isFile }.forEach { it.delete() }
@@ -106,6 +107,7 @@ class SwitchOverGraphTest {
         assertThat(user.decks.observeDecks().first().map { it.deck.name }).containsExactly("Demo")
         assertThat(user.decks.observeContents(deck).first()?.cards?.get(MAIN_BOARD)?.map { it.card.key })
           .isEqualTo(listOf(charizard))
+        assertThat(user.boosterPacks.observeCards(pack).first().map { it.card.key }).containsExactly(charizard)
         assertThat(user.favorites.observeFavorites(Game.Pokemon).first().map { it.key }).containsExactly(charizard)
         assertThat(user.collection.observeCounts().first()).isEqualTo(mapOf(charizard to 1))
         assertThat(user.decks.removeCopies(deck, charizard, board = MAIN_BOARD)).isTrue()
