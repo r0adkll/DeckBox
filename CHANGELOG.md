@@ -51,6 +51,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 - Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
+- Card detail now reads the new card data and the new user database: it lists the variants a card really has, and a card in your decks or collection opens without a connection. Marketplace prices, buy links and "Evolves to" are gone from it. Until the other screens move too, what you add here does not show in the deck, booster pack and favorites lists.
 
 ### Deprecated
 

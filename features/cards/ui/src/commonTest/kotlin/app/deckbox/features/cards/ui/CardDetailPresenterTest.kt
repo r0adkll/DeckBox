@@ -1,87 +1,101 @@
 package app.deckbox.features.cards.ui
 
+import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
-import app.deckbox.common.screens.UrlScreen
-import app.deckbox.common.test.fixtures.testCard
-import app.deckbox.common.test.fixtures.testExpansion
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.CardTextMode
+import app.deckbox.core.cards.CollectionEntry
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Card.Variant
-import app.deckbox.core.model.CollectionCount
-import app.deckbox.core.model.SearchFilter
-import app.deckbox.core.model.SuperType
-import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
-import app.deckbox.features.cards.api.model.CardQuery
-import app.deckbox.features.cards.api.model.OrderByReleaseDate
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation as PackWrite
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.test.FakeCardRepository
-import app.deckbox.features.cards.test.FakeCardRepository.Favorite
-import app.deckbox.features.collection.test.FakeCollectionRepository
-import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
+import app.deckbox.features.cards.test.user.FakeFavoriteRepository
+import app.deckbox.features.cards.test.user.FakeUserCardRepository
+import app.deckbox.features.collection.api.user.CollectedVariant
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository.Invocation.QuickAdd
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository.Invocation.QuickRemove
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
-import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation as DeckWrite
+import app.deckbox.features.settings.test.FakeGameSettings
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.games.pokemon.impl.PokemonLabels
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardDetailPresenterTest {
 
-  private val key = CardKey.of(Game.Pokemon, "en", "base1-4")
-  private val navigator = FakeNavigator(CardDetailScreen(key, "Charizard"))
-  private val repository = FakeCardRepository()
-  private val deckBuilderRepository = FakeDeckBuilderRepository()
-  private val boosterPackRepository = FakeBoosterPackRepository()
-  private val collectionRepository = FakeCollectionRepository()
+  private val charizard = testPokemonCard("base1-4", "Charizard", variants = listOf("holofoil", "normal")).run {
+    copy(attributes = (attributes as CardAttributes.Pokemon).copy(evolvesFrom = listOf("Charmeleon")))
+  }
+  private val other = testPokemonCard("sv3-26", "Charmeleon")
+  private val key = charizard.key
+
+  private val navigator = FakeNavigator(CardDetailScreen(charizard))
+  private val catalog = FakeCatalogCardRepository()
+  private val userCards = FakeUserCardRepository()
+  private val favorites = FakeFavoriteRepository()
+  private val decks = FakeUserDeckRepository()
+  private val boosterPacks = FakeUserBoosterPackRepository()
+  private val collection = FakeUserCollectionRepository()
+  private val settings = FakeGameSettings()
 
   private fun presenter(
     cardImageLarge: String? = null,
     deckId: String? = null,
     packId: String? = null,
+    catalog: CatalogCardRepository = this.catalog,
+    decks: UserDeckRepository = this.decks,
   ) = CardDetailPresenter(
     navigator = navigator,
     screen = CardDetailScreen(key, "Charizard", cardImageLarge, deckId, packId),
-    repository = repository,
-    deckBuilderRepository = deckBuilderRepository,
-    boosterPackRepository = boosterPackRepository,
-    collectionRepository = collectionRepository,
-  )
-
-  private val charizard = testCard("base1-4", name = "Charizard").copy(evolvesFrom = "Charmeleon")
-  private val older = testCard("base1-46", expansion = testExpansion("base1"))
-  private val newer = testCard(
-    "sv3-26",
-    expansion = testExpansion("sv3").copy(releaseDate = LocalDate(2023, 8, 11)),
-  )
-
-  private val similarQuery = CardQuery(
-    orderBy = OrderByReleaseDate,
-    queryOverride = "name:\"Charizard\" -id:base1-4",
-  )
-  private val evolvesFromQuery = CardQuery(query = "\"Charmeleon\"", orderBy = OrderByReleaseDate)
-  private val evolvesToQuery = CardQuery(
-    orderBy = OrderByReleaseDate,
-    filter = SearchFilter(evolvesFrom = "Charizard"),
+    catalogCardRepository = catalog,
+    userCardRepository = userCards,
+    favoriteRepository = favorites,
+    deckRepository = decks,
+    boosterPackRepository = boosterPacks,
+    collectionRepository = collection,
+    gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
+    gameSettings = settings,
   )
 
   // region Loading the card
@@ -94,43 +108,70 @@ class CardDetailPresenterTest {
       assertThat(state.cardName).isEqualTo("Charizard")
       assertThat(state.cardImageUrl).isNull()
       assertThat(state.card).isEqualTo(LoadState.Loading)
-      assertThat(state.similar).isEqualTo(LoadState.Loading)
-      assertThat(state.evolvesFrom).isEqualTo(LoadState.Loading)
-      assertThat(state.evolvesTo).isEqualTo(LoadState.Loading)
+      assertThat(state.related).isEmpty()
       assertThat(state.deckState).isNull()
-      assertThat(state.collectionCount).isEqualTo(CollectionCount("base1-4"))
+      assertThat(state.collection).isEmpty()
       assertThat(state.isFavorite).isFalse()
       assertThat(state.uiMessage).isNull()
       assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
     }
 
-    assertThat(repository.requestedCardIds).containsExactly("base1-4")
-    assertThat(repository.queries).isEmpty()
+    assertThat(catalog.observedCards).containsExactly(key)
+    assertThat(catalog.pagedListings).isEmpty()
   }
 
   @Test
-  fun showsTheCardAndItsImage() = testSettled(charizard) { state ->
+  fun aCardTheUserDoesNotHaveComesFromTheCatalog() = testSettled { state ->
     assertThat(state.card.dataOrNull).isEqualTo(charizard)
-    assertThat(state.pokemonCard).isEqualTo(charizard)
-    assertThat(state.cardImageUrl).isEqualTo("base1-4-large")
+    assertThat(state.cardImageUrl).isEqualTo("base1-4-l")
   }
 
   @Test
-  fun prefersTheImageOfTheScreen() = testSettled(charizard, presenter(cardImageLarge = "from-screen")) { state ->
+  fun aCardTheUserHasOpensFromItsSnapshotWithoutARequest() {
+    userCards.cards.value = listOf(charizard)
+
+    testSettled(card = null) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(charizard)
+      assertThat(state.cardImageUrl).isEqualTo("base1-4-l")
+      assertNoRequestForTheCard()
+    }
+  }
+
+  @Test
+  fun aCardTheUserHasShowsWhatTheCatalogStoresOfIt() {
+    userCards.cards.value = listOf(charizard.copy(attributes = CardAttributes.Unreadable))
+    catalog.storedCards.value = listOf(charizard.stored())
+
+    testSettled(card = null) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(charizard)
+      assertNoRequestForTheCard()
+    }
+  }
+
+  @Test
+  fun aSnapshotIsShownOverACatalogCardThatCannotBeRead() {
+    userCards.cards.value = listOf(charizard)
+    catalog.storedCards.value = listOf(charizard.copy(attributes = CardAttributes.Unreadable).stored())
+
+    testSettled(card = null) { state -> assertThat(state.card.dataOrNull).isEqualTo(charizard) }
+  }
+
+  @Test
+  fun aSnapshotIsShownWhenTheCatalogCannotBeRead() {
+    userCards.cards.value = listOf(charizard)
+    val broken = object : CatalogCardRepository by catalog {
+      override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> =
+        flow { error("broken") }
+    }
+
+    testSettled(presenter(catalog = broken), card = null) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(charizard)
+    }
+  }
+
+  @Test
+  fun prefersTheImageOfTheScreen() = testSettled(presenter(cardImageLarge = "from-screen")) { state ->
     assertThat(state.cardImageUrl).isEqualTo("from-screen")
-  }
-
-  @Test
-  fun showsAnErrorWhenTheCardDoesNotExist() = testSettled(card = null) { state ->
-    assertThat(state.card).isEqualTo(LoadState.Error)
-  }
-
-  @Test
-  fun relatedCardsShowAnErrorWhenTheCardDoesNotExist() = testSettled(card = null) { state ->
-    assertThat(state.similar).isEqualTo(LoadState.Error)
-    assertThat(state.evolvesFrom).isEqualTo(LoadState.Error)
-    assertThat(state.evolvesTo).isEqualTo(LoadState.Error)
-    assertThat(repository.queries).isEmpty()
   }
 
   @Test
@@ -138,11 +179,20 @@ class CardDetailPresenterTest {
     presenter().test {
       assertThat(awaitSettledItem(this@runTest).card).isEqualTo(LoadState.Loading)
 
-      repository.card.value = Result.failure(IllegalStateException("failed to load"))
+      catalog.card.value = Result.failure(IllegalStateException("failed to load"))
 
-      assertThat(awaitSettledItem(this@runTest).card).isEqualTo(LoadState.Error)
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.card).isEqualTo(LoadState.Error)
+      assertThat(state.related).isEmpty()
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  @Test
+  fun followsTheCardTextSetting() {
+    settings.cardTextMode = CardTextMode.Printed
+
+    testSettled { state -> assertThat(state.textMode).isEqualTo(CardTextMode.Printed) }
   }
 
   // endregion
@@ -150,87 +200,27 @@ class CardDetailPresenterTest {
   // region Related cards
 
   @Test
-  fun queriesRelatedCards() = testSettled(charizard) {
-    assertThat(repository.queries).containsExactly(similarQuery, evolvesFromQuery, evolvesToQuery)
+  fun relatedRowsComeFromTheGame() = testSettled { state ->
+    assertThat(state.related.map { it.label.key })
+      .containsExactly(PokemonLabels.RELATED_SIMILAR, PokemonLabels.RELATED_EVOLVES_FROM)
+    assertThat(catalog.pagedListings).containsExactly(
+      search("Charizard", TextMatch.Mode.Contains),
+      search("Charmeleon", TextMatch.Mode.Exact),
+    )
   }
 
   @Test
-  fun showsRelatedCardsNewestFirst() {
-    val charmeleon = testCard("base1-24")
-    repository.onQuery = { query ->
-      when (query) {
-        similarQuery -> listOf(older, newer)
-        evolvesFromQuery -> listOf(charmeleon)
-        else -> emptyList()
-      }
-    }
+  fun aChangeToTheCardKeepsItsRows() = runTest {
+    catalog.card.value = Result.success(charizard.stored())
 
-    testSettled(charizard) { state ->
-      assertThat(state.similar.dataOrNull).isEqualTo(listOf(newer, older))
-      assertThat(state.evolvesFrom.dataOrNull).isEqualTo(listOf(charmeleon))
-      assertThat(state.evolvesTo.dataOrNull).isEqualTo(emptyList())
-    }
-  }
+    presenter().test {
+      val before = awaitSettledItem(this@runTest).related
 
-  @Test
-  fun similarCardsIgnoreTheParenthesesInTheName() = testSettled(
-    charizard.copy(name = "Professor's Research (Professor Oak)", supertype = SuperType.TRAINER, evolvesFrom = null),
-  ) {
-    assertThat(repository.queries.single().queryOverride).isEqualTo("name:\"Professor's Research\" -id:base1-4")
-  }
+      catalog.card.value = Result.success(charizard.copy(rarity = "Rare").stored())
 
-  @Test
-  fun showsNoEvolutionsForACardThatCannotEvolve() = testSettled(
-    charizard.copy(supertype = SuperType.TRAINER, evolvesFrom = null),
-  ) { state ->
-    assertThat(state.evolvesFrom.dataOrNull).isEqualTo(emptyList())
-    assertThat(state.evolvesTo.dataOrNull).isEqualTo(emptyList())
-    assertThat(repository.queries.size).isEqualTo(1)
-  }
-
-  // The presenter quotes the name, and the query quotes it again because it contains a space
-  @Test
-  fun currentBehaviour_evolvesFromANameWithASpaceIsQuotedTwice() = testSettled(
-    charizard.copy(evolvesFrom = "Galarian Mr. Mime"),
-  ) {
-    assertThat(repository.queries[1].asQueryOptions()["q"]).isEqualTo("name:\"\"Galarian Mr. Mime\"\"")
-  }
-
-  @Test
-  fun relatedCardsLoadWhileTheCardShows() {
-    repository.onQuery = { awaitCancellation() }
-
-    testSettled(charizard) { state ->
-      assertThat(state.card.dataOrNull).isEqualTo(charizard)
-      assertThat(state.similar).isEqualTo(LoadState.Loading)
-      assertThat(state.evolvesFrom).isEqualTo(LoadState.Loading)
-      assertThat(state.evolvesTo).isEqualTo(LoadState.Loading)
-    }
-  }
-
-  @Test
-  fun showsAnErrorWhenRelatedCardsFailToLoad() {
-    repository.onQuery = { throw IllegalStateException("failed to load") }
-
-    testSettled(charizard) { state ->
-      assertThat(state.card.dataOrNull).isEqualTo(charizard)
-      assertThat(state.similar).isEqualTo(LoadState.Error)
-      assertThat(state.evolvesFrom).isEqualTo(LoadState.Error)
-      assertThat(state.evolvesTo).isEqualTo(LoadState.Error)
-    }
-  }
-
-  @Test
-  fun aFailedQueryDoesNotAffectTheOthers() {
-    repository.onQuery = { query ->
-      if (query == similarQuery) throw IllegalStateException("failed to load")
-      listOf(newer)
-    }
-
-    testSettled(charizard) { state ->
-      assertThat(state.similar).isEqualTo(LoadState.Error)
-      assertThat(state.evolvesFrom.dataOrNull).isEqualTo(listOf(newer))
-      assertThat(state.evolvesTo.dataOrNull).isEqualTo(listOf(newer))
+      assertThat(awaitSettledItem(this@runTest).related).isEqualTo(before)
+      assertThat(catalog.pagedListings.size).isEqualTo(2)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 
@@ -240,52 +230,57 @@ class CardDetailPresenterTest {
 
   @Test
   fun showsTheCountInTheDeck() {
-    repository.deckCards.value = Result.success(listOf(older.stack(1), charizard.stack(3)))
+    decks.contents.value = contents(other.stack(1), charizard.stack(3))
 
-    testSettled(charizard, presenter(deckId = "deck")) { state ->
-      assertThat(state.deckState).isEqualTo(DeckState(3))
-      assertThat(repository.observedDeckIds).containsExactly("deck")
-    }
+    testSettled(presenter(deckId = "deck")) { state -> assertThat(state.deckState).isEqualTo(DeckState(3)) }
   }
 
   @Test
   fun showsZeroWhenTheCardIsNotInTheDeck() {
-    repository.deckCards.value = Result.success(listOf(older.stack(1)))
+    decks.contents.value = contents(other.stack(1))
 
-    testSettled(charizard, presenter(deckId = "deck")) { state ->
-      assertThat(state.deckState).isEqualTo(DeckState(0))
-    }
+    testSettled(presenter(deckId = "deck")) { state -> assertThat(state.deckState).isEqualTo(DeckState(0)) }
   }
 
   @Test
   fun showsTheCountInTheBoosterPack() {
-    repository.boosterPackCards.value = Result.success(listOf(charizard.stack(2)))
+    boosterPacks.cards.value = listOf(charizard.stack(2))
 
-    testSettled(charizard, presenter(packId = "pack")) { state ->
-      assertThat(state.deckState).isEqualTo(DeckState(2))
-      assertThat(repository.observedBoosterPackIds).containsExactly("pack")
+    testSettled(presenter(packId = "pack")) { state -> assertThat(state.deckState).isEqualTo(DeckState(2)) }
+  }
+
+  @Test
+  fun showsZeroWhenTheCardIsNotInTheBoosterPack() = testSettled(presenter(packId = "pack")) { state ->
+    assertThat(state.deckState).isEqualTo(DeckState(0))
+  }
+
+  @Test
+  fun offersEveryVariantOfTheCardAndKeepsOwnedOnesItNoLongerHas() {
+    collection.variants.value = mapOf(key to listOf(owned("normal", 2), owned("shadowless", 1)))
+
+    testSettled { state ->
+      assertThat(state.collection).containsExactly(
+        VariantCount("holofoil", 0, isOffered = true),
+        VariantCount("normal", 2, isOffered = true),
+        VariantCount("shadowless", 1, isOffered = false),
+      )
     }
   }
 
   @Test
-  fun showsZeroWhenTheCardIsNotInTheBoosterPack() {
-    repository.boosterPackCards.value = Result.success(emptyList())
+  fun showsOwnedCopiesWithoutTheCard() {
+    collection.variants.value = mapOf(key to listOf(owned("normal", 2)))
 
-    testSettled(charizard, presenter(packId = "pack")) { state ->
-      assertThat(state.deckState).isEqualTo(DeckState(0))
+    testSettled(card = null) { state ->
+      assertThat(state.collection).containsExactly(VariantCount("normal", 2, isOffered = false))
     }
   }
 
   @Test
-  fun showsTheCollectionCountAndFavorite() {
-    val count = CollectionCount("base1-4", holofoilCount = 2)
-    collectionRepository.cardCount.value = count
-    repository.favorites.value = mapOf("base1-4" to true)
+  fun showsWhetherTheCardIsAFavorite() {
+    favorites.favorites.value = listOf(charizard)
 
-    testSettled(charizard) { state ->
-      assertThat(state.collectionCount).isEqualTo(count)
-      assertThat(state.isFavorite).isTrue()
-    }
+    testSettled { state -> assertThat(state.isFavorite).isTrue() }
   }
 
   // endregion
@@ -293,121 +288,87 @@ class CardDetailPresenterTest {
   // region Events
 
   @Test
-  fun navigateBackPops() = testEvent(CardDetailUiEvent.NavigateBack) {
+  fun navigateBackPops() = testEvents(CardDetailUiEvent.NavigateBack) {
     navigator.awaitPop()
     navigator.expectNoGoToEvents()
   }
 
   @Test
-  fun openUrlOpensIt() = testEvent(CardDetailUiEvent.OpenUrl("https://example.com")) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(UrlScreen("https://example.com"))
-  }
-
-  @Test
-  fun clickingARelatedCardKeepsTheDeck() = testEvent(
-    CardDetailUiEvent.CardClick(newer),
-    presenter(deckId = "deck"),
+  fun clickingARelatedCardKeepsTheDeck() = testEvents(
+    CardDetailUiEvent.CardClick(other),
+    presenter = presenter(deckId = "deck"),
   ) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(
-      CardDetailScreen(
-        key = CardKey.of(Game.Pokemon, "en", "sv3-26"),
-        cardName = "Card sv3-26",
-        cardImageLarge = "sv3-26-large",
-        deckId = "deck",
-        packId = null,
-      ),
+    assertThat(navigator.awaitNextScreen()).isEqualTo(CardDetailScreen(other, deckId = "deck"))
+  }
+
+  @Test
+  fun changingTheCountUpdatesTheDeck() = testEvents(
+    CardDetailUiEvent.IncrementCount,
+    CardDetailUiEvent.DecrementCount,
+    presenter = presenter(deckId = "deck"),
+  ) {
+    assertThat(decks.invocations).containsExactly(
+      DeckWrite.AddCards("deck", listOf(charizard.stack(1)), MAIN_BOARD),
+      DeckWrite.RemoveCopies("deck", key, 1, MAIN_BOARD),
     )
+    assertThat(boosterPacks.invocations).isEmpty()
   }
 
   @Test
-  fun changingTheCountUpdatesTheDeck() = runTest {
-    presenter(deckId = "deck").test {
-      val state = awaitItem()
-      state.eventSink(CardDetailUiEvent.IncrementCount)
-      state.eventSink(CardDetailUiEvent.DecrementCount)
+  fun changingTheCountUpdatesTheBoosterPack() = testEvents(
+    CardDetailUiEvent.IncrementCount,
+    CardDetailUiEvent.DecrementCount,
+    presenter = presenter(packId = "pack"),
+  ) {
+    assertThat(boosterPacks.invocations).containsExactly(
+      PackWrite.AddCards("pack", listOf(charizard.stack(1))),
+      PackWrite.RemoveCopies("pack", key, 1),
+    )
+    assertThat(decks.invocations).isEmpty()
+  }
 
-      assertThat(deckBuilderRepository.invocations).containsExactly(
-        FakeDeckBuilderRepository.Invocation.IncrementCard("deck", "base1-4", amount = 1),
-        FakeDeckBuilderRepository.Invocation.DecrementCard("deck", "base1-4", amount = 1),
-      )
-      assertThat(boosterPackRepository.invocations).isEmpty()
-      cancelAndIgnoreRemainingEvents()
+  @Test
+  fun changingTheCollectionCountUpdatesTheVariant() = testEvents(
+    CardDetailUiEvent.IncrementCollectionCount("holofoil"),
+    CardDetailUiEvent.DecrementCollectionCount("normal"),
+  ) {
+    assertThat(collection.invocations).containsExactly(QuickAdd(key, "holofoil", 1), QuickRemove(key, "normal", 1))
+  }
+
+  @Test
+  fun favoriteMarksAndUnmarksTheCard() {
+    testEvents(CardDetailUiEvent.Favorite(true)) {
+      assertThat(favorites.favorites.value).containsExactly(charizard)
+    }
+    testEvents(CardDetailUiEvent.Favorite(false)) {
+      assertThat(favorites.favorites.value).isEmpty()
     }
   }
 
   @Test
-  fun changingTheCountUpdatesTheBoosterPack() = runTest {
-    presenter(packId = "pack").test {
-      val state = awaitItem()
-      state.eventSink(CardDetailUiEvent.IncrementCount)
-      state.eventSink(CardDetailUiEvent.DecrementCount)
-
-      assertThat(boosterPackRepository.invocations).containsExactly(
-        FakeBoosterPackRepository.Invocation.IncrementCard("pack", "base1-4", amount = 1),
-        FakeBoosterPackRepository.Invocation.DecrementCard("pack", "base1-4", amount = 1),
-      )
-      assertThat(deckBuilderRepository.invocations).isEmpty()
-      cancelAndIgnoreRemainingEvents()
-    }
+  fun newDeckIsADraftWithTheCard() = testEvents(CardDetailUiEvent.NewDeck) {
+    assertThat(decks.invocations).containsExactly(
+      DeckWrite.CreateDraft(Game.Pokemon),
+      DeckWrite.AddCards("draft-deck", listOf(charizard.stack(1)), MAIN_BOARD),
+    )
+    assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen("draft-deck"))
   }
 
   @Test
-  fun changingTheCollectionCountUpdatesOnlyTheVariant() = runTest {
-    presenter().test {
-      val state = awaitItem()
-      Variant.entries.forEach { state.eventSink(CardDetailUiEvent.IncrementCollectionCount(it)) }
-      state.eventSink(CardDetailUiEvent.DecrementCollectionCount(Variant.Holofoil))
-      advanceUntilIdle()
-
-      assertThat(collectionRepository.increments).containsExactly(
-        Increment("base1-4", normal = 1),
-        Increment("base1-4", holofoil = 1),
-        Increment("base1-4", reverseHolofoil = 1),
-        Increment("base1-4", firstEditionNormal = 1),
-        Increment("base1-4", firstEditionHolofoil = 1),
-        Increment("base1-4", holofoil = -1),
-      )
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
-
-  @Test
-  fun favoriteUpdatesTheRepository() = testEvent(CardDetailUiEvent.Favorite(true)) {
-    assertThat(repository.favoriteInvocations).containsExactly(Favorite("base1-4", favorited = true))
-  }
-
-  @Test
-  fun newDeckStartsASessionWithTheCard() {
-    deckBuilderRepository.nextSessionId = "session"
-
-    testEvent(CardDetailUiEvent.NewDeck) {
-      assertThat(deckBuilderRepository.invocations).containsExactly(
-        FakeDeckBuilderRepository.Invocation.CreateSession,
-        FakeDeckBuilderRepository.Invocation.IncrementCard("session", "base1-4", amount = 1),
-      )
-      assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen("session"))
-    }
-  }
-
-  @Test
-  fun newBoosterPackStartsASessionWithTheCard() {
-    boosterPackRepository.nextSessionId = "session"
-
-    testEvent(CardDetailUiEvent.NewBoosterPack) {
-      assertThat(boosterPackRepository.invocations).containsExactly(
-        FakeBoosterPackRepository.Invocation.CreateSession,
-        FakeBoosterPackRepository.Invocation.IncrementCard("session", "base1-4", amount = 1),
-      )
-      assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen("session"))
-    }
+  fun newBoosterPackIsADraftWithTheCard() = testEvents(CardDetailUiEvent.NewBoosterPack) {
+    assertThat(boosterPacks.invocations).containsExactly(
+      PackWrite.CreateDraft(Game.Pokemon),
+      PackWrite.AddCards("draft-pack", listOf(charizard.stack(1))),
+    )
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen("draft-pack"))
   }
 
   @Test
   fun addToDeckAddsTheCardAndShowsAMessage() = listOf("Deck", "", null).forEach { name ->
-    deckBuilderRepository.invocations.clear()
+    decks.invocations.clear()
     testMessage(CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", name))) {
-      assertThat(deckBuilderRepository.invocations).containsExactly(
-        FakeDeckBuilderRepository.Invocation.IncrementCard("deck", "base1-4", amount = 1),
+      assertThat(decks.invocations).containsExactly(
+        DeckWrite.AddCards("deck", listOf(charizard.stack(1)), MAIN_BOARD),
       )
     }
   }
@@ -416,22 +377,103 @@ class CardDetailPresenterTest {
   fun addToBoosterPackAddsTheCardAndShowsAMessage() = testMessage(
     CardDetailUiEvent.AddToBoosterPack(BoosterPackPickerScreen.Response.Pack("pack", "Pack")),
   ) {
-    assertThat(boosterPackRepository.invocations).containsExactly(
-      FakeBoosterPackRepository.Invocation.IncrementCard("pack", "base1-4", amount = 1),
-    )
+    assertThat(boosterPacks.invocations).containsExactly(PackWrite.AddCards("pack", listOf(charizard.stack(1))))
+  }
+
+  @Test
+  fun aShownMessageIsCleared() = runTest {
+    catalog.card.value = Result.success(charizard.stored())
+
+    presenter().test {
+      awaitSettledItem(this@runTest).eventSink(
+        CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck")),
+      )
+      val state = awaitSettledItem(this@runTest)
+      state.eventSink(CardDetailUiEvent.ClearUiMessage(state.uiMessage!!.id))
+
+      assertThat(awaitSettledItem(this@runTest).uiMessage).isNull()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun doesNotSayThatTheCardWasAddedWhenItWasNot() {
+    decks.exists = false
+    boosterPacks.exists = false
+
+    testEvents(
+      CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("gone", "Deck")),
+      CardDetailUiEvent.AddToBoosterPack(BoosterPackPickerScreen.Response.Pack("gone", "Pack")),
+    ) { state -> assertThat(state.uiMessage).isNull() }
+  }
+
+  @Test
+  fun aRefusedWriteDoesNotEndTheApp() {
+    val refusing = object : UserDeckRepository by decks {
+      override suspend fun addCards(
+        deckId: String,
+        cards: List<Stacked<Card>>,
+        board: String,
+      ): Boolean = error("The user's data is being deleted")
+    }
+
+    testEvents(
+      CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck")),
+      CardDetailUiEvent.NewDeck,
+      presenter = presenter(decks = refusing),
+    ) { state ->
+      assertThat(state.uiMessage).isNull()
+      navigator.expectNoGoToEvents()
+    }
+  }
+
+  @Test
+  fun nothingIsAddedBeforeTheCardHasLoaded() = testEvents(
+    CardDetailUiEvent.Favorite(true),
+    CardDetailUiEvent.IncrementCount,
+    CardDetailUiEvent.IncrementCollectionCount("holofoil"),
+    CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck")),
+    CardDetailUiEvent.AddToBoosterPack(BoosterPackPickerScreen.Response.Pack("pack", "Pack")),
+    CardDetailUiEvent.NewDeck,
+    CardDetailUiEvent.NewBoosterPack,
+    presenter = presenter(deckId = "deck"),
+    card = null,
+  ) {
+    assertThat(favorites.favorites.value).isEmpty()
+    assertThat(decks.invocations).isEmpty()
+    assertThat(boosterPacks.invocations).isEmpty()
+    assertThat(collection.invocations).isEmpty()
+    navigator.expectNoGoToEvents()
   }
 
   // endregion
 
-  /**
-   * Passes [assertions] the state that [presenter] settles on once [card] loaded.
-   */
+  private fun Card.stored() = StoredCard(this, Freshness(Instant.fromEpochSeconds(0), 1.days), prices = null)
+
+  private fun contents(vararg cards: Stacked<Card>) =
+    DeckContents(Game.Pokemon, format = null, cards = mapOf(MAIN_BOARD to cards.toList()))
+
+  private fun owned(variant: String, count: Int): CollectedVariant {
+    val time = Instant.fromEpochSeconds(0)
+    val entry = CollectionEntry(variant, CollectionEntry.Identity(key, variant), count, time, time)
+    return CollectedVariant(variant, isRecognized = true, entries = listOf(entry))
+  }
+
+  private fun search(text: String, mode: TextMatch.Mode): CardListing =
+    CardListing.Search(Game.Pokemon, "en", CardQuery(text = TextMatch(text, mode)))
+
+  private fun assertNoRequestForTheCard() {
+    assertThat(catalog.observedCards).isEmpty()
+    assertThat(catalog.refreshes).isEmpty()
+  }
+
+  /** Passes [assertions] the state that [presenter] settles on, with [card] in the catalog. */
   private fun testSettled(
-    card: Card?,
     presenter: CardDetailPresenter = presenter(),
+    card: Card? = charizard,
     assertions: (CardDetailUiState) -> Unit,
   ) = runTest {
-    repository.card.value = Result.success(card)
+    catalog.card.value = card?.let { Result.success(it.stored()) }
 
     presenter.test {
       assertions(awaitSettledItem(this@runTest))
@@ -439,31 +481,29 @@ class CardDetailPresenterTest {
     }
   }
 
-  private fun testEvent(
-    event: CardDetailUiEvent,
+  /** Sends [events] to the settled state, then passes [assertions] the state after them. */
+  private fun testEvents(
+    vararg events: CardDetailUiEvent,
     presenter: CardDetailPresenter = presenter(),
-    assertions: suspend () -> Unit,
+    card: Card? = charizard,
+    assertions: suspend (CardDetailUiState) -> Unit,
   ) = runTest {
+    catalog.card.value = card?.let { Result.success(it.stored()) }
+
     presenter.test {
-      awaitItem().eventSink(event)
-      advanceUntilIdle()
-      assertions()
-      cancelAndIgnoreRemainingEvents()
+      val state = awaitSettledItem(this@runTest)
+      events.forEach { event ->
+        state.eventSink(event)
+        advanceUntilIdle()
+      }
+      assertions(cancelAndConsumeSettledItems(this@runTest).lastOrNull() ?: state)
     }
   }
 
-  private fun testMessage(event: CardDetailUiEvent, assertions: () -> Unit) = runTest {
-    presenter().test {
-      awaitItem().eventSink(event)
-      val state = awaitSettledItem(this@runTest)
-      assertions()
-      navigator.expectNoGoToEvents()
-      assertThat(state.uiMessage).isNotNull()
-
-      state.eventSink(CardDetailUiEvent.ClearUiMessage(state.uiMessage!!.id))
-
-      assertThat(awaitSettledItem(this@runTest).uiMessage).isNull()
-      cancelAndIgnoreRemainingEvents()
-    }
+  private fun testMessage(event: CardDetailUiEvent, assertions: () -> Unit) = testEvents(event) { state ->
+    assertions()
+    navigator.expectNoGoToEvents()
+    assertThat(state.card).isInstanceOf<LoadState.Loaded<*>>()
+    assertThat(state.uiMessage).isNotNull()
   }
 }

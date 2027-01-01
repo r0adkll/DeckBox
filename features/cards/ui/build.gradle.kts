@@ -11,6 +11,8 @@ kotlin {
         implementation(projects.features.expansions.api)
         implementation(projects.features.boosterpacks.api)
         implementation(projects.features.collection.api)
+        implementation(projects.games.publicUi)
+        implementation(projects.ui.pricing)
       }
     }
 
@@ -21,12 +23,23 @@ kotlin {
         implementation(projects.features.collection.test)
         implementation(projects.features.decks.test)
         implementation(projects.features.expansions.test)
+        implementation(projects.features.settings.test)
+        // Only tests see a game. The screens draw any game from its definition and its GameUi.
+        implementation(projects.games.pokemon.impl)
       }
     }
 
     jvmMain {
       dependencies {
         implementation(libs.compose.ui.tooling.preview)
+      }
+    }
+
+    jvmTest {
+      dependencies {
+        implementation(compose.desktop.currentOs)
+        implementation(libs.compose.ui.test)
+        implementation(projects.games.pokemon.ui)
       }
     }
 

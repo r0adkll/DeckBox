@@ -25,6 +25,7 @@ fun CollectionCounterListItem(
   onIncrementClick: () -> Unit,
   onDecrementClick: () -> Unit,
   modifier: Modifier = Modifier,
+  isIncrementEnabled: Boolean = true,
 ) {
   ListItem(
     modifier = modifier,
@@ -39,6 +40,7 @@ fun CollectionCounterListItem(
         value = count,
         onIncrementClick = onIncrementClick,
         onDecrementClick = onDecrementClick,
+        isIncrementEnabled = isIncrementEnabled,
       )
     },
   )
@@ -50,6 +52,7 @@ fun CollectionCounterChip(
   onIncrementClick: () -> Unit,
   onDecrementClick: () -> Unit,
   modifier: Modifier = Modifier,
+  isIncrementEnabled: Boolean = true,
 ) {
   val shape = RoundedCornerShape(50)
   Row(
@@ -83,6 +86,7 @@ fun CollectionCounterChip(
 
     IconButton(
       onClick = onIncrementClick,
+      enabled = isIncrementEnabled,
     ) {
       Icon(
         Icons.Rounded.ChevronRight,
