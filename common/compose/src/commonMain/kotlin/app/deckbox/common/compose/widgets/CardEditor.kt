@@ -31,6 +31,8 @@ fun CardEditor(
   onRemoveClick: () -> Unit,
   modifier: Modifier = Modifier,
   shape: Shape = RoundedCornerShape(8.dp),
+  addContentDescription: String? = null,
+  removeContentDescription: String? = null,
   content: @Composable () -> Unit,
 ) {
   Box(
@@ -63,7 +65,7 @@ fun CardEditor(
         ) {
           Icon(
             Icons.Rounded.AddCard,
-            contentDescription = null,
+            contentDescription = addContentDescription,
           )
         }
         val removeColor = if (count > 1) {
@@ -85,7 +87,7 @@ fun CardEditor(
         ) {
           Icon(
             if (count > 1) Icons.Rounded.SubtractCard else Icons.Rounded.RemoveCard,
-            contentDescription = null,
+            contentDescription = removeContentDescription,
           )
         }
       }
