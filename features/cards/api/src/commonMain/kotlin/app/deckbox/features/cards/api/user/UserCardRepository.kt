@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * The snapshots of the cards in the user's decks, booster packs, collection and favorites. Design 0001, section 5.2.
- * Nothing uses it until the switch-over (#440).
+ * Only [keepCurrent] is used until the switch-over (#440).
  */
 interface UserCardRepository {
 

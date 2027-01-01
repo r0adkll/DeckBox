@@ -5,6 +5,8 @@ import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.games.Game
 import app.deckbox.core.session.UserSession
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.db.catalog.DesktopCatalogDirectory
+import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.GameUi
 import com.slack.circuit.foundation.Circuit
@@ -33,16 +35,17 @@ fun createDesktopGameDefinitions(databaseFile: File): GameDefinitions =
 
 fun createDesktopGameUis(databaseFile: File): Map<Game, GameUi> = createDesktopGraph(databaseFile).gameUis
 
-fun createDesktopGraph(databaseFile: File): DesktopApplicationComponent =
-  createGraphFactory<DesktopApplicationComponent.Factory>().create(
-    DesktopDatabaseFile(databaseFile),
-    ImageCacheDirectory(databaseFile.resolveSibling("images").toOkioPath()),
-  )
+/** Builds the graph with all its files next to [databaseFile], in the test's own directory. */
+fun createDesktopGraph(
+  databaseFile: File,
+  imageCacheDirectory: File = databaseFile.resolveSibling("images"),
+): DesktopApplicationComponent = createGraphFactory<DesktopApplicationComponent.Factory>().create(
+  DesktopDatabaseFile(databaseFile),
+  DesktopCatalogDirectory(databaseFile.absoluteFile.parentFile),
+  DesktopUserDatabaseDirectory(databaseFile.absoluteFile.parentFile),
+  ImageCacheDirectory(imageCacheDirectory.toOkioPath()),
+)
 
 /** Runs the app initializers the way `:app:desktop`'s `Main.kt` does. */
-fun initializeDesktopApp(databaseFile: File, imageCacheDirectory: File) {
-  createGraphFactory<DesktopApplicationComponent.Factory>().create(
-    DesktopDatabaseFile(databaseFile),
-    ImageCacheDirectory(imageCacheDirectory.toOkioPath()),
-  ).initializers.initialize()
-}
+fun initializeDesktopApp(databaseFile: File, imageCacheDirectory: File): DesktopApplicationComponent =
+  createDesktopGraph(databaseFile, imageCacheDirectory).also { it.initializers.initialize() }
