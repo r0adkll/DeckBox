@@ -19,6 +19,7 @@ import app.deckbox.db.catalog.CatalogDao
 import app.deckbox.db.catalog.ResultRequest
 import app.deckbox.db.catalog.Result_pages
 import app.deckbox.db.mapping.saveResultPage
+import app.deckbox.db.mapping.toCatalogCards
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.network.test.FakeCatalogApi
@@ -30,6 +31,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -201,6 +203,22 @@ class CardListingTest {
     val stored = repository.observeListing(expansion).first()
     assertThat(stored?.totalCount).isEqualTo(250)
     assertThat(stored?.freshness?.fetchedAt, "of the oldest page").isEqualTo(fetched)
+  }
+
+  @Test
+  fun aListingWithOlderPricesKeepsTheRefreshedOnes() = listingTest { repository, dao ->
+    dao.saveCards(listOf(card(1, market = 1.0, pricedAt = now - 3.days)).toCatalogCards(now))
+    api.answerBatches(time, market = 9.0)
+    assertThat(repository.refreshPrices(listOf(key(1))).isSuccess).isTrue()
+    val refreshed = now
+    time.pass(1.hours)
+    api.onGetExpansionCards = { Result.success(page(1, 1..2, total = 2, next = null, at = now - 3.days)) }
+
+    assertThat(present(repository, expansion).numbers()).containsExactly(1, 2)
+
+    val stored = repository.observeCards(listOf(key(1), key(2))).first()
+    assertThat(stored.map { it.market }).containsExactly(9.0, 1.0)
+    assertThat(stored.map { it.prices?.fetchedAt }).containsExactly(refreshed, now - 3.days)
   }
 
   // Failures
