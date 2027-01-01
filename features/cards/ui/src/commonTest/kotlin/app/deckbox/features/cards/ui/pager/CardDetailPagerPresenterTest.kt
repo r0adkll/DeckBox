@@ -255,12 +255,32 @@ class CardDetailPagerPresenterTest {
     presenter(asExpansion).test {
       awaitItem().eventSink(CardDetailPagerUiEvent.PageShown(0))
 
-      // The tapped card stays where it was shown
-      assertThat(awaitSettledItem(this@runTest).detailPage.screens).containsExactly(initial, CardDetailScreen(zubat))
+      val page = awaitSettledItem(this@runTest).detailPage
+      assertThat(page.screens).containsExactly(CardDetailScreen(zubat), initial)
+      assertThat(page.initialIndex).isEqualTo(1)
       cancelAndIgnoreRemainingEvents()
     }
 
     assertThat(catalog.nextPages.first().after).isEqualTo(null)
+  }
+
+  @Test
+  fun aTappedCardThatALaterPageHasStaysFirst() = runTest {
+    catalog.storedListedCards.value = cards(1..3)
+    catalog.onFetchNextPage = {
+      catalog.storedListedCards.value = cards(1..6)
+      Result.success(Unit)
+    }
+
+    presenter(asExpansion.startingAt(5)).test {
+      awaitSettledItem(this@runTest).eventSink(CardDetailPagerUiEvent.PageShown(1))
+
+      val page = awaitSettledItem(this@runTest).detailPage
+      assertThat(page.screens.map { it.key.id })
+        .containsExactly("base1-5", "base1-1", "base1-2", "base1-3", "base1-4", "base1-6")
+      assertThat(page.initialIndex).isEqualTo(0)
+      cancelAndIgnoreRemainingEvents()
+    }
   }
 
   @Test

@@ -108,16 +108,16 @@ class CardDetailPagerPresenter(
 
   /**
    * The initial card comes first if the cards lack it, and then stays there, so that its page does not move when a
-   * later part of a listing turns out to have it.
+   * later part of a listing turns out to have it. While there are no cards it is the only page, and can still move.
    */
   private fun Flow<List<Card>>.toPages(): Flow<Pages> = flow {
     var isInitialCardAdded = false
     collect { cards ->
       val screens = cards.map { CardDetailScreen(it, initialCard.deckId, initialCard.packId) }.distinctBy { it.key }
-      if (screens.none { it.key == initialCard.key }) isInitialCardAdded = true
+      if (screens.isNotEmpty() && screens.none { it.key == initialCard.key }) isInitialCardAdded = true
       emit(
         Pages(
-          screens = if (isInitialCardAdded) {
+          screens = if (isInitialCardAdded || screens.isEmpty()) {
             listOf(initialCard) + screens.filter { it.key != initialCard.key }
           } else {
             screens
