@@ -1,4 +1,4 @@
-package app.deckbox.ui.pricing
+package app.deckbox.common.compose.format
 
 import android.icu.text.DateFormat
 import android.icu.util.TimeZone

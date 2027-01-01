@@ -16,6 +16,7 @@ class NoDirectModeTest {
     assertThat(saved).isEqualTo(ScrydexKeyState.NoKey)
     assertThat(NoScrydexCredentials.credentials()).isNull()
     assertThat(NoScrydexCredentials.check()).isEqualTo(ScrydexKeyState.NoKey)
+    assertThat(NoScrydexCredentials.retryRead()).isEqualTo(ScrydexKeyState.NoKey)
     assertThat(NoScrydexCredentials.observe().value).isEqualTo(ScrydexKeyState.NoKey)
 
     NoScrydexCredentials.remove()

@@ -1,4 +1,4 @@
-package app.deckbox.ui.pricing
+package app.deckbox.common.compose.format
 
 import kotlinx.datetime.LocalDate
 import platform.Foundation.NSDate
@@ -6,7 +6,9 @@ import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterLongStyle
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterNoStyle
+import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
+import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeZoneForSecondsFromGMT
 
@@ -27,3 +29,6 @@ internal actual fun formatDate(date: LocalDate, length: DateLength, withYear: Bo
 }
 
 private const val SECONDS_PER_DAY = 86_400.0
+
+internal fun formattingLocale(languageTag: String?): NSLocale =
+  languageTag?.let { NSLocale(localeIdentifier = it) } ?: NSLocale.currentLocale

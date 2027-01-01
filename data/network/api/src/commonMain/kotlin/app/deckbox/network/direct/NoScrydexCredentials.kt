@@ -17,5 +17,7 @@ object NoScrydexCredentials : ScrydexCredentialStore {
 
   override suspend fun check(): ScrydexKeyState = ScrydexKeyState.NoKey
 
+  override suspend fun retryRead(): ScrydexKeyState = ScrydexKeyState.NoKey
+
   override suspend fun remove() = Unit
 }

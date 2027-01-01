@@ -28,4 +28,16 @@
   <string name="grid_style_small">Small</string>
   <string name="grid_style_large">Large</string>
   <string name="builder_editing_title">Editing</string>
+
+  <!-- Design 0005, Appendix E, "Catalog states" -->
+  <string name="catalog_no_key_title">Connect Scrydex to browse cards.</string>
+  <string name="catalog_no_key_message">The desktop app uses your own Scrydex key. Your decks and collection work without one.</string>
+  <string name="catalog_limit_title">Today's credit limit is reached.</string>
+  <string name="catalog_limit_message">Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
+  <string name="catalog_open_settings">Open settings</string>
+  <string name="catalog_downloaded">Downloaded %1$s</string>
+  <plurals name="catalog_refresh">
+    <item quantity="one">Refresh · %1$d credit</item>
+    <item quantity="other">Refresh · %1$d credits</item>
+  </plurals>
 </resources>
