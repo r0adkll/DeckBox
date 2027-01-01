@@ -39,7 +39,7 @@ fun PriceCard(
   connectScrydex: @Composable () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (state.refresh == RefreshOffer.NoKey && !state.hasStoredPrices) {
+  if (state.saysWhyBlocked) {
     Box(modifier) { connectScrydex() }
     return
   }

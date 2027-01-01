@@ -13,8 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
+import app.deckbox.backend.contract.CardAttributesDto
 import app.deckbox.backend.contract.CardBatchDto
 import app.deckbox.backend.contract.CardDto
 import app.deckbox.backend.contract.PricesDto
@@ -59,6 +63,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.CatalogSource
 import app.deckbox.network.direct.KeyCheck
 import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
@@ -122,6 +127,7 @@ class CardDetailRequestsTest {
     userCards.cards.value = cards
     api.onGetCards = { call -> Result.success(CardBatchDto(call.ids.map { dto(it, isPriced = true) })) }
     api.onGetPrices = { call -> Result.success(prices(call.ids)) }
+    api.onSearchCards = { Result.success(page(listOf("base1-90"))) }
   }
 
   @AfterTest
@@ -239,6 +245,204 @@ class CardDetailRequestsTest {
 
   // endregion
 
+  // region Related cards
+
+  @Test
+  fun inDirectModeOpeningACardSearchesNothingAndOffersEachRowWithItsCost() = requestsTest {
+    open(tapped)
+
+    assertThat(searches()).isEqualTo(0)
+    onNodeWithText("Similar cards").assertExists()
+    onNodeWithText("Evolves from").assertExists()
+    assertOffers(2)
+  }
+
+  @Test
+  fun aTapMakesOneSearchAndShowsItsRow() = requestsTest {
+    open(tapped)
+
+    load()
+    assertThat(searches()).isEqualTo(1)
+    assertOffers(1)
+    onNodeWithContentDescription("Card 90").assertExists()
+
+    load()
+    assertThat(searches()).isEqualTo(2)
+    assertOffers(0)
+  }
+
+  @Test
+  fun aSearchThatFindsNothingIsNotOfferedAgain() = requestsTest {
+    api.onSearchCards = { Result.success(page(emptyList())) }
+    open(tapped)
+
+    load()
+
+    onNodeWithText("No cards found").assertExists()
+    assertOffers(1)
+  }
+
+  @Test
+  fun aCardThatEvolvesFromNothingOffersOneSearch() = requestsTest {
+    api.onGetCards = { call ->
+      Result.success(CardBatchDto(call.ids.map { dto(it, isPriced = true).evolvingFromNothing() }))
+    }
+    val card = testPokemonCard("base1-31", "Basic")
+    userCards.cards.value = listOf(card)
+    open(CardDetailScreen(card))
+
+    assertOffers(1)
+    onNodeWithText("Evolves from").assertDoesNotExist()
+    load()
+    assertThat(searches()).isEqualTo(1)
+    assertOffers(0)
+  }
+
+  @Test
+  fun aSearchThatTheUserLeavesIsNotSentAgain() = requestsTest {
+    val gate = CompletableDeferred<Unit>()
+    api.onSearchCards = {
+      gate.await()
+      Result.success(page(listOf("base1-90")))
+    }
+    open(tapped)
+    load()
+
+    leave()
+    open(tapped)
+    onNodeWithText("Loading…").assertExists()
+    assertOffers(1)
+    gate.complete(Unit)
+    waitForIdle()
+
+    onNodeWithContentDescription("Card 90").assertExists()
+    assertThat(searches()).isEqualTo(1)
+  }
+
+  @Test
+  fun aSearchThatFailedIsSentAgainOnlyOnATap() = requestsTest {
+    api.onSearchCards = { Result.failure(IllegalStateException("offline")) }
+    open(tapped)
+
+    load()
+    leave()
+    open(tapped)
+
+    onNodeWithText("Could not load. Try again later.").assertExists()
+    assertOffers(2)
+    assertThat(searches()).isEqualTo(1)
+
+    api.onSearchCards = { Result.success(page(listOf("base1-90"))) }
+    load()
+    assertThat(searches()).isEqualTo(2)
+    onNodeWithText("Could not load. Try again later.").assertDoesNotExist()
+  }
+
+  @Test
+  fun aSearchThatSpendsTheLastCreditKeepsItsProgress() = requestsTest {
+    usage.dailyCreditLimit = 10
+    val gate = CompletableDeferred<Unit>()
+    api.onSearchCards = {
+      gate.await()
+      Result.success(page(listOf("base1-90")))
+    }
+    open(tapped)
+    load()
+
+    usage.spentToday = 10
+    waitForIdle()
+    onNodeWithText("Loading…").assertExists()
+    assertOffers(0)
+    // For the other row
+    onNodeWithText("Today's credit limit is reached.").assertExists()
+    gate.complete(Unit)
+    waitForIdle()
+
+    onNodeWithContentDescription("Card 90").assertExists()
+    assertOffers(0)
+  }
+
+  @Test
+  fun whileNothingCanBeAskedThereIsNoOffer() {
+    val blocks = listOf(
+      CatalogSource.Direct to { credentials.setState(ScrydexKeyState.NoKey) },
+      CatalogSource.Direct to {
+        usage.dailyCreditLimit = 10
+        usage.spentToday = 10
+      },
+      CatalogSource.None to {},
+    )
+    for ((source, block) in blocks) {
+      credentials.setState(ScrydexKeyState.Saved("0000", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly))
+      usage.spentToday = 0
+      api.calls.clear()
+      requestsTest(source = source) {
+        block()
+        open(tapped)
+
+        assertOffers(0)
+        onNodeWithText("Similar cards").assertDoesNotExist()
+        assertThat(api.calls.size).isEqualTo(0)
+      }
+    }
+  }
+
+  @Test
+  fun onACardThatIsFullyStoredABlockIsSaidOnceInPlaceOfTheOffers() {
+    val blocks = listOf(
+      Triple(CatalogSource.Direct, "Connect Scrydex to browse cards.") {
+        credentials.setState(ScrydexKeyState.NoKey)
+      },
+      Triple(CatalogSource.Direct, "Today's credit limit is reached.") {
+        usage.dailyCreditLimit = 10
+        usage.spentToday = 10
+      },
+      Triple(CatalogSource.None, "The card catalog is not available in this build.") {},
+    )
+    for ((source, notice, block) in blocks) {
+      credentials.setState(ScrydexKeyState.Saved("0000", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly))
+      usage.spentToday = 0
+      api.calls.clear()
+      requestsTest(source = source, storesPrices = true) {
+        block()
+        open(tapped)
+
+        onAllNodesWithText(notice).assertCountEquals(1)
+        assertOffers(0)
+        assertThat(api.calls.size).isEqualTo(0)
+      }
+    }
+  }
+
+  @Test
+  fun aBlockThatThePriceCardExplainsIsNotExplainedTwice() = requestsTest {
+    credentials.setState(ScrydexKeyState.NoKey)
+    open(tapped)
+
+    onNodeWithText("Connect Scrydex to see prices.").assertExists()
+    onNodeWithText("Connect Scrydex to browse cards.").assertDoesNotExist()
+  }
+
+  @Test
+  fun aCardThatWasSwipedToOffersItsRowsAndSearchesNothing() = requestsTest {
+    open(deck)
+
+    swipe { swipeLeft() }
+
+    assertOffers(2)
+    assertThat(searches()).isEqualTo(0)
+  }
+
+  @Test
+  fun inBackendModeTheRowsLoadByThemselves() = requestsTest(CatalogMode.Backend) {
+    open(tapped)
+
+    assertThat(searches()).isEqualTo(2)
+    assertOffers(0)
+  }
+
+  // endregion
+
   // region A request that the user leaves
 
   @Test
@@ -296,6 +500,27 @@ class CardDetailRequestsTest {
 
   // endregion
 
+  private fun CardDto.evolvingFromNothing() =
+    copy(attributes = (attributes as CardAttributesDto.Pokemon).copy(evolvesFrom = emptyList(), native = null))
+
+  private fun searches() = api.calls.count { it is FakeCatalogApi.Call.SearchCards }
+
+  private fun page(ids: List<String>) = CatalogFixtures.CardsPage.value.copy(
+    items = ids.map { dto(it, isPriced = true) },
+    count = ids.size,
+    totalCount = ids.size,
+  )
+
+  private fun offers() = hasContentDescription("Load ", substring = true)
+
+  private fun ComposeUiTest.assertOffers(count: Int) = onAllNodes(offers()).assertCountEquals(count)
+
+  /** Taps the first offer. */
+  private fun ComposeUiTest.load() {
+    onAllNodes(offers()).onFirst().performScrollTo().performClick()
+    waitForIdle()
+  }
+
   /** The deck is in the order of these. */
   private fun nameOf(id: String) = "Card ${id.removePrefix("base1-").padStart(2, '0')}"
 
@@ -318,12 +543,17 @@ class CardDetailRequestsTest {
   )
 
   /** Runs [block] with the cards stored without prices. */
-  private fun requestsTest(mode: CatalogMode = CatalogMode.Direct, block: ComposeUiTest.() -> Unit) =
+  private fun requestsTest(
+    mode: CatalogMode = CatalogMode.Direct,
+    source: CatalogSource = if (mode == CatalogMode.Direct) CatalogSource.Direct else CatalogSource.Open,
+    storesPrices: Boolean = false,
+    block: ComposeUiTest.() -> Unit,
+  ) =
     withTestCatalog { dao ->
       shown = null
       val scope = CoroutineScope(Dispatchers.Unconfined)
       val repository = StoreCatalogCardRepository(api, dao, mode, time, scope)
-      val status = catalogStatusPresenter(mode, credentials, usage, time)
+      val status = catalogStatusPresenter(mode, credentials, usage, time, source)
       val games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition))
       val favorites = FakeFavoriteRepository()
       val packs = FakeUserBoosterPackRepository()
@@ -361,7 +591,7 @@ class CardDetailRequestsTest {
         }
         .build()
       runBlocking {
-        dao.saveCards(cards.map { dto(it.key.id, isPriced = false) }.toCatalogCards(time.nowInstant()))
+        dao.saveCards(cards.map { dto(it.key.id, isPriced = storesPrices) }.toCatalogCards(time.nowInstant()))
       }
       runComposeUiTest {
         setContent { App(circuit) }

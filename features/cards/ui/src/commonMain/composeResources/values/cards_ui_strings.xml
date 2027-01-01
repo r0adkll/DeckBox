@@ -16,6 +16,18 @@
   <string name="card_text_no_translation">This card has no English translation from Scrydex.</string>
   <string name="related_cards_error_label">Uh-oh! Unable to load these cards</string>
   <string name="related_cards_empty_label">No cards found</string>
+  <!-- A related row that is not stored, where loading it costs credits -->
+  <plurals name="related_cards_load">
+    <item quantity="one">Load · %1$d credit</item>
+    <item quantity="other">Load · %1$d credits</item>
+  </plurals>
+  <!-- What a screen reader calls that button. The second argument is the row, such as "Evolves from: Charmeleon" -->
+  <plurals name="related_cards_load_named">
+    <item quantity="one">Load %2$s · %1$d credit</item>
+    <item quantity="other">Load %2$s · %1$d credits</item>
+  </plurals>
+  <string name="related_cards_loading">Loading…</string>
+  <string name="related_cards_load_failed">Could not load. Try again later.</string>
   <string name="card_detail_added_to_deck">Added to "%1$s"</string>
   <string name="card_detail_added_to_deck_no_name">Added to deck</string>
   <string name="card_detail_added_to_booster_pack">Added to "%1$s"</string>
