@@ -108,6 +108,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - On Android, Back closes the filter on an expansion instead of leaving the screen
 - The app no longer crashes when a pokemontcg.io request fails. Saved cards and expansions are shown if there are any, the Expansions list shows an error instead of loading forever, and Browse retries filter options that failed to load the next time the filter is opened.
 - The id of the user session is saved before the app first uses it, so closing the app during its first run cannot leave decks and settings under an id that is forgotten.
+- A list or search that returns older prices for a card no longer replaces newer prices that are already stored.
 
 ### Other Notes & Contributions
 

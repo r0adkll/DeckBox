@@ -30,10 +30,9 @@ internal class DemoCard(val card: CardDto, private val price: Double?, private v
   /** What a search by price sorts on: the near-mint price of the first priced variant. */
   val nearMintPrice: Double? get() = price?.let(::rounded)
 
-  /** @param refreshedAt when its prices were last given on their own, by [newPrices] */
-  fun toDto(now: Instant, refreshedAt: Instant?, withGraded: Boolean = false): CardDto = card.copy(
+  fun toDto(now: Instant, withGraded: Boolean = false): CardDto = card.copy(
     variants = card.variants.mapIndexed { index, variant ->
-      val prices = pricesOf(index, fetchedAt = refreshedAt ?: (now - pricesAge))
+      val prices = pricesOf(index, fetchedAt = now - pricesAge)
       variant.copy(
         rawPrices = prices.rawPrices,
         gradedPrices = prices.gradedPrices.takeIf { withGraded },

@@ -73,23 +73,8 @@ class SqlDelightCatalogDao(
   override suspend fun saveCards(cards: List<CatalogCard>) = write(cards) { cards.forEach(::saveCard) }
 
   override suspend fun savePrices(prices: List<VariantPrices>) = write {
-    val variants = database.cardVariantsQueries
-    prices.forEach {
-      variants.updateRawPrices(
-        raw_prices = it.rawPrices,
-        prices_fetched_at = it.fetchedAt,
-        prices_refresh_not_before = it.refreshNotBefore,
-        card_key = it.card,
-        name = it.variant,
-      )
-      if (it.gradedPrices != null) variants.updateGradedPrices(it.gradedPrices, it.card, it.variant)
-    }
-    prices.map { it.card }.distinct().forEach { card ->
-      // From the stored variants, because the response has no order and may lack some of them
-      val headline = variants.selectByCards(listOf(card)).decodeAsList()
-        .firstNotNullOfOrNull { it.raw_prices?.nearMint() }
-      database.cardsQueries.updateHeadlinePrice(headline?.market, headline?.currency, card)
-    }
+    prices.forEach(::saveVariantPrices)
+    prices.map { it.card }.distinct().forEach(::updateHeadlinePrice)
   }
 
   override fun observeResultPages(request: ResultRequest): Flow<List<Result_pages>> {
@@ -154,32 +139,57 @@ class SqlDelightCatalogDao(
     val key = card.card.key
     database.expansionsQueries.insertIfAbsent(card.expansion.copy(is_complete = false))
     database.cardsQueries.upsert(card.card)
-    if (card.variants.any { it.raw_prices != null }) {
-      database.cardsQueries.updateHeadlinePrice(card.card.headline_price, card.card.headline_currency, key)
-    }
 
     database.cardVariantsQueries.deleteOthers(key, card.variants.map { it.name })
     card.variants.forEach { saveVariant(it) }
+    if (card.variants.any { it.raw_prices != null }) updateHeadlinePrice(key)
   }
 
   private fun saveVariant(variant: Card_variants) {
     require((variant.raw_prices == null) == (variant.prices_fetched_at == null)) {
       "Raw prices and their fetch time are written together: ${variant.card_key.value}, ${variant.name}"
     }
-    val queries = database.cardVariantsQueries
-    queries.upsert(variant.card_key, variant.name, variant.position, variant.images, variant.attributes)
-    if (variant.raw_prices != null) {
-      queries.updateRawPrices(
-        raw_prices = variant.raw_prices,
-        prices_fetched_at = variant.prices_fetched_at,
-        prices_refresh_not_before = variant.prices_refresh_not_before,
-        card_key = variant.card_key,
-        name = variant.name,
+    database.cardVariantsQueries
+      .upsert(variant.card_key, variant.name, variant.position, variant.images, variant.attributes)
+    if (variant.raw_prices != null && variant.prices_fetched_at != null) {
+      saveVariantPrices(
+        VariantPrices(
+          card = variant.card_key,
+          variant = variant.name,
+          rawPrices = variant.raw_prices,
+          gradedPrices = variant.graded_prices,
+          fetchedAt = variant.prices_fetched_at,
+          refreshNotBefore = variant.prices_refresh_not_before,
+        ),
       )
     }
-    if (variant.graded_prices != null) {
-      queries.updateGradedPrices(variant.graded_prices, variant.card_key, variant.name)
+  }
+
+  /** The only writer of price columns. The queries keep stored prices that are newer. */
+  private fun saveVariantPrices(prices: VariantPrices) {
+    val queries = database.cardVariantsQueries
+    queries.updateRawPrices(
+      raw_prices = prices.rawPrices,
+      prices_fetched_at = prices.fetchedAt,
+      prices_refresh_not_before = prices.refreshNotBefore,
+      card_key = prices.card,
+      name = prices.variant,
+    )
+    if (prices.gradedPrices != null) {
+      queries.updateGradedPrices(
+        graded_prices = prices.gradedPrices,
+        card_key = prices.card,
+        name = prices.variant,
+        prices_fetched_at = prices.fetchedAt,
+      )
     }
+  }
+
+  /** From the stored variants, because a response may lack some of them or have older prices than they do. */
+  private fun updateHeadlinePrice(card: CardKey) {
+    val headline = database.cardVariantsQueries.selectByCards(listOf(card)).decodeAsList()
+      .firstNotNullOfOrNull { it.raw_prices?.nearMint() }
+    database.cardsQueries.updateHeadlinePrice(headline?.market, headline?.currency, card)
   }
 
   private fun observeCards(
