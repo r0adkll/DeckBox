@@ -1,21 +1,33 @@
 package app.deckbox.ui.browse
 
 import androidx.compose.runtime.Stable
-import androidx.paging.Pager
-import app.deckbox.core.cards.Stacked
-import app.deckbox.core.model.Card
+import androidx.paging.PagingData
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
-import app.deckbox.ui.filter.FilterUiState
+import app.deckbox.games.api.Label
+import app.deckbox.ui.filter.sheet.FilterUiState
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
+import kotlinx.coroutines.flow.Flow
 
+/**
+ * @property isEditing whether a tap adds the card to a deck or booster pack, instead of opening it
+ * @property query the text that [cards] were searched with; null for none
+ * @property picker words the part of the search that the user cannot change; null when there is none
+ * @property cards the same instance until the search changes
+ * @property counts the copies of each card in the deck or booster pack
+ */
 @Stable
 data class BrowseUiState(
+  val game: Game,
   val isEditing: Boolean,
   val query: String?,
+  val picker: Label?,
   val filterUiState: FilterUiState,
-  val cardsPager: Pager<Int, Card>,
-  val countState: Map<String, Stacked<Card>>?,
+  val cards: Flow<PagingData<Card>>,
+  val counts: Map<CardKey, Int>,
   val cardGridStyle: CardGridStyle,
   val eventSink: (BrowseUiEvent) -> Unit,
 ) : CircuitUiState

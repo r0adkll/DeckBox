@@ -57,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * that a change of language clears the expansion filter, which it says in a snackbar.
  *
  * @param snackbarHostState the one of the screen
+ * @param fixedFilter says what else the screen filters by, above the user's own selections. Clearing them leaves it
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +65,7 @@ fun FilterSheet(
   state: FilterUiState,
   snackbarHostState: SnackbarHostState,
   modifier: Modifier = Modifier,
+  fixedFilter: (@Composable () -> Unit)? = null,
 ) {
   val eventSink by rememberUpdatedState(state.eventSink)
 
@@ -98,6 +100,7 @@ fun FilterSheet(
         state = state,
         onShowResults = close,
         modifier = Modifier.imePadding(),
+        fixedFilter = fixedFilter,
       )
     }
   }
@@ -109,6 +112,7 @@ internal fun FilterSheetContent(
   state: FilterUiState,
   onShowResults: () -> Unit,
   modifier: Modifier = Modifier,
+  fixedFilter: (@Composable () -> Unit)? = null,
 ) {
   var openField by rememberSaveable { mutableStateOf<String?>(null) }
   // Where the keyboard was before the list opened
@@ -159,6 +163,7 @@ internal fun FilterSheetContent(
         .verticalScroll(scrollState)
         .padding(horizontal = SheetPadding, vertical = 20.dp),
     ) {
+      fixedFilter?.invoke()
       state.groups.forEachIndexed { index, group ->
         if (index > 0) HorizontalDivider()
         Text(

@@ -42,7 +42,7 @@ class BackStackRestoreTest : SavedStateTestCase() {
       BoosterPackScreen(game),
       ExpansionsScreen(game),
       BrowseScreen(game),
-      BrowseScreen(game, deckId = "deck", pickerId = "evolves-from:Mr. Mime"),
+      BrowseScreen(game, deckId = "deck", board = "main", pickerId = "evolves-from:Mr. Mime"),
       BrowseScreen(game, packId = "pack"),
       DeckPickerScreen(game),
       BoosterPackPickerScreen(game),

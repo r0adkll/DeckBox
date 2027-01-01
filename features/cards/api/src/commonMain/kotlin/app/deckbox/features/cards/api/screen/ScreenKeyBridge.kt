@@ -34,6 +34,3 @@ val SuperType.pickerId: String?
     SuperType.ENERGY -> "energy"
     SuperType.UNKNOWN -> null
   }
-
-/** The supertype that the old Browse lists for [pickerId]. Null for a picker that no old screen opens. */
-fun superTypeOfPicker(pickerId: String): SuperType? = SuperType.entries.find { it.pickerId == pickerId }
