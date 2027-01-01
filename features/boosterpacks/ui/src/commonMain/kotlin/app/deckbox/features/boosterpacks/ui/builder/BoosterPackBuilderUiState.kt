@@ -9,13 +9,18 @@ import app.deckbox.core.decks.BoosterPack
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckSection
+import app.deckbox.ui.pricing.ValueState
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.collections.immutable.ImmutableList
 
-/** @property pack [LoadState.Error] also when there is no such pack */
+/**
+ * @property pack [LoadState.Error] also when there is no such pack
+ * @property value what its cards are worth
+ */
 @Stable
 data class BoosterPackBuilderUiState(
   val pack: LoadState<out LoadedBoosterPack>,
+  val value: ValueState,
   val eventSink: (BoosterPackBuilderUiEvent) -> Unit,
 ) : CircuitUiState
 
@@ -40,4 +45,11 @@ sealed interface BoosterPackBuilderUiEvent {
   data class IncrementCard(val card: Card) : BoosterPackBuilderUiEvent
   data class DecrementCard(val card: CardKey) : BoosterPackBuilderUiEvent
   data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : BoosterPackBuilderUiEvent
+
+  /** Fetches the prices of the pack's cards again, after that failed. */
+  data object RetryValue : BoosterPackBuilderUiEvent
+
+  /** Fetches old and missing prices. Offered in direct mode only, where it costs credits. */
+  data object RefreshValue : BoosterPackBuilderUiEvent
+  data object OpenDirectModeSettings : BoosterPackBuilderUiEvent
 }

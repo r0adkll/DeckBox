@@ -63,6 +63,10 @@
     <item quantity="one">Prices not loaded for %1$d card.</item>
     <item quantity="other">Prices not loaded for %1$d cards.</item>
   </plurals>
+  <plurals name="value_missing">
+    <item quantity="one">%1$d of %2$d cards was not found on Scrydex.</item>
+    <item quantity="other">%1$d of %2$d cards were not found on Scrydex.</item>
+  </plurals>
   <plurals name="value_stale">
     <item quantity="one">%1$d price older than 2 days · oldest %2$s</item>
     <item quantity="other">%1$d prices older than 2 days · oldest %2$s</item>

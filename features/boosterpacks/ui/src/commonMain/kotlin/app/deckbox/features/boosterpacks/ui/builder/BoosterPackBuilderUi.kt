@@ -1,5 +1,6 @@
 package app.deckbox.features.boosterpacks.ui.builder
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -35,14 +36,19 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Ed
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.IncrementCard
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.OpenDirectModeSettings
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RefreshValue
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryValue
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.rememberBuilderSlots
+import app.deckbox.ui.pricing.ValueSummary
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_add_cards
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_value
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -142,5 +148,19 @@ private fun BoosterPackBuilder(
     columns = 4,
     cardSpacing = 8.dp,
     modifier = modifier,
+    bottomSheetContent = {
+      if (pack != null) {
+        ValueSummary(
+          title = stringResource(Res.string.booster_pack_value),
+          state = state.value,
+          onRetry = { eventSink(RetryValue) },
+          onRefresh = { eventSink(RefreshValue) },
+          onOpenSettings = { eventSink(OpenDirectModeSettings) },
+          // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
+          connectScrydex = {},
+          modifier = Modifier.padding(horizontal = 16.dp),
+        )
+      }
+    },
   )
 }

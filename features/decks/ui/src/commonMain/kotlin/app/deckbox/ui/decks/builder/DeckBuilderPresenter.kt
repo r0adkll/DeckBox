@@ -28,10 +28,13 @@ import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.decks.api.user.observeFormatTag
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.DeckSection
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.ui.pricing.ValuePresenter
+import app.deckbox.ui.pricing.ValuedCards
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -57,7 +60,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Everything here is stored, so opening and editing a deck makes no request. Design 0001, section 5.2. */
+/**
+ * Everything here is stored, so opening and editing a deck makes no request, except that [ValuePresenter] refreshes old
+ * prices where that is free. Design 0001, section 5.2.
+ */
 @CircuitInject(DeckBuilderScreen::class, UiScope::class)
 @Inject
 class DeckBuilderPresenter(
@@ -69,7 +75,14 @@ class DeckBuilderPresenter(
   private val userCardRepository: UserCardRepository,
   private val games: GameDefinitions,
   private val dispatcherProvider: DispatcherProvider,
+  private val valuePresenter: ValuePresenter,
 ) : Presenter<DeckBuilderUiState> {
+
+  private val valuedCards = object : ValuedCards {
+    override fun observeValue() = deckRepository.observeValue(screen.id)
+    override fun observePriceRefresh() = deckRepository.observePriceRefresh(screen.id)
+    override suspend fun refreshPrices() = deckRepository.refreshPrices(screen.id)
+  }
 
   @Composable
   override fun present(): DeckBuilderUiState {
@@ -80,6 +93,7 @@ class DeckBuilderPresenter(
     val arrangement by rememberRetained { observeArrangement() }.collectAsRetainedState(LoadState.Loading)
     val check by rememberRetained { observeCheck() }.collectAsRetainedState(LoadState.Loading)
     val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
+    val value = valuePresenter.present(valuedCards)
 
     // As if the unchanged deck had just been left
     val isMissing = session == DeckSession.Missing
@@ -103,20 +117,20 @@ class DeckBuilderPresenter(
       counters = arrangement.dataOrNull?.counters ?: persistentListOf(),
       suggestedCards = suggestedCards,
       check = check,
+      value = value.state,
     ) { event ->
-      if (event == DeckBuilderUiEvent.NavigateBack) {
-        navigator.pop()
-      } else {
+      when (event) {
+        DeckBuilderUiEvent.NavigateBack -> navigator.pop()
+        DeckBuilderUiEvent.RetryValue, DeckBuilderUiEvent.RefreshValue -> value.onRefresh()
+        DeckBuilderUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
         // Nothing else can be done to a deck that is not there
-        session.deckOrNull()?.let { coroutineScope.onEvent(it.id, it.game, event) }
+        is DeckBuilderUiEvent.DeckEvent -> session.deckOrNull()?.let { coroutineScope.onEvent(it.id, it.game, event) }
       }
     }
   }
 
-  private fun CoroutineScope.onEvent(deckId: String, game: Game, event: DeckBuilderUiEvent) {
+  private fun CoroutineScope.onEvent(deckId: String, game: Game, event: DeckBuilderUiEvent.DeckEvent) {
     when (event) {
-      DeckBuilderUiEvent.NavigateBack -> Unit
-
       is DeckBuilderUiEvent.AddCards -> navigator.goTo(
         BrowseScreen(game, deckId = deckId, board = event.board, pickerId = event.pickerId),
       )

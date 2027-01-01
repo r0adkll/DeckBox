@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Subject
@@ -26,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.builder.composables.BuilderTextField
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent
 import app.deckbox.ui.decks.builder.DeckBuilderUiState
+import app.deckbox.ui.pricing.ValueSummary
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_builder_description
 import deckbox.features.decks.ui.generated.resources.deck_builder_only_collection
+import deckbox.features.decks.ui.generated.resources.deck_builder_value
 import org.jetbrains.compose.resources.stringResource
 
 @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
@@ -68,4 +71,17 @@ internal fun ColumnScope.DeckBuilderBottomSheet(
     headlineContent = { Text(stringResource(Res.string.deck_builder_only_collection)) },
     trailingContent = { Switch(checked = collectionMode, onCheckedChange = { collectionMode = it }) },
   )
+
+  if (deck != null) {
+    ValueSummary(
+      title = stringResource(Res.string.deck_builder_value),
+      state = state.value,
+      onRetry = { state.eventSink(DeckBuilderUiEvent.RetryValue) },
+      onRefresh = { state.eventSink(DeckBuilderUiEvent.RefreshValue) },
+      onOpenSettings = { state.eventSink(DeckBuilderUiEvent.OpenDirectModeSettings) },
+      // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
+      connectScrydex = {},
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+  }
 }

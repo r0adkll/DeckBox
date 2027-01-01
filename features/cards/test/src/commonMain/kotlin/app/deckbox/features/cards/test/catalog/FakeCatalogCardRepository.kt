@@ -47,6 +47,10 @@ class FakeCatalogCardRepository : CatalogCardRepository {
     return onRefresh(refresh)
   }
 
+  /** The cards reported missing, of which [observeMissing] serves those asked for. */
+  val missingCards = MutableStateFlow<Set<CardKey>>(emptySet())
+  override fun observeMissing(keys: List<CardKey>): Flow<Set<CardKey>> = missingCards.map { it intersect keys.toSet() }
+
   /** Whatever cards are asked for. */
   val priceRefresh = MutableStateFlow<PriceRefresh>(PriceRefresh.None)
   override fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh> = priceRefresh

@@ -105,6 +105,9 @@ class StoreCatalogCardRepository(
     .groupBy { it.game to it.language }
     .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
 
+  override fun observeMissing(keys: List<CardKey>): Flow<Set<CardKey>> =
+    combine(observeCards(keys), unknown) { stored, unknown -> missing(keys, stored, unknown) }.distinctUntilChanged()
+
   override fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh> = observeKeysThatWantPrices(keys)
     .map { wanted ->
       when {
@@ -123,20 +126,24 @@ class StoreCatalogCardRepository(
   /**
    * In backend mode a price is not stale before the backend can have a newer one. See [toStoredCard].
    *
-   * A card in [unknown] is left out, or it would cost a request each time. It counts again once a later response has
-   * stored it.
+   * A card that is [missing] is left out, or it would cost a request each time.
    */
   private fun observeKeysThatWantPrices(keys: List<CardKey>): Flow<List<CardKey>> =
     combine(observeCards(keys), unknown) { stored, unknown ->
       val now = fatherTime.nowInstant()
       val byKey = stored.associateBy { it.card.key }
-      keys.filter { key ->
-        val card = byKey[key]
-        val missingSince = unknown[key]
-        val isMissing = missingSince != null && (card == null || card.details.fetchedAt <= missingSince)
-        !isMissing && (card == null || card.wantsPrices(now))
-      }
+      (keys - missing(keys, stored, unknown)).filter { key -> byKey[key]?.wantsPrices(now) != false }
     }
+
+  /** Those of [keys] that are in [unknown], and that no later response has stored. */
+  private fun missing(keys: List<CardKey>, stored: List<StoredCard>, unknown: Map<CardKey, Instant>): Set<CardKey> {
+    val byKey = stored.associateBy { it.card.key }
+    return keys.filterTo(mutableSetOf()) { key ->
+      val missingSince = unknown[key]
+      val card = byKey[key]
+      missingSince != null && (card == null || card.details.fetchedAt <= missingSince)
+    }
+  }
 
   private suspend fun areStoredAndCurrent(keys: List<CardKey>): Boolean {
     val stored = observeCards(keys).first()

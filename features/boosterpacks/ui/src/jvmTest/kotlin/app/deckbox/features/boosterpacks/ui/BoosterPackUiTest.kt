@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -22,8 +23,12 @@ import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.OverlayResultScreen
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.Money
+import app.deckbox.core.pricing.Subtotal
+import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation
@@ -39,12 +44,16 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -103,6 +112,28 @@ class BoosterPackUiTest {
     onNodeWithContentDescription("Charmander").assertTextEquals()
   }
 
+  /** The states are tested with the deck builder, which shows the same summary. */
+  @Test
+  fun thePacksValueIsInTheSheet() = runComposeUiTest {
+    repository.boosterPack.value = boosterPack("1", name = null)
+    repository.cards.value = listOf(card("sv3-26", "Charmander").stack(4))
+    repository.value.value = Valuation(
+      subtotals = listOf(Subtotal(Money(450, "USD"), 3)),
+      pricedCards = 3,
+      unpricedCards = 1,
+      notLoadedCards = 0,
+      missingCards = 0,
+      stalePrices = 0,
+      oldestPriceAt = Instant.parse("2026-12-21T09:30:00Z"),
+    )
+    setBuilder()
+    onNodeWithText("Enter pack name").performClick()
+
+    onNodeWithText("Pack value").performScrollTo().assertIsDisplayed()
+    onNodeWithText("$4.50").performScrollTo().assertIsDisplayed()
+    onNodeWithText("1 of 4 cards has no price.").performScrollTo().assertIsDisplayed()
+  }
+
   @Test
   fun theListCallsItsPacksPacks() = runComposeUiTest {
     repository.boosterPacks.value = listOf(boosterPack("1", name = null).summary())
@@ -157,6 +188,7 @@ class BoosterPackUiTest {
       deckRepository = FakeUserDeckRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = DispatcherProvider(main, main, main, main, main),
+      valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
     )
     setContent { Themed { BoosterPackBuilder(presenter.present()) } }
   }

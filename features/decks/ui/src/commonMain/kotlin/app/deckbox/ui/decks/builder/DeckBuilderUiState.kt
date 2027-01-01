@@ -10,6 +10,7 @@ import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOA
 import app.deckbox.games.api.DeckCounter
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.DeckSection
+import app.deckbox.ui.pricing.ValueState
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.collections.immutable.ImmutableList
@@ -18,6 +19,7 @@ import kotlinx.collections.immutable.ImmutableMap
 /**
  * @property formatTag the format every card is legal in; null for none, as for a game without legality data
  * @property suggestedCards the stored cards among those that the tips of [sections] suggest
+ * @property value what the cards of every board are worth
  */
 @Stable
 data class DeckBuilderUiState(
@@ -27,6 +29,7 @@ data class DeckBuilderUiState(
   val counters: ImmutableList<DeckCounter>,
   val suggestedCards: ImmutableMap<CardKey, Card>,
   val check: LoadState<out DeckCheck>,
+  val value: ValueState,
   val eventSink: (DeckBuilderUiEvent) -> Unit,
 ) : CircuitUiState {
 
@@ -69,15 +72,25 @@ sealed interface DeckSession {
 sealed interface DeckBuilderUiEvent : CircuitUiEvent {
   data object NavigateBack : DeckBuilderUiEvent
 
+  /** Fetches the prices of the deck's cards again, after that failed. */
+  data object RetryValue : DeckBuilderUiEvent
+
+  /** Fetches old and missing prices. Offered in direct mode only, where it costs credits. */
+  data object RefreshValue : DeckBuilderUiEvent
+  data object OpenDirectModeSettings : DeckBuilderUiEvent
+
+  /** Needs the deck to be there. */
+  sealed interface DeckEvent : DeckBuilderUiEvent
+
   /** @property pickerId the game's picker whose cards are offered; null for every card */
-  data class AddCards(val board: String = MAIN_BOARD, val pickerId: String? = null) : DeckBuilderUiEvent
-  data class CardClick(val card: Card) : DeckBuilderUiEvent
+  data class AddCards(val board: String = MAIN_BOARD, val pickerId: String? = null) : DeckEvent
+  data class CardClick(val card: Card) : DeckEvent
 
-  data class EditName(val name: String) : DeckBuilderUiEvent
-  data class EditDescription(val description: String) : DeckBuilderUiEvent
+  data class EditName(val name: String) : DeckEvent
+  data class EditDescription(val description: String) : DeckEvent
 
-  data class IncrementCard(val card: Card, val amount: Int = 1) : DeckBuilderUiEvent
-  data class DecrementCard(val card: CardKey) : DeckBuilderUiEvent
-  data class AddBoosterPack(val packId: String) : DeckBuilderUiEvent
-  data object NewBoosterPack : DeckBuilderUiEvent
+  data class IncrementCard(val card: Card, val amount: Int = 1) : DeckEvent
+  data class DecrementCard(val card: CardKey) : DeckEvent
+  data class AddBoosterPack(val packId: String) : DeckEvent
+  data object NewBoosterPack : DeckEvent
 }
