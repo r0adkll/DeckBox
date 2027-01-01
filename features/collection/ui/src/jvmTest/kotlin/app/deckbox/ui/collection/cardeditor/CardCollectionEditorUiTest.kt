@@ -19,6 +19,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.core.cards.Card
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
@@ -39,6 +40,14 @@ class CardCollectionEditorUiTest {
     onNodeWithText("Poke Ball Pattern").assertExists()
     onNodeWithText("12").assertExists()
     onNodeWithContentDescription("Charizard").assertTextEquals("15")
+  }
+
+  @Test
+  fun aJapaneseCardIsNamedInBothLanguages() = runComposeUiTest {
+    val card = testPokemonCard("sv3_ja-11", name = "ヒトカゲ", language = "ja")
+    show(offered("normal", 1, 1), card = card.copy(nameEn = "Charmander"))
+
+    onNodeWithText("ヒトカゲ, Charmander").assertTextEquals("ヒトカゲ, Charmander", "1")
   }
 
   @Test
@@ -81,11 +90,15 @@ class CardCollectionEditorUiTest {
   private fun offered(name: String, count: Int, plainCount: Int) =
     VariantCount(name, count, plainCount, isOffered = true)
 
-  private fun ComposeUiTest.show(vararg variants: VariantCount, height: Dp = 1000.dp) = setContent {
+  private fun ComposeUiTest.show(
+    vararg variants: VariantCount,
+    height: Dp = 1000.dp,
+    card: Card = testPokemonCard("base1-4", name = "Charizard"),
+  ) = setContent {
     MaterialTheme {
       CardCollectionEditor(
         CardCollectionEditorUiState(
-          card = testPokemonCard("base1-4", name = "Charizard").copy(images = emptyList()),
+          card = card.copy(images = emptyList()),
           variants = LoadState.Loaded(variants.toList()),
           totalCount = variants.sumOf { it.count },
           eventSink = events::add,

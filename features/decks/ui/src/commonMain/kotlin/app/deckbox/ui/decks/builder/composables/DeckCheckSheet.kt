@@ -20,12 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.CardTile
+import app.deckbox.common.compose.widgets.englishNameBeside
+import app.deckbox.common.compose.widgets.printedText
 import app.deckbox.core.cards.Card
 import app.deckbox.games.api.UncheckedReason
 import app.deckbox.games.api.ValidationIssue
@@ -163,11 +162,8 @@ private fun Unchecked(group: UncheckedGroup, onCardClick: (Card) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       CardTile(card, onClick = { onCardClick(card) }, modifier = Modifier.width(56.dp))
       Column(Modifier.weight(1f)) {
-        // Tagged with its language, for screen readers and so that the right glyphs are chosen
-        Text(
-          text = AnnotatedString(card.name, SpanStyle(localeList = LocaleList(card.language))),
-          style = MaterialTheme.typography.titleMedium,
-        )
+        Text(printedText(card.name, card.language), style = MaterialTheme.typography.titleMedium)
+        card.englishNameBeside?.let { Detail(it) }
         Detail(stringResource(reason))
       }
     }

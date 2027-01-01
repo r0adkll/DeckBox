@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState as PagingLoadState
 import androidx.paging.LoadStates
@@ -24,7 +30,10 @@ import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardTextMode
+import app.deckbox.core.cards.PokemonTranslation
 import app.deckbox.core.cards.Stat
+import app.deckbox.core.cards.TranslatedText
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
@@ -44,6 +53,8 @@ import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
@@ -71,10 +82,23 @@ class CardDetailTest {
       attributes = (attributes as CardAttributes.Pokemon).copy(hp = Stat("120", 120)),
     )
   }
+  private val japanese = testPokemonCard("sv3_ja-66", "リザードンex", language = "ja").run {
+    copy(
+      nameEn = "Charizard ex",
+      expansion = expansion.copy(name = "黒炎の支配者"),
+      attributes = (attributes as CardAttributes.Pokemon).copy(
+        attacks = listOf(
+          CardAttributes.Pokemon.Attack(listOf("Fire"), null, "バーニングダーク", "このワザのダメージ。", "180+"),
+        ),
+        translation = PokemonTranslation(attacks = listOf(TranslatedText(name = "Burning Darkness"))),
+      ),
+    )
+  }
   private val similar = testPokemonCard("sv3-125", "Charizard ex")
 
   private val navigator = FakeNavigator(CardDetailScreen(charizard))
   private val catalog = FakeCatalogCardRepository()
+  private val settings = FakeGameSettings()
 
   @BeforeTest
   fun setUp() {
@@ -94,6 +118,54 @@ class CardDetailTest {
     onNodeWithText("4/102").assertExists()
     onNodeWithText("Rare Holo").assertExists()
     onNodeWithText("Evolves to").assertDoesNotExist()
+  }
+
+  @Test
+  fun aJapaneseCardHasBothNamesAndOnlyPrintedTextIsTagged() = runComposeUiTest {
+    catalog.card.value = Result.success(japanese.stored())
+    setScreen(card = japanese)
+
+    waitUntilExactlyOneExists(hasText("Burning Darkness"))
+    // The name, and the image
+    val names = onAllNodesWithText("リザードンex", substring = true).fetchSemanticsNodes().map { it.text() }
+    assertThat(names.map { it.text }).containsExactly("リザードンex", "リザードンex, Charizard ex")
+    names.forEach { assertThat(it.japaneseText()).containsExactly("リザードンex") }
+
+    assertThat(onNodeWithText("Charizard ex").fetchSemanticsNode().text().japaneseText()).isEmpty()
+    assertThat(onNodeWithText("黒炎の支配者").fetchSemanticsNode().text().japaneseText()).containsExactly("黒炎の支配者")
+    // The attack has an English name, and its text is only printed
+    val attack = onNodeWithText("このワザのダメージ。").fetchSemanticsNode().config[SemanticsProperties.Text]
+    assertThat(attack.flatMap { it.japaneseText() }).containsExactly("このワザのダメージ。")
+  }
+
+  @Test
+  fun theTextOfAJapaneseCardCanBeSwitched() = runComposeUiTest {
+    catalog.card.value = Result.success(japanese.stored())
+    setScreen(card = japanese)
+
+    waitUntilExactlyOneExists(hasText("Burning Darkness"))
+    onNodeWithContentDescription("Card text").assertExists()
+    onNodeWithText("English").assertIsSelected()
+    onNodeWithText("Printed").assertIsNotSelected().performScrollTo().performClick()
+
+    waitUntilExactlyOneExists(hasText("バーニングダーク"))
+    onNodeWithText("Burning Darkness").assertDoesNotExist()
+    onNodeWithText("Printed").assertIsSelected()
+    assertThat(settings.cardTextMode).isEqualTo(CardTextMode.Printed)
+  }
+
+  @Test
+  fun aJapaneseCardWithoutATranslationSaysSo() = runComposeUiTest {
+    val card = japanese.copy(
+      nameEn = null,
+      attributes = (japanese.attributes as CardAttributes.Pokemon).copy(translation = null),
+    )
+    catalog.card.value = Result.success(card.stored())
+    setScreen(card = card)
+
+    waitUntilExactlyOneExists(hasText("This card has no English translation from Scrydex."))
+    onNodeWithText("バーニングダーク").assertExists()
+    onNodeWithContentDescription("Card text").assertDoesNotExist()
   }
 
   @Test
@@ -182,15 +254,23 @@ class CardDetailTest {
     assertThat(onAllNodesWithText("Similar cards").fetchSemanticsNodes().size).isEqualTo(0)
   }
 
+  private fun SemanticsNode.text() = config[SemanticsProperties.Text].first()
+
+  /** The parts of a text that are tagged as Japanese. */
+  private fun AnnotatedString.japaneseText(): List<String> = spanStyles
+    .filter { it.item.localeList == LocaleList("ja") }
+    .map { text.substring(it.start, it.end) }
+
   private fun Card.stored() = StoredCard(this, Freshness(Instant.fromEpochSeconds(0), 1.days), prices = null)
 
   private fun ComposeUiTest.setScreen(
     catalog: CatalogCardRepository = this@CardDetailTest.catalog,
     mode: CatalogMode = CatalogMode.Backend,
+    card: Card = charizard,
   ) {
     val presenter = CardDetailPresenter(
       navigator = navigator,
-      screen = CardDetailScreen(charizard),
+      screen = CardDetailScreen(card),
       catalogCardRepository = catalog,
       userCardRepository = FakeUserCardRepository(),
       favoriteRepository = FakeFavoriteRepository(),
@@ -198,7 +278,7 @@ class CardDetailTest {
       boosterPackRepository = FakeUserBoosterPackRepository(),
       collectionRepository = FakeUserCollectionRepository(),
       gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
-      gameSettings = FakeGameSettings(),
+      gameSettings = settings,
       catalogMode = mode,
     )
     setContent {

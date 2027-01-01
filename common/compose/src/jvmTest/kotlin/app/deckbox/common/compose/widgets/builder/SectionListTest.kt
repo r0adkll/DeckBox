@@ -1,5 +1,6 @@
 package app.deckbox.common.compose.widgets.builder
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
@@ -13,8 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.deckbox.common.compose.widgets.Fails
+import app.deckbox.common.compose.widgets.Japanese
 import app.deckbox.common.compose.widgets.Loads
 import app.deckbox.common.compose.widgets.NoImage
+import app.deckbox.common.compose.widgets.japaneseText
 import app.deckbox.common.compose.widgets.setScene
 import app.deckbox.common.compose.widgets.useTestImages
 import app.deckbox.core.cards.Card
@@ -46,7 +49,8 @@ class SectionListTest {
     onNodeWithText("CREATURES").assertTextEquals("CREATURES", "6")
     onNodeWithContentDescription("Charizard").assertTextEquals("2")
     // A single copy has no number
-    onNodeWithContentDescription("リザードンex").assertIsDisplayed().assertTextEquals()
+    onNodeWithText("リザードンex, Charizard ex, Japanese").assertIsDisplayed()
+      .assertTextEquals("リザードンex, Charizard ex, Japanese")
   }
 
   @Test
@@ -119,6 +123,19 @@ class SectionListTest {
     onNodeWithContentDescription("Remove a copy of Charizard").performClick()
 
     assertThat(events).containsExactly("add Charizard", "remove Charizard")
+  }
+
+  @Test
+  fun theButtonsOfAJapaneseCardNameItInBothLanguages() = runComposeUiTest {
+    setList(section("creatures", DeckItem.Single(Japanese.stack())), isEditing = true)
+
+    val add = onNodeWithText("Add a copy of リザードンex, Charizard ex")
+    assertThat(add.fetchSemanticsNode().config[SemanticsProperties.Text].single().japaneseText())
+      .containsExactly("リザードンex")
+    add.performClick()
+    onNodeWithText("Remove a copy of リザードンex, Charizard ex").performClick()
+
+    assertThat(events).containsExactly("add リザードンex", "remove リザードンex")
   }
 
   /** Otherwise a group would lose its scroll position when a copy is added. */

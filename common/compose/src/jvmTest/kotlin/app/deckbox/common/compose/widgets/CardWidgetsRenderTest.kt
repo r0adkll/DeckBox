@@ -28,7 +28,8 @@ class CardWidgetsRenderTest {
   @Test
   fun tilesInAGrid() = render("card-grid") {
     CardGrid(LoadState.Loaded(cards), onClick = {}, columns = 3, contentPadding = PaddingValues(16.dp)) { card ->
-      CardTile(card, onClick = {}, count = 2.takeIf { card != Fails }, collected = 4.takeIf { card != NoImage })
+      CardTile(card, onClick = {
+      }, count = 2.takeIf { card != Fails }, collected = 4.takeIf { card != NoImage }, showLanguage = true)
     }
   }
 

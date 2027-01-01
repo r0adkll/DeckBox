@@ -109,7 +109,8 @@ fun BoosterPack(
         }
         ExtendedFloatingActionButton(
           text = { Text(stringResource(Res.string.fab_action_new_booster_pack)) },
-          icon = { Icon(Icons.Rounded.NewBoosterPack, contentDescription = null) },
+          // Always described: the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.NewBoosterPack, stringResource(Res.string.fab_action_new_booster_pack)) },
           containerColor = MaterialTheme.colorScheme.secondaryContainer,
           expanded = isExpanded,
           onClick = { eventSink(CreateNew) },

@@ -9,6 +9,10 @@
   <string name="info_number">Number</string>
   <string name="info_artist">Artist</string>
   <string name="info_rarity">Rarity</string>
+  <string name="card_text_switch">Card text</string>
+  <string name="card_text_printed">Printed</string>
+  <string name="card_text_english">English</string>
+  <string name="card_text_no_translation">This card has no English translation from Scrydex.</string>
   <string name="related_cards_error_label">Uh-oh! Unable to load these cards</string>
   <string name="related_cards_empty_label">No cards found</string>
   <string name="card_detail_added_to_deck">Added to "%1$s"</string>

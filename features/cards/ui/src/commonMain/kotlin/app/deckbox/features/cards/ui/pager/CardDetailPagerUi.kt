@@ -38,10 +38,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.deckbox.common.compose.imageloading.isLoading
+import app.deckbox.common.compose.widgets.description
+import app.deckbox.common.compose.widgets.printedText
 import app.deckbox.core.di.UiScope
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -228,10 +233,13 @@ private fun CardIndicator(
 
     Image(
       painter = painter,
-      contentDescription = card.cardName,
+      contentDescription = null,
       contentScale = ContentScale.Crop,
       alignment = Alignment.TopCenter,
-      modifier = Modifier.size(CardIndicatorSize),
+      modifier = Modifier
+        .size(CardIndicatorSize)
+        .semantics { role = Role.Image }
+        .description(printedText(card.cardName, card.key.language)),
     )
 
     if (imageState.isLoading) {

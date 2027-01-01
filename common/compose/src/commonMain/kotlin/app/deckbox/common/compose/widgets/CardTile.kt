@@ -27,12 +27,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.core.cards.Card
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import deckbox.common.compose.generated.resources.Res
@@ -49,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param card null while the card itself is loading. The tile then cannot be clicked
  * @param count the number of copies in what the list shows, such as a deck; null for no number
  * @param collected the number of copies in the collection; null for no number
+ * @param showLanguage draws a [LanguageBadge] on a card that is not in English. Only for lists that can mix languages
  */
 @Composable
 fun CardTile(
@@ -58,6 +60,7 @@ fun CardTile(
   onLongClick: (() -> Unit)? = null,
   count: Int? = null,
   collected: Int? = null,
+  showLanguage: Boolean = false,
 ) {
   CardTile(
     imageUrl = card?.frontImage?.small,
@@ -67,6 +70,9 @@ fun CardTile(
     onLongClick = onLongClick,
     count = count,
     collected = collected,
+    nameEn = card?.nameEn,
+    language = card?.language ?: ENGLISH,
+    showLanguage = showLanguage,
   )
 }
 
@@ -75,7 +81,9 @@ fun CardTile(
  * image of another size.
  *
  * @param imageUrl null if there is none
- * @param name null while the card is loading. The tile then cannot be clicked
+ * @param name as printed; null while the card is loading. The tile then cannot be clicked
+ * @param nameEn the English name, if it is known
+ * @param language the code of the language the card is printed in
  */
 @Composable
 fun CardTile(
@@ -86,8 +94,17 @@ fun CardTile(
   onLongClick: (() -> Unit)? = null,
   count: Int? = null,
   collected: Int? = null,
+  nameEn: String? = null,
+  language: String = ENGLISH,
+  showLanguage: Boolean = false,
 ) {
-  val description = name ?: stringResource(Res.string.card_loading_content_description)
+  val badge = language.takeIf { showLanguage && name != null && it != ENGLISH }
+  val description = when {
+    name == null -> AnnotatedString(stringResource(Res.string.card_loading_content_description))
+    // The badge is read out with the names, because a screen reader skips what is inside a tile that has a description
+    badge != null -> spokenName(name, nameEn, language) + AnnotatedString(", ${languageName(badge)}")
+    else -> spokenName(name, nameEn, language)
+  }
   Box(
     modifier
       .aspectRatio(CardAspectRatio)
@@ -98,9 +115,12 @@ fun CardTile(
         onClick = onClick,
         onLongClick = onLongClick,
       )
-      .semantics { contentDescription = description },
+      .description(description),
   ) {
     CardFace(imageUrl, isCardLoading = name == null)
+    if (badge != null) {
+      LanguageBadge(badge, Modifier.align(Alignment.TopEnd).padding(6.dp).clearAndSetSemantics {})
+    }
     Row(
       Modifier
         .align(Alignment.BottomStart)

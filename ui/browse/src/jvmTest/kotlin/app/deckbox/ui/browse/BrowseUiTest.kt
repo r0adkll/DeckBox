@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +33,7 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.core.cards.Card
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.games.api.Label
@@ -53,6 +55,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -85,6 +88,24 @@ class BrowseUiTest {
 
     assertThat(events)
       .containsExactly(BrowseUiEvent.CardClicked(cards[0]), BrowseUiEvent.CardLongClicked(cards[1]))
+  }
+
+  @Test
+  fun `a search in Japanese has no badges`() = runComposeUiTest {
+    val card = testPokemonCard("sv3_ja-11", "ヒトカゲ", language = "ja").copy(nameEn = "Charmander", images = emptyList())
+    setBrowse(pages = flowOf(PagingData.from(listOf(card))))
+
+    waitUntilExactlyOneExists(hasText("ヒトカゲ", substring = true))
+    onNodeWithText("ヒトカゲ", substring = true).assertTextEquals("ヒトカゲ, Charmander")
+  }
+
+  @Test
+  fun `the way back from picking cards is named`() = runComposeUiTest {
+    setBrowse(isEditing = true)
+
+    onNodeWithContentDescription("Back").performClick()
+
+    assertThat(events).containsExactly(BrowseUiEvent.NavigateBack)
   }
 
   @Test
@@ -138,22 +159,27 @@ class BrowseUiTest {
     }
   }
 
-  private fun ComposeUiTest.setBrowse(picker: Label? = null, isDark: Boolean = false) = setContent {
+  private fun ComposeUiTest.setBrowse(
+    picker: Label? = null,
+    isDark: Boolean = false,
+    isEditing: Boolean = picker != null,
+    pages: Flow<PagingData<Card>> = this@BrowseUiTest.pages,
+  ) = setContent {
     CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
       DeckBoxTheme(useDarkColors = isDark) {
-        Browse(state(picker), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
+        Browse(state(picker, isEditing, pages), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
       }
     }
   }
 
   @Composable
-  private fun state(picker: Label?): BrowseUiState {
+  private fun state(picker: Label?, isEditing: Boolean, pages: Flow<PagingData<Card>>): BrowseUiState {
     val current = FilterPresenter()
       .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, "en", expansions = emptyList())
     SideEffect { filter = current }
     return BrowseUiState(
       game = Game.Pokemon,
-      isEditing = picker != null,
+      isEditing = isEditing,
       query = null,
       picker = picker,
       filterUiState = current,

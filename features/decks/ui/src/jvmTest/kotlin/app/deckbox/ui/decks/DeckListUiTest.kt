@@ -7,10 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
@@ -99,6 +101,13 @@ class DeckListUiTest {
     waitForIdle()
     assertThat(repository.checkedDecks).contains("49")
     assertThat(repository.checkedDecks).doesNotContain("25")
+  }
+
+  @Test
+  fun theButtonForANewDeckIsNamed() = runComposeUiTest {
+    setDecks(PokemonGameDefinition)
+
+    onNodeWithContentDescription("New deck").assertHasClickAction()
   }
 
   @Test
