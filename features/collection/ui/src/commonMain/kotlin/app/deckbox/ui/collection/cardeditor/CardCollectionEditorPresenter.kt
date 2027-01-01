@@ -1,20 +1,18 @@
 package app.deckbox.ui.collection.cardeditor
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CollectionEntry
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.CollectionCount
-import app.deckbox.features.cards.api.CardRepository
-import app.deckbox.features.collection.api.CollectionRepository
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.user.UserCardRepository
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
+import app.deckbox.features.collection.api.user.CollectedVariant
+import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Close
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
@@ -24,105 +22,98 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-private const val DefaultIncrementAmount = 1
-private const val DefaultDecrementAmount = -1
 
 @CircuitInject(CardCollectionEditorScreen::class, UiScope::class)
 @Inject
 class CardCollectionEditorPresenter(
   private val navigator: Navigator,
   private val screen: CardCollectionEditorScreen,
-  private val cardRepository: CardRepository,
-  private val collectionRepository: CollectionRepository,
+  private val catalogCardRepository: CatalogCardRepository,
+  private val userCardRepository: UserCardRepository,
+  private val collectionRepository: UserCollectionRepository,
 ) : Presenter<CardCollectionEditorUiState> {
-
-  /** The old repositories know only the bare id. #440 removes this. */
-  private val cardId: String get() = screen.key.id
 
   @Composable
   override fun present(): CardCollectionEditorUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val cardLoadState by loadCard(cardId)
+    val cardLoadState by rememberRetained { loadCard() }.collectAsRetainedState(LoadState.Loading)
 
-    val collectionCount by remember {
-      collectionRepository.observeCollectionForCard(cardId)
-    }.collectAsState(CollectionCount(cardId))
+    // Null until it is read, so that the counts never show as zero first
+    val collected by rememberRetained {
+      collectionRepository.observeCard(screen.key)
+    }.collectAsRetainedState(null)
 
-    val variants by remember {
-      derivedStateOf {
-        val counts = collectionCount
-        when (cardLoadState) {
-          LoadState.Loading -> LoadState.Loading
-          LoadState.Error -> LoadState.Error
-          is LoadState.Loaded -> cardLoadState.map { card ->
-            val potentialVariants = Card.Variant.entries.mapNotNull { variant ->
-              val variantPrice = card.tcgPlayer?.forVariant(variant)
-              val variantCount = counts.forVariant(variant)
-              if (variantPrice != null || variantCount > 0) {
-                variant
-              } else {
-                null
-              }
-            }
-
-            if (potentialVariants.isEmpty() && card.tcgPlayer?.prices?.isEmpty == true) {
-              listOf(Card.Variant.Normal)
-            } else {
-              potentialVariants
-            }
-          }
-        }
-      }
-    }
+    val card = cardLoadState.dataOrNull
 
     return CardCollectionEditorUiState(
-      card = cardLoadState.dataOrNull,
-      variants = variants,
-      collectionCount = collectionCount,
+      card = card,
+      variants = variantsOf(cardLoadState, collected),
+      totalCount = collected.orEmpty().sumOf { it.count },
     ) { event ->
       when (event) {
         Close -> navigator.pop()
-        is Increment -> coroutineScope.launch {
-          incrementCardCollection(event.variant, DefaultIncrementAmount)
+        is Increment -> if (card != null) {
+          coroutineScope.launch { collectionRepository.quickAdd(card, event.variant) }
         }
-        is Decrement -> coroutineScope.launch {
-          incrementCardCollection(event.variant, DefaultDecrementAmount)
-        }
+        is Decrement -> coroutineScope.launch { collectionRepository.quickRemove(screen.key, event.variant) }
       }
     }
   }
 
-  private suspend fun incrementCardCollection(
-    variant: Card.Variant,
-    amount: Int,
-  ) {
-    collectionRepository.incrementCounts(
-      cardId = cardId,
-      normal = variant.amountIf(Card.Variant.Normal, amount),
-      holofoil = variant.amountIf(Card.Variant.Holofoil, amount),
-      reverseHolofoil = variant.amountIf(Card.Variant.ReverseHolofoil, amount),
-      firstEditionNormal = variant.amountIf(Card.Variant.FirstEditionNormal, amount),
-      firstEditionHolofoil = variant.amountIf(Card.Variant.FirstEditionHolofoil, amount),
-    )
+  private fun variantsOf(
+    card: LoadState<out Card>,
+    collected: List<CollectedVariant>?,
+  ): LoadState<out List<VariantCount>> = when (card) {
+    LoadState.Loading -> LoadState.Loading
+    LoadState.Error -> LoadState.Error
+    is LoadState.Loaded -> if (collected == null) LoadState.Loading else LoadState.Loaded(card.data.counts(collected))
   }
 
-  @Composable
-  private fun loadCard(id: String): State<LoadState<out Card>> {
-    return rememberRetained {
-      flow<LoadState<out Card>> {
-        val card = cardRepository.getCard(id)
-        emit(
-          card?.let { LoadState.Loaded(card) }
-            ?: LoadState.Error,
-        )
-      }.catch {
-        emit(LoadState.Error)
-      }
-    }.collectAsRetainedState(LoadState.Loading)
+  /** The card, from what is stored. It makes a request only if nothing is. */
+  private fun loadCard(): Flow<LoadState<out Card>> = flow<LoadState<out Card>> {
+    val stored = observeStoredCard()
+    // The editor shows no prices, so it must not use this for a stored card, whose prices it may refresh
+    if (stored.first() == null) catalogCardRepository.observeCard(screen.key).first()
+    emitAll(stored.filterNotNull().map { LoadState.Loaded(it) })
+  }.catch {
+    emit(LoadState.Error)
+  }
+
+  /** The user's snapshot, or the catalog's card if there is none or this build cannot read it. */
+  private fun observeStoredCard(): Flow<Card?> = combine(
+    userCardRepository.observeCard(screen.key),
+    catalogCardRepository.observeCards(listOf(screen.key)),
+  ) { snapshot, stored ->
+    val cards = listOfNotNull(snapshot, stored.firstOrNull()?.card)
+    cards.firstOrNull { it.attributes != CardAttributes.Unreadable } ?: cards.firstOrNull()
   }
 }
+
+/**
+ * The card's variants, whether or not the user owns them, then the unrecognized ones that the user does. Design 0004,
+ * section 5.
+ */
+private fun Card.counts(collected: List<CollectedVariant>): List<VariantCount> {
+  val names = variants.map { it.name } + collected.map { it.name }
+  val byName = collected.associateBy { it.name }
+  return names.distinct().map { name ->
+    val entries = byName[name]?.entries.orEmpty()
+    VariantCount(
+      name = name,
+      count = entries.sumOf { it.count },
+      plainCount = entries.filter { it.identity.isPlain }.sumOf { it.count },
+    )
+  }
+}
+
+private val CollectionEntry.Identity.isPlain: Boolean get() = condition == null && grade == null

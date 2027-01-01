@@ -1,18 +1,19 @@
 package app.deckbox.ui.collection.cardeditor
 
-import app.deckbox.common.test.fixtures.testCard
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
-import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CollectionEntry
+import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Card.Variant
-import app.deckbox.core.model.CollectionCount
-import app.deckbox.features.cards.test.FakeCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
+import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
-import app.deckbox.features.collection.test.FakeCollectionRepository
-import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
+import app.deckbox.features.collection.api.user.CollectedVariant
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository.Invocation
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -21,123 +22,175 @@ import assertk.assertions.isNull
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardCollectionEditorPresenterTest {
 
-  private val screen = CardCollectionEditorScreen(CardKey.of(Game.Pokemon, "en", "base1-4"))
+  private val card = testPokemonCard("base1-4", variants = listOf("unlimitedHolofoil", "holofoil"))
+  private val screen = CardCollectionEditorScreen(card.key)
   private val navigator = FakeNavigator(screen)
-  private val cardRepository = FakeCardRepository()
-  private val collectionRepository = FakeCollectionRepository()
+  private val catalog = FakeCatalogCardRepository()
+  private val userCards = FakeUserCardRepository()
+  private val collection = FakeUserCollectionRepository()
 
   private val presenter = CardCollectionEditorPresenter(
     navigator = navigator,
     screen = screen,
-    cardRepository = cardRepository,
-    collectionRepository = collectionRepository,
+    catalogCardRepository = catalog,
+    userCardRepository = userCards,
+    collectionRepository = collection,
   )
-
-  private val noPrices = Card.TcgPlayer.Prices(
-    normal = null,
-    holofoil = null,
-    reverseHolofoil = null,
-    firstEditionHolofoil = null,
-    firstEditionNormal = null,
-  )
-  private val price = Card.TcgPlayer.Price(market = 1.0)
 
   @Test
-  fun showsLoadingUntilTheCardArrives() = runTest {
+  fun showsTheUsersSnapshotWithoutARequest() {
+    userCards.cards.value = listOf(card)
+
+    testState { state ->
+      assertThat(state.card).isEqualTo(card)
+      assertThat(catalog.observedCards).isEmpty()
+      assertThat(catalog.refreshes).isEmpty()
+    }
+  }
+
+  @Test
+  fun showsAStoredCatalogCardWithoutARequest() {
+    catalog.storedCards.value = listOf(card.stored())
+
+    testState { state ->
+      assertThat(state.card).isEqualTo(card)
+      assertThat(catalog.observedCards).isEmpty()
+      assertThat(catalog.refreshes).isEmpty()
+    }
+  }
+
+  @Test
+  fun fetchesACardThatIsNotStoredOnce() = runTest {
     presenter.test {
-      val state = awaitItem()
+      val loading = awaitSettledItem(this@runTest)
+      assertThat(loading.card).isNull()
+      assertThat(loading.variants).isEqualTo(LoadState.Loading)
 
+      catalog.storedCards.value = listOf(card.stored())
+      catalog.card.value = Result.success(card.stored())
+
+      assertThat(awaitSettledItem(this@runTest).card).isEqualTo(card)
+      assertThat(catalog.observedCards).containsExactly(card.key)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun showsAnErrorWhenTheCardCannotBeFetched() {
+    catalog.card.value = Result.failure(IllegalStateException("offline"))
+
+    testState { state ->
       assertThat(state.card).isNull()
-      assertThat(state.variants).isEqualTo(LoadState.Loading)
-      assertThat(state.collectionCount).isEqualTo(CollectionCount("base1-4"))
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-
-    assertThat(cardRepository.requestedCardIds).containsExactly("base1-4")
-    assertThat(collectionRepository.observedCardIds).containsExactly("base1-4")
-  }
-
-  @Test
-  fun showsAnErrorWhenTheCardDoesNotExist() = testState(card = null) { state ->
-    assertThat(state.card).isNull()
-    assertThat(state.variants).isEqualTo(LoadState.Error)
-  }
-
-  @Test
-  fun showsTheCardOnceItIsLoaded() {
-    val card = card(tcgPlayer(noPrices))
-
-    testState(card) { state -> assertThat(state.card).isEqualTo(card) }
-  }
-
-  @Test
-  fun offersTheVariantsThatHaveAPrice() = testState(
-    card(tcgPlayer(noPrices.copy(holofoil = price, firstEditionHolofoil = price))),
-  ) { state ->
-    assertThat(state.variants.dataOrNull).isEqualTo(listOf(Variant.Holofoil, Variant.FirstEditionHolofoil))
-  }
-
-  @Test
-  fun offersCollectedVariantsThatHaveNoPrice() {
-    collectionRepository.cardCount.value = CollectionCount("base1-4", reverseHolofoilCount = 1)
-
-    testState(card(tcgPlayer(noPrices.copy(normal = price)))) { state ->
-      assertThat(state.variants.dataOrNull).isEqualTo(listOf(Variant.Normal, Variant.ReverseHolofoil))
+      assertThat(state.variants).isEqualTo(LoadState.Error)
     }
   }
 
   @Test
-  fun offersTheNormalVariantWhenThereAreNoPrices() = testState(card(tcgPlayer(noPrices))) { state ->
-    assertThat(state.variants.dataOrNull).isEqualTo(listOf(Variant.Normal))
-  }
+  fun showsTheCatalogsCardWhenTheSnapshotCannotBeRead() {
+    userCards.cards.value = listOf(card.unreadable())
+    catalog.storedCards.value = listOf(card.stored())
 
-  // The fallback to the normal variant needs a price block, so these cards cannot be collected here
-  @Test
-  fun currentBehaviour_offersNoVariantsWithoutTcgPlayerData() = testState(card(tcgPlayer = null)) { state ->
-    assertThat(state.variants.dataOrNull).isEqualTo(emptyList())
+    testState { state -> assertThat(state.card).isEqualTo(card) }
   }
 
   @Test
-  fun currentBehaviour_offersNoVariantsWithoutATcgPlayerPriceBlock() =
-    testState(card(tcgPlayer(prices = null))) { state ->
-      assertThat(state.variants.dataOrNull).isEqualTo(emptyList())
+  fun showsWhatIsKnownOfAnUnreadableSnapshotWithoutARequest() {
+    userCards.cards.value = listOf(card.unreadable())
+    collect(variant("holofoil", plain = 2, isRecognized = false))
+
+    testState { state ->
+      assertThat(state.card).isEqualTo(card.unreadable())
+      assertThat(state.variants.dataOrNull).isEqualTo(listOf(VariantCount("holofoil", 2, 2)))
+      assertThat(catalog.observedCards).isEmpty()
     }
+  }
+
+  @Test
+  fun offersEveryVariantOfTheCardInItsOrder() {
+    userCards.cards.value = listOf(card)
+    collect(variant("holofoil", plain = 2))
+
+    testState { state ->
+      assertThat(state.variants.dataOrNull).isEqualTo(
+        listOf(VariantCount("unlimitedHolofoil", 0, 0), VariantCount("holofoil", 2, 2)),
+      )
+      assertThat(state.totalCount).isEqualTo(2)
+    }
+  }
+
+  @Test
+  fun keepsAVariantTheCardNoLongerHasAfterItsOwn() {
+    userCards.cards.value = listOf(card)
+    collect(variant("holofoil", plain = 1), variant("oldName", plain = 3, isRecognized = false))
+
+    testState { state ->
+      assertThat(state.variants.dataOrNull?.map { it.name })
+        .isEqualTo(listOf("unlimitedHolofoil", "holofoil", "oldName"))
+      assertThat(state.totalCount).isEqualTo(4)
+    }
+  }
+
+  @Test
+  fun countsCopiesWithAConditionOrAGradeApartFromThePlainOnes() {
+    userCards.cards.value = listOf(card)
+    collect(
+      CollectedVariant(
+        name = "holofoil",
+        isRecognized = true,
+        entries = listOf(
+          entry("holofoil", count = 1),
+          entry("holofoil", count = 2) { it.copy(condition = "NM") },
+          entry("holofoil", count = 4) { it.copy(gradeCompany = "PSA", grade = "10") },
+        ),
+      ),
+    )
+
+    testState { state ->
+      assertThat(state.variants.dataOrNull?.last()).isEqualTo(VariantCount("holofoil", count = 7, plainCount = 1))
+      assertThat(state.totalCount).isEqualTo(7)
+    }
+  }
 
   @Test
   fun updatesWhenTheCollectionChanges() = runTest {
-    cardRepository.card.value = Result.success(card(tcgPlayer(noPrices.copy(normal = price))))
+    userCards.cards.value = listOf(card)
 
     presenter.test {
-      assertThat(awaitSettledItem(this@runTest).variants.dataOrNull).isEqualTo(listOf(Variant.Normal))
+      assertThat(awaitSettledItem(this@runTest).totalCount).isEqualTo(0)
 
-      val count = CollectionCount("base1-4", holofoilCount = 2)
-      collectionRepository.cardCount.value = count
+      collect(variant("holofoil", plain = 2))
 
-      val state = awaitSettledItem(this@runTest)
-      assertThat(state.collectionCount).isEqualTo(count)
-      assertThat(state.variants.dataOrNull).isEqualTo(listOf(Variant.Normal, Variant.Holofoil))
+      assertThat(awaitSettledItem(this@runTest).totalCount).isEqualTo(2)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun showsAnErrorWhenTheCardFailsToLoad() = runTest {
-    presenter.test {
-      assertThat(awaitSettledItem(this@runTest).variants).isEqualTo(LoadState.Loading)
+  fun incrementAndDecrementChangeTheNamedVariantByOne() {
+    userCards.cards.value = listOf(card)
 
-      cardRepository.card.value = Result.failure(IllegalStateException("failed to load"))
+    testWrites(CardCollectionEditorUiEvent.Increment("holofoil"), CardCollectionEditorUiEvent.Decrement("oldName"))
 
-      assertThat(awaitSettledItem(this@runTest).variants).isEqualTo(LoadState.Error)
-      cancelAndIgnoreRemainingEvents()
-    }
+    assertThat(collection.invocations).containsExactly(
+      Invocation.QuickAdd(card.key, "holofoil", count = 1),
+      Invocation.QuickRemove(card.key, "oldName", count = 1),
+    )
+  }
+
+  @Test
+  fun nothingIsAddedWithoutACard() {
+    testWrites(CardCollectionEditorUiEvent.Increment("holofoil"))
+
+    assertThat(collection.invocations).isEmpty()
   }
 
   @Test
@@ -151,49 +204,43 @@ class CardCollectionEditorPresenterTest {
     }
   }
 
-  @Test
-  fun incrementAddsOneOfTheVariant() = testIncrements(CardCollectionEditorUiEvent::Increment, amount = 1)
-
-  @Test
-  fun decrementRemovesOneOfTheVariant() = testIncrements(CardCollectionEditorUiEvent::Decrement, amount = -1)
-
-  private fun testState(
-    card: Card?,
-    assertions: (CardCollectionEditorUiState) -> Unit,
-  ) = runTest {
-    cardRepository.card.value = Result.success(card)
-
+  private fun testState(assertions: (CardCollectionEditorUiState) -> Unit) = runTest {
     presenter.test {
       assertions(awaitSettledItem(this@runTest))
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun testIncrements(
-    event: (Variant) -> CardCollectionEditorUiEvent,
-    amount: Int,
-  ) = runTest {
+  private fun testWrites(vararg events: CardCollectionEditorUiEvent) = runTest {
     presenter.test {
-      val state = awaitItem()
-      Variant.entries.forEach { state.eventSink(event(it)) }
+      val state = awaitSettledItem(this@runTest)
+      events.forEach(state.eventSink)
       advanceUntilIdle()
-
-      assertThat(collectionRepository.increments).containsExactly(
-        Increment("base1-4", normal = amount),
-        Increment("base1-4", holofoil = amount),
-        Increment("base1-4", reverseHolofoil = amount),
-        Increment("base1-4", firstEditionNormal = amount),
-        Increment("base1-4", firstEditionHolofoil = amount),
-      )
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun card(tcgPlayer: Card.TcgPlayer?) = testCard("base1-4").copy(tcgPlayer = tcgPlayer)
+  private fun collect(vararg variants: CollectedVariant) {
+    collection.variants.value = mapOf(card.key to variants.toList())
+  }
 
-  private fun tcgPlayer(prices: Card.TcgPlayer.Prices?) = Card.TcgPlayer(
-    url = "",
-    updatedAt = LocalDate(2024, 1, 1),
-    prices = prices,
-  )
+  private fun variant(name: String, plain: Int, isRecognized: Boolean = true) =
+    CollectedVariant(name, isRecognized, listOf(entry(name, plain)))
+
+  private fun entry(
+    variant: String,
+    count: Int,
+    refine: (CollectionEntry.Identity) -> CollectionEntry.Identity = { it },
+  ): CollectionEntry {
+    val identity = refine(CollectionEntry.Identity(card.key, variant))
+    return CollectionEntry(identity.toString(), identity, count, createdAt = Now, updatedAt = Now)
+  }
+
+  private fun Card.stored() = StoredCard(this, details = Freshness(Now, 1.days), prices = null)
+
+  private fun Card.unreadable() = copy(variants = emptyList(), attributes = CardAttributes.Unreadable)
+
+  private companion object {
+    val Now = Instant.fromEpochSeconds(0)
+  }
 }
