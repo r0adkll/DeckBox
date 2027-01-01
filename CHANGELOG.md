@@ -53,13 +53,14 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 - Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
-- Card detail now reads the new card data and the new user database: it lists the variants a card really has, and a card in your decks or collection opens without a connection. Marketplace prices, buy links and "Evolves to" are gone from it. Until the other screens move too, what you add here does not show in the booster pack list or the deck builder.
+- Card detail now reads the new card data and the new user database: it lists the variants a card really has, and a card in your decks or collection opens without a connection. Marketplace prices, buy links and "Evolves to" are gone from it. Until the other screens move too, what you add here does not show in the deck builder.
 - Favorites are a screen of their own, which lists the favorites in every language and opens without a connection. Favorites marked before this are not in it, and it has no filter or editing mode.
-- Swiping between cards works from Browse too, where it goes through the search. The cards of an expansion or a search are those already loaded, and more are fetched only near the end. From an old deck or booster pack builder only the tapped card shows until those move too.
+- Swiping between cards works from Browse too, where it goes through the search. The cards of an expansion or a search are those already loaded, and more are fetched only near the end. From the old deck builder only the tapped card shows until it moves too.
 - With your own Scrydex key, opening a card no longer searches for related cards, because each search costs a credit. Only related cards that are already stored are shown.
 - The deck list and the deck picker show the decks of the new user database, and only those of their game. A deck's format tag comes from checking its cards against the game's rules, so Pokémon decks show none until there is legality data. Until the deck builder moves too, it cannot open these decks, and they cannot be exported.
-- Browse searches the cards of the new catalog and has the new filter sheet, whose selections apply when it closes. A search finds the text anywhere in a card's name, not only at its start. The grid size button moved from the filter to the search bar. In development builds Browse lists the made-up cards, and until the deck and booster pack builders move too, cards cannot be added to their decks and packs from it.
-- The collection editor offers every variant that a card has, by name, whether or not it has a price. It opens a card that is already stored without a request, and keeps copies of a variant that the card no longer has. Its copies are in the new user database, so until the expansion screens move too they do not show them.
+- Booster packs are kept in the new user database: the list, the builder and the picker show the packs of their game, and cards added from Browse or card detail appear in them. The builder groups cards as the game does, with cards of no known kind under "Other", and opens without a connection. Its marketplace prices and the legality sort order are gone. Packs made in earlier development builds are not listed, and until the deck builder moves too, a pack cannot be added to a deck from there.
+- Browse searches the cards of the new catalog and has the new filter sheet, whose selections apply when it closes. A search finds the text anywhere in a card's name, not only at its start. The grid size button moved from the filter to the search bar. In development builds Browse lists the made-up cards, and until the deck builder moves too, cards added from it do not show there.
+- The collection editor offers every variant that a card has, by name, whether or not it has a price. It opens a card that is already stored without a request, and keeps copies of a variant that the card no longer has, which can only be removed. Its copies are in the new user database, so until the expansion screens move too they do not show them.
 
 ### Deprecated
 
@@ -71,6 +72,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- A new booster pack no longer stays on the loading screen, and shows changes to it at once. A list, picker or pack that cannot be loaded says so.
 - [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme
 - The Android app no longer crashes on the first successful API response

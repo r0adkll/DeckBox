@@ -104,14 +104,15 @@ class CardCollectionEditorPresenter(
  * section 5.
  */
 private fun Card.counts(collected: List<CollectedVariant>): List<VariantCount> {
-  val names = variants.map { it.name } + collected.map { it.name }
+  val offered = variants.map { it.name }
   val byName = collected.associateBy { it.name }
-  return names.distinct().map { name ->
+  return (offered + byName.keys).distinct().map { name ->
     val entries = byName[name]?.entries.orEmpty()
     VariantCount(
       name = name,
       count = entries.sumOf { it.count },
       plainCount = entries.filter { it.identity.isPlain }.sumOf { it.count },
+      isOffered = name in offered,
     )
   }
 }

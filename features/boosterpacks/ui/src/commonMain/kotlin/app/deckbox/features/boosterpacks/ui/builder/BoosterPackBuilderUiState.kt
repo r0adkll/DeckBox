@@ -1,62 +1,43 @@
 package app.deckbox.features.boosterpacks.ui.builder
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
-import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.SuperType
+import app.deckbox.core.decks.BoosterPack
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.games.api.DeckCounter
+import app.deckbox.games.api.DeckSection
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.collections.immutable.ImmutableList
 
+/** @property pack [LoadState.Error] also when there is no such pack */
 @Stable
 data class BoosterPackBuilderUiState(
-  val game: Game,
-  val session: BoosterPackSession,
-  val cards: LoadState<out ImmutableList<CardUiModel>>,
-  val price: LoadState<out PackPriceState>,
+  val pack: LoadState<out LoadedBoosterPack>,
   val eventSink: (BoosterPackBuilderUiEvent) -> Unit,
 ) : CircuitUiState
 
-@Stable
-data class PackPriceState(
-  val tcgPlayer: PackPrice? = null,
-  val cardMarket: PackPrice? = null,
+/**
+ * @property sections every card of the pack, as its game arranges them
+ * @property counters from its game
+ */
+@Immutable
+data class LoadedBoosterPack(
+  val boosterPack: BoosterPack,
+  val sections: ImmutableList<DeckSection>,
+  val counters: ImmutableList<DeckCounter>,
 )
-
-@Stable
-data class PackPrice(
-  val lastUpdated: String,
-  val market: Double,
-)
-
-@Stable
-sealed interface BoosterPackSession {
-  fun boosterPackOrNull(): BoosterPack?
-
-  data object Loading : BoosterPackSession {
-    override fun boosterPackOrNull(): BoosterPack? = null
-  }
-
-  data class Loaded(val boosterPack: BoosterPack) : BoosterPackSession {
-    override fun boosterPackOrNull(): BoosterPack = boosterPack
-  }
-
-  data object Error : BoosterPackSession {
-    override fun boosterPackOrNull(): BoosterPack? = null
-  }
-}
 
 sealed interface BoosterPackBuilderUiEvent {
   data object NavigateBack : BoosterPackBuilderUiEvent
-  data class AddCards(val superType: SuperType? = null) : BoosterPackBuilderUiEvent
+  data object AddCards : BoosterPackBuilderUiEvent
   data class CardClick(val card: Card) : BoosterPackBuilderUiEvent
 
   data object NewDeck : BoosterPackBuilderUiEvent
   data class EditName(val name: String) : BoosterPackBuilderUiEvent
-  data class IncrementCard(val cardId: String, val amount: Int = 1) : BoosterPackBuilderUiEvent
-  data class DecrementCard(val cardId: String, val amount: Int = 1) : BoosterPackBuilderUiEvent
+  data class IncrementCard(val card: Card) : BoosterPackBuilderUiEvent
+  data class DecrementCard(val card: CardKey) : BoosterPackBuilderUiEvent
   data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : BoosterPackBuilderUiEvent
 }

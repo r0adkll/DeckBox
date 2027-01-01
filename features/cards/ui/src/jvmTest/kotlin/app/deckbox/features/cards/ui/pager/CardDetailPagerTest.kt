@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.games.Game
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -68,5 +69,24 @@ class CardDetailPagerTest {
     waitForIdle()
     onNodeWithText("Card 31").assertIsDisplayed()
     assertThat(events.last()).isEqualTo(CardDetailPagerUiEvent.PageShown(30))
+  }
+
+  @Test
+  fun aCardWithoutAnImageIsInTheIndicatorByItsName() = runComposeUiTest {
+    val cards = listOf(
+      testPokemonCard("base1-4", "Charizard"),
+      testPokemonCard("base1-58", "Pikachu").copy(images = emptyList()),
+    ).map { CardDetailScreen(it) }
+
+    setContent {
+      CircuitCompositionLocals(circuit) {
+        DeckBoxTheme {
+          CardDetailPager(CardDetailPagerUiState(Navigator.NoOp, CardDetailPage(cards.last(), cards)) {})
+        }
+      }
+    }
+
+    onNodeWithText("Pikachu").assertIsDisplayed()
+    onNodeWithContentDescription("Pikachu").assertIsDisplayed()
   }
 }

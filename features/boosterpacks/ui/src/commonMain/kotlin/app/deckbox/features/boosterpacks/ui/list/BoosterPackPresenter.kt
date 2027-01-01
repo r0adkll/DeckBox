@@ -4,72 +4,69 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BoosterPackBuilderScreen
+import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.orderBoosterPacksBy
-import app.deckbox.features.boosterpacks.api.BoosterPackRepository
+import app.deckbox.core.settings.SortOption
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
-import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.boosterpacks.ui.launchWrite
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
+import kotlinx.collections.immutable.toImmutableList
 
 @CircuitInject(BoosterPackScreen::class, UiScope::class)
 @Inject
 class BoosterPackPresenter(
   private val navigator: Navigator,
   private val screen: BoosterPackScreen,
-  private val boosterPackRepository: BoosterPackRepository,
-  private val deckBuilderRepository: DeckBuilderRepository,
+  private val boosterPackRepository: UserBoosterPackRepository,
+  private val deckRepository: UserDeckRepository,
   private val settings: DisplaySettings,
 ) : Presenter<BoosterPackUiState> {
 
   @Composable
   override fun present(): BoosterPackUiState {
-    val boosterPackLoadState by remember {
-      boosterPackRepository.observeBoosterPacks()
-        .map { packs ->
-          val sorted = packs.sortedBy { it.updatedAt }
-          BoosterPackLoadState.Loaded(sorted)
-        }
-        .catch {
-          @Suppress("UNUSED_EXPRESSION")
-          BoosterPackLoadState.Error
-        }
-    }.collectAsState(BoosterPackLoadState.Loading)
+    val coroutineScope = rememberCoroutineScope()
 
-    val packSortOrder by remember {
+    val packs by remember {
+      boosterPackRepository.observeBoosterPacks(screen.game)
+    }.collectAsState(LoadState.Loading)
+
+    val savedSortOption by remember {
       settings.observeBoosterPackSortOrder()
     }.collectAsState()
+    val sortOption = savedSortOption.takeIf { it in BoosterPackSortOptions } ?: SortOption.UpdatedAt
 
-    val sortedPacks by remember {
-      snapshotFlow {
-        boosterPackLoadState.map {
-          it.orderBoosterPacksBy(packSortOrder)
-        }
-      }
-    }.collectAsState(BoosterPackLoadState.Loading)
+    val sortedPacks = remember(packs, sortOption) {
+      packs.map { it.orderedBy(sortOption).toImmutableList() }
+    }
 
     return BoosterPackUiState(
       game = screen.game,
-      sortOption = packSortOrder,
-      packState = sortedPacks,
+      sortOption = sortOption,
+      packs = sortedPacks,
     ) { event ->
       when (event) {
         BoosterPackUiEvent.OpenAppSettings -> navigator.goTo(SettingsScreen())
-        BoosterPackUiEvent.CreateNew -> navigator.goTo(BoosterPackBuilderScreen(boosterPackRepository.createSession()))
-        BoosterPackUiEvent.NewDeck -> navigator.goTo(DeckBuilderScreen(deckBuilderRepository.createSession()))
-        is BoosterPackUiEvent.BoosterPackClick -> navigator.goTo(BoosterPackBuilderScreen(event.pack.id))
-        is BoosterPackUiEvent.Delete -> boosterPackRepository.delete(event.pack.id)
-        is BoosterPackUiEvent.Duplicate -> boosterPackRepository.duplicate(event.pack.id)
-        is BoosterPackUiEvent.AddToDeck -> deckBuilderRepository.addBoosterPack(event.deck.id, event.pack.id)
+        BoosterPackUiEvent.CreateNew -> navigator.goTo(
+          BoosterPackBuilderScreen(boosterPackRepository.createDraft(screen.game)),
+        )
+        BoosterPackUiEvent.NewDeck -> navigator.goTo(DeckBuilderScreen(deckRepository.createDraft(screen.game)))
+        is BoosterPackUiEvent.BoosterPackClick -> navigator.goTo(BoosterPackBuilderScreen(event.packId))
+        is BoosterPackUiEvent.Delete -> coroutineScope.launchWrite { boosterPackRepository.delete(event.packId) }
+        is BoosterPackUiEvent.Duplicate -> coroutineScope.launchWrite { boosterPackRepository.duplicate(event.packId) }
+        is BoosterPackUiEvent.AddToDeck -> coroutineScope.launchWrite {
+          deckRepository.addBoosterPack(event.deck.id, event.packId)
+        }
         is BoosterPackUiEvent.ChangeSortOption -> settings.boosterPackSortOrder = event.sortOption
       }
     }
