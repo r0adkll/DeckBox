@@ -2,12 +2,17 @@ package app.deckbox.ui.collection.cardeditor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CollectionEntry
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
+import app.deckbox.core.logging.LogPriority
+import app.deckbox.core.logging.bark
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.user.UserCardRepository
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
@@ -16,6 +21,7 @@ import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Close
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
+import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Retry
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -46,22 +52,24 @@ class CardCollectionEditorPresenter(
   override fun present(): CardCollectionEditorUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val cardLoadState by rememberRetained { loadCard() }.collectAsRetainedState(LoadState.Loading)
-
-    // Null until it is read, so that the counts never show as zero first
-    val collected by rememberRetained {
-      collectionRepository.observeCard(screen.key)
-    }.collectAsRetainedState(null)
+    var attempt by rememberRetained { mutableIntStateOf(0) }
+    val (cardLoadState, collected) = key(attempt) {
+      val card by rememberRetained { loadCard() }.collectAsRetainedState(LoadState.Loading)
+      // Loading until it is read, so that the counts never show as zero first
+      val collected by rememberRetained { loadCollected() }.collectAsRetainedState(LoadState.Loading)
+      card to collected
+    }
 
     val card = cardLoadState.dataOrNull
 
     return CardCollectionEditorUiState(
       card = card,
       variants = variantsOf(cardLoadState, collected),
-      totalCount = collected.orEmpty().sumOf { it.count },
+      totalCount = collected.dataOrNull.orEmpty().sumOf { it.count },
     ) { event ->
       when (event) {
         Close -> navigator.pop()
+        Retry -> attempt++
         is Increment -> if (card != null) {
           coroutineScope.launch { collectionRepository.quickAdd(card, event.variant) }
         }
@@ -72,12 +80,21 @@ class CardCollectionEditorPresenter(
 
   private fun variantsOf(
     card: LoadState<out Card>,
-    collected: List<CollectedVariant>?,
-  ): LoadState<out List<VariantCount>> = when (card) {
-    LoadState.Loading -> LoadState.Loading
-    LoadState.Error -> LoadState.Error
-    is LoadState.Loaded -> if (collected == null) LoadState.Loading else LoadState.Loaded(card.data.counts(collected))
+    collected: LoadState<out List<CollectedVariant>>,
+  ): LoadState<out List<VariantCount>> = when {
+    card is LoadState.Error || collected is LoadState.Error -> LoadState.Error
+    card is LoadState.Loaded && collected is LoadState.Loaded -> LoadState.Loaded(card.data.counts(collected.data))
+    else -> LoadState.Loading
   }
+
+  private fun loadCollected(): Flow<LoadState<out List<CollectedVariant>>> = collectionRepository.observeCard(
+    screen.key,
+  )
+    .map<List<CollectedVariant>, LoadState<out List<CollectedVariant>>> { LoadState.Loaded(it) }
+    .catch { e ->
+      bark("CardCollectionEditor", LogPriority.ERROR, throwable = e) { "Could not read the collection" }
+      emit(LoadState.Error)
+    }
 
   /** The card, from what is stored. It makes a request only if nothing is. */
   private fun loadCard(): Flow<LoadState<out Card>> = flow<LoadState<out Card>> {
@@ -85,7 +102,8 @@ class CardCollectionEditorPresenter(
     // The editor shows no prices, so it must not use this for a stored card, whose prices it may refresh
     if (stored.first() == null) catalogCardRepository.observeCard(screen.key).first()
     emitAll(stored.filterNotNull().map { LoadState.Loaded(it) })
-  }.catch {
+  }.catch { e ->
+    bark("CardCollectionEditor", LogPriority.ERROR, throwable = e) { "Could not load the card" }
     emit(LoadState.Error)
   }
 

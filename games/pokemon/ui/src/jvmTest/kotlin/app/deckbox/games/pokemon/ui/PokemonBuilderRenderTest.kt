@@ -140,6 +140,8 @@ class PokemonBuilderRenderTest {
       mark = if (isPack) null else BuilderMark.Problems,
       columns = if (isPack) 4 else 3,
       cardSpacing = if (isPack) 8.dp else 16.dp,
+      errorMessage = "",
+      onRetry = {},
       floatingActionButton = { isScrolled ->
         ExtendedFloatingActionButton(
           text = { Text("Add cards") },

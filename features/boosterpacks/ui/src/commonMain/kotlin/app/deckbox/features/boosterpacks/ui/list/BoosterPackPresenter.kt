@@ -3,8 +3,11 @@ package app.deckbox.features.boosterpacks.ui.list
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
@@ -37,9 +40,10 @@ class BoosterPackPresenter(
   override fun present(): BoosterPackUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val packs by remember {
-      boosterPackRepository.observeBoosterPacks(screen.game)
-    }.collectAsState(LoadState.Loading)
+    var attempt by remember { mutableIntStateOf(0) }
+    val packs = key(attempt) {
+      remember { boosterPackRepository.observeBoosterPacks(screen.game) }.collectAsState(LoadState.Loading).value
+    }
 
     val savedSortOption by remember {
       settings.observeBoosterPackSortOrder()
@@ -56,6 +60,7 @@ class BoosterPackPresenter(
       packs = sortedPacks,
     ) { event ->
       when (event) {
+        BoosterPackUiEvent.Retry -> attempt++
         BoosterPackUiEvent.OpenAppSettings -> navigator.goTo(SettingsScreen())
         BoosterPackUiEvent.CreateNew -> navigator.goTo(
           BoosterPackBuilderScreen(boosterPackRepository.createDraft(screen.game)),

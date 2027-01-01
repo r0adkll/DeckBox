@@ -1,18 +1,28 @@
 package app.deckbox.ui.collection.cardeditor
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -25,6 +35,8 @@ import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decremen
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -85,6 +97,28 @@ class CardCollectionEditorUiTest {
     increment(5).performScrollTo().performClick()
 
     assertThat(events).containsExactly(Increment("pattern5"))
+  }
+
+  @Test
+  fun aFailedLoadSaysSoAndCanBeRetried() = runComposeUiTest {
+    setContent {
+      MaterialTheme {
+        CardCollectionEditor(
+          CardCollectionEditorUiState(card = null, variants = LoadState.Error, totalCount = 0, eventSink = events::add),
+          Modifier.size(400.dp, 800.dp),
+        )
+      }
+    }
+
+    onNodeWithText("Uh-oh! Unable to load your collection").performScrollTo()
+    onNodeWithText("Uh-oh! Unable to load your collection").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    onNodeWithText("Retry").performScrollTo().assertHasClickAction()
+    val file = File("build/renders/collection-editor-failed.png").apply { parentFile.mkdirs() }
+    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+    onNodeWithText("Retry").performClick()
+
+    assertThat(events).containsExactly(CardCollectionEditorUiEvent.Retry)
   }
 
   private fun offered(name: String, count: Int, plainCount: Int) =

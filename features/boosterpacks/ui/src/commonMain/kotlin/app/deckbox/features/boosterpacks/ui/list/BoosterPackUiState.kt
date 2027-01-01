@@ -19,6 +19,8 @@ data class BoosterPackUiState(
 ) : CircuitUiState
 
 sealed interface BoosterPackUiEvent {
+  /** Loads the packs again after they failed. */
+  data object Retry : BoosterPackUiEvent
   data object CreateNew : BoosterPackUiEvent
   data object OpenAppSettings : BoosterPackUiEvent
 

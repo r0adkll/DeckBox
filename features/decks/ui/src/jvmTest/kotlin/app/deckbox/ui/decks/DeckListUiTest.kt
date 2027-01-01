@@ -138,6 +138,29 @@ class DeckListUiTest {
     onNodeWithText("Retry").assertDoesNotExist()
   }
 
+  /** An empty picker says that the user has no decks. */
+  @Test
+  fun thePickerSaysThatDecksFailedToLoadAndCanBeRetried() = runComposeUiTest {
+    var isBroken = true
+    val broken = object : UserDeckRepository by repository {
+      override fun observeDecks() = if (isBroken) flow { error("broken") } else repository.observeDecks()
+    }
+    repository.decks.value = listOf(deckSummary("1", name = "Charizard"))
+    val screen = DeckPickerScreen(Game.Pokemon)
+    setContent { Themed { DeckPicker(DeckPickerPresenter(navigator, screen, broken).present()) } }
+
+    onNodeWithText("Uh-oh! Unable to load your decks").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    onNodeWithText("You don't have any decks", substring = true).assertDoesNotExist()
+    val file = File("build/renders/deck-picker-failed.png").apply { parentFile.mkdirs() }
+    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+
+    isBroken = false
+    onNodeWithText("Retry").assertHasClickAction().performClick()
+    waitForIdle()
+    onNodeWithText("Charizard").assertExists()
+  }
+
   @Test
   fun theButtonForANewDeckIsNamed() = runComposeUiTest {
     setDecks(PokemonGameDefinition)

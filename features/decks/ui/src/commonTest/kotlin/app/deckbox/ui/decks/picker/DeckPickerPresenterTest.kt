@@ -69,15 +69,24 @@ class DeckPickerPresenterTest {
   }
 
   @Test
-  fun currentBehaviour_loadFailureLooksLikeAnEmptyList() = runTest {
-    val failing = object : UserDeckRepository by repository {
-      override fun observeDecks(): Flow<List<DeckSummary>> = flow { error("failed to load") }
+  fun aLoadFailureIsShownAndRetryLoadsTheDecksAgain() = runTest {
+    repository.decks.value = listOf(deck)
+    var isBroken = true
+    val flaky = object : UserDeckRepository by repository {
+      override fun observeDecks(): Flow<List<DeckSummary>> =
+        if (isBroken) flow { error("failed to load") } else repository.observeDecks()
     }
 
-    DeckPickerPresenter(navigator, screen, failing).test {
-      val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
+    DeckPickerPresenter(navigator, screen, flaky).test {
+      val failed = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
+      assertThat(failed.isFailed).isTrue()
+      assertThat(failed.decks).isEmpty()
 
-      assertThat(state.decks).isEmpty()
+      isBroken = false
+      failed.eventSink(DeckPickerUiEvent.Retry)
+
+      val loaded = awaitItemMatching(pending = { it.isFailed || it.isLoading }) { !it.isFailed && !it.isLoading }
+      assertThat(loaded.decks).containsExactly(deck)
       cancelAndIgnoreRemainingEvents()
     }
   }

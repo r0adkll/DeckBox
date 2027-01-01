@@ -39,7 +39,7 @@ import app.deckbox.common.compose.navigation.DetailNavigation
 import app.deckbox.common.compose.navigation.LocalDetailNavigation
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.ContentLoadingSize
-import app.deckbox.common.compose.widgets.DefaultEmptyView
+import app.deckbox.common.compose.widgets.ErrorView
 import app.deckbox.common.compose.widgets.SortChip
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.coroutines.LoadState
@@ -55,12 +55,14 @@ import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.Delete
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.Duplicate
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.OpenAppSettings
+import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.Retry
 import app.deckbox.features.boosterpacks.ui.list.composables.BoosterPackItem
 import app.deckbox.features.boosterpacks.ui.list.composables.WelcomeTip
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_error_message
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
 import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
 import kotlinx.collections.immutable.ImmutableList
@@ -146,7 +148,11 @@ fun BoosterPack(
         SpinningPokeballLoadingIndicator(size = ContentLoadingSize)
       }
     } else if (state.packs is LoadState.Error) {
-      DefaultEmptyView()
+      ErrorView(
+        message = stringResource(Res.string.booster_packs_error_message),
+        onRetry = { eventSink(Retry) },
+        modifier = Modifier.padding(paddingValues),
+      )
     } else if (state.packs.dataOrNull.isNullOrEmpty()) {
       WelcomeTip(
         onNewClick = { eventSink(CreateNew) },
