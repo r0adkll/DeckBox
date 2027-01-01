@@ -61,6 +61,7 @@ import app.deckbox.common.compose.imageloading.isLoading
 import app.deckbox.common.compose.message.UiMessageSnackBarEmitter
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.CardAspectRatio
+import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
@@ -288,9 +289,16 @@ private fun CardDetailContent(
         modifier = Modifier.padding(horizontal = 16.dp),
       )
 
+      val onOpenSettings = { eventSink(CardDetailUiEvent.OpenDirectModeSettings) }
+        .takeIf { state.catalog.canOpenSettings }
+      val blocked = state.catalog.blocked
       if (state.card is LoadState.Error) {
         Spacer(Modifier.height(16.dp))
-        ErrorBox(stringResource(Res.string.card_error_label))
+        if (blocked != null) {
+          CatalogNotice(blocked, onOpenSettings, onRefresh = {})
+        } else {
+          ErrorBox(stringResource(Res.string.card_error_label))
+        }
       }
 
       Spacer(Modifier.height(16.dp))
@@ -305,17 +313,19 @@ private fun CardDetailContent(
         modifier = Modifier.padding(horizontal = 16.dp),
       )
 
-      Spacer(Modifier.height(16.dp))
-      PriceCard(
-        state = state.prices,
-        onSelectVariant = { eventSink(CardDetailUiEvent.SelectVariant(it)) },
-        onRetry = { eventSink(CardDetailUiEvent.RetryPrices) },
-        onRefresh = { eventSink(CardDetailUiEvent.RefreshPrices) },
-        onOpenSettings = { eventSink(CardDetailUiEvent.OpenDirectModeSettings) },
-        // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
-        connectScrydex = {},
-        modifier = Modifier.padding(horizontal = 16.dp),
-      )
+      // For a card that is not stored it was said above
+      if (state.card !is LoadState.Error || blocked == null) {
+        Spacer(Modifier.height(16.dp))
+        PriceCard(
+          state = state.prices,
+          onSelectVariant = { eventSink(CardDetailUiEvent.SelectVariant(it)) },
+          onRetry = { eventSink(CardDetailUiEvent.RetryPrices) },
+          onRefresh = { eventSink(CardDetailUiEvent.RefreshPrices) },
+          onOpenSettings = onOpenSettings,
+          connectScrydex = { if (blocked != null) CatalogNotice(blocked, onOpenSettings, onRefresh = {}) },
+          modifier = Modifier.padding(horizontal = 16.dp),
+        )
+      }
 
       state.related.forEach { row ->
         key(row) {

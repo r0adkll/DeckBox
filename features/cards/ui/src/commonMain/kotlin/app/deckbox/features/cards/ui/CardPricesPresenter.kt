@@ -2,12 +2,14 @@ package app.deckbox.features.cards.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
@@ -21,9 +23,6 @@ import app.deckbox.core.time.nowInstant
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.network.direct.CreditCosts
-import app.deckbox.network.direct.DirectModeUsage
-import app.deckbox.network.direct.ScrydexCredentialStore
-import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.ui.pricing.PriceCardState
 import app.deckbox.ui.pricing.RefreshOffer
 import com.slack.circuit.retained.collectAsRetainedState
@@ -44,10 +43,12 @@ internal data class KnownCard(val snapshot: Card?, val stored: StoredCard?) {
 
 /**
  * @property state what the price card shows
+ * @property catalog why nothing can be fetched
  * @property isFetching whether the card and its prices are on their way, or it is not known yet whether they have to be
  */
 internal class CardPrices(
   val state: PriceCardState,
+  val catalog: CatalogStatus,
   val isFetching: Boolean,
   val onSelectVariant: (String) -> Unit,
   val onFetch: () -> Unit,
@@ -64,8 +65,7 @@ internal class CardPrices(
 class CardPricesPresenter(
   private val catalogCardRepository: CatalogCardRepository,
   private val catalogMode: CatalogMode,
-  private val credentialStore: ScrydexCredentialStore,
-  private val directModeUsage: DirectModeUsage,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
   private val fatherTime: FatherTime,
 ) {
 
@@ -78,11 +78,11 @@ class CardPricesPresenter(
         emit(PriceRefresh.None)
       }
     }.collectAsRetainedState(null)
-    val access = access()
+    val catalog = catalogStatusPresenter.present()
 
     // Retained, so that coming back to the screen does not fetch again, and finishes a fetch that it left
     var fetch by rememberRetained { mutableStateOf(Fetch.NotAsked) }
-    val startsByItself = fetch == Fetch.NotAsked && known != null && access == Access.Allowed &&
+    val startsByItself = fetch == Fetch.NotAsked && known != null && catalog.blocked == null &&
       when (priceRefresh) {
         null, PriceRefresh.None -> false
         PriceRefresh.Automatic -> true
@@ -105,7 +105,7 @@ class CardPricesPresenter(
 
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val isUndecided = known == null || priceRefresh == null
-    val state = remember(known, priceRefresh, access, isFetching, picked) {
+    val state = remember(known, priceRefresh, catalog, isFetching, picked) {
       val variants = (known?.stored?.card ?: known?.snapshot)?.variants.orEmpty()
       val selected = selectedVariant(variants, picked)
       val prices = known?.pricesOf(selected, fatherTime.nowInstant())
@@ -114,50 +114,40 @@ class CardPricesPresenter(
         variants = variants.toOptions(),
         selectedVariant = selected?.name.orEmpty(),
         prices = prices,
-        refresh = offer(access, priceRefresh, isFetching, hasFailed = prices == LoadState.Error),
+        refresh = offer(catalog.blocked, priceRefresh, isFetching, hasFailed = prices == LoadState.Error),
+        isRefreshing = isFetching && catalogMode == CatalogMode.Direct && prices is LoadState.Loaded,
       )
     }
     return CardPrices(
       state = state,
+      catalog = catalog,
       isFetching = isFetching || isUndecided,
       onSelectVariant = { picked = it },
       onFetch = { fetch = Fetch.Running },
     )
   }
 
-  @Composable
-  private fun access(): Access {
-    if (catalogMode == CatalogMode.Backend) return Access.Allowed
-    val key by credentialStore.observe().collectAsState()
-    val usage by directModeUsage.observe().collectAsState()
-    return when {
-      key !is ScrydexKeyState.Saved -> Access.NoKey
-      usage.isLimitReached -> Access.LimitReached
-      else -> Access.Allowed
-    }
-  }
-
   private fun offer(
-    access: Access,
+    blocked: CatalogNotice.Blocked?,
     priceRefresh: PriceRefresh?,
     isFetching: Boolean,
     hasFailed: Boolean,
   ): RefreshOffer {
-    if (catalogMode == CatalogMode.Backend) return RefreshOffer.None
-    if (access == Access.NoKey) return RefreshOffer.NoKey
+    when (blocked) {
+      // To the price card these are the same: nothing can be fetched, and something else says why
+      CatalogNotice.NoKey, CatalogNotice.NotInBuild -> return RefreshOffer.NoKey
+      CatalogNotice.LimitReached, null -> if (catalogMode == CatalogMode.Backend) return RefreshOffer.None
+    }
     val credits = when {
       isFetching -> return RefreshOffer.None
       priceRefresh is PriceRefresh.OnRequest -> priceRefresh.credits
       hasFailed -> CreditCosts.CARD
       else -> return RefreshOffer.None
     }
-    return if (access == Access.LimitReached) RefreshOffer.LimitReached(credits) else RefreshOffer.Offered(credits)
+    return if (blocked == null) RefreshOffer.Offered(credits) else RefreshOffer.LimitReached(credits)
   }
 
   private val KnownCard.hasAllPrices: Boolean get() = stored?.hasAllPrices == true
-
-  /** Whether a request can be sent. Always [Allowed] in backend mode. */
-  private enum class Access { Allowed, LimitReached, NoKey }
 
   /** Whether it worked is not kept: what is stored afterwards tells. */
   private enum class Fetch { NotAsked, Running, Done }

@@ -6,6 +6,8 @@
   <string name="import_text">Text</string>
   <string name="import_text_title">Import Text</string>
   <string name="fab_action_import">Import deck</string>
+  <string name="import_error_message">Uh-oh! Unable to look up these cards</string>
+  <string name="decks_error_message">Uh-oh! Unable to load your decks</string>
   <string name="decks_empty_state_message">Looks like you don't have any decks!\nTry building one or importing an existing deck to see them appear here</string>
   <string name="export_warning_title">This deck has Japanese cards</string>
   <string name="export_warning_text">Other tools may not read the lines of these cards.</string>

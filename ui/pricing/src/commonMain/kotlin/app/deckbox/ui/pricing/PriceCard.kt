@@ -26,7 +26,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param onRetry fetches prices that are not stored again, after a failure
  * @param onRefresh fetches stored prices again, which costs credits; see [RefreshOffer]
- * @param onOpenSettings opens the settings page with the daily credit limit
+ * @param onOpenSettings opens the settings page with the daily credit limit. Null where settings does not list it
  * @param connectScrydex takes the place of the whole card when nothing is stored and there is no Scrydex key
  */
 @Composable
@@ -35,7 +35,7 @@ fun PriceCard(
   onSelectVariant: (String) -> Unit,
   onRetry: () -> Unit,
   onRefresh: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
   connectScrydex: @Composable () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -61,7 +61,11 @@ fun PriceCard(
     when {
       prices != null -> {
         StoredPrices(prices, otherVariantsHavePrices = state.variants.any { it.hasPrices })
-        RefreshControl(state.refresh, isEstimate = false, explains = true, onRefresh)
+        if (state.isRefreshing) {
+          RefreshProgress()
+        } else {
+          RefreshControl(state.refresh, isEstimate = false, explains = true, onRefresh)
+        }
       }
       // Another variant has prices, and this one's cannot be fetched
       state.refresh == RefreshOffer.NoKey -> BodyText(stringResource(Res.string.prices_not_loaded))

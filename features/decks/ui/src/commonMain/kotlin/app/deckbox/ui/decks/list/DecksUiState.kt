@@ -13,6 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 
 /**
+ * @property isFailed whether the decks could not be read, so that having none does not mean that there are none
  * @property formatTags by deck id, of the decks that have been on screen and have one
  * @property isTextExportWarningShown whether to warn, before a deck is exported as text, that other tools may not read
  * the lines of its Japanese cards
@@ -21,6 +22,7 @@ import kotlinx.collections.immutable.ImmutableMap
 data class DecksUiState(
   val game: Game,
   val isLoading: Boolean = false,
+  val isFailed: Boolean = false,
   val deckCardConfig: DeckCardConfig,
   val deckSortOrder: SortOption,
   val decks: ImmutableList<DeckSummary>,
@@ -30,6 +32,8 @@ data class DecksUiState(
 ) : CircuitUiState
 
 sealed interface DecksUiEvent : CircuitUiEvent {
+  /** Loads the decks again after they failed. */
+  data object Retry : DecksUiEvent
   data object CreateNewDeck : DecksUiEvent
   data object OpenAppSettings : DecksUiEvent
   data object ImportDeck : DecksUiEvent

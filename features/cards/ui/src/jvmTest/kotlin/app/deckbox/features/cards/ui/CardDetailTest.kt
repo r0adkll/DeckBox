@@ -288,7 +288,12 @@ class CardDetailTest {
       gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       gameSettings = settings,
       catalogMode = mode,
-      pricesPresenter = CardPricesPresenter(catalog, mode, credentials, usage, time),
+      pricesPresenter = CardPricesPresenter(
+        catalogCardRepository = catalog,
+        catalogMode = mode,
+        catalogStatusPresenter = catalogStatusPresenter(mode, credentials, usage, time),
+        fatherTime = time,
+      ),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

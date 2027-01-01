@@ -89,10 +89,10 @@ class DefaultDeckTextParser(
     val validations = candidates.mapValues { (line, candidate) ->
       val card = candidate.bestOf(cards)
       when {
-        line in open && !mayRequest -> Validation.None
+        line in open -> Validation.None
         candidate.keys.isEmpty() -> Validation.Failure.InvalidSetCode(line.setCode)
         // A deck cannot store a card that this build cannot read
-        line in open || card == null || card.attributes == CardAttributes.Unreadable ->
+        card == null || card.attributes == CardAttributes.Unreadable ->
           Validation.Failure.InvalidNumber(line.setCode, line.setNumber)
         else -> Validation.Success(card.stack(line.count))
       }
@@ -105,6 +105,8 @@ class DefaultDeckTextParser(
       ),
       canLookUp = mode == CatalogMode.Direct && open.isNotEmpty() &&
         validations.none { (line, validation) -> line !in open && validation is Validation.Failure },
+      // A request that worked leaves nothing open
+      isLookUpFailed = mayRequest && open.isNotEmpty(),
     )
   }
 

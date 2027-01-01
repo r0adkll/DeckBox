@@ -136,7 +136,7 @@ class DecksPresenterTest {
   }
 
   @Test
-  fun currentBehaviour_loadFailureLooksLikeAnEmptyList() = runTest {
+  fun aLoadFailureIsNotAnEmptyList() = runTest {
     val failing = object : UserDeckRepository by deckRepository {
       override fun observeDecks(): Flow<List<DeckSummary>> = flow { error("failed to load") }
     }
@@ -144,6 +144,7 @@ class DecksPresenterTest {
     presenter(PokemonGameDefinition, failing).test {
       val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
 
+      assertThat(state.isFailed).isTrue()
       assertThat(state.decks).isEmpty()
       cancelAndIgnoreRemainingEvents()
     }

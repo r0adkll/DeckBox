@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
 import app.deckbox.common.compose.message.UiMessage
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardTextMode
@@ -23,9 +24,11 @@ import kotlinx.coroutines.flow.Flow
  * that are switched on: the user can have the card in a deck
  * @property isUntranslated whether the card is not in English and has no translation at all
  * @property prices of one variant at a time. Empty of variants until the card has loaded
+ * @property catalog why nothing can be fetched, which matters only for what is not stored
  * @property deckState null when the card was not opened from a deck or booster pack
  * @property collection the variants of the card, and those the user owns that it no longer has
- * @property related empty until the card has loaded. In direct mode a row that is not stored is left out
+ * @property related empty until the card has loaded. A row that is not stored is left out in direct mode
+ * and while nothing can be fetched
  */
 @Stable
 data class CardDetailUiState(
@@ -38,6 +41,7 @@ data class CardDetailUiState(
   val canSwitchText: Boolean,
   val isUntranslated: Boolean,
   val prices: PriceCardState,
+  val catalog: CatalogStatus = CatalogStatus(),
   val deckState: DeckState?,
   val collection: List<VariantCount>,
   val isFavorite: Boolean,

@@ -11,6 +11,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- A card that is not downloaded, and a deck text with such cards, say why the app cannot fetch them. Your own cards, decks and collection work all the same.
+- Refreshing a card's prices shows that it is running
 - Browse, the card picker, Expansions and an expansion's cards say why there are no cards when the app cannot fetch them: this build has no card catalog, no Scrydex key is connected, or today's credit limit is reached. Cards that are already downloaded stay. Any other failure can be retried, also when it was a later page that failed.
 - [Desktop] Downloaded cards and expansions that are out of date show when they were downloaded and can be refreshed, with the cost in credits
 - Sharing a deck on desktop copies its text or image to the clipboard

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
@@ -25,6 +26,7 @@ import app.deckbox.features.decks.api.import.DeckTextParser
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.ui.decks.importer.util.addStyleCardSpec
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
@@ -44,6 +46,7 @@ class DeckTextImporterPresenter(
   private val screen: DeckTextImporterScreen,
   private val deckTextParser: DeckTextParser,
   private val deckRepository: UserDeckRepository,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
 ) : Presenter<DeckTextImporterUiState> {
 
   @OptIn(FlowPreview::class)
@@ -64,27 +67,50 @@ class DeckTextImporterPresenter(
     val richTextFieldState = enrichTextFieldValue(textFieldState, deckSpec)
     val isLoading = textFieldState.text != deckSpec.originalText
 
+    val catalog = catalogStatusPresenter.present()
+    val canLookUp = deckSpec.canLookUp && catalog.blocked == null
+
     // Not for an earlier text than the one shown
-    val isImportEnabled = (deckSpec.canImport || deckSpec.canLookUp) && !isLoading && !isImporting
+    val isSettled = !isLoading && !isImporting
+    val isImportEnabled = (deckSpec.canImport || canLookUp) && isSettled
+    val isLookUpFailed = (deckSpec.isLookUpFailed || deckSpec.canLookUp && !canLookUp) && isSettled
+
+    suspend fun lookUp() {
+      val lookedUp = deckTextParser.lookUp(screen.game, deckSpec.originalText)
+      // A text that changed meanwhile is not the one the user wanted to import
+      if (textFieldState.text == lookedUp.originalText) deckSpec = lookedUp
+    }
 
     return DeckTextImporterUiState(
       textField = richTextFieldState,
       isLoading = isLoading,
       isImportEnabled = isImportEnabled,
+      isLookUpFailed = isLookUpFailed,
+      catalog = catalog,
     ) { event ->
       when (event) {
         DeckTextImporterUiEvent.NavigateBack -> navigator.pop()
         DeckTextImporterUiEvent.Import -> if (isImportEnabled) {
           isImporting = true
           coroutineScope.launch {
-            if (!deckSpec.canImport) {
-              val lookedUp = deckTextParser.lookUp(screen.game, deckSpec.originalText)
-              // A text that changed meanwhile is not the one the user wanted to import
-              if (textFieldState.text == lookedUp.originalText) deckSpec = lookedUp
-            }
+            if (!deckSpec.canImport) lookUp()
             isImporting = textFieldState.text == deckSpec.originalText && deckSpec.canImport && importDeck(deckSpec)
           }
         }
+
+        // The spec of now, because a second tap may come before the screen shows the answer to the first
+        DeckTextImporterUiEvent.RetryLookUp -> if (
+          (deckSpec.isLookUpFailed || deckSpec.canLookUp) && catalog.blocked == null && !isImporting
+        ) {
+          isImporting = true
+          coroutineScope.launch {
+            lookUp()
+            isImporting = false
+          }
+        }
+
+        DeckTextImporterUiEvent.OpenDirectModeSettings ->
+          navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
 
         is DeckTextImporterUiEvent.TextFieldUpdated -> textFieldState = event.field
         is DeckTextImporterUiEvent.OpenUrl -> navigator.goTo(UrlScreen(event.url))

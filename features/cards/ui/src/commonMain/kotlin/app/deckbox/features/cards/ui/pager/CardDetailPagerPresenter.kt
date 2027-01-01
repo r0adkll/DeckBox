@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
@@ -50,6 +51,7 @@ class CardDetailPagerPresenter(
   private val deckRepository: UserDeckRepository,
   private val boosterPackRepository: UserBoosterPackRepository,
   private val gameDefinitions: GameDefinitions,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
 ) : Presenter<CardDetailPagerUiState> {
 
   private val initialCard = screen.pagedCards.initialCard
@@ -80,8 +82,9 @@ class CardDetailPagerPresenter(
   private fun FetchNextCards(pages: Pages?, shownPage: Int?) {
     val listing = screen.pagedCards.listing ?: return
     val isNearEnd = pages != null && shownPage != null && shownPage >= pages.screens.size - PREFETCH_DISTANCE
-    LaunchedEffect(isNearEnd, pages?.lastCard) {
-      if (isNearEnd) {
+    val isBlocked = catalogStatusPresenter.present().blocked != null
+    LaunchedEffect(isNearEnd, isBlocked, pages?.lastCard) {
+      if (isNearEnd && !isBlocked) {
         catalogCardRepository.fetchNextPage(listing, after = pages.lastCard).onFailure { e ->
           bark(LogPriority.WARN, throwable = e) { "Could not fetch more cards for the pager" }
         }

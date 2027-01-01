@@ -91,11 +91,15 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     val answer = api.onGetCards
     api.onGetCards = { Result.failure(IllegalStateException("offline")) }
     val spec = text.parse("4 Charmander OBF 26")
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("OBF", "26"))
+    // Not "not found", which nobody knows
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.None)
+    assertThat(spec.isLookUpFailed).isTrue()
     assertThat(spec.canImport).isFalse()
 
     api.onGetCards = answer
-    assertThat(text.parse("4 Charmander OBF 26").canImport).isTrue()
+    val retried = text.parse("4 Charmander OBF 26")
+    assertThat(retried.canImport).isTrue()
+    assertThat(retried.isLookUpFailed).isFalse()
   }
 
   @Test
@@ -108,15 +112,13 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
   }
 
   @Test
-  fun `without the list of expansions no code is known`() = deckTextTest { text ->
+  fun `without the list of expansions no code is looked up`() = deckTextTest { text ->
     api.onGetExpansions = { Result.failure(IllegalStateException("offline")) }
 
     val spec = text.parse("4 Charmander OBF 26\n2 Switch BS 95")
 
-    assertThat(spec.lines.map { it.validation }).containsExactly(
-      Validation.Failure.InvalidSetCode("OBF"),
-      Validation.Failure.InvalidSetCode("BS"),
-    )
+    assertThat(spec.lines.map { it.validation }).containsExactly(Validation.None, Validation.None)
+    assertThat(spec.isLookUpFailed).isTrue()
   }
 
   // endregion
@@ -134,6 +136,7 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     assertThat(unchecked.lines.map { it.validation }.distinct()).containsExactly(Validation.None)
     assertThat(unchecked.canImport).isFalse()
     assertThat(unchecked.canLookUp).isTrue()
+    assertThat(unchecked.isLookUpFailed).isFalse()
 
     val spec = text.lookUp(SixtyCards)
     assertThat(spec.canImport).isTrue()
@@ -214,7 +217,8 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     val answer = api.onGetCards
     api.onGetCards = { Result.failure(IllegalStateException("offline")) }
     val spec = text.lookUp("4 Charmander OBF 26")
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("OBF", "26"))
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.None)
+    assertThat(spec.isLookUpFailed).isTrue()
     assertThat(spec.canImport).isFalse()
     assertThat(spec.canLookUp).isTrue()
 

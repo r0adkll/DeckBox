@@ -4,16 +4,24 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -29,6 +37,7 @@ import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
 import app.deckbox.features.decks.api.ui.DeckCard
 import app.deckbox.features.decks.api.ui.DeckCardState
+import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.test.FakeDeckCardConfigurator
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.features.settings.test.FakeDisplaySettings
@@ -54,7 +63,10 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isLessThan
 import com.slack.circuit.test.FakeNavigator
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 
 /** The real presenters and their UI together. */
@@ -101,6 +113,29 @@ class DeckListUiTest {
     waitForIdle()
     assertThat(repository.checkedDecks).contains("49")
     assertThat(repository.checkedDecks).doesNotContain("25")
+  }
+
+  /** An empty list welcomes the user, as if their decks were gone. */
+  @Test
+  fun decksThatFailToLoadSaySoAndCanBeRetried() = runComposeUiTest {
+    var isBroken = true
+    val broken = object : UserDeckRepository by repository {
+      override fun observeDecks() = if (isBroken) flow { error("broken") } else repository.observeDecks()
+    }
+    repository.decks.value = listOf(deckSummary("1", name = "Charizard"))
+    setDecks(PokemonGameDefinition, broken)
+
+    onNodeWithText("Uh-oh! Unable to load your decks").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    onNodeWithText("Welcome", substring = true, ignoreCase = true).assertDoesNotExist()
+    val file = File("build/renders/decks-failed.png").apply { parentFile.mkdirs() }
+    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+
+    isBroken = false
+    onNodeWithText("Retry").performClick()
+    waitForIdle()
+    onNodeWithText("Charizard").assertExists()
+    onNodeWithText("Retry").assertDoesNotExist()
   }
 
   @Test
@@ -180,11 +215,11 @@ class DeckListUiTest {
     assertThat(result).isEqualTo(OverlayResultScreen(DeckPickerScreen.Response.Deck("2", null)))
   }
 
-  private fun ComposeUiTest.setDecks(definition: GameDefinition) {
+  private fun ComposeUiTest.setDecks(definition: GameDefinition, decks: UserDeckRepository = repository) {
     val presenter = DecksPresenter(
       navigator = navigator,
       screen = DecksScreen(Game.Pokemon),
-      deckRepository = repository,
+      deckRepository = decks,
       games = GameDefinitions(mapOf(Game.Pokemon to definition)),
       deckCardConfigurator = configurator,
       settings = FakeDisplaySettings(),

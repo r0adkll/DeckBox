@@ -1,5 +1,7 @@
 package app.deckbox.features.cards.ui
 
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
@@ -29,6 +31,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.CatalogSource
 import app.deckbox.network.direct.KeyCheck
 import app.deckbox.network.direct.ScrydexCredentials
 import app.deckbox.network.direct.ScrydexKeyState
@@ -221,6 +224,7 @@ class CardDetailPricesTest {
       val during = awaitSettledItem(this@runTest).prices
       assertThat(during.loaded().checkedAt).isEqualTo(now - 3.days)
       assertThat(during.refresh).isEqualTo(RefreshOffer.None)
+      assertThat(during.isRefreshing).isFalse()
 
       catalog.storedCards.value = listOf(priced(0.days).stored())
       answer.complete(Result.success(Unit))
@@ -330,12 +334,14 @@ class CardDetailPricesTest {
       val during = awaitSettledItem(this@runTest).prices
       assertThat(during.loaded().stale).isTrue()
       assertThat(during.refresh).isEqualTo(RefreshOffer.None)
+      assertThat(during.isRefreshing).isTrue()
 
       catalog.storedCards.value = listOf(priced(0.days).stored())
       catalog.priceRefresh.value = PriceRefresh.None
       answer.complete(Result.success(Unit))
       val after = awaitSettledItem(this@runTest).prices
       assertThat(after.loaded().stale).isFalse()
+      assertThat(after.isRefreshing).isFalse()
       assertThat(after.refresh).isEqualTo(RefreshOffer.None)
       cancelAndIgnoreRemainingEvents()
     }
@@ -419,6 +425,66 @@ class CardDetailPricesTest {
     }
   }
 
+  /** Everything but settings treats it as no key: design 0005, amendment 3. */
+  @Test
+  fun aKeyThatCannotBeReadIsNoKey() {
+    userCards.cards.value = listOf(charizard)
+    catalog.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+
+    listOf(true, false).forEach { canRetry ->
+      credentials.setState(ScrydexKeyState.Unreadable(SecretStorageKind.MacKeychain, canRetry))
+      for (card in listOf(priced(3.days), null)) {
+        testPrices(card, CatalogMode.Direct) { prices -> assertThat(prices.refresh).isEqualTo(RefreshOffer.NoKey) }
+      }
+    }
+    assertNoRequest()
+  }
+
+  @Test
+  fun whenTheCatalogCannotBeAskedACardThatIsNotStoredSaysWhy() {
+    val backend = CatalogMode.Backend
+    val blocked = mapOf(
+      catalogStatusPresenter(backend, credentials, usage, time, CatalogSource.None) to CatalogNotice.NotInBuild,
+      catalogStatusPresenter(CatalogMode.Direct, credentials, usage, time) to CatalogNotice.NoKey,
+      catalogStatusPresenter(
+        CatalogMode.Direct,
+        FakeScrydexCredentialStore().apply { setState(FakeKey) },
+        FakeDirectModeUsage().apply { spentToday = Int.MAX_VALUE },
+        time,
+      ) to CatalogNotice.LimitReached,
+    )
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+
+    blocked.forEach { (status, notice) ->
+      val mode = if (notice == CatalogNotice.NotInBuild) backend else CatalogMode.Direct
+      val presenter = presenter(mode, status = status)
+      userCards.cards.value = emptyList()
+      runTest {
+        presenter.test {
+          val state = awaitSettledItem(this@runTest)
+          assertThat(state.card).isEqualTo(LoadState.Error)
+          assertThat(state.catalog.blocked).isEqualTo(notice)
+          assertThat(state.related).isEmpty()
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+
+      // The user's own card stays
+      userCards.cards.value = listOf(charizard)
+      runTest {
+        presenter.test {
+          val state = awaitSettledItem(this@runTest)
+          assertThat(state.card.dataOrNull).isEqualTo(charizard)
+          state.eventSink(CardDetailUiEvent.IncrementCollectionCount("holofoil"))
+          cancelAndConsumeSettledItems(this@runTest)
+        }
+      }
+    }
+    assertThat(collection.invocations.size).isEqualTo(blocked.size)
+    assertThat(catalog.pagedListings).isEmpty()
+    assertNoRequest()
+  }
+
   @Test
   fun aKeySavedWhileTheScreenIsOpenLoadsThePrices() = runTest {
     userCards.cards.value = listOf(charizard)
@@ -470,6 +536,7 @@ class CardDetailPricesTest {
     mode: CatalogMode = CatalogMode.Backend,
     catalog: CatalogCardRepository = this.catalog,
     key: Card = charizard,
+    status: CatalogStatusPresenter = catalogStatusPresenter(mode, credentials, usage, time),
   ) = CardDetailPresenter(
     navigator = navigator,
     screen = CardDetailScreen(key),
@@ -482,7 +549,7 @@ class CardDetailPricesTest {
     gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
     gameSettings = settings,
     catalogMode = mode,
-    pricesPresenter = CardPricesPresenter(catalog, mode, credentials, usage, time),
+    pricesPresenter = CardPricesPresenter(catalog, mode, status, time),
   )
 
   /** Passes [assertions] the settled price card of a screen that is opened with [card] in the catalog. */

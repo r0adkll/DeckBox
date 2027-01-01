@@ -3,6 +3,8 @@ package app.deckbox.ui.decks.list
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,7 +76,10 @@ class DecksPresenter(
   override fun present(): DecksUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val decksLoadState by remember { observeOrderedDecks() }.collectAsState(LoadState.Loading)
+    var attempt by remember { mutableIntStateOf(0) }
+    val decksLoadState = key(attempt) {
+      remember { observeOrderedDecks() }.collectAsState(LoadState.Loading).value
+    }
 
     val deckCardConfig by remember {
       deckCardConfigurator.observeConfig()
@@ -98,6 +103,7 @@ class DecksPresenter(
     return DecksUiState(
       game = screen.game,
       isLoading = decksLoadState is LoadState.Loading,
+      isFailed = decksLoadState is LoadState.Error,
       deckCardConfig = deckCardConfig,
       deckSortOrder = deckSortOrder,
       decks = decksLoadState.dataOrNull ?: persistentListOf(),
@@ -133,6 +139,7 @@ class DecksPresenter(
         DecksUiEvent.DismissTextExport -> textExportToConfirm = null
 
         is DecksUiEvent.DecksShown -> shownDecks.value = event.deckIds
+        DecksUiEvent.Retry -> attempt++
         DecksUiEvent.CreateNewDeck -> navigator.goTo(DeckBuilderScreen(deckRepository.createDraft(screen.game)))
         DecksUiEvent.OpenAppSettings -> navigator.goTo(SettingsScreen())
         is DecksUiEvent.ChangeSortOrder -> settings.deckSortOrder = event.sortOrder
@@ -172,7 +179,8 @@ class DecksPresenter(
       }
     }
     .map<List<DeckSummary>, LoadState<ImmutableList<DeckSummary>>> { LoadState.Loaded(it.toImmutableList()) }
-    .catch {
+    .catch { e ->
+      bark("DecksPresenter", LogPriority.ERROR, throwable = e) { "Could not load the decks" }
       @Suppress("UNCHECKED_CAST")
       emit(LoadState.Error as LoadState<ImmutableList<DeckSummary>>)
     }

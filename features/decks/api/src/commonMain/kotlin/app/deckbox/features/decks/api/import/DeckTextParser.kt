@@ -12,7 +12,8 @@ import app.deckbox.core.games.Game
  * Expansions and cards that are stored cost no request. For the others there is one request for the list of expansions
  * and one for every 100 cards of a language, and never one for each card.
  *
- * A request that fails is not an error of its own: the lines that needed it are marked as not found.
+ * When a request fails, the lines that needed it keep [CardSpec.Validation.None] and the result says so with
+ * [DeckSpec.isLookUpFailed]. They are not marked as not found, because nothing is known about their cards.
  */
 interface DeckTextParser {
 
@@ -35,11 +36,13 @@ interface DeckTextParser {
  * @param content the parsed result, or failure states if unable to be parsed.
  * @param canLookUp whether [DeckTextParser.lookUp] may find every card that is missing. Only in [CatalogMode.Direct],
  * and not if a card is known not to exist, because then the requests would be spent on a text that cannot be imported.
+ * @param isLookUpFailed whether a request for the text was made and failed, so that [DeckTextParser.lookUp] may find more
  */
 data class DeckSpec(
   val originalText: String = "",
   val content: Content = Content.Empty,
   val canLookUp: Boolean = false,
+  val isLookUpFailed: Boolean = false,
 ) {
 
   /** Whether the text has cards and every one of them was looked up and found. */
