@@ -61,4 +61,5 @@ fun isStale(fetchedAt: Instant, now: Instant): Boolean = now - fetchedAt > Catal
 
 private const val NEAR_MINT = "NM"
 
-private val Price.isFlagged: Boolean get() = isPerfect || isSigned || isError
+/** Whether it is the price of a perfect, signed or error card, which the app does not show. Design 0004, section 2. */
+val Price.isFlagged: Boolean get() = isPerfect || isSigned || isError

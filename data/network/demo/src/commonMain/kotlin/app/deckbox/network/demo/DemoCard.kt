@@ -19,7 +19,8 @@ internal class DemoExpansion(val expansion: ExpansionDto, val cards: List<DemoCa
  * A card and what it costs.
  *
  * @property card without prices
- * @property price the near-mint price of the first variant. Later variants cost more. Null when nobody sells the card.
+ * @property price the near-mint price of the first variant. Later variants cost more, or on every fifth card have no
+ * prices. Null when nobody sells the card.
  */
 internal class DemoCard(val card: CardDto, private val price: Double?, private val currency: String) {
 
@@ -46,7 +47,8 @@ internal class DemoCard(val card: CardDto, private val price: Double?, private v
     card.variants.mapIndexed { index, variant -> variant.name to pricesOf(index, fetchedAt = now) }.toMap()
 
   private fun pricesOf(variantIndex: Int, fetchedAt: Instant): VariantPricesDto {
-    val market = price?.let { it * (1 + variantIndex) }
+    val isForSale = variantIndex == 0 || (card.sortOrder ?: 0) % 5 != 0
+    val market = price?.takeIf { isForSale }?.let { it * (1 + variantIndex) }
     return VariantPricesDto(
       rawPrices = market?.let(::rawPrices).orEmpty(),
       gradedPrices = market?.takeIf { isWorthGrading(it) }?.let(::gradedPrices).orEmpty(),

@@ -6,6 +6,7 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
+        implementation(projects.data.network.api)
         implementation(projects.features.cards.api)
         implementation(projects.features.decks.api)
         implementation(projects.features.expansions.api)
@@ -18,6 +19,7 @@ kotlin {
 
     commonTest {
       dependencies {
+        implementation(projects.data.network.test)
         implementation(projects.features.boosterpacks.test)
         implementation(projects.features.cards.test)
         implementation(projects.features.collection.test)

@@ -24,6 +24,7 @@ import app.deckbox.core.logging.bark
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.api.user.FavoriteRepository
 import app.deckbox.features.cards.api.user.UserCardRepository
@@ -33,6 +34,7 @@ import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -51,10 +53,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -74,6 +72,7 @@ class CardDetailPresenter(
   private val gameDefinitions: GameDefinitions,
   private val gameSettings: GameSettings,
   private val catalogMode: CatalogMode,
+  private val pricesPresenter: CardPricesPresenter,
 ) : Presenter<CardDetailUiState> {
 
   private val cardKey get() = screen.key
@@ -85,8 +84,16 @@ class CardDetailPresenter(
     val uiMessageManager = remember { UiMessageManager() }
     val message by uiMessageManager.message.collectAsState(null)
 
-    val cardLoadState by rememberRetained { observeCard() }.collectAsRetainedState(LoadState.Loading)
-    val card = cardLoadState.dataOrNull
+    val knownCard by rememberRetained { observeKnownCard() }.collectAsRetainedState(null)
+    val prices = pricesPresenter.present(cardKey, knownCard)
+    val card = knownCard?.card
+    val cardLoadState = remember(card, prices.isFetching) {
+      when {
+        card != null -> LoadState.Loaded(card)
+        prices.isFetching -> LoadState.Loading
+        else -> LoadState.Error
+      }
+    }
 
     // If we have passed a deck or booster pack id, then we should observe this card in it to monitor its count
     val deckState by rememberRetained { observeCountForCard() }.collectAsRetainedState(null)
@@ -110,6 +117,7 @@ class CardDetailPresenter(
       textMode = textMode,
       canSwitchText = card.canSwitchText,
       isUntranslated = card.isUntranslated,
+      prices = prices.state,
       deckState = deckState,
       collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
@@ -137,6 +145,12 @@ class CardDetailPresenter(
         is CardDetailUiEvent.DecrementCollectionCount -> coroutineScope.launchWrite {
           collectionRepository.quickRemove(cardKey, event.variant)
         }
+
+        is CardDetailUiEvent.SelectVariant -> prices.onSelectVariant(event.name)
+
+        CardDetailUiEvent.RetryPrices, CardDetailUiEvent.RefreshPrices -> prices.onFetch()
+
+        CardDetailUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
 
         is CardDetailUiEvent.SwitchText -> gameSettings.cardTextMode = event.mode
 
@@ -206,31 +220,22 @@ class CardDetailPresenter(
   }
 
   /**
-   * A card that the user has opens from what is stored and makes no request (design 0001, section 5.2). Any other is
-   * fetched when it is not stored.
+   * What is stored of the card. Never makes a request: [CardPricesPresenter] does, when there is a reason to.
+   *
+   * The user's snapshot has to show even if the catalog is wiped or broken. Design 0001, section 5.2.
    */
-  private fun observeCard(): Flow<LoadState<out Card>> = flow<LoadState<out Card>> {
-    val snapshots = userCardRepository.observeCard(cardKey)
-    val cards = if (snapshots.first() != null) {
-      combine(snapshots, observeStoredCard()) { snapshot, stored ->
-        stored?.takeUnless { it.attributes == CardAttributes.Unreadable } ?: snapshot
-      }.filterNotNull()
-    } else {
-      catalogCardRepository.observeCard(cardKey).map { it.card }
-    }
-    emitAll(cards.map { LoadState.Loaded(it) })
-  }.catch { e ->
-    bark(LogPriority.WARN, throwable = e) { "Could not load ${cardKey.value}" }
-    emit(LoadState.Error)
-  }
+  private fun observeKnownCard(): Flow<KnownCard> = combine(
+    userCardRepository.observeCard(cardKey).orNullOnFailure("the user's cards"),
+    catalogCardRepository.observeCards(listOf(cardKey))
+      .map<List<StoredCard>, StoredCard?> { it.singleOrNull() }
+      .orNullOnFailure("the catalog"),
+    ::KnownCard,
+  )
 
-  /** The card from the catalog, or null. The catalog can be wiped or broken, and the snapshot has to show regardless. */
-  private fun observeStoredCard(): Flow<Card?> = catalogCardRepository.observeCards(listOf(cardKey))
-    .map { it.singleOrNull()?.card }
-    .catch { e ->
-      bark(LogPriority.WARN, throwable = e) { "Could not read ${cardKey.value} from the catalog" }
-      emit(null)
-    }
+  private fun <T> Flow<T?>.orNullOnFailure(source: String): Flow<T?> = catch { e ->
+    bark(LogPriority.WARN, throwable = e) { "Could not read ${cardKey.value} from $source" }
+    emit(null)
+  }
 
   private fun observeCountForCard(): Flow<DeckState?> {
     val cards = when {

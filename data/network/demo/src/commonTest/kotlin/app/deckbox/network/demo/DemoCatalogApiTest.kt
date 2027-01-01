@@ -148,6 +148,13 @@ class DemoCatalogApiTest {
   }
 
   @Test
+  fun `some cards have a variant that nobody sells beside one that has prices`() = runTest {
+    val variants = api.getCard(Game.Pokemon, "en", "sv3-80").getOrThrow().variants
+
+    assertThat(variants.map { it.rawPrices?.isEmpty() }).containsExactly(false, true)
+  }
+
+  @Test
   fun `the basic Energy that deck tips suggest is there`() = runTest {
     val ids = (1..8).map { "sve-$it" }
 
