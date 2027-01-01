@@ -53,6 +53,7 @@ import app.deckbox.features.cards.api.screen.CardDetailScreen
 import coil3.compose.rememberAsyncImagePainter
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.foundation.CircuitContent
+import com.slack.circuit.retained.rememberRetainedStateHolder
 import com.slack.circuit.runtime.Navigator
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
@@ -99,6 +100,9 @@ private fun CardDetailPager(
   pagerState: PagerState,
   modifier: Modifier = Modifier,
 ) {
+  // The pager disposes of a page that is swiped away. What the page asked for, and how that went, must not be forgotten
+  // with it, or coming back would ask again
+  val retainedPages = rememberRetainedStateHolder()
   HorizontalPager(
     state = pagerState,
     key = { detailPage.screens[it].key.value },
@@ -110,10 +114,12 @@ private fun CardDetailPager(
       LocalCardPagerBottomOffset provides (CardIndicatorSize + CardIndicatorPadding * 2),
       LocalCardPagerEnabled provides true,
     ) {
-      CircuitContent(
-        screen = screen,
-        navigator = navigator,
-      )
+      retainedPages.RetainedStateProvider(screen.key.value) {
+        CircuitContent(
+          screen = screen,
+          navigator = navigator,
+        )
+      }
     }
   }
 }

@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.rememberRetainedCoroutineScope
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
@@ -29,6 +31,7 @@ import com.slack.circuit.retained.rememberRetained
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * What the app has of a card, before anything is fetched.
@@ -59,7 +62,9 @@ internal class CardPrices(
  *
  * A card that is not stored comes with its prices, so this fetches both. By itself it does so at most once each time
  * the screen is opened. In backend mode that is when the card or its prices are not stored or are due. In direct mode
- * it is only when they are not stored, because a request spends the user's credits: a refresh waits for a tap.
+ * it is only when they are not stored, because a request spends the user's credits: a refresh waits for a tap. So do
+ * prices of a card that the user only swiped to, and those that the daily limit held back when the card was opened,
+ * unless the user raises it.
  */
 @Inject
 class CardPricesPresenter(
@@ -69,9 +74,12 @@ class CardPricesPresenter(
   private val fatherTime: FatherTime,
 ) {
 
-  /** @param known null while it is being read */
+  /**
+   * @param known null while it is being read
+   * @param isOpened whether the user opened the card, and did not only swipe to it
+   */
   @Composable
-  internal fun present(key: CardKey, known: KnownCard?): CardPrices {
+  internal fun present(key: CardKey, known: KnownCard?, isOpened: Boolean = true): CardPrices {
     val priceRefresh by rememberRetained {
       catalogCardRepository.observePriceRefresh(listOf(key)).catch { e ->
         bark(LogPriority.WARN, throwable = e) { "Could not read the prices of ${key.value}" }
@@ -86,18 +94,18 @@ class CardPricesPresenter(
     }.collectAsRetainedState(null)
     val catalog = catalogStatusPresenter.present()
 
-    // Retained, so that coming back to the screen does not fetch again, and finishes a fetch that it left
+    // In direct mode, whether a tap has to come first
+    var isHeldBack by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(catalog.blocked) { if (catalog.blocked != null) isHeldBack = true }
+    OnCatalogUnblocked(catalog) { isHeldBack = false }
+
+    // Retained with its scope, so that a fetch goes on while another screen is shown and is never sent twice
+    val scope = rememberRetainedCoroutineScope()
     var fetch by rememberRetained { mutableStateOf(Fetch.NotAsked) }
-    val startsByItself = fetch == Fetch.NotAsked && known != null && catalog.blocked == null &&
-      when (priceRefresh) {
-        null, PriceRefresh.None -> false
-        PriceRefresh.Automatic -> true
-        is PriceRefresh.OnRequest -> !known.hasAllPrices
-      }
-    val isFetching = fetch == Fetch.Running || startsByItself
-    if (isFetching) {
-      LaunchedEffect(Unit) {
-        fetch = Fetch.Running
+    fun fetch() {
+      if (fetch == Fetch.Running) return
+      fetch = Fetch.Running
+      scope.launch {
         // A card that was reported missing is not asked for again, except when the user does
         val result = if (priceRefresh == PriceRefresh.None && known?.hasAllPrices != true) {
           catalogCardRepository.refresh(listOf(key), withPrices = true)
@@ -108,10 +116,18 @@ class CardPricesPresenter(
         fetch = Fetch.Done
       }
     }
+    val startsByItself = fetch == Fetch.NotAsked && known != null && catalog.blocked == null &&
+      when (priceRefresh) {
+        null, PriceRefresh.None -> false
+        PriceRefresh.Automatic -> true
+        is PriceRefresh.OnRequest -> !known.hasAllPrices && isOpened && !isHeldBack
+      }
+    if (startsByItself) LaunchedEffect(Unit) { fetch() }
+    val isFetching = fetch == Fetch.Running || startsByItself
 
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val isUndecided = known == null || priceRefresh == null || isReportedMissing == null
-    val state = remember(known, priceRefresh, isReportedMissing, catalog, isFetching, picked) {
+    val state = remember(known, priceRefresh, isReportedMissing, catalog, fetch, isFetching, picked) {
       val variants = (known?.stored?.card ?: known?.snapshot)?.variants.orEmpty()
       val selected = selectedVariant(variants, picked)
       val prices = known?.pricesOf(selected, fatherTime.nowInstant())
@@ -123,6 +139,7 @@ class CardPricesPresenter(
         refresh = catalog.refreshOffer(credits(priceRefresh, isFetching, hasFailed = prices == LoadState.Error)),
         isRefreshing = isFetching && catalogMode == CatalogMode.Direct && prices is LoadState.Loaded,
         isMissing = prices == LoadState.Error && isReportedMissing == true,
+        isNotAskedFor = prices == LoadState.Error && fetch == Fetch.NotAsked && priceRefresh is PriceRefresh.OnRequest,
       )
     }
     return CardPrices(
@@ -130,7 +147,7 @@ class CardPricesPresenter(
       catalog = catalog,
       isFetching = isFetching || isUndecided,
       onSelectVariant = { picked = it },
-      onFetch = { fetch = Fetch.Running },
+      onFetch = ::fetch,
     )
   }
 

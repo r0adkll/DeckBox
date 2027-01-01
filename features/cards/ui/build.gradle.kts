@@ -41,6 +41,9 @@ kotlin {
       dependencies {
         implementation(compose.desktop.currentOs)
         implementation(libs.compose.ui.test)
+        // To count the requests of a screen over the real repository and database
+        implementation(projects.data.db.mapping)
+        implementation(projects.features.cards.impl)
         implementation(projects.games.pokemon.ui)
       }
     }

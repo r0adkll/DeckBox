@@ -7,6 +7,8 @@ import app.deckbox.network.catalog.CatalogSource
 import app.deckbox.network.catalog.DefaultCatalogConnection
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /** As in the app graph: direct mode asks for a key and credits, and backend mode for nothing. */
 fun catalogStatusPresenter(
@@ -16,4 +18,8 @@ fun catalogStatusPresenter(
   time: FatherTime,
   source: CatalogSource = if (mode == CatalogMode.Direct) CatalogSource.Direct else CatalogSource.Open,
   isInSettings: Boolean = true,
-) = CatalogStatusPresenter(DefaultCatalogConnection(source, credentials, usage, isInSettings), mode, time)
+) = CatalogStatusPresenter(
+  DefaultCatalogConnection(source, credentials, usage, isInSettings, CoroutineScope(Dispatchers.Unconfined)),
+  mode,
+  time,
+)

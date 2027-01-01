@@ -84,6 +84,29 @@ class CatalogStatusTest {
     assertThat(tries).isEqualTo(1)
   }
 
+  @Test
+  fun inDirectModeOnlyAUserWhoEndsTheBlockMakesItTryAgain() {
+    for (mode in CatalogMode.entries) {
+      connection.access = CatalogAccess.LimitReached
+      val presenter = CatalogStatusPresenter(connection, mode, time)
+      var tries = 0
+      runComposeUiTest {
+        setContent { OnCatalogUnblocked(presenter.present()) { tries++ } }
+        waitForIdle()
+
+        connection.startNewDay()
+        waitForIdle()
+        assertThat(tries).isEqualTo(if (mode == CatalogMode.Direct) 0 else 1)
+
+        connection.access = CatalogAccess.LimitReached
+        waitForIdle()
+        connection.access = CatalogAccess.Allowed
+        waitForIdle()
+        assertThat(tries).isEqualTo(if (mode == CatalogMode.Direct) 1 else 2)
+      }
+    }
+  }
+
   /** As when the key is saved in settings, with the screen on the back stack. */
   @Test
   fun itIsTriedAgainWhenThatHappenedWhileTheScreenWasAway() = runComposeUiTest {
