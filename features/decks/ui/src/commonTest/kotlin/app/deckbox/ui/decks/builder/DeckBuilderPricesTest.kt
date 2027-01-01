@@ -160,7 +160,7 @@ class DeckBuilderPricesTest {
     private val databases: TestDatabases,
     private val scope: TestScope,
   ) {
-    private val catalog = StoreCatalogCardRepository(api, databases.catalog, mode, time, scope.backgroundScope)
+    private val catalog = StoreCatalogCardRepository(api, databases.catalog, mode, time, scope)
     private val games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition))
     private val repository =
       DatabaseUserDeckRepository(databases.userReader, databases.userWriter, catalog, DeckChecks(games), time)
