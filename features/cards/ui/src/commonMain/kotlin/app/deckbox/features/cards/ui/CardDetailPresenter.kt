@@ -1,17 +1,22 @@
 package app.deckbox.features.cards.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.paging.LoadState as PagingLoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.filter
+import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
+import app.deckbox.common.compose.rememberRetainedCoroutineScope
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
@@ -37,6 +42,7 @@ import app.deckbox.features.settings.api.GameSettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
+import app.deckbox.network.direct.CreditCosts
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -108,6 +114,12 @@ class CardDetailPresenter(
 
     val textMode by remember { gameSettings.observeCardTextMode() }.collectAsState()
 
+    val related = relatedRows(
+      card = card,
+      isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null,
+      isBlocked = prices.catalog.blocked != null,
+    )
+
     return CardDetailUiState(
       game = cardKey.game,
       cardName = screen.cardName,
@@ -122,7 +134,7 @@ class CardDetailPresenter(
       deckState = deckState,
       collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
-      related = relatedRows(card, isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null),
+      related = related.rows,
       uiMessage = message,
     ) { event ->
       when (event) {
@@ -152,6 +164,8 @@ class CardDetailPresenter(
         CardDetailUiEvent.RetryPrices, CardDetailUiEvent.RefreshPrices -> prices.onFetch()
 
         CardDetailUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+
+        is CardDetailUiEvent.LoadRelated -> related.onLoad(event.query)
 
         is CardDetailUiEvent.SwitchText -> gameSettings.cardTextMode = event.mode
 
@@ -248,31 +262,81 @@ class CardDetailPresenter(
     return cards.map { stacks -> DeckState(stacks.find { it.card.key == cardKey }?.count ?: 0) }
   }
 
+  /**
+   * The related rows of [card], and what a tap on the offer of one does.
+   *
+   * @param isStoredOnly whether the rows show only what is stored, because fetching them would spend credits that the
+   * user did not ask for, or nothing can be fetched
+   * @param isBlocked whether nothing can be fetched
+   */
   @Composable
-  private fun relatedRows(card: Card?, isStoredOnly: Boolean): List<RelatedRow> {
+  private fun relatedRows(card: Card?, isStoredOnly: Boolean, isBlocked: Boolean): RelatedRows {
     val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
-    return related.mapNotNull { row ->
+
+    // Retained with its scope, so that a search goes on while another screen is shown and is never sent twice
+    val scope = rememberRetainedCoroutineScope()
+    var searches by rememberRetained { mutableStateOf(emptyMap<CardQuery, Search>()) }
+    // After a block the offer starts over: what failed before it says nothing about the next try
+    LaunchedEffect(isBlocked) {
+      if (isBlocked) searches = searches.filterValues { it == Search.Running }
+    }
+
+    val rows = related.mapNotNull { row ->
       key(row) {
         val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
         if (isStoredOnly) {
-          // Each row is a search, so in direct mode fetching it would spend a credit that the user did not ask for
-          rememberRetained { observeStoredRow(row.label, listing) }.collectAsRetainedState(null).value
+          val stored = rememberRetained { observeStoredRow(row.label, listing) }.collectAsRetainedState(null).value
+          val search = searches[row.query]
+          when {
+            // Not read yet, or it cannot be read. Nothing is offered that may be stored
+            stored == null -> null
+            stored.cards != null -> stored.cards
+            catalogMode == CatalogMode.Backend -> null
+            // A running search can itself reach the limit, and still shows its progress
+            isBlocked && search != Search.Running -> null
+            else -> RelatedRow.NotLoaded(
+              label = row.label,
+              query = row.query,
+              credits = CreditCosts.SEARCH_PAGE,
+              isLoading = search == Search.Running,
+              hasFailed = search == Search.Failed,
+            )
+          }
         } else {
           rememberRetained {
             // A query cannot leave out the card it is about
             val cards = catalogCardRepository.pageCards(listing).map { page -> page.filter { it.key != cardKey } }
-            RelatedRow(row.label, cards)
+            RelatedRow.Cards(row.label, row.query, cards)
           }
         }
       }
     }
+
+    return RelatedRows(rows) { query ->
+      if (searches[query] == Search.Running) return@RelatedRows
+      searches = searches + (query to Search.Running)
+      scope.launch {
+        // Carried out even if the screen is closed, and not sent if the row is stored by now
+        val listing = CardListing.Search(cardKey.game, cardKey.language, query)
+        catalogCardRepository.fetchNextPage(listing, after = null)
+          .onSuccess { searches = searches - query }
+          .onFailure { e ->
+            bark(LogPriority.WARN, throwable = e) { "Could not load the cards related to ${cardKey.value}" }
+            searches = searches + (query to Search.Failed)
+          }
+      }
+    }
   }
 
-  /** The row with what is stored of [listing], or null while nothing is. Never makes a request. */
-  private fun observeStoredRow(label: Label, listing: CardListing): Flow<RelatedRow?> =
+  /** What is stored of the row of [listing]. Never makes a request. */
+  private fun observeStoredRow(label: Label, listing: CardListing.Search): Flow<StoredRow?> =
     catalogCardRepository.observeListedCards(listing)
-      .map { cards ->
-        cards?.let { stored -> RelatedRow(label, flowOf(loadedPage(stored.filter { it.key != cardKey }))) }
+      .map<List<Card>?, StoredRow?> { cards ->
+        StoredRow(
+          cards?.let { stored ->
+            RelatedRow.Cards(label, listing.query, flowOf(loadedPage(stored.filter { it.key != cardKey })))
+          },
+        )
       }
       .catch { e ->
         bark(LogPriority.WARN, throwable = e) { "Could not read the cards related to ${cardKey.value}" }
@@ -321,3 +385,11 @@ private fun variantCounts(card: Card?, collected: List<CollectedVariant>): List<
     )
   }
 }
+
+private class RelatedRows(val rows: List<RelatedRow>, val onLoad: (CardQuery) -> Unit)
+
+/** @property cards null while the row is not stored */
+private class StoredRow(val cards: RelatedRow.Cards?)
+
+/** A search that the user asked for, until it succeeds. */
+private enum class Search { Running, Failed }

@@ -3,6 +3,7 @@ package app.deckbox.features.cards.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
+import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.common.compose.message.UiMessage
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.screens.BoosterPackPickerScreen
@@ -27,8 +28,8 @@ import kotlinx.coroutines.flow.Flow
  * @property catalog why nothing can be fetched, which matters only for what is not stored
  * @property deckState null when the card was not opened from a deck or booster pack
  * @property collection the variants of the card, and those the user owns that it no longer has
- * @property related empty until the card has loaded. A row that is not stored is left out in direct mode
- * and while nothing can be fetched
+ * @property related empty until the card has loaded. In direct mode a row that is not stored offers to load it. While
+ * nothing can be fetched it is left out
  */
 @Stable
 data class CardDetailUiState(
@@ -75,14 +76,38 @@ data class VariantCount(
  * A row of related cards, which the card's game decides.
  *
  * @property label resolved by the game's `GameUi`
- * @property cards the same instance for as long as the screen is on the back stack and, if it is only what is stored,
- * that does not change
+ * @property query what the row searches for. Rows of one card can share a label, and not this
  */
 @Stable
-data class RelatedRow(
-  val label: Label,
-  val cards: Flow<PagingData<Card>>,
-)
+sealed interface RelatedRow {
+  val label: Label
+  val query: CardQuery
+
+  /**
+   * @property cards the same instance for as long as the screen is on the back stack and, if it is only what is stored,
+   * that does not change
+   */
+  data class Cards(
+    override val label: Label,
+    override val query: CardQuery,
+    val cards: Flow<PagingData<Card>>,
+  ) : RelatedRow
+
+  /**
+   * A row that is not stored, in direct mode, where loading it costs credits and so waits for a tap.
+   *
+   * @property credits what loading it costs
+   * @property isLoading whether the search is running, which is shown in place of the button
+   * @property hasFailed whether the last search that the user asked for failed
+   */
+  data class NotLoaded(
+    override val label: Label,
+    override val query: CardQuery,
+    val credits: Int,
+    val isLoading: Boolean = false,
+    val hasFailed: Boolean = false,
+  ) : RelatedRow
+}
 
 /** An event that adds the card does nothing until the card has loaded, because its snapshot is stored with it. */
 sealed interface CardDetailUiEvent : CircuitUiEvent {
@@ -102,6 +127,9 @@ sealed interface CardDetailUiEvent : CircuitUiEvent {
   /** Fetches prices that are stored again. Offered in direct mode only, where it costs credits. */
   data object RefreshPrices : CardDetailUiEvent
   data object OpenDirectModeSettings : CardDetailUiEvent
+
+  /** Searches for a row of related cards that is not stored. Offered in direct mode only, where it costs credits. */
+  data class LoadRelated(val query: CardQuery) : CardDetailUiEvent
 
   data class Favorite(val value: Boolean) : CardDetailUiEvent
   data class CardClick(val card: Card) : CardDetailUiEvent

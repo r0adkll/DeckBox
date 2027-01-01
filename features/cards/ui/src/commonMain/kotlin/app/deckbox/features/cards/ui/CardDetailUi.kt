@@ -80,6 +80,7 @@ import app.deckbox.features.cards.ui.CardDetailUiEvent.CardClick
 import app.deckbox.features.cards.ui.CardDetailUiEvent.ClearUiMessage
 import app.deckbox.features.cards.ui.CardDetailUiEvent.DecrementCount
 import app.deckbox.features.cards.ui.CardDetailUiEvent.IncrementCount
+import app.deckbox.features.cards.ui.CardDetailUiEvent.LoadRelated
 import app.deckbox.features.cards.ui.CardDetailUiEvent.NavigateBack
 import app.deckbox.features.cards.ui.CardDetailUiEvent.NewBoosterPack
 import app.deckbox.features.cards.ui.CardDetailUiEvent.NewDeck
@@ -87,6 +88,7 @@ import app.deckbox.features.cards.ui.composables.CollectionCard
 import app.deckbox.features.cards.ui.composables.ErrorBox
 import app.deckbox.features.cards.ui.composables.InfoCard
 import app.deckbox.features.cards.ui.composables.RelatedCards
+import app.deckbox.features.cards.ui.composables.RelatedCardsOffer
 import app.deckbox.features.cards.ui.pager.LocalCardPagerBottomOffset
 import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -333,13 +335,22 @@ private fun CardDetailContent(
       }
 
       state.related.forEach { row ->
-        key(row) {
+        // Not the row itself, which changes while it loads
+        key(row.query) {
           Spacer(Modifier.height(16.dp))
-          RelatedCards(
-            cards = rememberRetainedPagingItems(row.cards),
-            title = LocalGameUi.current.label(row.label),
-            onCardClick = { eventSink(CardClick(it)) },
-          )
+          val title = LocalGameUi.current.label(row.label)
+          when (row) {
+            is RelatedRow.Cards -> RelatedCards(
+              cards = rememberRetainedPagingItems(row.cards),
+              title = title,
+              onCardClick = { eventSink(CardClick(it)) },
+            )
+            is RelatedRow.NotLoaded -> RelatedCardsOffer(
+              offer = row,
+              title = title,
+              onLoad = { eventSink(LoadRelated(row.query)) },
+            )
+          }
         }
       }
 
