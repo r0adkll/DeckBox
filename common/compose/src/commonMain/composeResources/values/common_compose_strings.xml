@@ -40,6 +40,7 @@
   <string name="catalog_no_key_title">Connect Scrydex to browse cards.</string>
   <string name="catalog_no_key_message">The desktop app uses your own Scrydex key. Your decks and collection work without one.</string>
   <string name="catalog_limit_title">Today's credit limit is reached.</string>
+  <string name="catalog_limit_message_no_settings">Cards already downloaded are still shown.</string>
   <string name="catalog_limit_message">Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
   <!-- In no design yet -->
   <string name="catalog_not_in_build_title">The card catalog is not available in this build.</string>

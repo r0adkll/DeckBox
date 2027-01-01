@@ -88,9 +88,12 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 - The iOS simulator build for Intel Macs (`iosX64`)
 - The download button on expansions, which did nothing
+- The switch "Only show cards in collection" in the deck builder, which did nothing
 
 ### Fixed
 
+- Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default
+- At today's credit limit, the message no longer says to raise it in Settings where Settings has no page for it
 - Favorites can be opened from Expansions while the expansions load or after they failed to
 - An expansion, its cards or the list of expansions that fail to load can be loaded again with a Retry button. Before, an expansion kept loading forever.
 - On Android, going back while editing the collection of an expansion leaves the editing mode first

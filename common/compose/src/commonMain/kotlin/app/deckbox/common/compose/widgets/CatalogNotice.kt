@@ -30,6 +30,7 @@ import app.deckbox.common.compose.format.LocalDeviceFormats
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.catalog_downloaded
 import deckbox.common.compose.generated.resources.catalog_limit_message
+import deckbox.common.compose.generated.resources.catalog_limit_message_no_settings
 import deckbox.common.compose.generated.resources.catalog_limit_title
 import deckbox.common.compose.generated.resources.catalog_no_key_message
 import deckbox.common.compose.generated.resources.catalog_no_key_title
@@ -80,7 +81,7 @@ sealed interface CatalogNotice {
  * Draws [notice] as wide as it is allowed to be and as high as it needs.
  *
  * @param onOpenSettings opens the Scrydex page of settings. Null where settings does not list it, and then there is no
- * button
+ * button, and nothing tells the user to go there
  */
 @Composable
 fun CatalogNotice(
@@ -105,7 +106,13 @@ fun CatalogNotice(
     )
     CatalogNotice.LimitReached -> Message(
       title = stringResource(Res.string.catalog_limit_title),
-      message = stringResource(Res.string.catalog_limit_message),
+      message = stringResource(
+        if (onOpenSettings == null) {
+          Res.string.catalog_limit_message_no_settings
+        } else {
+          Res.string.catalog_limit_message
+        },
+      ),
       action = onOpenSettings?.let { { OutlinedButton(onClick = it, colors = actionColors()) { openSettings() } } },
       modifier = modifier,
     )
