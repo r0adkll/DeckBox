@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.core.cards.Card
@@ -24,7 +23,7 @@ import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.network.direct.CreditCosts
 import app.deckbox.ui.pricing.PriceCardState
-import app.deckbox.ui.pricing.RefreshOffer
+import app.deckbox.ui.pricing.refreshOffer
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import dev.zacsweers.metro.Inject
@@ -114,7 +113,7 @@ class CardPricesPresenter(
         variants = variants.toOptions(),
         selectedVariant = selected?.name.orEmpty(),
         prices = prices,
-        refresh = offer(catalog.blocked, priceRefresh, isFetching, hasFailed = prices == LoadState.Error),
+        refresh = catalog.refreshOffer(credits(priceRefresh, isFetching, hasFailed = prices == LoadState.Error)),
         isRefreshing = isFetching && catalogMode == CatalogMode.Direct && prices is LoadState.Loaded,
       )
     }
@@ -127,24 +126,12 @@ class CardPricesPresenter(
     )
   }
 
-  private fun offer(
-    blocked: CatalogNotice.Blocked?,
-    priceRefresh: PriceRefresh?,
-    isFetching: Boolean,
-    hasFailed: Boolean,
-  ): RefreshOffer {
-    when (blocked) {
-      // To the price card these are the same: nothing can be fetched, and something else says why
-      CatalogNotice.NoKey, CatalogNotice.NotInBuild -> return RefreshOffer.NoKey
-      CatalogNotice.LimitReached, null -> if (catalogMode == CatalogMode.Backend) return RefreshOffer.None
-    }
-    val credits = when {
-      isFetching -> return RefreshOffer.None
-      priceRefresh is PriceRefresh.OnRequest -> priceRefresh.credits
-      hasFailed -> CreditCosts.CARD
-      else -> return RefreshOffer.None
-    }
-    return if (blocked == null) RefreshOffer.Offered(credits) else RefreshOffer.LimitReached(credits)
+  /** What a refresh costs, or null if none is offered. */
+  private fun credits(priceRefresh: PriceRefresh?, isFetching: Boolean, hasFailed: Boolean): Int? = when {
+    catalogMode == CatalogMode.Backend || isFetching -> null
+    priceRefresh is PriceRefresh.OnRequest -> priceRefresh.credits
+    hasFailed -> CreditCosts.CARD
+    else -> null
   }
 
   private val KnownCard.hasAllPrices: Boolean get() = stored?.hasAllPrices == true

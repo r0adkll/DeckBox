@@ -76,7 +76,7 @@ class BoosterPackBuilderPresenter(
 
     val value = valuePresenter.present(valuedCards)
 
-    return BoosterPackBuilderUiState(packState, value.state) { event ->
+    return BoosterPackBuilderUiState(packState, value.state, value.catalog) { event ->
       when (event) {
         NavigateBack -> navigator.pop()
         NewDeck -> if (pack != null) {

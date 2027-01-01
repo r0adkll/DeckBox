@@ -32,8 +32,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param title such as "Deck value"
  * @param onRetry repeats a refresh that failed
  * @param onRefresh fetches the prices of every card, which costs credits; see [RefreshOffer]
- * @param onOpenSettings opens the settings page with the daily credit limit
- * @param connectScrydex takes the place of the summary when nothing is stored and there is no Scrydex key
+ * @param onOpenSettings opens the settings page with the daily credit limit. Null where settings does not list it
+ * @param connectScrydex takes the place of the summary when nothing is stored and nothing can be fetched: there is no
+ * Scrydex key, this build has no catalog, or today's credit limit is reached
  */
 @Composable
 fun ValueSummary(
@@ -41,12 +42,12 @@ fun ValueSummary(
   state: ValueState,
   onRetry: () -> Unit,
   onRefresh: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
   connectScrydex: @Composable () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val valuation = state.storedValuation
-  if (state.isNothingStored && state.offer == RefreshOffer.NoKey) {
+  if (state.isNothingStored && state.isBlocked) {
     Box(modifier) { connectScrydex() }
     return
   }
@@ -54,7 +55,7 @@ fun ValueSummary(
   PriceSurface(modifier) {
     SurfaceTitle(title)
     when {
-      valuation != null -> StoredValue(valuation, state, onRetry, onRefresh)
+      valuation != null -> StoredValue(valuation, state, onOpenSettings != null, onRetry, onRefresh)
       state.refresh == RefreshState.Failed -> FailedLoad(
         offer = state.offer,
         isEstimate = true,
@@ -70,7 +71,7 @@ fun ValueSummary(
       }
       else -> {
         BodyText(stringResource(Res.string.prices_not_loaded))
-        RefreshControl(state.offer, isEstimate = true, explains = false, onRefresh)
+        RefreshControl(state.offer, isEstimate = true, explains = false, onOpenSettings != null, onRefresh)
       }
     }
     if (valuation == null) state.valuation?.let { MissingCards(it) }
@@ -78,7 +79,13 @@ fun ValueSummary(
 }
 
 @Composable
-private fun StoredValue(valuation: Valuation, state: ValueState, onRetry: () -> Unit, onRefresh: () -> Unit) {
+private fun StoredValue(
+  valuation: Valuation,
+  state: ValueState,
+  canOpenSettings: Boolean,
+  onRetry: () -> Unit,
+  onRefresh: () -> Unit,
+) {
   val isPartlyLoaded = valuation.notLoadedCards > 0
   Subtotals(valuation)
   Column {
@@ -98,7 +105,7 @@ private fun StoredValue(valuation: Valuation, state: ValueState, onRetry: () -> 
     // With every card loaded a failure is silent: the date says how old the prices are
     state.refresh == RefreshState.Failed && isPartlyLoaded && state.offer.allowsRetry ->
       RetryButton(state.offer, isEstimate = true, onRetry)
-    else -> RefreshControl(state.offer, isEstimate = true, explains = false, onRefresh)
+    else -> RefreshControl(state.offer, isEstimate = true, explains = false, canOpenSettings, onRefresh)
   }
 }
 

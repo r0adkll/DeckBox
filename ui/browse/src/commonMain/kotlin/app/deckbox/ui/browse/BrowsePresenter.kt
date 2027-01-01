@@ -151,7 +151,9 @@ class BrowsePresenter(
       isEditing = isEditing,
       query = query,
       languageScope = LanguageScope.of(languages, selected = language),
-      showJapaneseTip = offersJapanese && !isEditing && !isJapaneseTipDone && JAPANESE !in languages,
+      // Not where nothing can be browsed
+      showJapaneseTip = offersJapanese && !isEditing && !isJapaneseTipDone && JAPANESE !in languages &&
+        catalog.blocked == null,
       picker = picker?.label,
       filterUiState = filterUiState,
       cards = cards,

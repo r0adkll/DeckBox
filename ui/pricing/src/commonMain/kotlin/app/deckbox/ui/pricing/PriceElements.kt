@@ -181,7 +181,13 @@ private fun PriceButton(text: String, onClick: () -> Unit, enabled: Boolean = tr
  * @param explains whether to say that prices are only refreshed on request, and what that uses
  */
 @Composable
-internal fun RefreshControl(offer: RefreshOffer, isEstimate: Boolean, explains: Boolean, onRefresh: () -> Unit) {
+internal fun RefreshControl(
+  offer: RefreshOffer,
+  isEstimate: Boolean,
+  explains: Boolean,
+  canOpenSettings: Boolean,
+  onRefresh: () -> Unit,
+) {
   val credits = when (offer) {
     is RefreshOffer.Offered -> offer.credits
     is RefreshOffer.LimitReached -> offer.credits
@@ -193,7 +199,7 @@ internal fun RefreshControl(offer: RefreshOffer, isEstimate: Boolean, explains: 
     PriceButton(pluralStringResource(label, credits, credits), onRefresh, enabled = isAllowed)
     if (!isAllowed) {
       QuietText(stringResource(Res.string.limit_reached))
-      QuietText(stringResource(Res.string.limit_change))
+      if (canOpenSettings) QuietText(stringResource(Res.string.limit_change))
     } else if (explains) {
       QuietText(stringResource(Res.string.refresh_never_automatic))
       QuietText(stringResource(Res.string.refresh_uses_credits))

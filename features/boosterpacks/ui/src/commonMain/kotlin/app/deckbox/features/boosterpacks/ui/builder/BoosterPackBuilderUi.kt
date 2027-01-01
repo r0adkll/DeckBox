@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
+import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.builder.BuilderSlots
 import app.deckbox.common.compose.widgets.builder.BuilderTipText
 import app.deckbox.common.compose.widgets.builder.SectionBuilder
@@ -150,14 +151,14 @@ private fun BoosterPackBuilder(
     modifier = modifier,
     bottomSheetContent = {
       if (pack != null) {
+        val onOpenSettings = { eventSink(OpenDirectModeSettings) }.takeIf { state.catalog.canOpenSettings }
         ValueSummary(
           title = stringResource(Res.string.booster_pack_value),
           state = state.value,
           onRetry = { eventSink(RetryValue) },
           onRefresh = { eventSink(RefreshValue) },
-          onOpenSettings = { eventSink(OpenDirectModeSettings) },
-          // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
-          connectScrydex = {},
+          onOpenSettings = onOpenSettings,
+          connectScrydex = { state.catalog.blocked?.let { CatalogNotice(it, onOpenSettings, onRefresh = {}) } },
           modifier = Modifier.padding(horizontal = 16.dp),
         )
       }

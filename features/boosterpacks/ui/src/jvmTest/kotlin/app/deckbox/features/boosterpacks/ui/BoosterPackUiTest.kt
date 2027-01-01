@@ -5,12 +5,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,15 +24,20 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.OverlayResultScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.Money
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
@@ -39,19 +50,21 @@ import app.deckbox.features.boosterpacks.ui.list.BoosterPackPresenter
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPicker
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerPresenter
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +76,7 @@ class BoosterPackUiTest {
 
   private val repository = FakeUserBoosterPackRepository()
   private val navigator = FakeNavigator(BoosterPackScreen(Game.Pokemon))
+  private val connection = FakeCatalogConnection()
 
   @Test
   fun theBuilderDrawsTheSectionsWithCardsAndNoTips() = runComposeUiTest {
@@ -135,6 +149,44 @@ class BoosterPackUiTest {
   }
 
   @Test
+  fun withNothingStoredANoticeSaysWhyNothingCanBeFetched() = Notices.forEach { (access, title) ->
+    for (isInSettings in listOf(true, false)) {
+      runComposeUiTest {
+        connection.access = access
+        connection.isInSettings = isInSettings
+        repository.boosterPack.value = boosterPack("1", "Starters")
+        repository.cards.value = listOf(card("sv3-26", "Charmander").stack(4))
+        repository.value.value = Valuation(
+          subtotals = emptyList(),
+          pricedCards = 0,
+          unpricedCards = 0,
+          notLoadedCards = 4,
+          missingCards = 0,
+          stalePrices = 0,
+          oldestPriceAt = null,
+        )
+        repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+        setBuilder(CatalogMode.Direct)
+        onNode(hasText("Starters") and !hasSetTextAction()).performClick()
+
+        onNodeWithText(title).performScrollTo().assertIsDisplayed()
+        onNodeWithText("Pack value").assertDoesNotExist()
+        capture("pack-value-blocked-$access" + if (isInSettings) "" else "-hidden-pane")
+        val settings = onNodeWithText("Open settings")
+        if (isInSettings && access != CatalogAccess.NotInBuild) {
+          settings.performScrollTo().performClick()
+          assertThat(runBlocking { navigator.awaitNextScreen() })
+            .isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+          navigator.pop()
+        } else {
+          settings.assertDoesNotExist()
+        }
+        assertThat(repository.priceRefreshes).isEmpty()
+      }
+    }
+  }
+
+  @Test
   fun theListCallsItsPacksPacks() = runComposeUiTest {
     repository.boosterPacks.value = listOf(boosterPack("1", name = null).summary())
     setList()
@@ -179,7 +231,14 @@ class BoosterPackUiTest {
     setContent { Themed { BoosterPack(presenter.present()) } }
   }
 
-  private fun ComposeUiTest.setBuilder() {
+  /** To look at. */
+  private fun ComposeUiTest.capture(name: String) {
+    waitForIdle()
+    val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+    ImageIO.write(image, "png", File("build/renders/$name.png").apply { parentFile.mkdirs() })
+  }
+
+  private fun ComposeUiTest.setBuilder(mode: CatalogMode = CatalogMode.Backend) {
     val main = Dispatchers.Unconfined
     val presenter = BoosterPackBuilderPresenter(
       navigator = navigator,
@@ -188,7 +247,7 @@ class BoosterPackUiTest {
       deckRepository = FakeUserDeckRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = DispatcherProvider(main, main, main, main, main),
-      valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
+      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime())),
     )
     setContent { Themed { BoosterPackBuilder(presenter.present()) } }
   }
@@ -197,8 +256,17 @@ class BoosterPackUiTest {
   private fun Themed(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
       DeckBoxTheme {
-        Surface(Modifier.requiredSize(400.dp, 800.dp)) { ContentWithOverlays { content() } }
+        Surface(Modifier.requiredSize(400.dp, 800.dp).testTag(SCREEN)) { ContentWithOverlays { content() } }
       }
     }
+  }
+
+  private companion object {
+    const val SCREEN = "screen"
+    val Notices = mapOf(
+      CatalogAccess.NotInBuild to "The card catalog is not available in this build.",
+      CatalogAccess.NoKey to "Connect Scrydex to browse cards.",
+      CatalogAccess.LimitReached to "Today's credit limit is reached.",
+    )
   }
 }

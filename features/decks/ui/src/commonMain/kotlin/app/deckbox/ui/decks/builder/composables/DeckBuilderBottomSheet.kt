@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.builder.composables.BuilderTextField
 import app.deckbox.ui.decks.builder.DeckBuilderUiEvent
 import app.deckbox.ui.decks.builder.DeckBuilderUiState
@@ -73,14 +74,15 @@ internal fun ColumnScope.DeckBuilderBottomSheet(
   )
 
   if (deck != null) {
+    val onOpenSettings = { state.eventSink(DeckBuilderUiEvent.OpenDirectModeSettings) }
+      .takeIf { state.catalog.canOpenSettings }
     ValueSummary(
       title = stringResource(Res.string.deck_builder_value),
       state = state.value,
       onRetry = { state.eventSink(DeckBuilderUiEvent.RetryValue) },
       onRefresh = { state.eventSink(DeckBuilderUiEvent.RefreshValue) },
-      onOpenSettings = { state.eventSink(DeckBuilderUiEvent.OpenDirectModeSettings) },
-      // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
-      connectScrydex = {},
+      onOpenSettings = onOpenSettings,
+      connectScrydex = { state.catalog.blocked?.let { CatalogNotice(it, onOpenSettings, onRefresh = {}) } },
       modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
   }

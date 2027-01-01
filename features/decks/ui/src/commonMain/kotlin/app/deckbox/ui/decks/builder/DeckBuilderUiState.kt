@@ -1,6 +1,7 @@
 package app.deckbox.ui.decks.builder
 
 import androidx.compose.runtime.Stable
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
@@ -20,6 +21,7 @@ import kotlinx.collections.immutable.ImmutableMap
  * @property formatTag the format every card is legal in; null for none, as for a game without legality data
  * @property suggestedCards the stored cards among those that the tips of [sections] suggest
  * @property value what the cards of every board are worth
+ * @property catalog why no prices can be fetched
  */
 @Stable
 data class DeckBuilderUiState(
@@ -30,6 +32,7 @@ data class DeckBuilderUiState(
   val suggestedCards: ImmutableMap<CardKey, Card>,
   val check: LoadState<out DeckCheck>,
   val value: ValueState,
+  val catalog: CatalogStatus = CatalogStatus(),
   val eventSink: (DeckBuilderUiEvent) -> Unit,
 ) : CircuitUiState {
 

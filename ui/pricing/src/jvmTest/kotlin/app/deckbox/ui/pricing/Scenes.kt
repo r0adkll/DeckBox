@@ -148,7 +148,7 @@ internal val ValueStates: Map<String, ValueState> = mapOf(
   "d-partly-loaded-running" to ValueState(PartlyLoaded, RefreshState.Running),
   "e-nothing-stored-running" to ValueState(null, RefreshState.Running),
   "f-nothing-stored-failed" to ValueState(null, RefreshState.Failed),
-  "f-nothing-stored-failed-limit" to ValueState(null, RefreshState.Failed, RefreshOffer.LimitReached(1)),
+  "nothing-stored-limit" to ValueState(null, offer = RefreshOffer.LimitReached(1)),
   "g-partly-loaded-failed" to ValueState(PartlyLoaded, RefreshState.Failed),
   "g-partly-loaded-failed-direct" to ValueState(PartlyLoaded, RefreshState.Failed, RefreshOffer.Offered(1)),
   "h-partly-loaded-direct" to ValueState(PartlyLoaded, offer = RefreshOffer.Offered(1)),
@@ -186,12 +186,12 @@ internal class Events {
   )
 
   @Composable
-  fun ValueSummary(state: ValueState) = ValueSummary(
+  fun ValueSummary(state: ValueState, canOpenSettings: Boolean = true) = ValueSummary(
     title = "Deck value",
     state = state,
     onRetry = { log += "retry" },
     onRefresh = { log += "refresh" },
-    onOpenSettings = { log += "settings" },
+    onOpenSettings = { log.add("settings"); Unit }.takeIf { canOpenSettings },
     connectScrydex = { Text(CONNECT) },
   )
 }

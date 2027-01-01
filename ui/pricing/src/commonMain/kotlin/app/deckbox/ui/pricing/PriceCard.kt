@@ -64,7 +64,7 @@ fun PriceCard(
         if (state.isRefreshing) {
           RefreshProgress()
         } else {
-          RefreshControl(state.refresh, isEstimate = false, explains = true, onRefresh)
+          RefreshControl(state.refresh, isEstimate = false, explains = true, onOpenSettings != null, onRefresh)
         }
       }
       // Another variant has prices, and this one's cannot be fetched

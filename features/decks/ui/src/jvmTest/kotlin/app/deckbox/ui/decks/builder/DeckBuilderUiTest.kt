@@ -20,8 +20,11 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextRange
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.coroutines.testDispatcherProvider
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stacked
@@ -44,8 +47,6 @@ import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
 import app.deckbox.ui.pricing.ValuePresenter
@@ -289,7 +290,9 @@ class DeckBuilderUiTest {
       userCardRepository = userCards,
       games = GameDefinitions(mapOf(Game.Pokemon to definition)),
       dispatcherProvider = testDispatcherProvider(UnconfinedTestDispatcher()),
-      valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
+      valuePresenter = ValuePresenter(
+        CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+      ),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

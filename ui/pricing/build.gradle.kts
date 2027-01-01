@@ -7,13 +7,6 @@ kotlin {
     commonMain {
       dependencies {
         api(projects.core)
-        implementation(projects.data.network.api)
-      }
-    }
-
-    commonTest {
-      dependencies {
-        implementation(projects.data.network.test)
       }
     }
 

@@ -2,6 +2,7 @@ package app.deckbox.features.boosterpacks.ui.builder
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
@@ -16,11 +17,13 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * @property pack [LoadState.Error] also when there is no such pack
  * @property value what its cards are worth
+ * @property catalog why no prices can be fetched
  */
 @Stable
 data class BoosterPackBuilderUiState(
   val pack: LoadState<out LoadedBoosterPack>,
   val value: ValueState,
+  val catalog: CatalogStatus = CatalogStatus(),
   val eventSink: (BoosterPackBuilderUiEvent) -> Unit,
 ) : CircuitUiState
 

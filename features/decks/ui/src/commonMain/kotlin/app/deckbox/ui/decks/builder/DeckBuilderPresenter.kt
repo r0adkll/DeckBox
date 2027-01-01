@@ -118,6 +118,7 @@ class DeckBuilderPresenter(
       suggestedCards = suggestedCards,
       check = check,
       value = value.state,
+      catalog = value.catalog,
     ) { event ->
       when (event) {
         DeckBuilderUiEvent.NavigateBack -> navigator.pop()
