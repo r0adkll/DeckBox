@@ -1,19 +1,20 @@
 package app.deckbox.ui.pricing
 
 import app.cash.turbine.ReceiveTurbine
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation
-import app.deckbox.network.direct.KeyCheck
-import app.deckbox.network.direct.ScrydexKeyState
-import app.deckbox.network.direct.SecretStorageKind
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.slack.circuit.test.presenterTestOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
@@ -34,8 +35,7 @@ import kotlinx.coroutines.test.runTest
 class ValuePresenterTest {
 
   private val cards = FakeValuedCards()
-  private val keys = FakeScrydexCredentialStore().apply { setState(SavedKey) }
-  private val usage = FakeDirectModeUsage()
+  private val connection = FakeCatalogConnection()
 
   //region Both modes
 
@@ -186,19 +186,6 @@ class ValuePresenterTest {
     }
   }
 
-  @Test
-  fun backendModeNeedsNoKeyAndHasNoLimit() {
-    keys.setState(ScrydexKeyState.NoKey)
-    usage.spentToday = 1_000
-    cards.value.value = Stale
-    cards.priceRefresh.value = PriceRefresh.Automatic
-    cards.onRefresh = { cards.store(Priced) }
-    present(CatalogMode.Backend) {
-      assertThat(awaitSettledItem(it).state).isEqualTo(ValueState(Priced))
-    }
-    assertThat(cards.refreshes).isEqualTo(1)
-  }
-
   //endregion
   //region Direct mode
 
@@ -254,63 +241,114 @@ class ValuePresenterTest {
   }
 
   @Test
-  fun withoutAKeyNothingIsOfferedOrSentUntilOneIsSaved() {
-    keys.setState(ScrydexKeyState.NoKey)
+  fun aRefreshThatRunsAtTheLimitStillFinishes() {
+    cards.value.value = NotLoaded
+    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    val answer = CompletableDeferred<Unit>()
+    cards.onRefresh = {
+      answer.await()
+      cards.store(Priced)
+    }
+    present(CatalogMode.Direct) { scope ->
+      awaitSettledItem(scope).onRefresh()
+      awaitSettledItem(scope)
+      // Its own credits reach the limit
+      connection.access = CatalogAccess.LimitReached
+      assertThat(awaitSettledItem(scope).state)
+        .isEqualTo(ValueState(NotLoaded, RefreshState.Running, RefreshOffer.LimitReached(1)))
+
+      answer.complete(Unit)
+      assertThat(awaitSettledItem(scope).state).isEqualTo(ValueState(Priced))
+    }
+    assertThat(cards.refreshes).isEqualTo(1)
+  }
+
+  //endregion
+  //region The catalog cannot be asked
+
+  @Test
+  fun whileTheCatalogIsBlockedNothingIsSent() = CatalogMode.entries.forEach { mode ->
+    for ((access, notice) in Blocked) {
+      for (stored in listOf(Stale, PartlyLoaded, NotLoaded)) {
+        connection.access = access
+        cards.value.value = stored
+        cards.priceRefresh.value = mode.priceRefresh
+        present(mode) { scope ->
+          val blocked = awaitSettledItem(scope)
+          assertThat(blocked.catalog.blocked).isEqualTo(notice)
+          assertThat(blocked.state.valuation).isEqualTo(stored)
+          assertThat(blocked.state.refresh).isEqualTo(RefreshState.Idle)
+          blocked.onRefresh()
+          scope.advanceTimeBy(60.minutes)
+          scope.runCurrent()
+        }
+        assertThat(cards.refreshes).isEqualTo(0)
+      }
+    }
+  }
+
+  @Test
+  fun eachReasonHasItsOffer() {
+    val offers = mapOf(
+      CatalogAccess.Allowed to RefreshOffer.Offered(1),
+      CatalogAccess.LimitReached to RefreshOffer.LimitReached(1),
+      CatalogAccess.NoKey to RefreshOffer.NoKey,
+      CatalogAccess.NotInBuild to RefreshOffer.NoKey,
+    )
+    cards.value.value = Stale
+    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    for ((access, offer) in offers) {
+      connection.access = access
+      present(CatalogMode.Direct) { assertThat(awaitSettledItem(it).state.offer).isEqualTo(offer) }
+    }
+  }
+
+  @Test
+  fun inDirectModeAnUnblockedCatalogIsOfferedAndNotAsked() = Blocked.keys.forEach { access ->
+    connection.access = access
     cards.value.value = PartlyLoaded
     cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
     present(CatalogMode.Direct) { scope ->
-      val withoutKey = awaitSettledItem(scope)
-      assertThat(withoutKey.state).isEqualTo(ValueState(PartlyLoaded, RefreshState.Idle, RefreshOffer.NoKey))
-      withoutKey.onRefresh()
-      scope.runCurrent()
-      assertThat(cards.refreshes).isEqualTo(0)
-
-      keys.setState(SavedKey)
-      assertThat(awaitSettledItem(scope).state)
-        .isEqualTo(ValueState(PartlyLoaded, RefreshState.Idle, RefreshOffer.Offered(1)))
+      awaitSettledItem(scope)
+      connection.access = CatalogAccess.Allowed
+      val offered = awaitSettledItem(scope)
+      assertThat(offered.catalog.blocked).isNull()
+      assertThat(offered.state).isEqualTo(ValueState(PartlyLoaded, RefreshState.Idle, RefreshOffer.Offered(1)))
     }
     assertThat(cards.refreshes).isEqualTo(0)
   }
 
-  /** Design 0004, amendment 3. Stored prices stay, and nothing is sent. */
   @Test
-  fun aKeyThatCannotBeReadCountsAsNoKey() {
-    keys.setState(ScrydexKeyState.Unreadable(SecretStorageKind.ThisRunOnly, canRetry = true))
-    cards.value.value = Stale
-    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
-    present(CatalogMode.Direct) { scope ->
-      val state = awaitSettledItem(scope)
-      assertThat(state.state).isEqualTo(ValueState(Stale, RefreshState.Idle, RefreshOffer.NoKey))
-      state.onRefresh()
-      scope.runCurrent()
+  fun inBackendModeAnUnblockedCatalogIsAskedOnce() {
+    connection.access = CatalogAccess.NotInBuild
+    cards.value.value = NotLoaded
+    cards.priceRefresh.value = PriceRefresh.Automatic
+    cards.onRefresh = { cards.store(Priced) }
+    present(CatalogMode.Backend) { scope ->
+      awaitSettledItem(scope)
+      connection.access = CatalogAccess.Allowed
+      assertThat(awaitSettledItem(scope).state).isEqualTo(ValueState(Priced))
     }
-    assertThat(cards.refreshes).isEqualTo(0)
+    assertThat(cards.refreshes).isEqualTo(1)
   }
 
-  /** "Connect Scrydex" takes the place of a deck of only missing cards, so the summary has to know of it. */
+  /** A notice takes the place of a deck of only missing cards, so the summary has to know of it. */
   @Test
   fun noKeyIsSaidEvenWhereNothingWantsARefresh() {
-    keys.setState(ScrydexKeyState.NoKey)
+    connection.access = CatalogAccess.NoKey
     cards.value.value = valuation(missing = 4)
     present(CatalogMode.Direct) {
       assertThat(awaitSettledItem(it).state.offer).isEqualTo(RefreshOffer.NoKey)
     }
   }
 
+  /** Until what is stored is known, a notice would only flash. */
   @Test
-  fun atTheDailyLimitNothingIsSentUntilItIsRaised() {
-    usage.spentToday = 150
-    cards.value.value = Stale
-    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
-    present(CatalogMode.Direct) { scope ->
-      val limited = awaitSettledItem(scope)
-      assertThat(limited.state).isEqualTo(ValueState(Stale, RefreshState.Idle, RefreshOffer.LimitReached(1)))
-      limited.onRefresh()
-      scope.runCurrent()
-      assertThat(cards.refreshes).isEqualTo(0)
-
-      usage.dailyCreditLimit = 200
-      assertThat(awaitSettledItem(scope).state.offer).isEqualTo(RefreshOffer.Offered(1))
+  fun aBlockedCatalogIsNotOfferedBeforeTheValueIsKnown() = Blocked.keys.forEach { access ->
+    connection.access = access
+    cards.value.value = null
+    present(CatalogMode.Direct) {
+      assertThat(awaitSettledItem(it).state).isEqualTo(ValueState(null))
     }
   }
 
@@ -320,7 +358,7 @@ class ValuePresenterTest {
     mode: CatalogMode,
     assertions: suspend ReceiveTurbine<PresentedValue>.(TestScope) -> Unit,
   ) = runTest {
-    val presenter = ValuePresenter(mode, keys, usage)
+    val presenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime()))
     presenterTestOf({ presenter.present(cards) }) {
       assertions(this@runTest)
       cancelAndIgnoreRemainingEvents()
@@ -354,7 +392,16 @@ class ValuePresenterTest {
 
   private companion object {
     val CheckedAt = Instant.parse("2026-12-21T09:30:00Z")
-    val SavedKey = ScrydexKeyState.Saved("4f2a", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly)
+
+    val Blocked = mapOf(
+      CatalogAccess.NotInBuild to CatalogNotice.NotInBuild,
+      CatalogAccess.NoKey to CatalogNotice.NoKey,
+      CatalogAccess.LimitReached to CatalogNotice.LimitReached,
+    )
+
+    /** What the repositories say of old prices. */
+    val CatalogMode.priceRefresh: PriceRefresh
+      get() = if (this == CatalogMode.Backend) PriceRefresh.Automatic else PriceRefresh.OnRequest(credits = 1)
 
     val Priced = valuation(priced = 4)
     val Stale = Priced.copy(stalePrices = 4)

@@ -21,8 +21,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.coroutines.testDispatcherProvider
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.Money
@@ -34,21 +38,18 @@ import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
-import app.deckbox.network.direct.KeyCheck
-import app.deckbox.network.direct.ScrydexKeyState
-import app.deckbox.network.direct.SecretStorageKind
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.decks.deckSummary
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
 import java.io.File
@@ -57,6 +58,7 @@ import kotlin.test.Test
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 /** The deck's value in the builder's sheet, with the presenter. Also writes each state to `build/renders`, to look at. */
@@ -68,8 +70,8 @@ class DeckValueUiTest {
     contents.value = contentsOf(charmander.stack(4), fireEnergy.stack(56))
     validations.value = mapOf(null to Validation.Valid)
   }
-  private val keys = FakeScrydexCredentialStore()
-  private val usage = FakeDirectModeUsage()
+  private val connection = FakeCatalogConnection()
+  private val navigator = FakeNavigator(DeckBuilderScreen("deck"))
 
   @Test
   fun aTotal() = valueTest {
@@ -164,7 +166,6 @@ class DeckValueUiTest {
 
   @Test
   fun inDirectModeTheRefreshSaysItsCostAndWaitsForATap() = valueTest {
-    saveKey()
     repository.value.value = value(priced = 60, stale = 41)
     repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
     repository.onRefreshPrices = { awaitCancellation() }
@@ -182,7 +183,6 @@ class DeckValueUiTest {
 
   @Test
   fun inDirectModeNothingStoredIsNotLoadedByItself() = valueTest {
-    saveKey()
     repository.value.value = value(notLoaded = 60)
     repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
     setBuilder(CatalogMode.Direct)
@@ -195,8 +195,7 @@ class DeckValueUiTest {
 
   @Test
   fun inDirectModeTheRefreshIsDisabledAtTheDailyLimit() = valueTest {
-    saveKey()
-    usage.spentToday = 150
+    connection.access = CatalogAccess.LimitReached
     repository.value.value = value(priced = 60, stale = 41)
     repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
     setBuilder(CatalogMode.Direct)
@@ -208,6 +207,7 @@ class DeckValueUiTest {
 
   @Test
   fun inDirectModeWithoutAKeyStoredPricesHaveNoButton() = valueTest {
+    connection.access = CatalogAccess.NoKey
     repository.value.value = value(priced = 60, stale = 41)
     repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
     setBuilder(CatalogMode.Direct)
@@ -217,8 +217,64 @@ class DeckValueUiTest {
     capture("no-key-direct")
   }
 
-  private fun saveKey() =
-    keys.setState(ScrydexKeyState.Saved("0000", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly))
+  @Test
+  fun withNothingStoredANoticeSaysWhyNothingCanBeFetched() = Notices.forEach { (access, title) ->
+    valueTest {
+      connection.access = access
+      repository.value.value = value(notLoaded = 60)
+      repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+      setBuilder(CatalogMode.Direct)
+
+      show(title)
+      onNodeWithText("Deck value").assertDoesNotExist()
+      if (access == CatalogAccess.NotInBuild) {
+        onNodeWithText("Open settings").assertDoesNotExist()
+      } else {
+        show("Open settings")
+      }
+      capture("blocked-$access")
+      assertThat(repository.priceRefreshes).isEmpty()
+    }
+  }
+
+  @Test
+  fun theNoticeLeadsToTheKeysPage() = valueTest {
+    connection.access = CatalogAccess.NoKey
+    repository.value.value = value(notLoaded = 60)
+    setBuilder(CatalogMode.Direct)
+
+    onNodeWithText("Open settings").performScrollTo().performClick()
+    assertThat(runBlocking { navigator.awaitNextScreen() })
+      .isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+  }
+
+  @Test
+  fun theNoticeDoesNotLeadToSettingsWithoutThePage() = Notices.forEach { (access, title) ->
+    valueTest {
+      connection.access = access
+      connection.isInSettings = false
+      repository.value.value = value(notLoaded = 60)
+      repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+      setBuilder(CatalogMode.Direct)
+
+      show(title)
+      onNodeWithText("Open settings").assertDoesNotExist()
+      capture("blocked-$access-hidden-pane")
+    }
+  }
+
+  @Test
+  fun theSummaryReturnsWhenAKeyIsSaved() = valueTest {
+    connection.access = CatalogAccess.NoKey
+    repository.value.value = value(notLoaded = 60)
+    repository.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    setBuilder(CatalogMode.Direct)
+    onNodeWithText("Deck value").assertDoesNotExist()
+
+    connection.access = CatalogAccess.Allowed
+    show("Refresh prices · about 1 credit")
+    assertThat(repository.priceRefreshes).isEmpty()
+  }
 
   /** Made-up figures, at 1.50 for each card. */
   private fun value(priced: Int = 0, unpriced: Int = 0, notLoaded: Int = 0, missing: Int = 0, stale: Int = 0) =
@@ -248,7 +304,7 @@ class DeckValueUiTest {
   /** With its sheet open. */
   private fun ComposeUiTest.setBuilder(mode: CatalogMode = CatalogMode.Backend) {
     val presenter = DeckBuilderPresenter(
-      navigator = FakeNavigator(DeckBuilderScreen("deck")),
+      navigator = navigator,
       screen = DeckBuilderScreen("deck"),
       deckRepository = repository,
       boosterPackRepository = FakeUserBoosterPackRepository(),
@@ -256,7 +312,7 @@ class DeckValueUiTest {
       userCardRepository = FakeUserCardRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = testDispatcherProvider(UnconfinedTestDispatcher()),
-      valuePresenter = ValuePresenter(mode, keys, usage),
+      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime())),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
@@ -274,5 +330,10 @@ class DeckValueUiTest {
 
   private companion object {
     const val SCREEN = "screen"
+    val Notices = mapOf(
+      CatalogAccess.NotInBuild to "The card catalog is not available in this build.",
+      CatalogAccess.NoKey to "Connect Scrydex to browse cards.",
+      CatalogAccess.LimitReached to "Today's credit limit is reached.",
+    )
   }
 }

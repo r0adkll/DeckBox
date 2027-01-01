@@ -23,6 +23,14 @@ data class ValueState(
   internal val isNothingStored: Boolean
     get() = valuation == null || (valuation.notLoadedCards + valuation.missingCards > 0 && valuation.hasNoneStored)
 
+  /** A refresh that is running was sent before the limit was reached, so it still brings prices. */
+  internal val isBlocked: Boolean
+    get() = when (offer) {
+      RefreshOffer.NoKey -> true
+      is RefreshOffer.LimitReached -> refresh != RefreshState.Running
+      RefreshOffer.None, is RefreshOffer.Offered -> false
+    }
+
   private val Valuation.hasNoneStored: Boolean get() = pricedCards + unpricedCards == 0
 }
 

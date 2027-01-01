@@ -167,11 +167,6 @@ class ValueSummaryTest {
   fun nothingStored() = listOf(null, NothingLoaded).forEach { nothing ->
     assertReads(ValueState(nothing, RefreshState.Failed), listOf("Prices could not be loaded."), listOf("Retry"))
     assertReads(
-      ValueState(nothing, RefreshState.Failed, RefreshOffer.LimitReached(1)),
-      listOf("Today's credit limit is reached."),
-      listOf("Open settings"),
-    )
-    assertReads(
       ValueState(nothing, RefreshState.Idle, RefreshOffer.Offered(2)),
       listOf("Prices not loaded."),
       listOf("Refresh prices · about 2 credits"),
@@ -198,6 +193,26 @@ class ValueSummaryTest {
     }
   }
 
+  /** But not a refresh that still runs: it was sent before, and brings prices. */
+  @Test
+  fun atTheLimitWithNothingStoredTheSlotReplacesTheSummary() = listOf(null, NothingLoaded).forEach { nothing ->
+    RefreshState.entries.forEach { refresh ->
+      runComposeUiTest {
+        setSummary(ValueState(nothing, refresh, RefreshOffer.LimitReached(1)))
+        val title = if (refresh == RefreshState.Running) "Deck value" else CONNECT
+        assertThat(nodeTexts()).containsExactly(listOf(title))
+      }
+    }
+  }
+
+  @Test
+  fun settingsThatDoNotListTheLimitAreNotNamed() = runComposeUiTest {
+    val limited = ValueState(EveryCard, offer = RefreshOffer.LimitReached(1))
+    setScene { events.ValueSummary(limited, canOpenSettings = false) }
+    onNodeWithText("Today's credit limit is reached.").assertExists()
+    onNodeWithText("Change it in Settings.").assertDoesNotExist()
+  }
+
   @Test
   fun buttons() {
     runComposeUiTest {
@@ -212,11 +227,7 @@ class ValueSummaryTest {
       setSummary(ValueState(EveryCard, offer = RefreshOffer.LimitReached(1)))
       onNodeWithText("Refresh prices · about 1 credit").assertIsNotEnabled().performClick()
     }
-    runComposeUiTest {
-      setSummary(ValueState(null, RefreshState.Failed, RefreshOffer.LimitReached(1)))
-      onNodeWithText("Open settings").performClick()
-    }
-    assertThat(events.log).containsExactly("retry", "refresh", "settings")
+    assertThat(events.log).containsExactly("retry", "refresh")
   }
 
   /** The nodes after the title, in order, each with the texts that are read together. */

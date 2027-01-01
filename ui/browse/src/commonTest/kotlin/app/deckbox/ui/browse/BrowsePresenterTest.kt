@@ -360,6 +360,34 @@ class BrowsePresenterTest {
   }
 
   @Test
+  fun theTipWaitsWhileNothingCanBeBrowsed() = Blocked.keys.forEach { access ->
+    runTest {
+      connection.access = access
+      presenter().test {
+        assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+        assertThat(gameSettings.japaneseTipDone).isFalse()
+
+        connection.access = CatalogAccess.Allowed
+        assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isTrue()
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+  }
+
+  @Test
+  fun aDismissedTipStaysAwayWhenBrowsingIsPossibleAgain() = runTest {
+    gameSettings.japaneseTipDone = true
+    connection.access = CatalogAccess.NoKey
+    presenter().test {
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+
+      connection.access = CatalogAccess.Allowed
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun theTipDoesNotComeBackAfterJapaneseWasOn() = runTest {
     presenter().test {
       assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isTrue()

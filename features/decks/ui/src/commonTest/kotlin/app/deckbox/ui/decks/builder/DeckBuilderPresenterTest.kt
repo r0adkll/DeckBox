@@ -1,9 +1,12 @@
 package app.deckbox.ui.decks.builder
 
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
@@ -37,8 +40,6 @@ import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
 import app.deckbox.ui.pricing.ValuePresenter
@@ -439,7 +440,9 @@ class DeckBuilderPresenterTest {
     userCardRepository = userCards,
     games = GameDefinitions(definition?.let { mapOf(Game.Pokemon to it) }.orEmpty()),
     dispatcherProvider = asTestDispatcherProvider(),
-    valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
+    valuePresenter = ValuePresenter(
+      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+    ),
   )
 
   private fun testCards(vararg cards: Stacked<Card>, assertions: suspend TestScope.(DeckBuilderUiState) -> Unit) {

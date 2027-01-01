@@ -1,6 +1,8 @@
 package app.deckbox.features.boosterpacks.ui.builder
 
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.screens.BoosterPackBuilderScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.db.testDatabases
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
@@ -14,8 +16,6 @@ import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -47,7 +47,9 @@ class NewBoosterPackTest {
       deckRepository = FakeUserDeckRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = databases.dispatchers,
-      valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
+      valuePresenter = ValuePresenter(
+        CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+      ),
     )
 
     presenter.test {

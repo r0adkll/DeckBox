@@ -7,11 +7,15 @@ import app.deckbox.backend.contract.PricesDto
 import app.deckbox.backend.contract.RawPriceDto
 import app.deckbox.backend.contract.VariantDto
 import app.deckbox.backend.contract.VariantPricesDto
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.db.TestDatabases
 import app.deckbox.common.test.db.testDatabases
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.Money
@@ -27,14 +31,9 @@ import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
-import app.deckbox.network.direct.KeyCheck
-import app.deckbox.network.direct.ScrydexKeyState
-import app.deckbox.network.direct.SecretStorageKind
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.pricing.RefreshOffer
 import app.deckbox.ui.pricing.RefreshState
 import app.deckbox.ui.pricing.ValuePresenter
@@ -48,13 +47,17 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 
 /** The requests that the builder makes in each mode, over both real databases and the real repositories. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeckBuilderPricesTest {
 
   private val api = FakeCatalogApi()
   private val time = FakeFatherTime()
+  private val connection = FakeCatalogConnection()
   private val now get() = time.nowInstant()
 
   private val cheap = card("base1-1", "en")
@@ -140,6 +143,28 @@ class DeckBuilderPricesTest {
     assertThat(api.calls).isEmpty()
   }
 
+  /** [api] is not behind the gate that the app has, so a call would be counted here. */
+  @Test
+  fun aBlockedCatalogIsNotAskedInEitherMode() = CatalogMode.entries.forEach { mode ->
+    for ((access, notice) in Blocked) {
+      for (storedAge in listOf(null, 300.days)) {
+        connection.access = access
+        pricesTest(mode, storedAge) {
+          present { scope ->
+            val state = awaitSettledItem(scope)
+            assertThat(state.catalog.blocked).isEqualTo(notice)
+            assertThat(state.value.valuation?.notLoadedCards).isEqualTo(if (storedAge == null) 4 else 0)
+            assertThat(state.value.refresh).isEqualTo(RefreshState.Idle)
+            state.eventSink(DeckBuilderUiEvent.RefreshValue)
+            state.eventSink(DeckBuilderUiEvent.RetryValue)
+            scope.runCurrent()
+          }
+        }
+        assertThat(api.calls).isEmpty()
+      }
+    }
+  }
+
   /** @param storedAge of the prices in the catalog, or null if it has none of the cards */
   private fun pricesTest(
     mode: CatalogMode,
@@ -165,10 +190,7 @@ class DeckBuilderPricesTest {
     private val repository =
       DatabaseUserDeckRepository(databases.userReader, databases.userWriter, catalog, DeckChecks(games), time)
     private val screen = DeckBuilderScreen(repository.createDraft(Game.Pokemon))
-    private val keys = FakeScrydexCredentialStore().apply {
-      setState(ScrydexKeyState.Saved("4f2a", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly))
-    }
-    private val valuePresenter = ValuePresenter(mode, keys, FakeDirectModeUsage())
+    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time))
 
     suspend fun addCards() {
       val cards = listOf(cheap.toCard().stack(2), dear.toCard().stack(1), japanese.toCard().stack(1))
@@ -216,4 +238,12 @@ class DeckBuilderPricesTest {
 
   private fun nearMint(market: Double, currency: String) =
     RawPriceDto("NM", low = null, market = market, currency = currency)
+
+  private companion object {
+    val Blocked = mapOf(
+      CatalogAccess.NotInBuild to CatalogNotice.NotInBuild,
+      CatalogAccess.NoKey to CatalogNotice.NoKey,
+      CatalogAccess.LimitReached to CatalogNotice.LimitReached,
+    )
+  }
 }

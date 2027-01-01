@@ -5,11 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
-import app.deckbox.network.test.FakeDirectModeUsage
-import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.slack.circuit.retained.rememberRetainedStateHolder
@@ -24,7 +25,8 @@ class ValuePresenterRetainedTest {
   @Test
   fun aFailedRefreshIsNotRepeatedAfterAnotherScreen() = runComposeUiTest {
     val cards = OfflineCards()
-    val presenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage())
+    val catalog = CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime())
+    val presenter = ValuePresenter(catalog)
     var isOpen by mutableStateOf(true)
     var state: ValueState? = null
     setContent {
