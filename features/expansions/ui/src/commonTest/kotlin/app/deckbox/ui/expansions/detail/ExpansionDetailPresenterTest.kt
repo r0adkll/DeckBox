@@ -195,7 +195,7 @@ class ExpansionDetailPresenterTest {
     assertThat(state.filterUiState().isOpen).isFalse()
   }
 
-  /** The screen reads no language setting: a Japanese card in a deck leads here with Japanese switched off. */
+  /** The screen reads no language setting, so it opens with Japanese switched off too. */
   @Test
   fun aJapaneseExpansionOpensByItsKey() = runTest {
     presenter(japaneseExpansion.key).test {
