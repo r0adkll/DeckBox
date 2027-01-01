@@ -31,6 +31,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
@@ -137,12 +138,15 @@ class DesktopGraphTest {
   }
 
   @Test
-  fun theGraphOpensTheDatabaseItIsGiven() {
+  fun theGraphOpensTheUserDatabaseInTheDirectoryItIsGiven() {
     val circuit = createDesktopCircuit(databaseFile)
 
     routedScreens.forEach { circuit.presenter(it, Navigator.NoOp) }
 
-    assertThat(databaseFile.isFile).isTrue()
+    // `test-session` is the session of `createDesktopWindow`
+    assertThat(File(directory, "user-test-session.db").isFile).isTrue()
+    // The old database, which nothing uses any more
+    assertThat(databaseFile.exists()).isFalse()
   }
 
   @Test

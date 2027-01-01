@@ -74,6 +74,24 @@ class CardGridTest {
   }
 
   @Test
+  fun pagesCanHaveAHeaderAndTheirOwnTiles() = runComposeUiTest {
+    val pages = flowOf(PagingData.from(listOf(Loads, NoImage)))
+    setScene {
+      CardGrid(
+        cards = rememberRetainedPagingItems(pages),
+        onClick = {},
+        headerContent = { item(span = { GridItemSpan(maxLineSpan) }) { Text("Header") } },
+        itemContent = { Text("Tile of ${it.name}") },
+      )
+    }
+
+    waitUntilExactlyOneExists(hasText("Tile of Charizard"))
+    onNodeWithText("Tile of Hitmonchan").assertIsDisplayed()
+    onNodeWithText("Header").assertIsDisplayed()
+    onNodeWithContentDescription("Charizard").assertDoesNotExist()
+  }
+
+  @Test
   fun pagesWithoutCardsShowTheEmptyContent() {
     val states = mapOf(
       PagingLoadState.NotLoading(endOfPaginationReached = true) to true,
@@ -96,6 +114,23 @@ class CardGridTest {
         }
       }
     }
+  }
+
+  @Test
+  fun storedPagesThatAreStillBeingReadDoNotCountAsEmpty() = runComposeUiTest {
+    val idle = PagingLoadState.NotLoading(endOfPaginationReached = false)
+    val pages = flowOf(
+      PagingData.empty<Card>(
+        sourceLoadStates = LoadStates(PagingLoadState.Loading, idle, idle),
+        mediatorLoadStates = LoadStates(idle, idle, idle),
+      ),
+    )
+    setScene {
+      CardGrid(rememberRetainedPagingItems(pages), onClick = {}, emptyContent = { Text("Nothing") })
+    }
+
+    waitForIdle()
+    onNodeWithText("Nothing").assertDoesNotExist()
   }
 
   @Test

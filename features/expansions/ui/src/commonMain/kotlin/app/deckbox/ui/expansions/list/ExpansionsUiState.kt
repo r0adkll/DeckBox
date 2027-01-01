@@ -1,39 +1,33 @@
 package app.deckbox.ui.expansions.list
 
 import androidx.compose.runtime.Stable
-import app.deckbox.core.model.Collected
-import app.deckbox.core.model.Expansion
+import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.games.Game
 import app.deckbox.core.settings.ExpansionCardStyle
+import app.deckbox.games.api.ExpansionGroup
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
-typealias Series = String
-
+/**
+ * @property groups the expansions that match [query], as the game groups them
+ * @property collectedCards how many different cards of an expansion the user owns, for those with any
+ */
 @Stable
 data class ExpansionsUiState(
-  val expansionState: ExpansionState,
+  val game: Game,
+  val groups: LoadState<out List<ExpansionGroup>>,
+  val collectedCards: Map<ExpansionKey, Int>,
   val expansionCardStyle: ExpansionCardStyle,
   val query: String?,
   val hasFavorites: Boolean,
   val eventSink: (ExpansionsUiEvent) -> Unit,
 ) : CircuitUiState
 
-@Stable
-sealed interface ExpansionState {
-  data object Loading : ExpansionState
-  data class Loaded(
-    val groupedExpansions: List<ExpansionSeries>,
-  ) : ExpansionState
-  data class Error(val message: String) : ExpansionState
-}
-
-@Stable
-data class ExpansionSeries(
-  val series: Series,
-  val expansions: List<Collected<Expansion>>,
-)
-
 sealed interface ExpansionsUiEvent : CircuitUiEvent {
+  /** Loads the expansions again after they failed. */
+  data object Retry : ExpansionsUiEvent
   data class ChangeCardStyle(val style: ExpansionCardStyle) : ExpansionsUiEvent
   data class ExpansionClicked(val expansion: Expansion) : ExpansionsUiEvent
   data class SearchUpdated(val query: String?) : ExpansionsUiEvent

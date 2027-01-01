@@ -1,256 +1,305 @@
 package app.deckbox.ui.expansions.detail
 
-import app.deckbox.common.test.fixtures.testCard
-import app.deckbox.common.test.fixtures.testExpansion
+import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.Clause
+import app.deckbox.backend.contract.search.PokemonFieldIds
+import app.deckbox.backend.contract.search.Sort
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
-import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Collection
-import app.deckbox.core.model.SearchFilter
-import app.deckbox.core.model.SuperType
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.screen.ExpansionDetailScreen
-import app.deckbox.expansions.test.FakeExpansionsRepository
+import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
+import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.test.FakeExpansionCardRepository
-import app.deckbox.features.collection.test.FakeCollectionRepository
-import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
+import app.deckbox.features.collection.api.user.CollectedCount
+import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
 import app.deckbox.features.settings.test.FakeDisplaySettings
-import app.deckbox.ui.filter.FilterUiEvent
-import app.deckbox.ui.filter.spec.Attribute
-import app.deckbox.ui.filter.spec.AttributeFilterAction
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.catalogExpansion
+import app.deckbox.ui.expansions.expansionKey
+import app.deckbox.ui.expansions.stored
+import app.deckbox.ui.filter.sheet.FieldSelection
+import app.deckbox.ui.filter.sheet.FilterPresenter
+import app.deckbox.ui.filter.sheet.FilterUiEvent
+import app.deckbox.ui.filter.sheet.FilterUiState
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.isEmpty
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isSameInstanceAs
+import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpansionDetailPresenterTest {
 
-  private val navigator = FakeNavigator(ExpansionDetailScreen(expansionKey("base1")))
-  private val expansionsRepository = FakeExpansionsRepository()
-  private val expansionCardRepository = FakeExpansionCardRepository()
-  private val collectionRepository = FakeCollectionRepository()
+  private val key = expansionKey("base1")
+  private val navigator = FakeNavigator(ExpansionDetailScreen(key))
+  private val expansionRepository = FakeCatalogExpansionRepository()
+  private val cardRepository = FakeCatalogCardRepository()
+  private val collectionRepository = FakeUserCollectionRepository()
   private val settings = FakeDisplaySettings()
 
-  private fun presenter(expansionId: String = "base1") = ExpansionDetailPresenter(
+  private fun presenter(key: ExpansionKey = this.key) = ExpansionDetailPresenter(
     navigator = navigator,
-    screen = ExpansionDetailScreen(expansionKey(expansionId)),
-    expansionRepository = expansionsRepository,
-    expansionCardRepository = expansionCardRepository,
+    screen = ExpansionDetailScreen(key),
+    expansionRepository = expansionRepository,
+    cardRepository = cardRepository,
     collectionRepository = collectionRepository,
+    filterPresenter = FilterPresenter(),
     settings = settings,
+    games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
-  private val expansion = testExpansion("base1")
-  private val alakazam = testCard("base1-1").copy(rarity = "Rare Holo", subtypes = listOf("Stage 2"))
-  private val blastoise = testCard("base1-2").copy(rarity = "Rare Holo", subtypes = listOf("Stage 2"))
-  private val bill = testCard("base1-91").copy(rarity = "Common", supertype = SuperType.TRAINER)
+  private val expansion = catalogExpansion("base1")
+  private val card = testPokemonCard("base1-4")
+  private val everyCard = CardListing.OfExpansion(key)
+  private val inExpansion = Clause.AnyOf(PokemonFieldIds.EXPANSION, listOf("base1"))
+  private val common = Clause.AnyOf(PokemonFieldIds.RARITY, listOf("Common"))
+  private val selectCommon = FilterUiEvent.Select(PokemonFieldIds.RARITY, FieldSelection.Values(setOf("Common")))
+
+  // region The expansion
 
   @Test
   fun showsLoadingUntilTheExpansionArrives() = runTest {
     presenter().test {
-      assertThat(awaitItem()).isEqualTo(ExpansionDetailUiState.Loading)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
+      val loading = awaitSettledItem(this@runTest)
+      assertThat(loading.game).isEqualTo(Game.Pokemon)
+      assertThat(loading.expansion).isEqualTo(LoadState.Loading)
 
-    assertThat(expansionsRepository.requestedIds).containsExactly("base1")
-    assertThat(collectionRepository.observedExpansionIds).containsExactly("base1")
-  }
+      expansionRepository.expansion.value = stored(expansion)
 
-  @Test
-  fun showsTheExpansionWhileItsCardsLoad() = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
-
-    presenter().test {
-      val state = awaitSettledItem(this@runTest).loaded()
-
-      assertThat(state.expansion).isEqualTo(expansion)
-      assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(state.cardGridStyle).isEqualTo(CardGridStyle.Small)
-      assertThat(state.filterState.filter).isEqualTo(SearchFilter())
-      assertThat(expansionCardRepository.requestedExpansions).containsExactly(expansion)
+      val loaded = awaitSettledItem(this@runTest)
+      assertThat(loaded.expansion.dataOrNull).isEqualTo(expansion)
+      assertThat(loaded.cardGridStyle).isEqualTo(CardGridStyle.Small)
+      assertThat(expansionRepository.observedKeys).containsExactly(key)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun sortsCardsByNumber() = testLoaded(listOf(bill, blastoise, alakazam)) { state ->
-    assertThat(state.cards.dataOrNull).isEqualTo(listOf(alakazam, blastoise, bill))
-  }
+  fun anExpansionThatFailsToLoadCanBeRetried() = runTest {
+    expansionRepository.expansion.value = Result.failure(IllegalStateException("offline"))
 
-  @Test
-  fun currentBehaviour_cardsWithoutANumericNumberSortAsNumberOne() {
-    val promo = testCard("base1-TG01")
+    presenter().test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.expansion).isEqualTo(LoadState.Error)
+      assertThat(expansionRepository.observedKeys).containsExactly(key)
 
-    testLoaded(listOf(bill, blastoise, promo, alakazam)) { state ->
-      assertThat(state.cards.dataOrNull).isEqualTo(listOf(promo, alakazam, blastoise, bill))
-    }
-  }
+      expansionRepository.expansion.value = null
+      failed.eventSink(ExpansionDetailUiEvent.Retry)
+      assertThat(awaitSettledItem(this@runTest).expansion).isEqualTo(LoadState.Loading)
 
-  @Test
-  fun showsNoCardsForAnEmptyExpansion() = testLoaded(emptyList()) { state ->
-    assertThat(state.cards.dataOrNull).isEqualTo(emptyList())
-  }
-
-  @Test
-  fun showsTheCollectionOfTheExpansion() {
-    val collection = Collection(mapOf("base1-1" to 3))
-    collectionRepository.expansionCollection.value = collection
-
-    testLoaded(listOf(alakazam)) { state ->
-      assertThat(state.collection).isEqualTo(collection)
-    }
-  }
-
-  @Test
-  fun offersTheRaritiesAndSubtypesOfTheCardsAsFilters() = testLoaded(listOf(alakazam, blastoise, bill)) { state ->
-    assertThat(state.filterState.rarities).containsExactly("Rare Holo", "Common")
-    assertThat(state.filterState.subtypes).containsExactly("Stage 2")
-    assertThat(state.filterState.expansions).isEmpty()
-  }
-
-  // The filter registry outlives a presenter, so this test has an expansion id of its own
-  @Test
-  fun filtersTheCards() = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
-    expansionCardRepository.cards.value = Result.success(listOf(alakazam, bill))
-
-    presenter("filtered").test {
-      awaitSettledItem(this@runTest).loaded().filterState.eventSink(
-        FilterUiEvent.FilterChange(
-          AttributeFilterAction.AddAttribute(Attribute.Supertype(SuperType.TRAINER)),
-        ),
-      )
-      val filtered = awaitSettledItem(this@runTest).loaded()
-      assertThat(filtered.cards.dataOrNull).isEqualTo(listOf(bill))
-
-      filtered.filterState.eventSink(FilterUiEvent.ClearFilter)
-
-      assertThat(awaitSettledItem(this@runTest).loaded().cards.dataOrNull).isEqualTo(listOf(alakazam, bill))
+      expansionRepository.expansion.value = stored(expansion)
+      assertThat(awaitSettledItem(this@runTest).expansion.dataOrNull).isEqualTo(expansion)
+      assertThat(expansionRepository.observedKeys).containsExactly(key, key)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  // The screen has no error state for the expansion itself
-  @Test
-  fun currentBehaviour_expansionFailureStaysLoading() = runTest {
-    presenter().test {
-      assertThat(awaitSettledItem(this@runTest)).isEqualTo(ExpansionDetailUiState.Loading)
+  // endregion
 
-      expansionsRepository.expansion.value = Result.failure(IllegalStateException("failed to load"))
-
-      val settled = cancelAndConsumeSettledItems(this@runTest)
-      assertThat(settled.filter { it != ExpansionDetailUiState.Loading }).isEmpty()
-    }
-  }
+  // region The collection
 
   @Test
-  fun showsTheExpansionWithAnErrorWhenItsCardsFailToLoad() = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
-
-    presenter().test {
-      assertThat(awaitSettledItem(this@runTest).loaded().cards).isEqualTo(LoadState.Loading)
-
-      expansionCardRepository.cards.value = Result.failure(IllegalStateException("failed to load"))
-
-      val state = awaitSettledItem(this@runTest).loaded()
-      assertThat(state.expansion).isEqualTo(expansion)
-      assertThat(state.cards).isEqualTo(LoadState.Error)
-      cancelAndIgnoreRemainingEvents()
-    }
-  }
-
-  @Test
-  fun navigateBackPops() = testEvent(ExpansionDetailUiEvent.NavigateBack) {
-    navigator.awaitPop()
-    navigator.expectNoGoToEvents()
-  }
-
-  @Test
-  fun selectingACardOpensItInTheExpansionPager() = testEvent(ExpansionDetailUiEvent.CardSelected(alakazam)) {
-    val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsExpansion
-    assertThat(pagedCards.expansionKey).isEqualTo(expansionKey("base1"))
-    assertThat(pagedCards.initialCard).isEqualTo(
-      CardDetailScreen(
-        key = CardKey.of(Game.Pokemon, "en", "base1-1"),
-        cardName = "Card base1-1",
-        cardImageLarge = "base1-1-large",
-        deckId = null,
-        packId = null,
-      ),
+  fun showsTheCollectionAndFollowsIt() = runTest {
+    collectionRepository.counts.value = mapOf(card.key to 3)
+    collectionRepository.expansionCounts.value = mapOf(
+      key to CollectedCount(cards = 1, copies = 3),
+      expansionKey("base2") to CollectedCount(cards = 9, copies = 9),
     )
+
+    presenter().test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.collected).isEqualTo(mapOf(card.key to 3))
+      assertThat(state.collectedCards).isEqualTo(1)
+
+      val other = testPokemonCard("base1-5")
+      collectionRepository.counts.value = mapOf(card.key to 3, other.key to 1)
+      collectionRepository.expansionCounts.value = mapOf(key to CollectedCount(cards = 2, copies = 4))
+
+      val changed = awaitSettledItem(this@runTest)
+      assertThat(changed.collected).isEqualTo(mapOf(card.key to 3, other.key to 1))
+      assertThat(changed.collectedCards).isEqualTo(2)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  // endregion
+
+  // region The filter
+
+  @Test
+  fun listsTheExpansionWithoutASearch() = testState {
+    assertThat(cardRepository.pagedListings).containsExactly(everyCard)
   }
 
   @Test
-  fun changingTheGridStyleSavesAndShowsIt() = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
-
+  fun aFilterSearchesTheExpansionOnlyOnceTheSheetCloses() = runTest {
     presenter().test {
-      awaitSettledItem(this@runTest).loaded()
-        .eventSink(ExpansionDetailUiEvent.ChangeGridStyle(CardGridStyle.Large))
+      filter(FilterUiEvent.Open)
+      filter(selectCommon)
+      assertThat(cardRepository.pagedListings).containsExactly(everyCard)
 
-      assertThat(awaitSettledItem(this@runTest).loaded().cardGridStyle).isEqualTo(CardGridStyle.Large)
+      filter(FilterUiEvent.Close)
+
+      assertThat(cardRepository.pagedListings).containsExactly(everyCard, search(common))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun openingAndClosingTheSheetKeepsTheCards() = runTest {
+    presenter().test {
+      val before = filter(FilterUiEvent.Open)
+      val after = filter(FilterUiEvent.Close)
+
+      assertThat(after.cards).isSameInstanceAs(before.cards)
+      assertThat(cardRepository.pagedListings).containsExactly(everyCard)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun clearingTheFilterListsTheExpansionAgain() = runTest {
+    presenter().test {
+      filter(selectCommon)
+      filter(FilterUiEvent.Clear)
+
+      assertThat(cardRepository.pagedListings).containsExactly(everyCard, search(common), everyCard)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun theFilterDoesNotOfferTheExpansion() = testState { state ->
+    val fields = state.filterUiState().groups.flatMap { it.fields }.map { it.id }
+
+    assertThat(fields).doesNotContain(PokemonFieldIds.EXPANSION)
+    assertThat(PokemonFieldIds.RARITY in fields).isEqualTo(true)
+    assertThat(state.filterUiState().isOpen).isFalse()
+  }
+
+  @Test
+  fun aFilterSearchesInTheLanguageOfTheExpansion() = runTest {
+    val japanese = expansionKey("sv3_ja", language = "ja")
+
+    presenter(japanese).test {
+      filter(selectCommon)
+
+      val search = cardRepository.pagedListings.last() as CardListing.Search
+      assertThat(search.language).isEqualTo("ja")
+      assertThat(search.query.clauses)
+        .containsExactly(Clause.AnyOf(PokemonFieldIds.EXPANSION, listOf("sv3_ja")), common)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aGameWithoutASearchHasNoFilter() = runTest {
+    val lorcana = ExpansionKey.of(Game.Lorcana, "en", "1")
+
+    presenter(lorcana).test {
+      assertThat(awaitSettledItem(this@runTest).filterUiState).isNull()
+      assertThat(cardRepository.pagedListings).containsExactly(CardListing.OfExpansion(lorcana))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  // endregion
+
+  // region Events
+
+  @Test
+  fun navigateBackPops() = runTest {
+    presenter().test {
+      awaitSettledItem(this@runTest).eventSink(ExpansionDetailUiEvent.NavigateBack)
+
+      navigator.awaitPop()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aCardOpensInThePagerOfTheExpansion() = runTest {
+    presenter().test {
+      awaitSettledItem(this@runTest).eventSink(ExpansionDetailUiEvent.CardSelected(card))
+
+      assertThat(navigator.awaitNextScreen())
+        .isEqualTo(CardDetailPagerScreen(PagedCards.AsExpansion(CardDetailScreen(card), key)))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aFilteredCardOpensInThePagerOfTheSearch() = runTest {
+    presenter().test {
+      filter(selectCommon).eventSink(ExpansionDetailUiEvent.CardSelected(card))
+
+      val search = search(common)
+      assertThat(navigator.awaitNextScreen()).isEqualTo(
+        CardDetailPagerScreen(PagedCards.AsSearch(CardDetailScreen(card), Game.Pokemon, "en", search.query)),
+      )
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun changingTheGridStyleSavesItAndKeepsTheCards() = runTest {
+    presenter().test {
+      val state = awaitSettledItem(this@runTest)
+      state.eventSink(ExpansionDetailUiEvent.ChangeGridStyle(CardGridStyle.Large))
+
+      val changed = awaitSettledItem(this@runTest)
+      assertThat(changed.cardGridStyle).isEqualTo(CardGridStyle.Large)
+      assertThat(changed.cards).isSameInstanceAs(state.cards)
       assertThat(settings.expansionCardGridStyle).isEqualTo(CardGridStyle.Large)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  // The variant and the amount are dropped on the way to the repository
-  @Test
-  fun currentBehaviour_incrementingTheCollectionAddsNothing() = testEvent(
-    ExpansionDetailUiEvent.IncrememntCollectionCount(alakazam, Card.Variant.Holofoil),
-  ) {
-    assertThat(collectionRepository.increments).containsExactly(Increment("base1-1"))
-  }
+  // endregion
 
-  @Test
-  fun currentBehaviour_decrementingTheCollectionRemovesNothing() = testEvent(
-    ExpansionDetailUiEvent.DecrememntCollectionCount(alakazam, Card.Variant.Holofoil),
-  ) {
-    assertThat(collectionRepository.increments).containsExactly(Increment("base1-1"))
-  }
+  private fun search(vararg clauses: Clause) = CardListing.Search(
+    game = Game.Pokemon,
+    language = "en",
+    query = CardQuery(clauses = listOf(inExpansion) + clauses, sort = Sort.Number),
+  )
 
-  private fun testLoaded(
-    cards: List<Card>,
-    assertions: (ExpansionDetailUiState.Loaded) -> Unit,
-  ) = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
-    expansionCardRepository.cards.value = Result.success(cards)
-
+  private fun testState(assertions: (ExpansionDetailUiState) -> Unit) = runTest {
     presenter().test {
-      assertions(awaitSettledItem(this@runTest).loaded())
+      assertions(awaitSettledItem(this@runTest))
       cancelAndIgnoreRemainingEvents()
     }
   }
 
-  private fun testEvent(
-    event: ExpansionDetailUiEvent,
-    assertions: suspend () -> Unit,
-  ) = runTest {
-    expansionsRepository.expansion.value = Result.success(expansion)
+  private var latest: ExpansionDetailUiState? = null
 
-    presenter().test {
-      awaitSettledItem(this@runTest).loaded().eventSink(event)
-      advanceUntilIdle()
-      assertions()
-      cancelAndIgnoreRemainingEvents()
-    }
+  /** Sends [event] to the newest state, and returns the one after it. */
+  private suspend fun CircuitReceiveTurbine<ExpansionDetailUiState>.filter(
+    event: FilterUiEvent,
+  ): ExpansionDetailUiState {
+    val state = latest ?: awaitItem()
+    state.filterUiState().eventSink(event)
+    return awaitItem().also { latest = it }
   }
 
-  private fun ExpansionDetailUiState.loaded() = this as ExpansionDetailUiState.Loaded
+  private fun ExpansionDetailUiState.filterUiState(): FilterUiState {
+    assertThat(filterUiState).isNotNull()
+    return checkNotNull(filterUiState)
+  }
 }
-
-private fun expansionKey(id: String) = ExpansionKey.of(Game.Pokemon, "en", id)

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * The expansions of every game, from the catalog database, fetched when they are not in it. Design 0001, section 8.
- * Nothing uses it until the switch-over (#440).
  *
  * What is stored is emitted at once. In [CatalogMode.Backend] it is fetched again behind that when it is stale; in
  * [CatalogMode.Direct] never, so a screen offers [refreshExpansions].

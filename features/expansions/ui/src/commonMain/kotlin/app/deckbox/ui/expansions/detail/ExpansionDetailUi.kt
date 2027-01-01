@@ -1,28 +1,19 @@
 package app.deckbox.ui.expansions.detail
 
 import DeckBoxAppBar
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -34,48 +25,66 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState as PagingLoadState
 import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.EditSquare
 import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.CardCornerRadius
+import app.deckbox.common.compose.widgets.CardGrid
+import app.deckbox.common.compose.widgets.CardTile
 import app.deckbox.common.compose.widgets.CollectionBar
 import app.deckbox.common.compose.widgets.ContentLoadingSize
+import app.deckbox.common.compose.widgets.DefaultEmptyView
+import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
+import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
 import app.deckbox.common.compose.widgets.PokeballLoadingIndicator
-import app.deckbox.common.compose.widgets.PokemonCard
-import app.deckbox.common.compose.widgets.PokemonCardGrid
+import app.deckbox.common.compose.widgets.isFirstPageLoading
+import app.deckbox.common.compose.widgets.printedText
+import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Card
 import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.expansions.screen.ExpansionDetailScreen
-import app.deckbox.features.cards.api.screen.key
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
-import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
-import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
-import app.deckbox.ui.expansions.detail.composables.ExpansionDetailFilter
+import app.deckbox.games.api.ui.GameScope
+import app.deckbox.ui.expansions.ErrorView
+import app.deckbox.ui.expansions.ExpansionName
+import app.deckbox.ui.expansions.progressText
+import app.deckbox.ui.expansions.progressTotal
+import app.deckbox.ui.filter.sheet.FilterSheet
+import app.deckbox.ui.filter.sheet.FilterUiEvent
+import app.deckbox.ui.filter.sheet.FixedFilterChip
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.expansions.ui.generated.resources.Res
-import deckbox.features.expansions.ui.generated.resources.collection_count_of_total
+import deckbox.features.expansions.ui.generated.resources.collection_edit
+import deckbox.features.expansions.ui.generated.resources.collection_edit_done
 import deckbox.features.expansions.ui.generated.resources.collection_editing_title
+import deckbox.features.expansions.ui.generated.resources.expansion_cards_error_message
+import deckbox.features.expansions.ui.generated.resources.expansion_error_message
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,193 +94,205 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExpansionDetail(
   state: ExpansionDetailUiState,
   modifier: Modifier = Modifier,
+) = GameScope(state.game) {
+  var isEditing by rememberSaveable { mutableStateOf(false) }
+  PlatformBackHandler(enabled = isEditing) { isEditing = false }
+
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+  val expansion = state.expansion
+
+  Scaffold(
+    topBar = {
+      ExpansionDetailTopBar(
+        state = state,
+        isEditing = isEditing,
+        onEditingChange = { isEditing = it },
+        scrollBehavior = scrollBehavior,
+      )
+    },
+    snackbarHost = { DismissableSnackbarHost(snackbarHostState) },
+    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    contentWindowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.navigationBars),
+  ) { paddingValues ->
+    when (expansion) {
+      LoadState.Loading -> Loading(Modifier.padding(paddingValues))
+      LoadState.Error -> ErrorView(
+        message = stringResource(Res.string.expansion_error_message),
+        onRetry = { state.eventSink(ExpansionDetailUiEvent.Retry) },
+        modifier = Modifier.padding(paddingValues),
+      )
+      is LoadState.Loaded -> ExpansionCards(
+        expansion = expansion.data,
+        state = state,
+        isEditing = isEditing,
+        contentPadding = paddingValues,
+      )
+    }
+  }
+
+  if (state.filterUiState != null && expansion is LoadState.Loaded) {
+    FilterSheet(
+      state = state.filterUiState,
+      snackbarHostState = snackbarHostState,
+      fixedFilter = { FixedFilterChip(printedText(expansion.data.name, expansion.data.language)) },
+    )
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExpansionDetailTopBar(
+  state: ExpansionDetailUiState,
+  isEditing: Boolean,
+  onEditingChange: (Boolean) -> Unit,
+  scrollBehavior: TopAppBarScrollBehavior,
+) {
+  val isLoaded = state.expansion is LoadState.Loaded
+  DeckBoxAppBar(
+    title = {
+      if (isEditing) {
+        Text(stringResource(Res.string.collection_editing_title))
+      } else {
+        state.expansion.dataOrNull?.let { Column { ExpansionName(it, englishMaxLines = 1) } }
+      }
+    },
+    colors = if (isEditing) {
+      TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        scrolledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+      )
+    } else {
+      TopAppBarDefaults.topAppBarColors()
+    },
+    navigationIcon = {
+      if (isEditing) {
+        IconButton(onClick = { onEditingChange(false) }) {
+          Icon(Icons.Rounded.Close, contentDescription = null)
+        }
+      } else {
+        IconButton(onClick = { state.eventSink(ExpansionDetailUiEvent.NavigateBack) }) {
+          Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+        }
+      }
+    },
+    actions = {
+      if (isLoaded) {
+        IconButton(onClick = { onEditingChange(!isEditing) }) {
+          Icon(
+            if (isEditing) Icons.Rounded.EditOff else Icons.Rounded.Edit,
+            contentDescription = stringResource(
+              if (isEditing) Res.string.collection_edit_done else Res.string.collection_edit,
+            ),
+          )
+        }
+        GridStyleDropdownIconButton(
+          selected = state.cardGridStyle,
+          onOptionClick = { style -> state.eventSink(ExpansionDetailUiEvent.ChangeGridStyle(style)) },
+        )
+        if (state.filterUiState != null) {
+          IconButton(onClick = { state.filterUiState.eventSink(FilterUiEvent.Open) }) {
+            FilterIcon(isEmpty = state.filterUiState.applied.selections.isEmpty())
+          }
+        }
+      }
+    },
+    scrollBehavior = scrollBehavior,
+  )
+}
+
+@Composable
+private fun ExpansionCards(
+  expansion: Expansion,
+  state: ExpansionDetailUiState,
+  isEditing: Boolean,
+  contentPadding: PaddingValues,
 ) {
   val coroutineScope = rememberCoroutineScope()
   val overlayHost = LocalOverlayHost.current
 
-  var isFilterVisible by remember { mutableStateOf(false) }
-  var isEditing by remember { mutableStateOf(false) }
+  val cards = rememberRetainedPagingItems(state.cards)
+  val isFirstPageLoading = cards.isFirstPageLoading
+  // Other cards start at the top
+  val gridState = key(state.filterUiState?.applied) { rememberLazyGridState() }
 
-  PlatformBackHandler(enabled = isFilterVisible) {
-    isFilterVisible = false
-  }
-
-  val lazyGridState = rememberLazyGridState()
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-  Scaffold(
-    topBar = {
-      if (state is ExpansionDetailUiState.Loaded) {
-        val title = if (isEditing) {
-          stringResource(Res.string.collection_editing_title)
-        } else {
-          state.expansion.name
+  CardGrid(
+    cards = cards,
+    onClick = { card -> state.eventSink(ExpansionDetailUiEvent.CardSelected(card)) },
+    state = gridState,
+    columns = state.cardGridStyle.columnsForStyles(),
+    contentPadding = contentPadding,
+    headerContent = {
+      // The loading grid would be drawn over it. A grid with only a header would also lose its restored position
+      if (!isFirstPageLoading) {
+        item(key = "DetailHeader", span = { GridItemSpan(maxLineSpan) }) {
+          DetailHeader(expansion, state.collectedCards)
         }
-        DeckBoxAppBar(
-          title = title,
-          colors = if (isEditing) {
-            TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.secondaryContainer,
-              scrolledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            )
-          } else {
-            TopAppBarDefaults.topAppBarColors()
-          },
-          navigationIcon = {
-            if (isEditing) {
-              IconButton(
-                onClick = { isEditing = false },
-              ) {
-                Icon(
-                  Icons.Rounded.Close,
-                  contentDescription = null,
-                )
-              }
-            } else {
-              IconButton(
-                onClick = { state.eventSink(ExpansionDetailUiEvent.NavigateBack) },
-              ) {
-                Icon(
-                  Icons.AutoMirrored.Rounded.ArrowBack,
-                  contentDescription = null,
-                )
-              }
-            }
-          },
-          actions = {
-            IconButton(
-              onClick = { isEditing = !isEditing },
-            ) {
-              Icon(
-                if (isEditing) Icons.Rounded.EditOff else Icons.Rounded.Edit,
-                contentDescription = null,
-              )
-            }
-            IconButton(
-              onClick = { isFilterVisible = true },
-            ) {
-              FilterIcon(
-                isEmpty = state.filterState.filter.isEmpty,
-              )
-            }
-          },
-          scrollBehavior = scrollBehavior,
-        )
       }
     },
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-    contentWindowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.navigationBars),
-  ) { paddingValues ->
-    when (state) {
-      ExpansionDetailUiState.Loading -> Loading(Modifier.padding(paddingValues))
-      is ExpansionDetailUiState.Loaded -> PokemonCardGrid(
-        state = lazyGridState,
-        cards = state.cards,
-        columns = state.cardGridStyle.columnsForStyles(),
-        onClick = { card ->
-          state.eventSink(CardSelected(card))
-        },
-        contentPadding = paddingValues,
-        headerContent = {
-          if (state.cards is LoadState.Loaded) {
-            item(
-              key = "DetailHeader",
-              span = { GridItemSpan(maxLineSpan) },
-            ) {
-              DetailHeader(state)
-            }
+    emptyContent = {
+      if (cards.loadState.refresh is PagingLoadState.Error) {
+        ErrorView(stringResource(Res.string.expansion_cards_error_message), onRetry = cards::retry)
+      } else {
+        DefaultEmptyView()
+      }
+    },
+    itemContent = { card ->
+      EditableCardTile(
+        card = card,
+        collected = state.collected[card.key],
+        isEditing = isEditing,
+        onOpen = { state.eventSink(ExpansionDetailUiEvent.CardSelected(card)) },
+        onEdit = {
+          coroutineScope.launch {
+            overlayHost.showBottomSheetScreen(CardCollectionEditorScreen(card.key), skipHalfExpanded = true)
           }
         },
-        itemContent = { card ->
-          PokemonCardItem(
-            card = card,
-            collected = state.collection[card.id],
-            isEditing = isEditing,
-            onClick = {
-              state.eventSink(CardSelected(card))
-            },
-            onLongClick = {
-              coroutineScope.launch {
-                overlayHost.showBottomSheetScreen(CardCollectionEditorScreen(card.key), skipHalfExpanded = true)
-              }
-            },
-          )
-        },
-        modifier = Modifier.padding(horizontal = 16.dp),
       )
-    }
-  }
-
-  val filterLazyListState = rememberLazyListState()
-  if (state is ExpansionDetailUiState.Loaded) {
-    AnimatedVisibility(
-      visible = isFilterVisible,
-      enter = expandVertically(
-        expandFrom = Alignment.Top,
-      ) + fadeIn(),
-      exit = shrinkVertically(
-        shrinkTowards = Alignment.Top,
-      ) + fadeOut(),
-    ) {
-      ExpansionDetailFilter(
-        state = state.filterState,
-        lazyListState = filterLazyListState,
-        cardGridStyle = state.cardGridStyle,
-        onClose = { isFilterVisible = false },
-        onChangeGridStyle = { state.eventSink(ChangeGridStyle(it)) },
-      )
-    }
-  }
+    },
+    modifier = Modifier.padding(horizontal = 16.dp),
+  )
 }
 
 @Composable
 private fun DetailHeader(
-  state: ExpansionDetailUiState.Loaded,
+  expansion: Expansion,
+  collectedCards: Int,
   modifier: Modifier = Modifier,
 ) {
-  Column(modifier) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth(),
-      horizontalArrangement = Arrangement.End,
-    ) {
-      Text(
-        text = stringResource(
-          Res.string.collection_count_of_total,
-          state.collection.total,
-          state.expansion.printedTotal,
-        ),
-        style = MaterialTheme.typography.labelMedium.copy(
-          textAlign = TextAlign.Start,
-        ),
+  Column(modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+    Text(
+      text = expansion.progressText(collectedCards),
+      style = MaterialTheme.typography.labelMedium,
+      modifier = Modifier.align(Alignment.End),
+    )
+    expansion.progressTotal?.let { total ->
+      CollectionBar(
+        count = collectedCards,
+        total = total,
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
       )
     }
-    CollectionBar(
-      count = state.collection.total,
-      total = state.expansion.printedTotal,
-      backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-    )
-    Spacer(Modifier.height(8.dp))
   }
 }
 
+/** A tap opens the card and a long press its collection editor. While editing it is the other way around. */
 @Composable
-private fun PokemonCardItem(
+private fun EditableCardTile(
   card: Card,
-  collected: Int,
+  collected: Int?,
   isEditing: Boolean,
-  onClick: () -> Unit,
-  onLongClick: () -> Unit,
+  onOpen: () -> Unit,
+  onEdit: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Box(
-    modifier = modifier.clip(RoundedCornerShape(CardCornerRadius)),
-  ) {
+  Box(modifier.clip(RoundedCornerShape(CardCornerRadius))) {
     val overlayColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .5f)
-    PokemonCard(
+    CardTile(
       card = card,
-      onClick = if (isEditing) onLongClick else onClick,
-      onLongClick = if (isEditing) onClick else onLongClick,
-      collected = collected.takeIf { it > 0 }, // Null if 0 for best UI
+      onClick = if (isEditing) onEdit else onOpen,
+      onLongClick = if (isEditing) onOpen else onEdit,
+      collected = collected,
       modifier = Modifier.drawWithContent {
         drawContent()
         if (isEditing) {
@@ -302,9 +323,7 @@ private fun PokemonCardItem(
 }
 
 @Composable
-private fun Loading(
-  modifier: Modifier = Modifier,
-) {
+private fun Loading(modifier: Modifier = Modifier) {
   Box(
     modifier = modifier.fillMaxSize(),
     contentAlignment = Alignment.Center,
