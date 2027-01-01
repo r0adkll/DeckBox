@@ -1,34 +1,23 @@
 <resources>
-  <string name="refresh_prices_content_description">Refresh Prices</string>
   <string name="in_collection">in Collection</string>
-  <string name="tcg_player_normal">Normal</string>
-  <string name="tcg_player_holofoil">Holo</string>
-  <string name="tcg_player_reverse_holofoil">Reverse Holo</string>
-  <string name="tcg_player_first_edition_holofoil">1st Edition Holo</string>
-  <string name="tcg_player_first_edition_normal">1st Edition</string>
-  <string name="price_market">Market</string>
-  <string name="price_low">Low</string>
-  <string name="price_mid">Mid</string>
-  <string name="price_high">High</string>
-  <string name="price_trend">Price trend</string>
-  <string name="one_day_avg">1 day avg</string>
-  <string name="seven_day_avg">7 day avg</string>
-  <string name="thirty_day_avg">30 day avg</string>
-  <string name="action_buy">Buy</string>
   <plurals name="card_count_in_deck">
     <item quantity="one">%1$d Copy</item>
     <item quantity="other">%1$d Copies</item>
   </plurals>
-  <string name="similar_cards_label">Similar cards</string>
-  <string name="evolves_from_label">Evolves from</string>
-  <string name="evolves_to_label">Evolves to</string>
-  <string name="similar_cards_error_label">Uh-oh! Unable to load a list of similar cards</string>
-  <string name="similar_cards_empty_label">No similar cards found</string>
-  <string name="evolves_from_error_label">Uh-oh! Unable to load evolves from cards</string>
-  <string name="evolves_from_empty_label">No cards found that this one evolves from</string>
-  <string name="evolves_to_error_label">Uh-oh! Unable to load cards that this evolves to</string>
-  <string name="evolves_to_empty_label">No cards found that this one evolves to</string>
+  <string name="card_error_label">Uh-oh! Unable to load this card</string>
+  <string name="info_expansion">Expansion</string>
+  <string name="info_number">Number</string>
+  <string name="info_artist">Artist</string>
+  <string name="info_rarity">Rarity</string>
+  <string name="card_text_switch">Card text</string>
+  <string name="card_text_printed">Printed</string>
+  <string name="card_text_english">English</string>
+  <string name="card_text_no_translation">This card has no English translation from Scrydex.</string>
+  <string name="related_cards_error_label">Uh-oh! Unable to load these cards</string>
+  <string name="related_cards_empty_label">No cards found</string>
   <string name="card_detail_added_to_deck">Added to "%1$s"</string>
+  <string name="card_detail_added_to_deck_no_name">Added to deck</string>
   <string name="card_detail_added_to_booster_pack">Added to "%1$s"</string>
   <string name="card_detail_added_to_booster_pack_no_name">Added to booster pack</string>
+  <string name="favorites_title">Favorites</string>
 </resources>

@@ -2,12 +2,7 @@
   <string name="action_export_text">Text</string>
   <string name="action_export_image">Image</string>
   <string name="export_deck_menu_header">Export…</string>
-  <string name="standard_legality">Standard</string>
-  <string name="expanded_legality">Expanded</string>
-  <string name="unlimited_legality">Unlimited</string>
   <string name="deck_default_no_name">A deck has no name</string>
-  <string name="deck_action_duplicate_button">Duplicate</string>
   <string name="deck_action_duplicate_button_content_description">Duplicate deck</string>
-  <string name="deck_action_delete_button">Delete</string>
   <string name="deck_action_delete_button_content_description">Delete deck</string>
 </resources>

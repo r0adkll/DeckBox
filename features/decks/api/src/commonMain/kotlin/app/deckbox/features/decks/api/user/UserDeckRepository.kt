@@ -12,7 +12,7 @@ import app.deckbox.games.api.Validation
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The user's decks of every game. Design 0001, sections 5.2 and 5.3. Nothing uses it until the switch-over (#440).
+ * The user's decks of every game. Design 0001, sections 5.2 and 5.3.
  *
  * It reads the snapshots in the user database, so a deck opens without the catalog. Only [refreshPrices] makes a
  * request.
@@ -37,15 +37,15 @@ interface UserDeckRepository {
 
   /**
    * The deck checked once for each of [formats], whatever its own is, or null if there is no such deck. A null format
-   * checks construction only. For the format tag of a deck (design 0006, section 3, "Deck tags").
+   * checks construction only. [observeFormatTag] turns them into the deck's format tag.
    *
    * Results are kept in memory until the deck or one of its cards changes.
    */
   fun observeValidations(deckId: String, formats: Set<String?>): Flow<Map<String?, Validation>?>
 
   /**
-   * What the cards of every board are worth at the stored prices. A card that the catalog does not have counts as not
-   * loaded.
+   * What the cards of every board are worth at the stored prices. A card that is not stored counts as not loaded, or as
+   * missing once the catalog reported that.
    */
   fun observeValue(deckId: String): Flow<Valuation>
 
@@ -55,7 +55,7 @@ interface UserDeckRepository {
    * A builder reads it when it opens, and calls [refreshPrices] by itself only for [PriceRefresh.Automatic].
    *
    * A card that was reported missing is not asked for again until the app restarts or a later response has it. Until
-   * then [observeValue] can count cards as not loaded while this is [PriceRefresh.None].
+   * then [observeValue] counts it as missing, unless it has stored prices.
    */
   fun observePriceRefresh(deckId: String): Flow<PriceRefresh>
 

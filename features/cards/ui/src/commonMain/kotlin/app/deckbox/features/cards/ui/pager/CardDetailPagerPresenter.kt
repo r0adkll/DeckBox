@@ -1,155 +1,156 @@
 package app.deckbox.features.cards.ui.pager
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Stacked
 import app.deckbox.core.di.UiScope
+import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
-import app.deckbox.core.model.Expansion
-import app.deckbox.core.model.key
-import app.deckbox.core.util.sortCards
-import app.deckbox.expansions.ExpansionsRepository
-import app.deckbox.features.cards.api.CardRepository
-import app.deckbox.features.cards.api.ExpansionCardRepository
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.user.FavoriteRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.games.api.GameDefinitions
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.collectAsRetainedState
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 
+/** How many pages before the last one the next cards of a listing are fetched. */
+private const val PREFETCH_DISTANCE = 3
+
+/**
+ * The cards of an expansion or a search are those already stored, and more are fetched only as the user gets to the
+ * end of them. So opening the pager from a list costs nothing in direct mode. The user's own cards make no request.
+ */
 @CircuitInject(CardDetailPagerScreen::class, UiScope::class)
 @Inject
 class CardDetailPagerPresenter(
   private val navigator: Navigator,
   private val screen: CardDetailPagerScreen,
-  private val cardRepository: CardRepository,
-  private val expansionRepository: ExpansionsRepository,
-  private val expansionCardRepository: ExpansionCardRepository,
+  private val catalogCardRepository: CatalogCardRepository,
+  private val favoriteRepository: FavoriteRepository,
+  private val deckRepository: UserDeckRepository,
+  private val boosterPackRepository: UserBoosterPackRepository,
+  private val gameDefinitions: GameDefinitions,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
 ) : Presenter<CardDetailPagerUiState> {
+
+  private val initialCard = screen.pagedCards.initialCard
 
   @Composable
   override fun present(): CardDetailPagerUiState {
-    val detailPage = cardDetailPageForScreen(screen.pagedCards)
+    val pages by rememberRetained { observePages() }.collectAsRetainedState(null)
+    var shownPage by rememberRetained { mutableStateOf<Int?>(null) }
+
+    FetchNextCards(pages, shownPage)
 
     return CardDetailPagerUiState(
       navigator = navigator,
-      detailPage = detailPage,
+      detailPage = CardDetailPage(
+        initialScreen = initialCard,
+        screens = pages?.screens ?: listOf(initialCard),
+      ),
     ) { event ->
       when (event) {
         CardDetailPagerUiEvent.NavigateBack -> navigator.pop()
+        is CardDetailPagerUiEvent.PageShown -> shownPage = event.page
       }
     }
   }
 
+  /** A request that fails is made again when the user comes back to the end. */
   @Composable
-  private fun cardDetailPageForScreen(
-    pagedCards: PagedCards,
-  ): CardDetailPage {
-    return when (pagedCards) {
-      is PagedCards.AsList -> detailPageFromList(pagedCards)
-      is PagedCards.AsDeck -> detailPageFromDeck(pagedCards)
-      is PagedCards.AsBoosterPack -> detailPageFromBoosterPack(pagedCards)
-      is PagedCards.AsExpansion -> detailPageFromExpansion(pagedCards)
-    }
-  }
-
-  @Composable
-  private fun detailPageFromList(asList: PagedCards.AsList): CardDetailPage {
-    return CardDetailPage(
-      initialScreen = asList.initialCard,
-      screens = asList.cards,
-    )
-  }
-
-  @Composable
-  private fun detailPageFromExpansion(asExpansion: PagedCards.AsExpansion): CardDetailPage {
-    val cardScreens by remember {
-      flow {
-        val cards = if (asExpansion.expansionKey == Expansion.Favorites.key) {
-          cardRepository.observeCardsForFavorites()
-            .firstOrNull()
-            ?.map { CardDetailScreen(it) }
-            ?: listOf(asExpansion.initialCard)
-        } else {
-          val expansion = expansionRepository.getExpansion(asExpansion.expansionKey.id)
-          expansionCardRepository.getCards(expansion)
-            .sortedBy { it.number.toIntOrNull() ?: 1 }
-            .map { CardDetailScreen(it) }
+  private fun FetchNextCards(pages: Pages?, shownPage: Int?) {
+    val listing = screen.pagedCards.listing ?: return
+    val isNearEnd = pages != null && shownPage != null && shownPage >= pages.screens.size - PREFETCH_DISTANCE
+    val isBlocked = catalogStatusPresenter.present().blocked != null
+    LaunchedEffect(isNearEnd, isBlocked, pages?.lastCard) {
+      if (isNearEnd && !isBlocked) {
+        catalogCardRepository.fetchNextPage(listing, after = pages.lastCard).onFailure { e ->
+          bark(LogPriority.WARN, throwable = e) { "Could not fetch more cards for the pager" }
         }
-        emit(cards)
-      }.catch { e ->
-        // Keep showing the initial card
-        bark(throwable = e) { "Error loading the cards of the pager" }
       }
-    }.collectAsState(listOf(asExpansion.initialCard))
-
-    return CardDetailPage(
-      initialScreen = asExpansion.initialCard,
-      screens = cardScreens,
-    ).apply {
-      bark { "CardDetailPage(initial=${asExpansion.initialCard.key.value}, index=${this.initialIndex})" }
     }
   }
 
-  @Composable
-  private fun detailPageFromDeck(asDeck: PagedCards.AsDeck): CardDetailPage {
-    val cardScreens by remember {
-      flow {
-        val cards = cardRepository.observeCardsForDeck(asDeck.deckId)
-          .firstOrNull()
-          ?.sortCards()
-          ?.map {
-            CardDetailScreen(
-              card = it.card,
-              deckId = asDeck.deckId,
-            )
-          }
-          ?: listOf(asDeck.initialCard)
+  /** What the user owns is read once: a card that is removed from its own page should not take the page away. */
+  private fun observePages(): Flow<Pages> = when (val source = screen.pagedCards) {
+    is PagedCards.AsExpansion, is PagedCards.AsSearch ->
+      catalogCardRepository.observeListedCards(checkNotNull(source.listing)).map { it.orEmpty() }
+    is PagedCards.AsFavorites -> favoriteRepository.observeFavorites(source.game).take(1)
+    is PagedCards.AsDeck -> deckRepository.observeContents(source.deckId).take(1)
+      // The only board that the builder draws
+      .map { it?.cards?.get(MAIN_BOARD).orEmpty().inBuilderOrder() }
+    is PagedCards.AsBoosterPack -> boosterPackRepository.observeCards(source.packId).take(1)
+      .map { it.inBuilderOrder() }
+  }
+    .toPages()
+    .catch { e ->
+      // Keep showing the initial card
+      bark(throwable = e) { "Error loading the cards of the pager" }
+    }
 
-        emit(cards)
-      }.catch { e ->
-        // Keep showing the initial card
-        bark(throwable = e) { "Error loading the cards of the pager" }
-      }
-    }.collectAsState(listOf(asDeck.initialCard))
-
-    return CardDetailPage(
-      initialScreen = asDeck.initialCard,
-      screens = cardScreens,
-    )
+  /**
+   * The initial card comes first if the cards lack it, and then stays there, so that its page does not move when a
+   * later part of a listing turns out to have it. While there are no cards it is the only page, and can still move.
+   */
+  private fun Flow<List<Card>>.toPages(): Flow<Pages> = flow {
+    var isInitialCardAdded = false
+    collect { cards ->
+      val screens = cards.map { CardDetailScreen(it, initialCard.deckId, initialCard.packId) }.distinctBy { it.key }
+      if (screens.isNotEmpty() && screens.none { it.key == initialCard.key }) isInitialCardAdded = true
+      emit(
+        Pages(
+          screens = if (isInitialCardAdded || screens.isEmpty()) {
+            listOf(initialCard) + screens.filter { it.key != initialCard.key }
+          } else {
+            screens
+          },
+          lastCard = cards.lastOrNull()?.key,
+        ),
+      )
+    }
   }
 
-  @Composable
-  private fun detailPageFromBoosterPack(asBoosterPack: PagedCards.AsBoosterPack): CardDetailPage {
-    val cardScreens by remember {
-      flow {
-        val cards = cardRepository.observeCardsForBoosterPack(asBoosterPack.packId)
-          .firstOrNull()
-          ?.sortCards()
-          ?.map {
-            CardDetailScreen(
-              card = it.card,
-              packId = asBoosterPack.packId,
-            )
-          }
-          ?: listOf(asBoosterPack.initialCard)
-
-        emit(cards)
-      }.catch { e ->
-        // Keep showing the initial card
-        bark(throwable = e) { "Error loading the cards of the pager" }
-      }
-    }.collectAsState(listOf(asBoosterPack.initialCard))
-
-    return CardDetailPage(
-      initialScreen = asBoosterPack.initialCard,
-      screens = cardScreens,
-    )
+  /** The order of the sections in the builder, if this build has the game. */
+  private fun List<Stacked<Card>>.inBuilderOrder(): List<Card> {
+    val definition = firstOrNull()?.let { gameDefinitions[it.card.game] }
+    val board = definition?.boards?.find { it.id == MAIN_BOARD }
+    val stacks = if (definition != null && board != null) {
+      definition.sections(board, this).flatMap { section -> section.items.flatMap { it.cards } }
+    } else {
+      this
+    }
+    return stacks.map { it.card }
   }
+
+  /** @property lastCard the last card of the source, wherever its page is */
+  private data class Pages(val screens: List<CardDetailScreen>, val lastCard: CardKey?)
 }
+
+/** What the cards are fetched from, or null for the user's own. */
+private val PagedCards.listing: CardListing?
+  get() = when (this) {
+    is PagedCards.AsExpansion -> CardListing.OfExpansion(expansionKey)
+    is PagedCards.AsSearch -> CardListing.Search(game, language, query)
+    is PagedCards.AsBoosterPack, is PagedCards.AsDeck, is PagedCards.AsFavorites -> null
+  }

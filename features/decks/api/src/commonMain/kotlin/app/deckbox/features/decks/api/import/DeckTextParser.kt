@@ -1,37 +1,56 @@
 package app.deckbox.features.decks.api.import
 
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
-import app.deckbox.core.model.Card
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.games.Game
 
+/**
+ * Reads deck text. Use one instance for as long as the user edits a text: it remembers which cards were not found, so
+ * that they are not asked for again at each change.
+ *
+ * Expansions and cards that are stored cost no request. For the others there is one request for the list of expansions
+ * and one for every 100 cards of a language, and never one for each card.
+ *
+ * When a request fails, the lines that needed it keep [CardSpec.Validation.None] and the result says so with
+ * [DeckSpec.isLookUpFailed]. They are not marked as not found, because nothing is known about their cards.
+ */
 interface DeckTextParser {
 
   /**
-   * Parse a string formatted deck list and return the list of stacked cards, or error
-   * if unable to parse
+   * Finds the cards of a deck list of [game], while the user edits it.
+   *
+   * In [CatalogMode.Backend] this makes the requests it needs, so do not call it at every key press. In
+   * [CatalogMode.Direct], where they spend the user's credits, it makes none: a line that needs one keeps
+   * [CardSpec.Validation.None], and [DeckSpec.canLookUp] says whether [lookUp] can find it.
    */
-  suspend fun parse(text: String): DeckSpec
+  suspend fun parse(game: Game, text: String): DeckSpec
 
-  sealed class Errors(message: String? = null, cause: Throwable? = null) : Exception(message, cause) {
-    data class MissingExpansions(val setCodes: List<String>) : Errors("Missing [$setCodes] expansions")
-    data class MissingCards(val cardIds: List<String>) : Errors("Missing [$cardIds] cards")
-    data object CardMappingError : Errors()
-  }
+  /** As [parse], with the requests it needs in both modes. Call it only when the user asked for the import. */
+  suspend fun lookUp(game: Game, text: String): DeckSpec
 }
 
 /**
  * The resulting parsed (or otherwise) spec for an entire deck list text block.
  * @param originalText the original text that was parsed
  * @param content the parsed result, or failure states if unable to be parsed.
+ * @param canLookUp whether [DeckTextParser.lookUp] may find every card that is missing. Only in [CatalogMode.Direct],
+ * and not if a card is known not to exist, because then the requests would be spent on a text that cannot be imported.
+ * @param isLookUpFailed whether a request for the text was made and failed, so that [DeckTextParser.lookUp] may find more
  */
 data class DeckSpec(
   val originalText: String = "",
   val content: Content = Content.Empty,
+  val canLookUp: Boolean = false,
+  val isLookUpFailed: Boolean = false,
 ) {
 
+  /** Whether the text has cards and every one of them was looked up and found. */
   val canImport: Boolean
     get() {
       if (content !is Content.Parsed) return false
-      return content.cards.none { it.validation is CardSpec.Validation.Failure }
+      val lines = content.cards.filter { it.result is CardSpec.ParseResult.Success }
+      return lines.isNotEmpty() && lines.all { it.validation is CardSpec.Validation.Success }
     }
 
   val cards: List<Stacked<Card>>
@@ -73,19 +92,17 @@ data class CardSpec(
       val name: String?,
       val setCode: String,
       val setNumber: String,
-    ) : ParseResult {
-
-      val key: String
-        get() = "$setCode-$setNumber"
-    }
+    ) : ParseResult
 
     sealed interface Error : ParseResult {
+      /** The line does not start with the number of copies, which is at least 1. Headings are such lines. */
       data object MissingCount : Error
       data object Invalid : Error
     }
   }
 
   sealed interface Validation {
+    /** Not a card, or not looked up yet, which says nothing about whether the card exists. */
     data object None : Validation
 
     data class Success(

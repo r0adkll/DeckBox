@@ -8,6 +8,7 @@
   <string name="prices_loading">Loading prices…</string>
   <string name="prices_not_loaded">Prices not loaded.</string>
   <string name="prices_unavailable">Prices could not be loaded.</string>
+  <string name="prices_card_missing">This card was not found on Scrydex.</string>
   <string name="prices_check_connection">Check your connection and try again.</string>
   <string name="column_condition">Condition</string>
   <string name="column_market">Market</string>
@@ -62,6 +63,10 @@
   <plurals name="value_not_loaded">
     <item quantity="one">Prices not loaded for %1$d card.</item>
     <item quantity="other">Prices not loaded for %1$d cards.</item>
+  </plurals>
+  <plurals name="value_missing">
+    <item quantity="one">%1$d of %2$d cards was not found on Scrydex.</item>
+    <item quantity="other">%1$d of %2$d cards were not found on Scrydex.</item>
   </plurals>
   <plurals name="value_stale">
     <item quantity="one">%1$d price older than 2 days · oldest %2$s</item>

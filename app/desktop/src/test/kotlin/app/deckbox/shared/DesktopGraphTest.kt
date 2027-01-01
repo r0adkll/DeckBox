@@ -15,6 +15,7 @@ import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -55,7 +56,6 @@ import kotlinx.coroutines.test.runTest
 class DesktopGraphTest {
 
   private val directory = Files.createTempDirectory("deckbox-graph-test").toFile()
-  private val databaseFile = File(directory, "deckbox.db")
 
   @AfterTest
   fun tearDown() {
@@ -82,6 +82,7 @@ class DesktopGraphTest {
     CardCollectionEditorScreen(cardKey),
     cardDetailScreen,
     CardDetailPagerScreen(CardDetailPagerScreen.PagedCards.AsDeck(cardDetailScreen, deckId = "deck-id")),
+    FavoritesScreen(Game.Pokemon),
     SettingsScreen(),
   )
 
@@ -97,7 +98,7 @@ class DesktopGraphTest {
 
   @Test
   fun everyRoutedScreenResolvesAPresenterAndAUi() {
-    val circuit = createDesktopCircuit(databaseFile)
+    val circuit = createDesktopCircuit(directory)
 
     val missing = routedScreens.flatMap { screen ->
       listOfNotNull(
@@ -111,12 +112,12 @@ class DesktopGraphTest {
 
   @Test
   fun theRootContentResolves() {
-    assertThat(createDesktopWindow(databaseFile).deckBoxContent).isNotNull()
+    assertThat(createDesktopWindow(directory).deckBoxContent).isNotNull()
   }
 
   @Test
   fun unroutedScreensResolveNothing() {
-    val circuit = createDesktopCircuit(databaseFile)
+    val circuit = createDesktopCircuit(directory)
 
     val resolved = unroutedScreens.filter { screen ->
       circuit.presenter(screen, Navigator.NoOp) != null || circuit.ui(screen) != null
@@ -138,17 +139,18 @@ class DesktopGraphTest {
   }
 
   @Test
-  fun theGraphOpensTheDatabaseItIsGiven() {
-    val circuit = createDesktopCircuit(databaseFile)
+  fun theGraphOpensTheUserDatabaseInTheDirectoryItIsGiven() {
+    val circuit = createDesktopCircuit(directory)
 
     routedScreens.forEach { circuit.presenter(it, Navigator.NoOp) }
 
-    assertThat(databaseFile.isFile).isTrue()
+    // `test-session` is the session of `createDesktopWindow`
+    assertThat(File(directory, "user-test-session.db").isFile).isTrue()
   }
 
   @Test
   fun everySupportedGameHasADefinition() {
-    val definitions = createDesktopGameDefinitions(databaseFile)
+    val definitions = createDesktopGameDefinitions(directory)
 
     assertThat(definitions.all).containsExactly(PokemonGameDefinition)
     assertThat(definitions[Game.Pokemon]).isEqualTo(PokemonGameDefinition)
@@ -156,15 +158,15 @@ class DesktopGraphTest {
 
   @Test
   fun everySupportedGameHasAUi() {
-    val gameUis = createDesktopGameUis(databaseFile)
+    val gameUis = createDesktopGameUis(directory)
 
     assertThat(gameUis).isEqualTo(mapOf(Game.Pokemon to PokemonGameUi))
-    assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(databaseFile).all.map { it.game }.toSet())
+    assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(directory).all.map { it.game }.toSet())
   }
 
   @Test
   fun directModeIsAbsentUntilItIsLinked() {
-    val graph = createDesktopGraph(databaseFile)
+    val graph = createDesktopGraph(directory)
 
     assertThat(graph.scrydexCredentialStore).isSameInstanceAs(NoScrydexCredentials)
     assertThat(graph.directModeUsage).isSameInstanceAs(NoDirectModeUsage)
@@ -173,7 +175,7 @@ class DesktopGraphTest {
   /** #496 binds a store that accepts keys. Then the pane is listed, and this test expects it. */
   @Test
   fun theScrydexPaneIsNotListedUntilAKeyCanBeKept() = runTest {
-    val circuit = createDesktopCircuit(databaseFile)
+    val circuit = createDesktopCircuit(directory)
     val presenter = checkNotNull(circuit.presenter(SettingsScreen(), Navigator.NoOp))
 
     presenterTestOf({ presenter.present() as SettingsUiState }) {
@@ -185,7 +187,7 @@ class DesktopGraphTest {
 
   @Test
   fun secretsAreKeptForThisRunOnly() {
-    val graph = createDesktopGraph(databaseFile)
+    val graph = createDesktopGraph(directory)
 
     assertThat(graph.secretStore.kind).isEqualTo(SecretStorageKind.ThisRunOnly)
     assertThat(graph.secretStore).isSameInstanceAs(graph.secretStore)

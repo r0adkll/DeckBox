@@ -51,10 +51,15 @@ interface CatalogCardRepository {
   suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit>
 
   /**
+   * Those of [keys] that the last response about them called missing. A later response with the card takes it out, and
+   * so does a restart of the app. Never makes a request. Design 0004, section 3 ("Cards reported missing").
+   */
+  fun observeMissing(keys: List<CardKey>): Flow<Set<CardKey>>
+
+  /**
    * Whether the prices of [keys] want a refresh, judged when what is stored of them changes. Never makes a request.
    *
-   * A card that the last response about it called missing wants none, until the app restarts or a later response has
-   * the card. So it does not cost a request again and again.
+   * A card in [observeMissing] wants none, so it does not cost a request again and again.
    */
   fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh>
 
@@ -62,7 +67,8 @@ interface CatalogCardRepository {
    * Fetches the prices of those of [keys] that want it, as [observePriceRefresh] says, together, as [refresh] does. If
    * there are none it makes no request. In direct mode call it only when the user asked.
    *
-   * One runs at a time. A second for the same cards waits, and then finds nothing left to fetch.
+   * One runs at a time. A second for the same cards waits, and then finds nothing left to fetch. It is carried out even
+   * if the caller is cancelled, so that asking again does not spend a request twice.
    */
   suspend fun refreshPrices(keys: List<CardKey>): Result<Unit>
 
@@ -79,6 +85,24 @@ interface CatalogCardRepository {
 
   /** What is stored of [listing], or null while nothing is. Never makes a request. */
   fun observeListing(listing: CardListing): Flow<StoredListing?>
+
+  /**
+   * The cards of the stored pages of [listing], in order, or null while nothing of it is stored. Never makes a request:
+   * [fetchNextPage] adds to them, and so does [pageCards].
+   */
+  fun observeListedCards(listing: CardListing): Flow<List<Card>?>
+
+  /**
+   * Fetches the page that follows what [observeListedCards] gives. In direct mode that spends a credit, so call it only
+   * when the user gets there.
+   *
+   * It makes no request if the listing has no more pages, or if [after] is no longer the last card because another page
+   * was stored in the meantime. It is carried out even if the caller is cancelled, so that asking again does not spend
+   * a request twice.
+   *
+   * @param after the last card the caller has of the listing, or null if it has none
+   */
+  suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit>
 
   /** Fetches raw and graded prices for the stored cards of [expansion], with one call. */
   suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit>

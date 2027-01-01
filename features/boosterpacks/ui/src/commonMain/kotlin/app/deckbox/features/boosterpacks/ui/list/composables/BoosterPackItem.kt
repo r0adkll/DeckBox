@@ -48,17 +48,17 @@ import app.deckbox.common.compose.widgets.OutlinedIconButton
 import app.deckbox.common.compose.widgets.SizedIcon
 import app.deckbox.common.compose.widgets.TonalIcon
 import app.deckbox.core.extensions.ifNullOrBlank
-import app.deckbox.core.model.BoosterPack
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import coil3.compose.rememberAsyncImagePainter
 import deckbox.features.boosterpacks.ui.generated.resources.Res
-import deckbox.features.boosterpacks.ui.generated.resources.deck_action_delete_button_content_description
-import deckbox.features.boosterpacks.ui.generated.resources.deck_action_duplicate_button_content_description
-import deckbox.features.boosterpacks.ui.generated.resources.deck_default_no_name
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_action_delete_button_content_description
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_action_duplicate_button_content_description
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_no_name
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BoosterPackItem(
-  pack: BoosterPack,
+  pack: BoosterPackSummary,
   onClick: () -> Unit,
   onDelete: () -> Unit,
   onDuplicate: () -> Unit,
@@ -81,16 +81,16 @@ internal fun BoosterPackItem(
       },
       title = {
         Text(
-          text = pack.name.ifNullOrBlank { stringResource(Res.string.deck_default_no_name) },
+          text = pack.boosterPack.name.ifNullOrBlank { stringResource(Res.string.booster_pack_no_name) },
           style = MaterialTheme.typography.titleLarge,
         )
       },
       subtitle = {
-        Text(pack.updatedAt.timeAgo)
+        Text(pack.boosterPack.updatedAt.timeAgo)
       },
     )
 
-    ImageSlice(pack.cardImages)
+    ImageSlice(pack.images)
 
     Actions(
       onDelete = onDelete,
@@ -188,7 +188,7 @@ private fun Actions(
       ) {
         Icon(
           Icons.Rounded.Duplicate,
-          contentDescription = stringResource(Res.string.deck_action_duplicate_button_content_description),
+          contentDescription = stringResource(Res.string.booster_pack_action_duplicate_button_content_description),
         )
       }
 
@@ -197,7 +197,7 @@ private fun Actions(
       ) {
         Icon(
           Icons.Rounded.Delete,
-          contentDescription = stringResource(Res.string.deck_action_delete_button_content_description),
+          contentDescription = stringResource(Res.string.booster_pack_action_delete_button_content_description),
         )
       }
     }

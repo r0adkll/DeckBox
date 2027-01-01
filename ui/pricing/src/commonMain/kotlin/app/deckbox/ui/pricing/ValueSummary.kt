@@ -18,6 +18,7 @@ import deckbox.ui.pricing.generated.resources.value_all_priced
 import deckbox.ui.pricing.generated.resources.value_at_least
 import deckbox.ui.pricing.generated.resources.value_cards
 import deckbox.ui.pricing.generated.resources.value_method
+import deckbox.ui.pricing.generated.resources.value_missing
 import deckbox.ui.pricing.generated.resources.value_not_combined
 import deckbox.ui.pricing.generated.resources.value_not_loaded
 import deckbox.ui.pricing.generated.resources.value_stale
@@ -31,8 +32,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param title such as "Deck value"
  * @param onRetry repeats a refresh that failed
  * @param onRefresh fetches the prices of every card, which costs credits; see [RefreshOffer]
- * @param onOpenSettings opens the settings page with the daily credit limit
- * @param connectScrydex takes the place of the summary when nothing is stored and there is no Scrydex key
+ * @param onOpenSettings opens the settings page with the daily credit limit. Null where settings does not list it
+ * @param connectScrydex takes the place of the summary when nothing is stored and nothing can be fetched: there is no
+ * Scrydex key, this build has no catalog, or today's credit limit is reached
  */
 @Composable
 fun ValueSummary(
@@ -40,12 +42,12 @@ fun ValueSummary(
   state: ValueState,
   onRetry: () -> Unit,
   onRefresh: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
   connectScrydex: @Composable () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val valuation = state.storedValuation
-  if (valuation == null && state.offer == RefreshOffer.NoKey) {
+  if (state.isNothingStored && state.isBlocked) {
     Box(modifier) { connectScrydex() }
     return
   }
@@ -53,7 +55,7 @@ fun ValueSummary(
   PriceSurface(modifier) {
     SurfaceTitle(title)
     when {
-      valuation != null -> StoredValue(valuation, state, onRetry, onRefresh)
+      valuation != null -> StoredValue(valuation, state, onOpenSettings != null, onRetry, onRefresh)
       state.refresh == RefreshState.Failed -> FailedLoad(
         offer = state.offer,
         isEstimate = true,
@@ -69,14 +71,21 @@ fun ValueSummary(
       }
       else -> {
         BodyText(stringResource(Res.string.prices_not_loaded))
-        RefreshControl(state.offer, isEstimate = true, explains = false, onRefresh)
+        RefreshControl(state.offer, isEstimate = true, explains = false, onOpenSettings != null, onRefresh)
       }
     }
+    if (valuation == null) state.valuation?.let { MissingCards(it) }
   }
 }
 
 @Composable
-private fun StoredValue(valuation: Valuation, state: ValueState, onRetry: () -> Unit, onRefresh: () -> Unit) {
+private fun StoredValue(
+  valuation: Valuation,
+  state: ValueState,
+  canOpenSettings: Boolean,
+  onRetry: () -> Unit,
+  onRefresh: () -> Unit,
+) {
   val isPartlyLoaded = valuation.notLoadedCards > 0
   Subtotals(valuation)
   Column {
@@ -85,14 +94,18 @@ private fun StoredValue(valuation: Valuation, state: ValueState, onRetry: () -> 
   }
   Column {
     Coverage(valuation)
-    if (isPartlyLoaded && state.refresh == RefreshState.Running) BodyText(stringResource(Res.string.prices_loading))
+    // Without this line, a refresh that the user asked for in direct mode would only make its button go away
+    val isAskedFor = state.offer != RefreshOffer.None
+    if (state.refresh == RefreshState.Running && (isPartlyLoaded || isAskedFor)) {
+      BodyText(stringResource(Res.string.prices_loading))
+    }
   }
   when {
     state.refresh == RefreshState.Running -> Unit
     // With every card loaded a failure is silent: the date says how old the prices are
     state.refresh == RefreshState.Failed && isPartlyLoaded && state.offer.allowsRetry ->
       RetryButton(state.offer, isEstimate = true, onRetry)
-    else -> RefreshControl(state.offer, isEstimate = true, explains = false, onRefresh)
+    else -> RefreshControl(state.offer, isEstimate = true, explains = false, canOpenSettings, onRefresh)
   }
 }
 
@@ -116,7 +129,7 @@ private fun Subtotals(valuation: Valuation) {
     valuation.subtotals.forEach { subtotal ->
       SubtotalAmount(
         subtotal = subtotal,
-        isPartial = valuation.unpricedCards + valuation.notLoadedCards > 0,
+        isPartial = valuation.pricedCards < valuation.cards,
         showsCards = valuation.subtotals.size > 1,
       )
     }
@@ -135,7 +148,7 @@ private fun SubtotalAmount(subtotal: Subtotal, isPartial: Boolean, showsCards: B
 /** Which copies the subtotals leave out, and how old the prices are. */
 @Composable
 private fun Coverage(valuation: Valuation) {
-  val total = valuation.pricedCards + valuation.unpricedCards + valuation.notLoadedCards
+  val total = valuation.cards
   if (valuation.pricedCards == total && total > 0 && valuation.subtotals.size == 1) {
     BodyText(pluralStringResource(Res.plurals.value_all_priced, total, total))
   }
@@ -145,9 +158,19 @@ private fun Coverage(valuation: Valuation) {
   if (valuation.notLoadedCards > 0) {
     BodyText(pluralStringResource(Res.plurals.value_not_loaded, valuation.notLoadedCards, valuation.notLoadedCards))
   }
+  MissingCards(valuation)
   val oldest = valuation.oldestPriceAt
   if (valuation.stalePrices > 0 && oldest != null) {
     val date = LocalPriceFormats.current.date(oldest)
     BodyText(pluralStringResource(Res.plurals.value_stale, valuation.stalePrices, valuation.stalePrices, date))
   }
 }
+
+/** Cards that the catalog reported missing, so that no refresh brings them. Design 0004, amendment 3. */
+@Composable
+private fun MissingCards(valuation: Valuation) {
+  val missing = valuation.missingCards
+  if (missing > 0) BodyText(pluralStringResource(Res.plurals.value_missing, missing, missing, valuation.cards))
+}
+
+private val Valuation.cards: Int get() = pricedCards + unpricedCards + notLoadedCards + missingCards

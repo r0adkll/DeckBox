@@ -14,6 +14,7 @@ kotlin {
         api(projects.core)
         api(projects.common.screens)
         api(projects.features.settings.api)
+        api(projects.games.api)
 
         api(projects.thirdparty.shimmer)
 
@@ -54,6 +55,8 @@ kotlin {
 
     jvmTest {
       dependencies {
+        implementation(projects.common.test)
+        implementation(compose.desktop.currentOs)
         implementation(libs.compose.ui.test)
       }
     }

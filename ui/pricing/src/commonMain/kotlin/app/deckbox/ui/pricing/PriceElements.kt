@@ -5,18 +5,23 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,7 +41,9 @@ import deckbox.ui.pricing.generated.resources.Res
 import deckbox.ui.pricing.generated.resources.limit_change
 import deckbox.ui.pricing.generated.resources.limit_reached
 import deckbox.ui.pricing.generated.resources.open_settings
+import deckbox.ui.pricing.generated.resources.prices_card_missing
 import deckbox.ui.pricing.generated.resources.prices_check_connection
+import deckbox.ui.pricing.generated.resources.prices_loading
 import deckbox.ui.pricing.generated.resources.prices_unavailable
 import deckbox.ui.pricing.generated.resources.refresh_about_cost
 import deckbox.ui.pricing.generated.resources.refresh_cost
@@ -175,7 +182,13 @@ private fun PriceButton(text: String, onClick: () -> Unit, enabled: Boolean = tr
  * @param explains whether to say that prices are only refreshed on request, and what that uses
  */
 @Composable
-internal fun RefreshControl(offer: RefreshOffer, isEstimate: Boolean, explains: Boolean, onRefresh: () -> Unit) {
+internal fun RefreshControl(
+  offer: RefreshOffer,
+  isEstimate: Boolean,
+  explains: Boolean,
+  canOpenSettings: Boolean,
+  onRefresh: () -> Unit,
+) {
   val credits = when (offer) {
     is RefreshOffer.Offered -> offer.credits
     is RefreshOffer.LimitReached -> offer.credits
@@ -187,11 +200,27 @@ internal fun RefreshControl(offer: RefreshOffer, isEstimate: Boolean, explains: 
     PriceButton(pluralStringResource(label, credits, credits), onRefresh, enabled = isAllowed)
     if (!isAllowed) {
       QuietText(stringResource(Res.string.limit_reached))
-      QuietText(stringResource(Res.string.limit_change))
+      if (canOpenSettings) QuietText(stringResource(Res.string.limit_change))
     } else if (explains) {
       QuietText(stringResource(Res.string.refresh_never_automatic))
       QuietText(stringResource(Res.string.refresh_uses_credits))
     }
+  }
+}
+
+/** Takes the place of the refresh button while the refresh runs, and is as high as the button. */
+@Composable
+internal fun RefreshProgress(modifier: Modifier = Modifier) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = modifier.heightIn(min = 48.dp),
+  ) {
+    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+    BodyText(
+      text = stringResource(Res.string.prices_loading),
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
   }
 }
 
@@ -209,6 +238,9 @@ internal fun RetryButton(offer: RefreshOffer, isEstimate: Boolean, onRetry: () -
 /**
  * What takes the place of prices that are not stored and could not be fetched. At the daily limit another try would
  * fail too, so it leads to Settings instead. Design 0004, section 3.
+ *
+ * @param isMissing whether the catalog answered that it does not have the card, so that nothing is wrong with the
+ * connection
  */
 @Composable
 internal fun FailedLoad(
@@ -216,16 +248,25 @@ internal fun FailedLoad(
   isEstimate: Boolean,
   suggestsConnection: Boolean,
   onRetry: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
+  isMissing: Boolean = false,
 ) {
   if (offer is RefreshOffer.LimitReached) {
     BodyText(stringResource(Res.string.limit_reached))
-    PriceButton(stringResource(Res.string.open_settings), onOpenSettings)
+    if (onOpenSettings != null) PriceButton(stringResource(Res.string.open_settings), onOpenSettings)
     return
   }
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    BodyText(stringResource(Res.string.prices_unavailable))
-    if (suggestsConnection) QuietText(stringResource(Res.string.prices_check_connection))
+  if (isMissing) {
+    BodyText(
+      text = stringResource(Res.string.prices_card_missing),
+      // It appears in place of something that was loading
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+  } else {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      BodyText(stringResource(Res.string.prices_unavailable))
+      if (suggestsConnection) QuietText(stringResource(Res.string.prices_check_connection))
+    }
   }
   RetryButton(offer, isEstimate, onRetry)
 }

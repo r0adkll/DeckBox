@@ -10,7 +10,7 @@ import app.deckbox.core.pricing.Valuation
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The user's booster packs of every game. Design 0001, section 5.3. Nothing uses it until the switch-over (#440).
+ * The user's booster packs of every game. Design 0001, section 5.3.
  *
  * It reads the snapshots in the user database, so a pack opens without the catalog. Only [refreshPrices] makes a
  * request.
@@ -30,7 +30,10 @@ interface UserBoosterPackRepository {
   /** The pack's cards, in the order they were added and without prices. Empty if there is no such pack. */
   fun observeCards(id: String): Flow<List<Stacked<Card>>>
 
-  /** What the cards are worth at the stored prices. A card that the catalog does not have counts as not loaded. */
+  /**
+   * What the cards are worth at the stored prices. A card that is not stored counts as not loaded, or as missing once
+   * the catalog reported that.
+   */
   fun observeValue(id: String): Flow<Valuation>
 
   /**
@@ -39,7 +42,7 @@ interface UserBoosterPackRepository {
    * A builder reads it when it opens, and calls [refreshPrices] by itself only for [PriceRefresh.Automatic].
    *
    * A card that was reported missing is not asked for again until the app restarts or a later response has it. Until
-   * then [observeValue] can count cards as not loaded while this is [PriceRefresh.None].
+   * then [observeValue] counts it as missing, unless it has stored prices.
    */
   fun observePriceRefresh(id: String): Flow<PriceRefresh>
 

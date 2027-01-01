@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.extensions.timeAgo
 import app.deckbox.common.compose.icons.outline.BoosterPack
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
-import app.deckbox.core.model.BoosterPack
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import coil3.compose.rememberAsyncImagePainter
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_no_name
@@ -33,13 +32,13 @@ import org.jetbrains.compose.resources.stringResource
 
 @Suppress("DEPRECATION") // ListItem: its replacement lays items out differently
 @Composable
-fun BoosterPackPickerItem(
-  pack: BoosterPack,
+internal fun BoosterPackPickerItem(
+  pack: BoosterPackSummary,
   modifier: Modifier = Modifier,
 ) {
   ListItem(
     headlineContent = { Text(boosterPackTitle(pack)) },
-    supportingContent = { Text(stringResource(Res.string.deck_last_updated, pack.updatedAt.timeAgo)) },
+    supportingContent = { Text(stringResource(Res.string.deck_last_updated, pack.boosterPack.updatedAt.timeAgo)) },
     leadingContent = {
       Thumbnail(pack)
     },
@@ -51,8 +50,9 @@ fun BoosterPackPickerItem(
 }
 
 @Composable
-fun boosterPackTitle(pack: BoosterPack): AnnotatedString {
-  return if (pack.name.isNullOrBlank()) {
+private fun boosterPackTitle(pack: BoosterPackSummary): AnnotatedString {
+  val name = pack.boosterPack.name
+  return if (name.isNullOrBlank()) {
     AnnotatedString(
       text = stringResource(Res.string.booster_pack_no_name),
       spanStyle = SpanStyle(
@@ -61,18 +61,16 @@ fun boosterPackTitle(pack: BoosterPack): AnnotatedString {
       ),
     )
   } else {
-    AnnotatedString(pack.name!!)
+    AnnotatedString(name)
   }
 }
 
 @Composable
 private fun Thumbnail(
-  pack: BoosterPack,
+  pack: BoosterPackSummary,
   modifier: Modifier = Modifier,
 ) {
-  val packImage = remember {
-    pack.cardImages.firstOrNull()
-  }
+  val packImage = pack.images.firstOrNull()
 
   val shape = RoundedCornerShape(8.dp)
   if (packImage != null) {

@@ -1,12 +1,12 @@
 package app.deckbox.sharing
 
 import androidx.compose.ui.graphics.asSkiaBitmap
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
-import app.deckbox.core.model.Deck
-import app.deckbox.core.model.DeckShareAction
-import app.deckbox.core.model.ShareAction
 import app.deckbox.features.decks.api.export.DeckExporter
+import app.deckbox.sharing.api.DeckShareAction
+import app.deckbox.sharing.api.ShareAction
 import app.deckbox.sharing.api.ShareManager
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

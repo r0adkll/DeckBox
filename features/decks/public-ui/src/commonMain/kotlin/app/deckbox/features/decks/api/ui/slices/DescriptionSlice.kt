@@ -8,8 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
+import app.deckbox.features.decks.api.ui.DeckCardState
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 
 class DescriptionSlice : ComposeSlice {
@@ -17,13 +17,13 @@ class DescriptionSlice : ComposeSlice {
 
   @Composable
   override fun ColumnScope.Content(
-    deck: Deck,
+    state: DeckCardState,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
-    if (deck.description == null) return
+    val description = state.summary.deck.description ?: return
 
     Text(
-      text = deck.description!!,
+      text = description,
       style = MaterialTheme.typography.bodyMedium,
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,

@@ -3,10 +3,14 @@ package app.deckbox.common.compose.widgets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -16,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -24,78 +30,103 @@ import app.deckbox.common.compose.format.LocalDeviceFormats
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.catalog_downloaded
 import deckbox.common.compose.generated.resources.catalog_limit_message
+import deckbox.common.compose.generated.resources.catalog_limit_message_no_settings
 import deckbox.common.compose.generated.resources.catalog_limit_title
 import deckbox.common.compose.generated.resources.catalog_no_key_message
 import deckbox.common.compose.generated.resources.catalog_no_key_title
+import deckbox.common.compose.generated.resources.catalog_not_in_build_message
+import deckbox.common.compose.generated.resources.catalog_not_in_build_title
 import deckbox.common.compose.generated.resources.catalog_open_settings
 import deckbox.common.compose.generated.resources.catalog_refresh
+import deckbox.common.compose.generated.resources.catalog_refreshing
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a catalog screen says in direct mode about data it cannot fetch, or does not fetch by itself. Design 0005,
- * section 8 and Appendix E.
+ * What a catalog screen says about data it cannot fetch, or does not fetch by itself. Design 0005, section 8 and
+ * Appendix E.
  */
 @Immutable
 sealed interface CatalogNotice {
 
+  /** Nothing can be fetched, for a reason that trying again does not change. Takes the place of what is not stored. */
+  sealed interface Blocked : CatalogNotice
+
+  /** This build has no catalog. In no design yet, so its wording is provisional. */
+  data object NotInBuild : Blocked
+
   /** There is no Scrydex key, or the stored one cannot be read. Takes the place of the content, also of prices. */
-  data object NoKey : CatalogNotice
+  data object NoKey : Blocked
 
   /** Today's credit limit is reached and nothing is stored. Takes the place of the content. */
-  data object LimitReached : CatalogNotice
+  data object LimitReached : Blocked
 
   /**
    * Stored data is past its window. Goes above the data, which is never refreshed by itself.
    *
    * @property credits what a refresh costs, from `CreditCosts`. **Provisional** until the verification spike (#425).
    * @property isLimitReached whether today's credit limit is reached, which disables the refresh
+   * @property isRefreshing whether the refresh is running, which is shown in place of the button
    */
   data class RefreshOffered(
     val downloadedAt: Instant,
     val credits: Int,
     val isLimitReached: Boolean = false,
+    val isRefreshing: Boolean = false,
   ) : CatalogNotice
 }
 
 /**
  * Draws [notice] as wide as it is allowed to be and as high as it needs.
  *
- * @param onOpenSettings opens the Scrydex page of settings
+ * @param onOpenSettings opens the Scrydex page of settings. Null where settings does not list it, and then there is no
+ * button, and nothing tells the user to go there
  */
 @Composable
 fun CatalogNotice(
   notice: CatalogNotice,
-  onOpenSettings: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
   onRefresh: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val openSettings = @Composable { Text(stringResource(Res.string.catalog_open_settings)) }
   when (notice) {
+    CatalogNotice.NotInBuild -> Message(
+      title = stringResource(Res.string.catalog_not_in_build_title),
+      message = stringResource(Res.string.catalog_not_in_build_message),
+      action = null,
+      modifier = modifier,
+    )
     CatalogNotice.NoKey -> Message(
       title = stringResource(Res.string.catalog_no_key_title),
       message = stringResource(Res.string.catalog_no_key_message),
-      action = { Button(onClick = onOpenSettings) { openSettings() } },
+      action = onOpenSettings?.let { { Button(onClick = it) { openSettings() } } },
       modifier = modifier,
     )
     CatalogNotice.LimitReached -> Message(
       title = stringResource(Res.string.catalog_limit_title),
-      message = stringResource(Res.string.catalog_limit_message),
-      action = { OutlinedButton(onClick = onOpenSettings, colors = actionColors()) { openSettings() } },
+      message = stringResource(
+        if (onOpenSettings == null) {
+          Res.string.catalog_limit_message_no_settings
+        } else {
+          Res.string.catalog_limit_message
+        },
+      ),
+      action = onOpenSettings?.let { { OutlinedButton(onClick = it, colors = actionColors()) { openSettings() } } },
       modifier = modifier,
     )
     is CatalogNotice.RefreshOffered -> RefreshBar(
       offer = notice,
       onRefresh = onRefresh,
-      limitAction = { TextButton(onClick = onOpenSettings) { openSettings() } },
+      limitAction = { if (onOpenSettings != null) TextButton(onClick = onOpenSettings) { openSettings() } },
       modifier = modifier,
     )
   }
 }
 
 @Composable
-private fun Message(title: String, message: String, action: @Composable () -> Unit, modifier: Modifier = Modifier) {
+private fun Message(title: String, message: String, action: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,7 +138,11 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
       text = title,
       style = MaterialTheme.typography.titleMedium,
       textAlign = TextAlign.Center,
-      modifier = Modifier.semantics { heading() },
+      modifier = Modifier.semantics {
+        heading()
+        // It appears in place of something that was loading
+        liveRegion = LiveRegionMode.Polite
+      },
     )
     Text(
       text = message,
@@ -116,7 +151,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(bottom = 8.dp),
     )
-    action()
+    action?.invoke()
   }
 }
 
@@ -138,12 +173,16 @@ private fun RefreshBar(
           text = stringResource(Res.string.catalog_downloaded, LocalDeviceFormats.current.date(offer.downloadedAt)),
           style = MaterialTheme.typography.bodyMedium,
         )
-        OutlinedButton(
-          onClick = onRefresh,
-          enabled = !offer.isLimitReached,
-          colors = actionColors(),
-        ) {
-          Text(pluralStringResource(Res.plurals.catalog_refresh, offer.credits, offer.credits))
+        if (offer.isRefreshing) {
+          Refreshing()
+        } else {
+          OutlinedButton(
+            onClick = onRefresh,
+            enabled = !offer.isLimitReached,
+            colors = actionColors(),
+          ) {
+            Text(pluralStringResource(Res.plurals.catalog_refresh, offer.credits, offer.credits))
+          }
         }
       }
       if (offer.isLimitReached) {
@@ -153,6 +192,23 @@ private fun RefreshBar(
         }
       }
     }
+  }
+}
+
+/** As high as the button it takes the place of, so that what is below does not move. */
+@Composable
+private fun Refreshing() {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.heightIn(min = 48.dp),
+  ) {
+    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+    Text(
+      text = stringResource(Res.string.catalog_refreshing),
+      style = MaterialTheme.typography.bodyMedium,
+      modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
   }
 }
 

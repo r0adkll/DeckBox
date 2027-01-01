@@ -15,8 +15,12 @@ kotlin {
         api(projects.common.compose)
 
         // Data Modules
-        api(projects.data.db)
+        // The graphs have to see what these contribute
+        api(projects.data.db.catalog)
+        api(projects.data.db.user)
         api(projects.data.network.impl)
+        // Temporary, until the real CatalogApi is bound (#440)
+        api(projects.data.network.demo)
 
         // Feature Modules
         api(projects.features.expansions.impl)
@@ -46,6 +50,7 @@ kotlin {
         // UI Modules
         api(projects.ui.browse)
         api(projects.ui.filter)
+        api(projects.ui.pricing)
 
         api(libs.compose.runtime)
         api(libs.compose.foundation)
@@ -86,6 +91,7 @@ kotlin {
 
     jvmTest {
       dependencies {
+        implementation(projects.common.test)
         implementation(libs.compose.ui.test)
       }
     }

@@ -1,19 +1,33 @@
 package app.deckbox.decks.impl.import
 
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardKey
+import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
+import app.deckbox.core.games.Game
 import app.deckbox.core.logging.bark
-import app.deckbox.expansions.ExpansionsRepository
-import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.core.time.FatherTime
+import app.deckbox.core.time.nowInstant
+import app.deckbox.decks.impl.DecklistIds
+import app.deckbox.expansions.catalog.CatalogExpansionRepository
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // TODO: This is very hard-coded and prone to breaking. We should find a more robust way of identifying basic energy
@@ -32,127 +46,165 @@ private const val DefaultEnergySetCode = "SVE"
  */
 private const val GenericEnergySetCode = "Energy"
 
+/** It has no scope, so each screen has its own. See [DeckTextParser]. */
 @ContributesBinding(AppScope::class)
 @Inject
 class DefaultDeckTextParser(
-  private val cardRepository: CardRepository,
-  private val expansionRepository: ExpansionsRepository,
+  private val cardRepository: CatalogCardRepository,
+  private val expansionRepository: CatalogExpansionRepository,
+  private val mode: CatalogMode,
+  private val fatherTime: FatherTime,
   private val dispatcherProvider: DispatcherProvider,
 ) : DeckTextParser {
 
-  override suspend fun parse(text: String): DeckSpec = withContext(dispatcherProvider.computation) {
-    if (text.isEmpty()) return@withContext DeckSpec(text, DeckSpec.Content.Empty)
+  /** Cards that were asked for and do not exist. */
+  private val notFound = mutableSetOf<CardKey>()
 
-    val lines = text.split(NewlineRegex)
+  /** The text can change during a [lookUp], and two calls must not ask for the same cards. */
+  private val mutex = Mutex()
 
-    // Parse the lines to card specs
-    var cardSpecs = parseCardSpecs(lines)
+  override suspend fun parse(game: Game, text: String): DeckSpec =
+    resolve(game, text, mayRequest = mode == CatalogMode.Backend)
 
-    // Collect and reconnoiter setCodes to actual expansions
-    val expansionSetCodes = cardSpecs.mapNotNull {
-      (it.result as? ParseResult.Success)?.setCode
-    }.toSet()
+  override suspend fun lookUp(game: Game, text: String): DeckSpec = resolve(game, text, mayRequest = true)
 
-    val expansions = try {
-      expansionRepository.getExpansions(expansionSetCodes)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      bark { "Error loading expansions: $expansionSetCodes" }
-      null
+  private suspend fun resolve(game: Game, text: String, mayRequest: Boolean): DeckSpec =
+    withContext(dispatcherProvider.computation) {
+      if (text.isEmpty()) DeckSpec(text) else mutex.withLock { resolveLines(game, text, mayRequest) }
     }
 
-    // Validate that we have an expansion for each requested set code
-    val mappedExpansions = expansionSetCodes.mapNotNull { setCode ->
-      expansions?.find { expansion -> (expansion.ptcgoCode ?: expansion.id).equals(setCode, true) }
-    }.associateBy { it.ptcgoCode ?: it.id }
+  private suspend fun resolveLines(game: Game, text: String, mayRequest: Boolean): DeckSpec {
+    val specs = text.split(NewlineRegex).map(::parseLine)
+    val lines = specs.mapNotNull { it.result as? ParseResult.Success }.distinct()
+    val expansions = findExpansions(game, lines.mapTo(mutableSetOf()) { it.setCode }, mayRequest)
+    val candidates = lines.associateWith { line ->
+      Candidates(line.name, expansions.withCode(line.setCode).map { DecklistIds.cardKey(it, line.setNumber) })
+    }
+    val cards = findCards(candidates.values, mayRequest)
 
-    cardSpecs = cardSpecs
-      .map { spec ->
-        val parsedSetCode = (spec.result as? ParseResult.Success)?.setCode ?: return@map spec
-        val expansion = mappedExpansions[parsedSetCode]
-
-        if (expansion == null) {
-          spec.copy(validation = Validation.Failure.InvalidSetCode(parsedSetCode))
-        } else {
-          spec
-        }
+    // The lines for which a request can still change the outcome
+    val open = candidates.filter { (_, candidate) ->
+      if (candidate.keys.isEmpty()) !expansions.isCurrent else candidate.missingFrom(cards).any { it !in notFound }
+    }.keys
+    val validations = candidates.mapValues { (line, candidate) ->
+      val card = candidate.bestOf(cards)
+      when {
+        line in open -> Validation.None
+        candidate.keys.isEmpty() -> Validation.Failure.InvalidSetCode(line.setCode)
+        // A deck cannot store a card that this build cannot read
+        card == null || card.attributes == CardAttributes.Unreadable ->
+          Validation.Failure.InvalidNumber(line.setCode, line.setNumber)
+        else -> Validation.Success(card.stack(line.count))
       }
-
-    // Now iterate through the list of decklist cards and form their API ids
-    val cardIds = cardSpecs
-      .filterNot { it.validation is Validation.Failure }
-      .mapNotNull { it.result as? ParseResult.Success }
-      .map { card ->
-        val expansion = mappedExpansions[card.setCode]!! // Validated earlier
-        "${expansion.id}-${card.setNumber}"
-      }
-
-    // Now fetch the list of hydrated cards from the API for the given list of ids
-    val cards = try {
-      cardRepository.getCards(cardIds)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      bark(throwable = e) { "Error loading cards: $cardIds" }
-      emptyList()
     }
 
-    // Map the fetched cards as validated information against the specs
-    cardSpecs = cardSpecs
-      .map { spec ->
-        if (spec.validation is Validation.Failure) return@map spec
-        val cardResult = spec.result as? ParseResult.Success ?: return@map spec
-        val expansion = mappedExpansions[cardResult.setCode]!! // Validated earlier
-        val parsedCardId = "${expansion.id}-${cardResult.setNumber}"
-        cards.find { it.id == parsedCardId }
-          ?.let { card ->
-            spec.copy(
-              validation = Validation.Success(
-                card = card.stack(cardResult.count),
-              ),
-            )
-          } ?: spec.copy(
-          validation = Validation.Failure.InvalidNumber(cardResult.setCode, cardResult.setNumber),
-        )
-      }
-
-    return@withContext DeckSpec(
+    return DeckSpec(
       originalText = text,
-      content = DeckSpec.Content.Parsed(cardSpecs),
+      content = DeckSpec.Content.Parsed(
+        specs.map { spec -> validations[spec.result]?.let { spec.copy(validation = it) } ?: spec },
+      ),
+      canLookUp = mode == CatalogMode.Direct && open.isNotEmpty() &&
+        validations.none { (line, validation) -> line !in open && validation is Validation.Failure },
+      // A request that worked leaves nothing open
+      isLookUpFailed = mayRequest && open.isNotEmpty(),
     )
   }
 
-  private fun parseCardSpecs(lines: List<String>): List<CardSpec> {
-    return lines
-      .map { line ->
-        val parts = line.trim().split(" ")
-        if (parts.size >= MIN_PARTS) {
-          val count = parts.countPart()
-          val setNumber = parts.setNumberPart()
-          val setCode = parts.setCodePart()
-          val name = parts.namePart()
+  private suspend fun findExpansions(game: Game, setCodes: Set<String>, mayRequest: Boolean): Expansions {
+    val japanese = setCodes.mapNotNull { code -> DecklistIds.japaneseExpansion(game, code)?.let { code to it } }.toMap()
+    val englishCodes = setCodes - japanese.keys
+    if (englishCodes.isEmpty()) return Expansions(japanese, emptyList(), isCurrent = true)
 
-          CardSpec(
-            line = line,
-            result = when {
-              count == null -> ParseResult.Error.MissingCount
-              else -> ParseResult.Success(count, name, setCode, setNumber)
-            },
-          )
-        } else {
-          CardSpec(
-            line = line,
-            result = ParseResult.Error.Invalid,
-          )
-        }.also {
-          bark { "Line($line) => $it" }
-        }
+    fun List<Expansion>.haveAll() = englishCodes.all { withCode(it).isNotEmpty() }
+    return try {
+      val stored = if (mayRequest) {
+        expansionRepository.observeExpansions(game, ENGLISH).first()
+      } else {
+        expansionRepository.observeStoredExpansions(game, ENGLISH).first()
       }
+      // The list can be older than an expansion in the text
+      val isStale = stored?.freshness?.isStale(fatherTime.nowInstant()) ?: true
+      if (stored != null && isStale && mayRequest && !stored.value.haveAll()) {
+        val isRefreshed = expansionRepository.refreshExpansions(game, ENGLISH).isSuccess
+        val list = if (isRefreshed) expansionRepository.observeExpansions(game, ENGLISH).first() else stored
+        Expansions(japanese, list.value, isCurrent = isRefreshed)
+      } else {
+        Expansions(japanese, stored?.value.orEmpty(), isCurrent = !isStale)
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      bark(throwable = e) { "Error loading expansions: $englishCodes" }
+      Expansions(japanese, emptyList(), isCurrent = false)
+    }
   }
 
-  private fun List<String>.countPart(): Int? = get(0).toIntOrNull()
-  private fun List<String>.setNumberPart(): String = get(size - 1)
+  /**
+   * The expansions that a text can mean.
+   *
+   * @property japanese by the text that stands for them
+   * @property isCurrent whether a code that is not in [english] is known not to exist
+   */
+  private class Expansions(
+    private val japanese: Map<String, ExpansionKey>,
+    private val english: List<Expansion>,
+    val isCurrent: Boolean,
+  ) {
+    /** Several can share a code, such as a subset with its parent. */
+    fun withCode(code: String): List<ExpansionKey> = japanese[code]?.let(::listOf) ?: english.withCode(code)
+  }
+
+  /** The stored cards of [candidates], after one request for all that are missing if [mayRequest]. */
+  private suspend fun findCards(candidates: Collection<Candidates>, mayRequest: Boolean): Map<CardKey, Card> = try {
+    val keys = candidates.flatMap { it.keys }.distinct()
+    val stored = storedCards(keys)
+    val wanted = candidates.flatMap { it.missingFrom(stored) }.toSet() - notFound
+    if (wanted.isEmpty() || !mayRequest) {
+      stored
+    } else {
+      val result = cardRepository.refresh(wanted.toList(), withPrices = false)
+        .onFailure { bark(throwable = it) { "Error loading cards: $wanted" } }
+      storedCards(keys).also { loaded ->
+        if (result.isSuccess) notFound += wanted - loaded.keys
+      }
+    }
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    bark(throwable = e) { "Error reading stored cards" }
+    emptyMap()
+  }
+
+  private suspend fun storedCards(keys: List<CardKey>): Map<CardKey, Card> =
+    if (keys.isEmpty()) emptyMap() else cardRepository.observeCards(keys).first().associate { it.card.key to it.card }
+
+  /** The cards that a line can mean: one for each expansion with its code. */
+  private class Candidates(private val name: String?, val keys: List<CardKey>) {
+
+    /** The candidates that are not in [cards]. None if the card with the line's name is, because that is the one. */
+    fun missingFrom(cards: Map<CardKey, Card>): List<CardKey> =
+      if (named(cards) != null) emptyList() else keys.filterNot { it in cards }
+
+    fun bestOf(cards: Map<CardKey, Card>): Card? = named(cards) ?: keys.firstNotNullOfOrNull { cards[it] }
+
+    private fun named(cards: Map<CardKey, Card>): Card? = name?.let {
+      keys.mapNotNull { cards[it] }
+        .find { it.name.equals(name, ignoreCase = true) || it.nameEn.equals(name, ignoreCase = true) }
+    }
+  }
+
+  private fun parseLine(line: String): CardSpec {
+    // Some tools, and earlier versions of this app, write each card as a list item
+    val parts = line.trim().split(WhitespaceRegex).let { if (it.first() == "*") it.drop(1) else it }
+    val count = parts.firstOrNull()?.toIntOrNull()?.takeIf { it > 0 }
+    val result = when {
+      parts.size < MIN_PARTS -> ParseResult.Error.Invalid
+      count == null -> ParseResult.Error.MissingCount
+      else -> ParseResult.Success(count, parts.namePart(), parts.setCodePart(), parts.last())
+    }
+    return CardSpec(line, result)
+  }
+
   private fun List<String>.setCodePart(): String = get(size - 2).let {
     if (it == GenericEnergySetCode) {
       DefaultEnergySetCode
@@ -163,12 +215,19 @@ class DefaultDeckTextParser(
 
   private fun List<String>.namePart(): String? {
     // If the line is 3 parts, then the assumption is that here is no name
-    if (size <= 3) return null
+    if (size <= MIN_PARTS) return null
     return subList(1, size - 2).joinToString(separator = " ")
   }
 
-  companion object {
-    private val NewlineRegex = "\\r?\\n".toRegex()
-    private const val MIN_PARTS = 3
+  private companion object {
+    val NewlineRegex = "\\r?\\n".toRegex()
+    val WhitespaceRegex = "\\s+".toRegex()
+    const val MIN_PARTS = 3
   }
 }
+
+/** By code, or by id, which an export has where it knows no code. */
+private fun List<Expansion>.withCode(code: String): List<ExpansionKey> =
+  filter { it.code.equals(code, ignoreCase = true) }
+    .ifEmpty { filter { it.key.id.equals(code, ignoreCase = true) } }
+    .map { it.key }

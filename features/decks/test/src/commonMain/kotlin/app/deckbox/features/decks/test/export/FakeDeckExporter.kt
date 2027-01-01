@@ -1,7 +1,7 @@
 package app.deckbox.features.decks.test.export
 
 import androidx.compose.ui.graphics.ImageBitmap
-import app.deckbox.core.model.Deck
+import app.deckbox.core.decks.Deck
 import app.deckbox.features.decks.api.export.DeckExporter
 
 /**

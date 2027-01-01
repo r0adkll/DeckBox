@@ -13,6 +13,7 @@ import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.games.api.Validation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 
@@ -32,8 +33,11 @@ class FakeUserDeckRepository : UserDeckRepository {
   val contents = MutableStateFlow<DeckContents?>(null)
   override fun observeContents(deckId: String): Flow<DeckContents?> = contents
 
-  /** By format, whatever the deck. */
+  /** By format, for every deck that is not in [deckValidations]. */
   val validations = MutableStateFlow<Map<String?, Validation>>(emptyMap())
+
+  /** By deck and then by format, where decks differ. */
+  val deckValidations = MutableStateFlow<Map<String, Map<String?, Validation>>>(emptyMap())
 
   /** The decks whose checks were asked for. */
   val checkedDecks = mutableListOf<String>()
@@ -45,7 +49,9 @@ class FakeUserDeckRepository : UserDeckRepository {
 
   override fun observeValidations(deckId: String, formats: Set<String?>): Flow<Map<String?, Validation>?> {
     checkedDecks += deckId
-    return validations.map { all -> all.filterKeys { it in formats } }
+    return combine(validations, deckValidations) { all, byDeck ->
+      (byDeck[deckId] ?: all).filterKeys { it in formats }
+    }
   }
 
   /** Null until a test sets it, so that nothing is emitted. */

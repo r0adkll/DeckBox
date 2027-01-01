@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ClearAll
@@ -44,11 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.Import
+import app.deckbox.common.compose.widgets.CatalogError
 import app.deckbox.core.di.UiScope
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.fab_action_import
+import deckbox.features.decks.ui.generated.resources.import_error_message
 import deckbox.features.decks.ui.generated.resources.import_text_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,7 +71,10 @@ fun DeckTextImporter(
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
   Scaffold(
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+    modifier = modifier
+      .nestedScroll(scrollBehavior.nestedScrollConnection)
+      // Around everything, so that the keyboard does not cover the import button
+      .imePadding(),
     contentWindowInsets = WindowInsets.deckBoxSystemBars,
     topBar = {
       DeckBoxAppBar(
@@ -101,7 +108,8 @@ fun DeckTextImporter(
       AnimatedVisibility(state.isImportEnabled) {
         ExtendedFloatingActionButton(
           text = { Text(stringResource(Res.string.fab_action_import)) },
-          icon = { Icon(Icons.Rounded.Import, contentDescription = null) },
+          // Described here, because the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.Import, contentDescription = stringResource(Res.string.fab_action_import)) },
           onClick = { eventSink(DeckTextImporterUiEvent.Import) },
         )
       }
@@ -110,9 +118,24 @@ fun DeckTextImporter(
     Column(
       modifier = Modifier
         .padding(paddingValues)
-        .padding(horizontal = 16.dp)
-        .imePadding(),
+        .padding(horizontal = 16.dp),
     ) {
+      if (state.isLookUpFailed) {
+        // Above the text, clear of the import button, and never more than half so that the text can be edited
+        Box(
+          Modifier
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState()),
+        ) {
+          CatalogError(
+            status = state.catalog,
+            message = stringResource(Res.string.import_error_message),
+            onRetry = { eventSink(DeckTextImporterUiEvent.RetryLookUp) },
+            onOpenSettings = { eventSink(DeckTextImporterUiEvent.OpenDirectModeSettings) },
+            modifier = Modifier.padding(bottom = 16.dp),
+          )
+        }
+      }
       Box(
         modifier = Modifier
           .weight(1f),
@@ -159,6 +182,9 @@ fun DeckTextImporter(
             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
               append("[COUNT] [CARD NAME] [SET CODE] [SET NUMBER]")
             }
+
+            appendLine()
+            appendLine()
 
             append(
               """

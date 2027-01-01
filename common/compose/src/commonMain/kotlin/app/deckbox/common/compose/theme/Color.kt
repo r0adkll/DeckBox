@@ -1,11 +1,8 @@
 package app.deckbox.common.compose.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import app.deckbox.core.model.Type
 
 val md_theme_light_primary = Color(0xFF006493)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
@@ -37,6 +34,16 @@ val md_theme_light_surfaceTint = Color(0xFF006493)
 val md_theme_light_outlineVariant = Color(0xFFC1C7CE)
 val md_theme_light_scrim = Color(0xFF000000)
 
+// The tones of the surface that dialogs, sheets, menus and bars are drawn on. Without them Material uses its own, which
+// are purple.
+val md_theme_light_surfaceDim = Color(0xFFDADADD)
+val md_theme_light_surfaceBright = Color(0xFFF9F9FC)
+val md_theme_light_surfaceContainerLowest = Color(0xFFFFFFFF)
+val md_theme_light_surfaceContainerLow = Color(0xFFF3F3F6)
+val md_theme_light_surfaceContainer = Color(0xFFEEEDF1)
+val md_theme_light_surfaceContainerHigh = Color(0xFFE8E8EB)
+val md_theme_light_surfaceContainerHighest = Color(0xFFE2E2E5)
+
 val DeckBoxLightColors = lightColorScheme(
   primary = md_theme_light_primary,
   onPrimary = md_theme_light_onPrimary,
@@ -67,6 +74,13 @@ val DeckBoxLightColors = lightColorScheme(
   surfaceTint = md_theme_light_surfaceTint,
   outlineVariant = md_theme_light_outlineVariant,
   scrim = md_theme_light_scrim,
+  surfaceDim = md_theme_light_surfaceDim,
+  surfaceBright = md_theme_light_surfaceBright,
+  surfaceContainerLowest = md_theme_light_surfaceContainerLowest,
+  surfaceContainerLow = md_theme_light_surfaceContainerLow,
+  surfaceContainer = md_theme_light_surfaceContainer,
+  surfaceContainerHigh = md_theme_light_surfaceContainerHigh,
+  surfaceContainerHighest = md_theme_light_surfaceContainerHighest,
 )
 
 val md_theme_dark_primary = Color(0xFF8DCDFF)
@@ -99,6 +113,14 @@ val md_theme_dark_surfaceTint = Color(0xFF8DCDFF)
 val md_theme_dark_outlineVariant = Color(0xFF41474D)
 val md_theme_dark_scrim = Color(0xFF000000)
 
+val md_theme_dark_surfaceDim = Color(0xFF111416)
+val md_theme_dark_surfaceBright = Color(0xFF37393C)
+val md_theme_dark_surfaceContainerLowest = Color(0xFF0C0E11)
+val md_theme_dark_surfaceContainerLow = Color(0xFF1A1C1E)
+val md_theme_dark_surfaceContainer = Color(0xFF1E2022)
+val md_theme_dark_surfaceContainerHigh = Color(0xFF282A2C)
+val md_theme_dark_surfaceContainerHighest = Color(0xFF333537)
+
 val DeckBoxDarkColors = darkColorScheme(
   primary = md_theme_dark_primary,
   onPrimary = md_theme_dark_onPrimary,
@@ -129,50 +151,13 @@ val DeckBoxDarkColors = darkColorScheme(
   surfaceTint = md_theme_dark_surfaceTint,
   outlineVariant = md_theme_dark_outlineVariant,
   scrim = md_theme_dark_scrim,
+  surfaceDim = md_theme_dark_surfaceDim,
+  surfaceBright = md_theme_dark_surfaceBright,
+  surfaceContainerLowest = md_theme_dark_surfaceContainerLowest,
+  surfaceContainerLow = md_theme_dark_surfaceContainerLow,
+  surfaceContainer = md_theme_dark_surfaceContainer,
+  surfaceContainerHigh = md_theme_dark_surfaceContainerHigh,
+  surfaceContainerHighest = md_theme_dark_surfaceContainerHighest,
 )
 
 val seed = Color(0xFF03a9f4)
-
-object PokemonTypeColor {
-  val Colorless = Color(0xFFE7E3D4)
-  val Fire = Color(0xFFE11119)
-  val Grass = Color(0xFF1D8520)
-  val Water = Color(0xFF0F61C0)
-  val Lightning = Color(0xFFF6DD0A)
-  val Fighting = Color(0xFFCD2C13)
-  val Psychic = Color(0xFF67267C)
-  val Metal = Color(0xFF767D86)
-  val Dragon = Color(0xFF947718)
-  val Fairy = Color(0xFFFC5897)
-  val Darkness = Color(0xFF122640)
-
-  fun Type.toColor(): Color = when (this) {
-    Type.COLORLESS -> Colorless
-    Type.DARKNESS -> Darkness
-    Type.DRAGON -> Dragon
-    Type.FAIRY -> Fairy
-    Type.FIGHTING -> Fighting
-    Type.FIRE -> Fire
-    Type.GRASS -> Grass
-    Type.LIGHTNING -> Lightning
-    Type.METAL -> Metal
-    Type.PSYCHIC -> Psychic
-    Type.WATER -> Water
-    Type.UNKNOWN -> Colorless
-  }
-
-  @Composable
-  fun Type.toContentColor(isSelected: Boolean = false): Color = when (this) {
-    Type.COLORLESS -> if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
-    else -> if (isSelected) Color.White else toColor()
-  }
-
-  fun Type.toBackgroundColor(): Color = when (this) {
-    Type.LIGHTNING -> Lightning.copy(alpha = 0.12f)
-    Type.UNKNOWN,
-    Type.COLORLESS,
-    -> Colorless.copy(alpha = 0.20f)
-
-    else -> toColor().copy(alpha = 0.20f)
-  }
-}

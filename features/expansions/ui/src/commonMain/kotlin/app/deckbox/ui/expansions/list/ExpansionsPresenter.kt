@@ -1,132 +1,132 @@
 package app.deckbox.ui.expansions.list
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.LanguageScope
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
+import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.Stored
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Collection
-import app.deckbox.core.model.Expansion
-import app.deckbox.core.model.collected
-import app.deckbox.core.model.key
-import app.deckbox.expansions.ExpansionsRepository
+import app.deckbox.core.logging.bark
+import app.deckbox.expansions.catalog.CatalogExpansionRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
-import app.deckbox.features.cards.api.CardRepository
-import app.deckbox.features.collection.api.CollectionRepository
+import app.deckbox.features.cards.api.screen.FavoritesScreen
+import app.deckbox.features.cards.api.user.FavoriteRepository
+import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.features.settings.api.DisplaySettings
+import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.screen.SettingsScreen
+import app.deckbox.games.api.ExpansionGroup
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.network.direct.CreditCosts
+import app.deckbox.ui.expansions.rememberRetriedLoad
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.collectAsRetainedState
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @Inject
 @CircuitInject(ExpansionsScreen::class, UiScope::class)
 class ExpansionsPresenter(
   private val navigator: Navigator,
-  private val expansionsRepository: ExpansionsRepository,
-  private val cardRepository: CardRepository,
-  private val collectionRepository: CollectionRepository,
-  private val settings: DisplaySettings,
+  private val screen: ExpansionsScreen,
+  private val expansionRepository: CatalogExpansionRepository,
+  private val favoriteRepository: FavoriteRepository,
+  private val collectionRepository: UserCollectionRepository,
+  private val displaySettings: DisplaySettings,
+  private val gameSettings: GameSettings,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
+  games: GameDefinitions,
 ) : Presenter<ExpansionsUiState> {
+
+  private val definition = games[screen.game]
 
   @Composable
   override fun present(): ExpansionsUiState {
-    val expansionsLoadState by remember {
-      expansionsRepository.observeExpansions()
-        .map<List<Expansion>, ExpansionsLoadState> { expansions ->
-          val sorted = expansions.sortedByDescending { it.releaseDate }
-          ExpansionsLoadState.Loaded(sorted)
-        }
-        .catch {
-          emit(ExpansionsLoadState.Error("Unable to load expansions"))
-        }
-    }.collectAsState(ExpansionsLoadState.Loading)
+    val language by remember { gameSettings.observeSearchLanguage(screen.game) }.collectAsState()
+    val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
+    val expansions = rememberRetriedLoad(language) {
+      expansionRepository.observeExpansions(screen.game, language)
+    }
 
-    val collectionState by remember {
-      collectionRepository.observeCollection()
-    }.collectAsState(Collection.empty())
-
-    val expansionCardStyle by remember {
-      settings.observeExpansionCardStyle()
-    }.collectAsState()
+    val stored = expansions.state.dataOrNull
+    val catalog = catalogStatusPresenter.present(
+      freshness = stored?.freshness,
+      credits = CreditCosts.expansionList(stored?.value?.size ?: 0),
+    )
+    OnCatalogUnblocked(catalog) { if (expansions.state == LoadState.Error) expansions.retry() }
+    var isRefreshing by remember(language) { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
-    val filteredLoadState by remember {
-      derivedStateOf {
-        if (searchQuery.isNullOrBlank()) return@derivedStateOf expansionsLoadState
-        when (val state = expansionsLoadState) {
-          is ExpansionsLoadState.Loaded -> {
-            state.copy(
-              expansions = state.expansions.filter {
-                it.name.contains(searchQuery!!, ignoreCase = true) ||
-                  it.series.contains(searchQuery!!, ignoreCase = true) ||
-                  it.ptcgoCode?.contains(searchQuery!!, ignoreCase = true) == true
-              },
-            )
-          }
-          else -> expansionsLoadState
-        }
-      }
-    }
+    val groups = remember(expansions.state, searchQuery) { expansions.state.grouped(searchQuery) }
 
-    val groupedExpansionState = when (val state = filteredLoadState) {
-      ExpansionsLoadState.Loading -> ExpansionState.Loading
-      is ExpansionsLoadState.Error -> ExpansionState.Error(state.message)
-      is ExpansionsLoadState.Loaded -> ExpansionState.Loaded(
-        state.expansions
-          .groupBy { it.series }
-          .mapValues { (_, expansions) ->
-            expansions.map { expansion ->
-              expansion.collected(collectionState[expansion.id])
-            }
-          }
-          .map { (series, expansions) ->
-            ExpansionSeries(series, expansions)
-          }
-          .sortedByDescending {
-            it.expansions.sumOf { it.item.releaseDate.toEpochDays() } / it.expansions.size
-          },
-      )
-    }
+    val collectedCards by rememberRetained {
+      collectionRepository.observeExpansionCounts().map { counts -> counts.mapValues { it.value.cards } }
+    }.collectAsRetainedState(emptyMap())
 
-    val hasFavorites by remember {
-      cardRepository.observeFavorites()
-        .map { it.any { it.value } }
-    }.collectAsState(false)
+    val expansionCardStyle by remember { displaySettings.observeExpansionCardStyle() }.collectAsState()
+
+    val hasFavorites by rememberRetained {
+      favoriteRepository.observeFavoriteKeys().map { keys -> keys.any { it.game == screen.game } }
+    }.collectAsRetainedState(false)
 
     return ExpansionsUiState(
-      expansionState = groupedExpansionState,
+      game = screen.game,
+      languageScope = LanguageScope.of(languages, selected = language),
+      groups = groups,
+      catalog = catalog.copy(offer = catalog.offer?.copy(isRefreshing = isRefreshing)),
+      collectedCards = collectedCards,
       expansionCardStyle = expansionCardStyle,
       query = searchQuery,
       hasFavorites = hasFavorites,
     ) { event ->
       when (event) {
-        is ExpansionsUiEvent.ChangeCardStyle -> settings.expansionCardStyle = event.style
-        is ExpansionsUiEvent.ExpansionClicked -> {
-          navigator.goTo(ExpansionDetailScreen(event.expansion.key))
+        ExpansionsUiEvent.Retry -> expansions.retry()
+        ExpansionsUiEvent.Refresh -> if (!isRefreshing) {
+          isRefreshing = true
+          coroutineScope.launch {
+            // What is stored stays, with its date and the offer
+            expansionRepository.refreshExpansions(screen.game, language)
+              .onFailure { bark(throwable = it) { "Could not refresh the expansions" } }
+            isRefreshing = false
+          }
         }
+        ExpansionsUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+        is ExpansionsUiEvent.ChangeCardStyle -> displaySettings.expansionCardStyle = event.style
+        is ExpansionsUiEvent.ExpansionClicked -> navigator.goTo(ExpansionDetailScreen(event.expansion.key))
         is ExpansionsUiEvent.SearchUpdated -> searchQuery = event.query
         ExpansionsUiEvent.SearchCleared -> searchQuery = null
-        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(ExpansionDetailScreen(Expansion.Favorites.key))
+        is ExpansionsUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)
+        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(FavoritesScreen(screen.game))
       }
     }
   }
+
+  private fun LoadState<out Stored<List<Expansion>>>.grouped(query: String?): LoadState<out List<ExpansionGroup>> =
+    when (this) {
+      is LoadState.Loaded -> LoadState.Loaded(
+        definition
+          ?.groupExpansions(if (query.isNullOrBlank()) data.value else data.value.filter { it.matches(query) })
+          .orEmpty(),
+      )
+      LoadState.Loading -> LoadState.Loading
+      LoadState.Error -> LoadState.Error
+    }
 }
 
-sealed interface ExpansionsLoadState {
-  data object Loading : ExpansionsLoadState
-
-  @Stable
-  data class Loaded(val expansions: List<Expansion>) : ExpansionsLoadState
-
-  @Stable
-  data class Error(val message: String) : ExpansionsLoadState
-}
+private fun Expansion.matches(query: String): Boolean =
+  listOfNotNull(name, nameEn, series, code).any { it.contains(query, ignoreCase = true) }

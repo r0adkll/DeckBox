@@ -2,6 +2,7 @@ package app.deckbox.core.pricing
 
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
 import kotlin.time.Instant
 
@@ -14,7 +15,8 @@ import kotlin.time.Instant
  * @property pricedCards copies that [subtotals] include
  * @property unpricedCards copies whose prices were fetched and hold no near-mint market value
  * @property notLoadedCards copies with no price, and either a variant whose prices were never fetched or
- * [CardAttributes.Unreadable] attributes and no variants
+ * [CardAttributes.Unreadable] attributes and no variants. Without [missingCards]
+ * @property missingCards copies that would be not loaded, of a card that the catalog reported missing
  * @property stalePrices copies priced from a fetch that [isStale]
  * @property oldestPriceAt the earliest fetch among the priced copies, stale or not; null when there are none
  */
@@ -23,6 +25,7 @@ data class Valuation(
   val pricedCards: Int,
   val unpricedCards: Int,
   val notLoadedCards: Int,
+  val missingCards: Int,
   val stalePrices: Int,
   val oldestPriceAt: Instant?,
 )
@@ -38,17 +41,20 @@ data class Subtotal(val money: Money, val cards: Int)
  * Values these counted cards at [now]. Pass the cards of every board, since all of them count. Design 0004, section 4.
  *
  * An entry with no copies adds nothing.
+ *
+ * @param missing the cards that the catalog reported missing. Design 0004, amendment 3
  */
-fun Iterable<Stacked<Card>>.valuation(now: Instant): Valuation {
+fun Iterable<Stacked<Card>>.valuation(now: Instant, missing: Set<CardKey> = emptySet()): Valuation {
   val priced = mutableListOf<PricedCopies>()
   var unpricedCards = 0
   var notLoadedCards = 0
+  var missingCards = 0
   for ((card, count) in this) {
     if (count <= 0) continue
     val price = card.cheapestPrice()
     when {
       price != null -> priced += PricedCopies(price, count)
-      card.isNotLoaded() -> notLoadedCards += count
+      card.isNotLoaded() -> if (card.key in missing) missingCards += count else notLoadedCards += count
       else -> unpricedCards += count
     }
   }
@@ -65,6 +71,7 @@ fun Iterable<Stacked<Card>>.valuation(now: Instant): Valuation {
     pricedCards = priced.sumOf { it.count },
     unpricedCards = unpricedCards,
     notLoadedCards = notLoadedCards,
+    missingCards = missingCards,
     stalePrices = priced.filter { isStale(it.price.fetchedAt, now) }.sumOf { it.count },
     oldestPriceAt = priced.minOfOrNull { it.price.fetchedAt },
   )

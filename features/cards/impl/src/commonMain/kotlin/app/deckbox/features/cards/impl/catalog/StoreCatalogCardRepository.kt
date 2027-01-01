@@ -17,6 +17,7 @@ import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
+import app.deckbox.db.catalog.ResultRequest
 import app.deckbox.db.mapping.store.CatalogStore
 import app.deckbox.db.mapping.toCatalogCard
 import app.deckbox.db.mapping.toCatalogCards
@@ -34,6 +35,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,7 +57,7 @@ class StoreCatalogCardRepository(
   private val dao: CatalogDao,
   private val mode: CatalogMode,
   private val fatherTime: FatherTime,
-  @ForScope(AppScope::class) scope: CoroutineScope,
+  @ForScope(AppScope::class) private val scope: CoroutineScope,
 ) : CatalogCardRepository {
 
   private val cards = CatalogStore<CardKey, CardDto, StoredCard>(
@@ -78,6 +81,9 @@ class StoreCatalogCardRepository(
 
   private val priceRefreshes = Mutex()
 
+  /** One for each listing that was opened, so that its next page is fetched once. See [CardListingFetcher]. */
+  private val nextPages = MutableStateFlow(emptyMap<ResultRequest, Mutex>())
+
   override val fetchedCards: Flow<List<CardKey>> = dao.savedCards
 
   override fun observeCard(key: CardKey): Flow<StoredCard> = cards.observe(key)
@@ -99,6 +105,9 @@ class StoreCatalogCardRepository(
     .groupBy { it.game to it.language }
     .flatMap { (_, group) -> group.chunked(BATCH_SIZE) }
 
+  override fun observeMissing(keys: List<CardKey>): Flow<Set<CardKey>> =
+    combine(observeCards(keys), unknown) { stored, unknown -> missing(keys, stored, unknown) }.distinctUntilChanged()
+
   override fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh> = observeKeysThatWantPrices(keys)
     .map { wanted ->
       when {
@@ -110,27 +119,31 @@ class StoreCatalogCardRepository(
     }
     .distinctUntilChanged()
 
-  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = priceRefreshes.withLock {
-    refresh(observeKeysThatWantPrices(keys).first(), withPrices = true)
+  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = carryOut {
+    priceRefreshes.withLock { refresh(observeKeysThatWantPrices(keys).first(), withPrices = true) }
   }
 
   /**
    * In backend mode a price is not stale before the backend can have a newer one. See [toStoredCard].
    *
-   * A card in [unknown] is left out, or it would cost a request each time. It counts again once a later response has
-   * stored it.
+   * A card that is [missing] is left out, or it would cost a request each time.
    */
   private fun observeKeysThatWantPrices(keys: List<CardKey>): Flow<List<CardKey>> =
     combine(observeCards(keys), unknown) { stored, unknown ->
       val now = fatherTime.nowInstant()
       val byKey = stored.associateBy { it.card.key }
-      keys.filter { key ->
-        val card = byKey[key]
-        val missingSince = unknown[key]
-        val isMissing = missingSince != null && (card == null || card.details.fetchedAt <= missingSince)
-        !isMissing && (card == null || card.wantsPrices(now))
-      }
+      (keys - missing(keys, stored, unknown)).filter { key -> byKey[key]?.wantsPrices(now) != false }
     }
+
+  /** Those of [keys] that are in [unknown], and that no later response has stored. */
+  private fun missing(keys: List<CardKey>, stored: List<StoredCard>, unknown: Map<CardKey, Instant>): Set<CardKey> {
+    val byKey = stored.associateBy { it.card.key }
+    return keys.filterTo(mutableSetOf()) { key ->
+      val missingSince = unknown[key]
+      val card = byKey[key]
+      missingSince != null && (card == null || card.details.fetchedAt <= missingSince)
+    }
+  }
 
   private suspend fun areStoredAndCurrent(keys: List<CardKey>): Boolean {
     val stored = observeCards(keys).first()
@@ -171,7 +184,7 @@ class StoreCatalogCardRepository(
     }
     val pager = Pager(
       config = PagingConfig,
-      remoteMediator = CardListingRemoteMediator(listing, api, dao, mode, fatherTime),
+      remoteMediator = CardListingRemoteMediator(listing, fetcher(listing), dao, mode, fatherTime),
       pagingSourceFactory = sources,
     )
     pager.flow.collect(::send)
@@ -181,6 +194,34 @@ class StoreCatalogCardRepository(
     dao.observeResultPages(listing.toResultRequest())
       .map { it.toStoredListing(listing.window(mode)) }
       .distinctUntilChanged()
+
+  override fun observeListedCards(listing: CardListing): Flow<List<Card>?> {
+    val request = listing.toResultRequest()
+    return dao.observeResultPages(request)
+      .map { pages -> pages.withoutGaps().ifEmpty { null }?.let { dao.listedCards(request, it) } }
+      .distinctUntilChanged()
+  }
+
+  override suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit> = carryOut {
+    fetcher(listing).fetchNext(after)
+  }
+
+  /** Finishes [request] even if the caller is cancelled, so that asking again does not spend a request twice. */
+  private suspend fun carryOut(request: suspend () -> Result<Unit>): Result<Unit> = scope.async {
+    try {
+      request()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Result.failure(e)
+    }
+  }.await()
+
+  private fun fetcher(listing: CardListing): CardListingFetcher {
+    val request = listing.toResultRequest()
+    val mutex = nextPages.updateAndGet { if (request in it) it else it + (request to Mutex()) }.getValue(request)
+    return CardListingFetcher(listing, api, dao, fatherTime, mutex)
+  }
 
   /** Stores a response with [save]. A database that cannot take it is a failure too, not a crash. */
   private suspend fun <T> Result<T>.store(save: suspend (T) -> Unit): Result<Unit> = fold(

@@ -110,6 +110,7 @@ internal val PriceCardStates: Map<String, PriceCardState> = mapOf(
   "e-variant-has-none" to loaded(NoRows, ThreeVariants, selected = "reverseHolofoil"),
   "f-unavailable" to notStored(LoadState.Error),
   "f-unavailable-limit" to notStored(LoadState.Error, RefreshOffer.LimitReached(1)),
+  "f-missing" to notStored(LoadState.Error).copy(isMissing = true),
   "f-variant-unavailable" to HiddenByThree,
   "g-refresh-offered" to loaded(StalePrices, refresh = RefreshOffer.Offered(1)),
   "h-limit-reached" to loaded(StalePrices, refresh = RefreshOffer.LimitReached(1)),
@@ -123,13 +124,16 @@ internal val SomeUnpriced =
   valuation(Subtotal(usd(17_105), 55), unpriced = 5).copy(stalePrices = 41, oldestPriceAt = Old)
 internal val TwoCurrencies = valuation(Subtotal(usd(9_240), 44), Subtotal(jpy(8_640), 16))
 internal val PartlyLoaded = valuation(Subtotal(usd(15_010), 48), notLoaded = 12)
+internal val SomeMissing = valuation(Subtotal(usd(17_800), 58), missing = 2)
+internal val EveryCardMissing = valuation(missing = 60)
 internal val NothingLoaded = valuation(notLoaded = 60)
 
-internal fun valuation(vararg subtotals: Subtotal, unpriced: Int = 0, notLoaded: Int = 0) = Valuation(
+internal fun valuation(vararg subtotals: Subtotal, unpriced: Int = 0, notLoaded: Int = 0, missing: Int = 0) = Valuation(
   subtotals = subtotals.toList(),
   pricedCards = subtotals.sumOf { it.cards },
   unpricedCards = unpriced,
   notLoadedCards = notLoaded,
+  missingCards = missing,
   stalePrices = 0,
   oldestPriceAt = Fresh.takeIf { subtotals.isNotEmpty() },
 )
@@ -145,13 +149,19 @@ internal val ValueStates: Map<String, ValueState> = mapOf(
   "d-partly-loaded-running" to ValueState(PartlyLoaded, RefreshState.Running),
   "e-nothing-stored-running" to ValueState(null, RefreshState.Running),
   "f-nothing-stored-failed" to ValueState(null, RefreshState.Failed),
-  "f-nothing-stored-failed-limit" to ValueState(null, RefreshState.Failed, RefreshOffer.LimitReached(1)),
+  "nothing-stored-limit" to ValueState(null, offer = RefreshOffer.LimitReached(1)),
   "g-partly-loaded-failed" to ValueState(PartlyLoaded, RefreshState.Failed),
   "g-partly-loaded-failed-direct" to ValueState(PartlyLoaded, RefreshState.Failed, RefreshOffer.Offered(1)),
   "h-partly-loaded-direct" to ValueState(PartlyLoaded, offer = RefreshOffer.Offered(1)),
   "h-limit-reached" to ValueState(PartlyLoaded, offer = RefreshOffer.LimitReached(1)),
   "h-nothing-stored-direct" to ValueState(null, offer = RefreshOffer.Offered(2)),
   "h-partly-loaded-idle" to ValueState(PartlyLoaded),
+  "stale-running-direct" to
+    ValueState(SomeUnpriced, RefreshState.Running, RefreshOffer.Offered(1)),
+  "missing-some" to ValueState(SomeMissing),
+  "missing-every-card" to ValueState(EveryCardMissing),
+  "missing-and-not-loaded-direct" to
+    ValueState(valuation(notLoaded = 58, missing = 2), offer = RefreshOffer.Offered(1)),
   "no-key-partly-loaded" to ValueState(PartlyLoaded, offer = RefreshOffer.NoKey),
   "no-key-nothing-stored" to ValueState(null, offer = RefreshOffer.NoKey),
 )
@@ -177,12 +187,12 @@ internal class Events {
   )
 
   @Composable
-  fun ValueSummary(state: ValueState) = ValueSummary(
+  fun ValueSummary(state: ValueState, canOpenSettings: Boolean = true) = ValueSummary(
     title = "Deck value",
     state = state,
     onRetry = { log += "retry" },
     onRefresh = { log += "refresh" },
-    onOpenSettings = { log += "settings" },
+    onOpenSettings = { log.add("settings"); Unit }.takeIf { canOpenSettings },
     connectScrydex = { Text(CONNECT) },
   )
 }

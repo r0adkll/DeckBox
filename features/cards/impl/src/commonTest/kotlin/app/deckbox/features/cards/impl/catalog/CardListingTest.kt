@@ -8,10 +8,12 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.Sort
 import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.db.testCatalog
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
@@ -19,8 +21,10 @@ import app.deckbox.db.catalog.CatalogDao
 import app.deckbox.db.catalog.ResultRequest
 import app.deckbox.db.catalog.Result_pages
 import app.deckbox.db.mapping.saveResultPage
+import app.deckbox.db.mapping.toCatalogCards
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.network.catalog.GatedCatalogApi
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
@@ -30,6 +34,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -203,6 +208,22 @@ class CardListingTest {
     assertThat(stored?.freshness?.fetchedAt, "of the oldest page").isEqualTo(fetched)
   }
 
+  @Test
+  fun aListingWithOlderPricesKeepsTheRefreshedOnes() = listingTest { repository, dao ->
+    dao.saveCards(listOf(card(1, market = 1.0, pricedAt = now - 3.days)).toCatalogCards(now))
+    api.answerBatches(time, market = 9.0)
+    assertThat(repository.refreshPrices(listOf(key(1))).isSuccess).isTrue()
+    val refreshed = now
+    time.pass(1.hours)
+    api.onGetExpansionCards = { Result.success(page(1, 1..2, total = 2, next = null, at = now - 3.days)) }
+
+    assertThat(present(repository, expansion).numbers()).containsExactly(1, 2)
+
+    val stored = repository.observeCards(listOf(key(1), key(2))).first()
+    assertThat(stored.map { it.market }).containsExactly(9.0, 1.0)
+    assertThat(stored.map { it.prices?.fetchedAt }).containsExactly(refreshed, now - 3.days)
+  }
+
   // Failures
 
   @Test
@@ -233,6 +254,43 @@ class CardListingTest {
     runCurrent()
 
     assertThat(list.numbers()).isEqualTo((1..100).toList())
+  }
+
+  @Test
+  fun whileTheCatalogCannotBeAskedStoredCardsStayAndNothingIsRequested() = listingTest { repository, dao ->
+    answerPages()
+    present(repository, expansion)
+    time.pass(8.days)
+    api.calls.clear()
+    val connection = FakeCatalogConnection()
+    val gated = StoreCatalogCardRepository(
+      GatedCatalogApi(api, connection),
+      dao,
+      CatalogMode.Backend,
+      time,
+      backgroundScope,
+    )
+
+    for (access in CatalogAccess.entries - CatalogAccess.Allowed) {
+      connection.access = access
+      val stored = present(gated, expansion)
+      stored.scrollToEnd()
+      assertThat(stored.numbers()).isEqualTo((1..100).toList())
+      // The refresh of old cards fails first in backend mode, and then no next page is asked for
+      assertThat(listOf(stored.states().refresh, stored.states().append).any { it is LoadState.Error }).isTrue()
+
+      val other = present(gated, search)
+      assertThat(other.numbers()).isEmpty()
+      assertThat(other.states().refresh).isInstanceOf<LoadState.Error>()
+
+      assertThat(gated.fetchNextPage(expansion, after = key(100)).isFailure).isTrue()
+      assertThat(gated.refresh(listOf(key(4)), withPrices = true).isFailure).isTrue()
+    }
+    assertThat(api.calls).isEmpty()
+
+    // A failure is not remembered
+    connection.access = CatalogAccess.Allowed
+    assertThat(present(gated, search).numbers().size).isEqualTo(100)
   }
 
   @Test
@@ -326,6 +384,114 @@ class CardListingTest {
     assertThat(repository.observeListing(expansion).first()?.totalCount).isEqualTo(250)
   }
 
+  // Stored cards without Paging
+
+  @Test
+  fun theStoredCardsOfAListingAreObservedWithoutACall() = listingTest { repository, _ ->
+    answerPages()
+    assertThat(repository.observeListedCards(expansion).first()).isNull()
+    assertThat(repository.observeListedCards(search).first()).isNull()
+    assertThat(api.calls).isEmpty()
+
+    present(repository, expansion).scrollToEnd()
+    api.calls.clear()
+    // A stale list is no reason to fetch either, in any mode
+    time.pass(365.days)
+
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..200).toList())
+    assertThat(api.calls).isEmpty()
+  }
+
+  @Test
+  fun aStoredSearchWithoutResultsIsNotTakenForOneThatWasNotMade() = listingTest { repository, _ ->
+    api.onSearchCards = { Result.success(page(1, IntRange.EMPTY, total = 0, next = null, at = now)) }
+    present(repository, search)
+
+    assertThat(repository.observeListedCards(search).first()).isEqualTo(emptyList())
+  }
+
+  @Test
+  fun storedCardsBehindAGapAreLeftOut() = listingTest { repository, dao ->
+    answerPages()
+    present(repository, expansion)
+    dao.saveResultPage(expansion.toResultRequest(), page(3, 201..250, total = 250, next = null, at = now), now)
+
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..100).toList())
+  }
+
+  @Test
+  fun theNextPageIsFetchedUntilThereIsNoMore() = listingTest { repository, _ ->
+    answerPages()
+
+    assertThat(repository.fetchNextPage(expansion, after = null).isSuccess).isEqualTo(true)
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..100).toList())
+    repository.fetchNextPage(expansion, after = key(100))
+    repository.fetchNextPage(expansion, after = key(200))
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..250).toList())
+
+    assertThat(repository.fetchNextPage(expansion, after = key(250)).isSuccess).isEqualTo(true)
+    assertThat(api.calls).containsExactly(expansionPage(1), expansionPage(2), expansionPage(3))
+  }
+
+  @Test
+  fun aPageStoredInTheMeantimeIsNotFollowedByAnother() = listingTest { repository, _ ->
+    answerPages()
+    present(repository, expansion).scrollToEnd()
+    api.calls.clear()
+
+    repository.fetchNextPage(expansion, after = null)
+    repository.fetchNextPage(expansion, after = key(100))
+
+    assertThat(api.calls).isEmpty()
+  }
+
+  @Test
+  fun aListAndAPagerThatWantTheSamePageMakeOneCall() = listingTest { repository, _ ->
+    answerPages()
+    val list = present(repository, expansion)
+    val answer = api.onGetExpansionCards
+    val gate = CompletableDeferred<Unit>()
+    api.onGetExpansionCards = { call -> answer(call).also { gate.await() } }
+
+    list.scrollToEnd()
+    val next = launch { repository.fetchNextPage(expansion, after = key(100)) }
+    runCurrent()
+    gate.complete(Unit)
+    next.join()
+    runCurrent()
+
+    assertThat(api.calls).containsExactly(expansionPage(1), expansionPage(2))
+    assertThat(list.numbers()).isEqualTo((1..200).toList())
+  }
+
+  @Test
+  fun aNextPageIsStoredEvenIfTheCallerLeaves() = listingTest { repository, _ ->
+    answerPages()
+    val answer = api.onGetExpansionCards
+    val gate = CompletableDeferred<Unit>()
+    api.onGetExpansionCards = { call -> answer(call).also { gate.await() } }
+
+    val caller = launch { repository.fetchNextPage(expansion, after = null) }
+    runCurrent()
+    caller.cancel()
+    gate.complete(Unit)
+    runCurrent()
+    repository.fetchNextPage(expansion, after = null)
+
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..100).toList())
+    assertThat(api.calls).containsExactly(expansionPage(1))
+  }
+
+  @Test
+  fun aFailedNextPageIsReportedAndKeepsTheStoredCards() = listingTest { repository, _ ->
+    answerPages()
+    present(repository, expansion)
+    api.onGetExpansionCards = { Result.failure(offline) }
+
+    assertThat(repository.fetchNextPage(expansion, after = key(100)).exceptionOrNull()).isEqualTo(offline)
+    assertThat(repository.listedNumbers(expansion)).isEqualTo((1..100).toList())
+  }
+
   // Changes while a list is open
 
   @Test
@@ -397,6 +563,9 @@ class CardListingTest {
 
     assertThat(requests.distinct().size).isEqualTo(requests.size)
   }
+
+  private suspend fun CatalogCardRepository.listedNumbers(listing: CardListing): List<Int>? =
+    observeListedCards(listing).first()?.map { it.number.toInt() }
 
   private fun expansionPage(page: Int) = Call.GetExpansionCards(Game.Pokemon, "en", "base1", page)
 

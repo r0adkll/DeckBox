@@ -1,167 +1,203 @@
 package app.deckbox.ui.browse
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.widgets.AdaptiveExpandedThreshold
 import app.deckbox.common.compose.widgets.CardCounts
+import app.deckbox.common.compose.widgets.CardGrid
+import app.deckbox.common.compose.widgets.CardsErrorView
 import app.deckbox.common.compose.widgets.DefaultEmptyView
+import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
-import app.deckbox.common.compose.widgets.PokemonCardGrid
+import app.deckbox.common.compose.widgets.LanguageScopeSwitch
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.common.compose.widgets.SearchEmptyView
+import app.deckbox.common.compose.widgets.hasFirstPageFailed
+import app.deckbox.common.compose.widgets.laterPageError
+import app.deckbox.common.compose.widgets.refreshOffer
+import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.settings.columnsForStyles
-import app.deckbox.ui.filter.CardFilter
-import app.deckbox.ui.filter.FilterState
-import app.deckbox.ui.filter.FilterUiEvent
-import app.deckbox.ui.filter.SearchBarWithFilter
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
+import app.deckbox.games.api.ui.GameScope
+import app.deckbox.ui.filter.sheet.FilterSheet
+import app.deckbox.ui.filter.sheet.FilterUiEvent
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.ui.browse.generated.resources.Res
+import deckbox.ui.browse.generated.resources.browse_back
 import deckbox.ui.browse.generated.resources.browse_search_hint
 import org.jetbrains.compose.resources.stringResource
+
+private val ScreenPadding = 16.dp
 
 @CircuitInject(BrowseScreen::class, UiScope::class)
 @Composable
 internal fun Browse(
   state: BrowseUiState,
   modifier: Modifier = Modifier,
-) {
-  Surface(
-    modifier = modifier,
-  ) {
-    BoxWithConstraints(
-      modifier = Modifier.fillMaxSize(),
-      contentAlignment = Alignment.TopStart,
-    ) {
-      val focusManager = LocalFocusManager.current
-      var filterState by remember { mutableStateOf(FilterState.HIDDEN) }
-      PlatformBackHandler(enabled = filterState == FilterState.VISIBLE) {
-        filterState = FilterState.HIDDEN
-      }
+) = GameScope(state.game) {
+  val snackbarHostState = remember { SnackbarHostState() }
 
-      SearchBarWithFilter(
-        filterState = filterState,
-        isFilterEmpty = state.filterUiState.filter.isEmpty,
-        onClose = { filterState = FilterState.HIDDEN },
-        onClear = { state.filterUiState.eventSink(FilterUiEvent.ClearFilter) },
-        searchBar = {
-          SearchBar(
-            initialValue = state.query,
-            onQueryUpdated = { query ->
-              state.eventSink(BrowseUiEvent.SearchUpdated(query))
-            },
-            onQueryCleared = {
-              state.eventSink(BrowseUiEvent.SearchCleared)
-            },
-            leading = {
-              if (state.isEditing) {
-                IconButton(
-                  onClick = { state.eventSink(BrowseUiEvent.NavigateBack) },
-                ) {
-                  Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = null,
-                  )
-                }
-              } else {
-                Icon(
-                  Icons.Rounded.Search,
-                  contentDescription = null,
-                )
-              }
-            },
-            isLeadingButton = state.isEditing,
-            placeholder = { Text(stringResource(Res.string.browse_search_hint)) },
-            trailing = {
-              IconButton(
-                onClick = {
-                  filterState = FilterState.VISIBLE
-                  state.filterUiState.eventSink(FilterUiEvent.Opened)
-                },
-              ) {
-                FilterIcon(
-                  isEmpty = state.filterUiState.filter.isEmpty,
-                )
-              }
-            },
-            modifier = Modifier
-              .windowInsetsPadding(WindowInsets.statusBars)
-              .padding(horizontal = 16.dp)
-              .zIndex(1f),
-          )
-        },
-        filterTitle = { Text("Filter") },
-        filterActions = {
+  Scaffold(
+    topBar = { BrowseTopBar(state) },
+    snackbarHost = { DismissableSnackbarHost(snackbarHostState) },
+    containerColor = MaterialTheme.colorScheme.surface,
+    // Without the bottom navigation, nothing else keeps clear of the system's bar
+    contentWindowInsets = if (state.isEditing) WindowInsets.navigationBars else WindowInsets(0),
+    modifier = modifier,
+  ) { paddingValues ->
+    BrowseCards(state, paddingValues)
+  }
+
+  FilterSheet(
+    state = state.filterUiState,
+    snackbarHostState = snackbarHostState,
+    fixedFilter = state.picker?.let { picker -> { PickerChip(picker) } },
+  )
+}
+
+@Composable
+private fun BrowseTopBar(state: BrowseUiState) {
+  Column(
+    Modifier
+      .windowInsetsPadding(WindowInsets.statusBars)
+      .padding(horizontal = ScreenPadding),
+  ) {
+    SearchBar(
+      initialValue = state.query,
+      onQueryUpdated = { query -> state.eventSink(BrowseUiEvent.SearchUpdated(query)) },
+      onQueryCleared = { state.eventSink(BrowseUiEvent.SearchCleared) },
+      leading = {
+        if (state.isEditing) {
+          IconButton(onClick = { state.eventSink(BrowseUiEvent.NavigateBack) }) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.browse_back))
+          }
+        } else {
+          Icon(Icons.Rounded.Search, contentDescription = null)
+        }
+      },
+      isLeadingButton = state.isEditing,
+      placeholder = { Text(stringResource(Res.string.browse_search_hint)) },
+      trailing = {
+        Row(Modifier.padding(end = 4.dp)) {
           GridStyleDropdownIconButton(
             selected = state.cardGridStyle,
-            onOptionClick = { newStyle -> state.eventSink(BrowseUiEvent.GridStyleChanged(newStyle)) },
+            onOptionClick = { style -> state.eventSink(BrowseUiEvent.GridStyleChanged(style)) },
           )
-        },
-        filter = {
-          CardFilter(
-            state = state.filterUiState,
-          )
-        },
-        modifier = Modifier.zIndex(1f),
-      )
-
-      val gridState = rememberLazyGridState()
-      val isScrolled by remember {
-        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
-      }
-      LaunchedEffect(isScrolled) {
-        if (isScrolled) {
-          focusManager.clearFocus()
+          IconButton(onClick = { state.filterUiState.eventSink(FilterUiEvent.Open) }) {
+            FilterIcon(isEmpty = state.filterUiState.applied.selections.isEmpty())
+          }
         }
+      },
+    )
+    if (state.hasScopeRow) {
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 8.dp),
+      ) {
+        state.languageScope?.let { scope ->
+          LanguageScopeSwitch(scope, onLanguageChange = { state.eventSink(BrowseUiEvent.LanguageChanged(it)) })
+        }
+        state.picker?.let { PickerChip(it) }
       }
+    }
+  }
+}
 
-      val numColumns = state.cardGridStyle.columnsForStyles(isLarge = maxWidth > AdaptiveExpandedThreshold)
-      PokemonCardGrid(
-        cardPager = state.cardsPager,
-        onClick = { card ->
-          state.eventSink(BrowseUiEvent.CardClicked(card))
-        },
-        onLongClick = { card ->
-          state.eventSink(BrowseUiEvent.CardLongClicked(card))
-        },
-        contentPadding = PaddingValues(
-          start = 16.dp,
-          end = 16.dp,
-          top = 8.dp + SearchBarHeight / 2,
-        ),
-        emptyContent = {
-          if (!state.query.isNullOrBlank() || !state.filterUiState.filter.isEmpty) {
+/** Whether something under the search bar says which cards are searched. */
+private val BrowseUiState.hasScopeRow: Boolean get() = languageScope != null || picker != null
+
+/** @param paddingValues what the top bar and the system's bars cover */
+@Composable
+private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
+  val focusManager = LocalFocusManager.current
+  // Other cards start at the top, also when the language was changed on another screen
+  val gridState = key(state.languageScope?.selected ?: ENGLISH) { rememberLazyGridState() }
+  val isScrolled by remember(gridState) {
+    derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
+  }
+  LaunchedEffect(isScrolled) {
+    if (isScrolled) {
+      focusManager.clearFocus()
+    }
+  }
+
+  // Cards scroll away behind the round search bar, but not behind what is under it
+  val overlap = if (state.hasScopeRow) 0.dp else SearchBarHeight / 2
+
+  val cards = rememberRetainedPagingItems(state.cards)
+  val onOpenSettings = { state.eventSink(BrowseUiEvent.OpenDirectModeSettings) }
+  OnCatalogUnblocked(state.catalog) { cards.retry() }
+
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    CardGrid(
+      cards = cards,
+      onClick = { card -> state.eventSink(BrowseUiEvent.CardClicked(card)) },
+      onLongClick = { card -> state.eventSink(BrowseUiEvent.CardLongClicked(card)) },
+      contentPadding = PaddingValues(
+        start = ScreenPadding,
+        end = ScreenPadding,
+        top = ScreenPadding + overlap,
+        bottom = ScreenPadding + paddingValues.calculateBottomPadding(),
+      ),
+      columns = state.cardGridStyle.columnsForStyles(isLarge = maxWidth > AdaptiveExpandedThreshold),
+      counts = { key -> state.counts[key]?.let { CardCounts(count = it, collected = null) } },
+      headerContent = {
+        // Without cards, the loading grid or the empty view would be drawn over it
+        if (state.showJapaneseTip && cards.itemCount > 0) {
+          item(key = "JapaneseTip", span = { GridItemSpan(maxLineSpan) }) { JapaneseTip(state) }
+        }
+        refreshOffer(cards, state.catalog, onOpenSettings)
+      },
+      footerContent = { laterPageError(cards, state.catalog, onOpenSettings) },
+      emptyContent = {
+        Column {
+          if (state.showJapaneseTip) {
+            JapaneseTip(
+              state,
+              Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding + overlap),
+            )
+          }
+          if (cards.hasFirstPageFailed) {
+            CardsErrorView(cards, state.catalog, onOpenSettings, Modifier.imePadding())
+          } else if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
             SearchEmptyView(
               query = state.query,
               modifier = Modifier.imePadding(),
@@ -169,17 +205,17 @@ internal fun Browse(
           } else {
             DefaultEmptyView()
           }
-        },
-        columns = numColumns,
-        countSelector = { cardId ->
-          val stack = state.countState?.get(cardId)
-          stack?.let { CardCounts(it.count, it.collected) }
-        },
-        state = gridState,
-        modifier = Modifier
-          .windowInsetsPadding(WindowInsets.statusBars)
-          .padding(top = 8.dp + SearchBarHeight / 2),
-      )
-    }
+        }
+      },
+      state = gridState,
+      modifier = Modifier.padding(top = paddingValues.calculateTopPadding() - overlap),
+    )
   }
 }
+
+@Composable
+private fun JapaneseTip(state: BrowseUiState, modifier: Modifier = Modifier) = JapaneseTip(
+  onOpenSettings = { state.eventSink(BrowseUiEvent.OpenLanguageSettings) },
+  onDismiss = { state.eventSink(BrowseUiEvent.JapaneseTipDismissed) },
+  modifier = modifier,
+)

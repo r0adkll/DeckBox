@@ -1,29 +1,42 @@
 package app.deckbox.features.cards.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.paging.LoadState as PagingLoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.filter
 import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
 import app.deckbox.common.screens.BoosterPackBuilderScreen
-import app.deckbox.common.screens.UrlScreen
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.Stacked
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.CollectionCount
-import app.deckbox.core.model.SearchFilter
-import app.deckbox.core.model.SuperType
-import app.deckbox.features.boosterpacks.api.BoosterPackRepository
-import app.deckbox.features.cards.api.CardRepository
-import app.deckbox.features.cards.api.model.CardQuery
-import app.deckbox.features.cards.api.model.OrderByReleaseDate
+import app.deckbox.core.logging.LogPriority
+import app.deckbox.core.logging.bark
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.collection.api.CollectionRepository
-import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.cards.api.user.FavoriteRepository
+import app.deckbox.features.cards.api.user.UserCardRepository
+import app.deckbox.features.collection.api.user.CollectedVariant
+import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.screen.SettingsScreen
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.api.Label
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -33,32 +46,36 @@ import deckbox.features.cards.ui.generated.resources.Res
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_booster_pack_no_name
 import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck
+import deckbox.features.cards.ui.generated.resources.card_detail_added_to_deck_no_name
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-private const val DefaultIncrementAmount = 1
-private const val DefaultDecrementAmount = -1
 
 @CircuitInject(CardDetailScreen::class, UiScope::class)
 @Inject
 class CardDetailPresenter(
   private val navigator: Navigator,
   private val screen: CardDetailScreen,
-  private val repository: CardRepository,
-  private val deckBuilderRepository: DeckBuilderRepository,
-  private val boosterPackRepository: BoosterPackRepository,
-  private val collectionRepository: CollectionRepository,
+  private val catalogCardRepository: CatalogCardRepository,
+  private val userCardRepository: UserCardRepository,
+  private val favoriteRepository: FavoriteRepository,
+  private val deckRepository: UserDeckRepository,
+  private val boosterPackRepository: UserBoosterPackRepository,
+  private val collectionRepository: UserCollectionRepository,
+  private val gameDefinitions: GameDefinitions,
+  private val gameSettings: GameSettings,
+  private val catalogMode: CatalogMode,
+  private val pricesPresenter: CardPricesPresenter,
 ) : Presenter<CardDetailUiState> {
 
-  /** The old repositories know only the bare id. #440 removes this. */
-  private val cardId: String get() = screen.key.id
+  private val cardKey get() = screen.key
 
   @Composable
   override fun present(): CardDetailUiState {
@@ -67,110 +84,131 @@ class CardDetailPresenter(
     val uiMessageManager = remember { UiMessageManager() }
     val message by uiMessageManager.message.collectAsState(null)
 
-    val cardLoadState by loadCard(cardId)
+    val knownCard by rememberRetained { observeKnownCard() }.collectAsRetainedState(null)
+    val prices = pricesPresenter.present(cardKey, knownCard)
+    val card = knownCard?.card
+    val cardLoadState = remember(card, prices.isFetching) {
+      when {
+        card != null -> LoadState.Loaded(card)
+        prices.isFetching -> LoadState.Loading
+        else -> LoadState.Error
+      }
+    }
 
-    // If we have passed a deck session id, then we should observe
-    // this card in that deck to monitor its count
-    val deckState by rememberRetained {
-      observeCountForCard()
-    }.collectAsRetainedState(null)
+    // If we have passed a deck or booster pack id, then we should observe this card in it to monitor its count
+    val deckState by rememberRetained { observeCountForCard() }.collectAsRetainedState(null)
 
-    val collectionCount by rememberRetained {
-      collectionRepository.observeCollectionForCard(cardId)
-    }.collectAsRetainedState(CollectionCount(cardId))
-
-    val similarCards by loadSimilarCards(cardLoadState)
-    val evolvesFrom by loadEvolvesFrom(cardLoadState)
-    val evolvesTo by loadEvolvesTo(cardLoadState)
+    val collected by rememberRetained {
+      collectionRepository.observeCard(cardKey)
+    }.collectAsRetainedState(emptyList())
 
     val isFavorite by rememberRetained {
-      repository.observeFavorite(cardId)
+      favoriteRepository.observeIsFavorite(cardKey)
     }.collectAsRetainedState(false)
 
+    val textMode by remember { gameSettings.observeCardTextMode() }.collectAsState()
+
     return CardDetailUiState(
-      game = screen.key.game,
+      game = cardKey.game,
       cardName = screen.cardName,
-      cardImageUrl = screen.cardImageLarge ?: cardLoadState.dataOrNull?.image?.large,
+      language = cardKey.language,
+      cardImageUrl = screen.cardImageLarge ?: card?.frontImage?.large,
       card = cardLoadState,
-      similar = similarCards,
-      evolvesFrom = evolvesFrom,
-      evolvesTo = evolvesTo,
+      textMode = textMode,
+      canSwitchText = card.canSwitchText,
+      isUntranslated = card.isUntranslated,
+      prices = prices.state,
+      catalog = prices.catalog,
       deckState = deckState,
-      collectionCount = collectionCount,
+      collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
+      related = relatedRows(card, isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null),
       uiMessage = message,
     ) { event ->
       when (event) {
         CardDetailUiEvent.NavigateBack -> navigator.pop()
-        is CardDetailUiEvent.OpenUrl -> navigator.goTo(UrlScreen(event.url))
-        CardDetailUiEvent.DecrementCount -> {
-          screen.deckId?.let { deckId ->
-            deckBuilderRepository.decrementCard(deckId, cardId)
-          }
-          screen.packId?.let { packId ->
-            boosterPackRepository.decrementCard(packId, cardId)
-          }
+
+        CardDetailUiEvent.DecrementCount -> coroutineScope.launchWrite {
+          screen.deckId?.let { deckRepository.removeCopies(it, cardKey) }
+          screen.packId?.let { boosterPackRepository.removeCopies(it, cardKey) }
         }
-        CardDetailUiEvent.IncrementCount -> {
-          screen.deckId?.let { deckId ->
-            deckBuilderRepository.incrementCard(deckId, cardId)
-          }
-          screen.packId?.let { packId ->
-            boosterPackRepository.incrementCard(packId, cardId)
+
+        CardDetailUiEvent.IncrementCount -> coroutineScope.launchWrite {
+          if (card == null) return@launchWrite
+          screen.deckId?.let { deckRepository.addCards(it, listOf(Stacked(card))) }
+          screen.packId?.let { boosterPackRepository.addCards(it, listOf(Stacked(card))) }
+        }
+
+        is CardDetailUiEvent.IncrementCollectionCount -> coroutineScope.launchWrite {
+          if (card != null) collectionRepository.quickAdd(card, event.variant)
+        }
+
+        is CardDetailUiEvent.DecrementCollectionCount -> coroutineScope.launchWrite {
+          collectionRepository.quickRemove(cardKey, event.variant)
+        }
+
+        is CardDetailUiEvent.SelectVariant -> prices.onSelectVariant(event.name)
+
+        CardDetailUiEvent.RetryPrices, CardDetailUiEvent.RefreshPrices -> prices.onFetch()
+
+        CardDetailUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+
+        is CardDetailUiEvent.SwitchText -> gameSettings.cardTextMode = event.mode
+
+        is CardDetailUiEvent.Favorite -> coroutineScope.launchWrite {
+          if (!event.value) {
+            favoriteRepository.remove(cardKey)
+          } else if (card != null) {
+            favoriteRepository.add(card)
           }
         }
 
-        is CardDetailUiEvent.IncrementCollectionCount -> {
-          coroutineScope.launch {
-            incrementCountFor(event.variant, DefaultIncrementAmount)
-          }
-        }
-        is CardDetailUiEvent.DecrementCollectionCount -> {
-          coroutineScope.launch {
-            incrementCountFor(event.variant, DefaultDecrementAmount)
-          }
-        }
+        is CardDetailUiEvent.CardClick -> navigator.goTo(
+          CardDetailScreen(
+            card = event.card,
+            deckId = screen.deckId,
+            packId = screen.packId,
+          ),
+        )
 
-        is CardDetailUiEvent.Favorite -> {
-          coroutineScope.launch {
-            repository.favorite(cardId, event.value)
+        is CardDetailUiEvent.AddToDeck -> coroutineScope.launchWrite {
+          if (card == null) return@launchWrite
+          if (!deckRepository.addCards(event.deck.id, listOf(Stacked(card)))) {
+            bark(LogPriority.WARN) { "There is no deck ${event.deck.id} to add ${cardKey.value} to" }
+            return@launchWrite
           }
-        }
-
-        is CardDetailUiEvent.CardClick -> {
-          navigator.goTo(
-            CardDetailScreen(
-              card = event.card,
-              deckId = screen.deckId,
-              packId = screen.packId,
-            ),
-          )
-        }
-
-        is CardDetailUiEvent.AddToDeck -> {
-          deckBuilderRepository.incrementCard(event.deck.id, cardId)
           uiMessageManager.showUiMessage(coroutineScope) {
-            stringResource(Res.string.card_detail_added_to_deck, event.deck.name)
+            event.deck.name?.takeIf { it.isNotBlank() }
+              ?.let { name -> stringResource(Res.string.card_detail_added_to_deck, name) }
+              ?: stringResource(Res.string.card_detail_added_to_deck_no_name)
           }
         }
 
-        is CardDetailUiEvent.AddToBoosterPack -> {
-          boosterPackRepository.incrementCard(event.boosterPack.id, cardId)
+        is CardDetailUiEvent.AddToBoosterPack -> coroutineScope.launchWrite {
+          if (card == null) return@launchWrite
+          if (!boosterPackRepository.addCards(event.boosterPack.id, listOf(Stacked(card)))) {
+            bark(LogPriority.WARN) { "There is no booster pack ${event.boosterPack.id} to add ${cardKey.value} to" }
+            return@launchWrite
+          }
           uiMessageManager.showUiMessage(coroutineScope) {
-            event.boosterPack.name?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
+            event.boosterPack.name?.takeIf { it.isNotBlank() }
+              ?.let { name -> stringResource(Res.string.card_detail_added_to_booster_pack, name) }
               ?: stringResource(Res.string.card_detail_added_to_booster_pack_no_name)
           }
         }
 
-        CardDetailUiEvent.NewDeck -> {
-          val sessionId = deckBuilderRepository.createSession()
-          deckBuilderRepository.incrementCard(sessionId, cardId)
-          navigator.goTo(DeckBuilderScreen(sessionId))
+        CardDetailUiEvent.NewDeck -> coroutineScope.launchWrite {
+          if (card == null) return@launchWrite
+          val deckId = deckRepository.createDraft(cardKey.game)
+          deckRepository.addCards(deckId, listOf(Stacked(card)))
+          navigator.goTo(DeckBuilderScreen(deckId))
         }
-        CardDetailUiEvent.NewBoosterPack -> {
-          val sessionId = boosterPackRepository.createSession()
-          boosterPackRepository.incrementCard(sessionId, cardId)
-          navigator.goTo(BoosterPackBuilderScreen(sessionId))
+
+        CardDetailUiEvent.NewBoosterPack -> coroutineScope.launchWrite {
+          if (card == null) return@launchWrite
+          val packId = boosterPackRepository.createDraft(cardKey.game)
+          boosterPackRepository.addCards(packId, listOf(Stacked(card)))
+          navigator.goTo(BoosterPackBuilderScreen(packId))
         }
 
         is CardDetailUiEvent.ClearUiMessage -> {
@@ -182,114 +220,104 @@ class CardDetailPresenter(
     }
   }
 
-  @Composable
-  private fun loadCard(id: String): State<LoadState<out Card>> {
-    return rememberRetained {
-      flow<LoadState<out Card>> {
-        val card = repository.getCard(id)
-        emit(
-          card?.let { LoadState.Loaded(card) }
-            ?: LoadState.Error,
-        )
-      }.catch {
-        emit(LoadState.Error)
-      }
-    }.collectAsRetainedState(LoadState.Loading)
-  }
+  /**
+   * What is stored of the card. Never makes a request: [CardPricesPresenter] does, when there is a reason to.
+   *
+   * The user's snapshot has to show even if the catalog is wiped or broken. Design 0001, section 5.2.
+   */
+  private fun observeKnownCard(): Flow<KnownCard> = combine(
+    userCardRepository.observeCard(cardKey).orNullOnFailure("the user's cards"),
+    catalogCardRepository.observeCards(listOf(cardKey))
+      .map<List<StoredCard>, StoredCard?> { it.singleOrNull() }
+      .orNullOnFailure("the catalog"),
+    ::KnownCard,
+  )
 
-  @Composable
-  private fun loadSimilarCards(loadState: LoadState<out Card>): State<LoadState<out List<Card>>> {
-    return loadQueryState(loadState) { card ->
-      val cleanName = card.name.replace(CleanNameRegex, "")
-      CardQuery(
-        orderBy = OrderByReleaseDate,
-        queryOverride = "name:\"$cleanName\" -id:${card.id}",
-      )
-    }
-  }
-
-  @Composable
-  private fun loadEvolvesFrom(loadState: LoadState<out Card>): State<LoadState<out List<Card>>> {
-    return loadQueryState(
-      loadState = loadState,
-      predicate = { it.evolvesFrom != null },
-    ) { card ->
-      CardQuery(
-        query = "\"${card.evolvesFrom!!}\"",
-        orderBy = OrderByReleaseDate,
-      )
-    }
-  }
-
-  @Composable
-  private fun loadEvolvesTo(loadState: LoadState<out Card>): State<LoadState<out List<Card>>> {
-    return loadQueryState(
-      loadState = loadState,
-      predicate = { it.supertype == SuperType.POKEMON },
-    ) { card ->
-      CardQuery(
-        orderBy = OrderByReleaseDate,
-        filter = SearchFilter(
-          evolvesFrom = card.name,
-        ),
-      )
-    }
-  }
-
-  @Composable
-  private fun loadQueryState(
-    loadState: LoadState<out Card>,
-    predicate: (Card) -> Boolean = { true },
-    queryBuilder: (Card) -> CardQuery,
-  ): State<LoadState<out List<Card>>> {
-    return rememberRetained(loadState) {
-      loadState.dataOrNull?.let { card ->
-        if (predicate(card)) {
-          val query = queryBuilder(card)
-          flow<LoadState<out List<Card>>> {
-            val cards = repository.getCards(query)
-              .sortedByDescending { it.expansion.releaseDate }
-            emit(LoadState.Loaded(cards))
-          }.catch {
-            emit(LoadState.Error)
-          }
-        } else {
-          flowOf(LoadState.Loaded(emptyList()))
-        }
-      } ?: if (loadState is LoadState.Error) flowOf(LoadState.Error) else emptyFlow()
-    }.collectAsRetainedState(LoadState.Loading)
+  private fun <T> Flow<T?>.orNullOnFailure(source: String): Flow<T?> = catch { e ->
+    bark(LogPriority.WARN, throwable = e) { "Could not read ${cardKey.value} from $source" }
+    emit(null)
   }
 
   private fun observeCountForCard(): Flow<DeckState?> {
-    return when {
-      screen.deckId != null -> repository.observeCardsForDeck(screen.deckId!!)
-        .map {
-          it.find { it.card.id == cardId }
-            ?.let { DeckState(it.count) }
-            ?: DeckState(0)
+    val cards = when {
+      screen.deckId != null -> deckRepository.observeContents(screen.deckId!!)
+        .map { it?.cards?.get(MAIN_BOARD).orEmpty() }
+      screen.packId != null -> boosterPackRepository.observeCards(screen.packId!!)
+      else -> return flowOf(null)
+    }
+    return cards.map { stacks -> DeckState(stacks.find { it.card.key == cardKey }?.count ?: 0) }
+  }
+
+  @Composable
+  private fun relatedRows(card: Card?, isStoredOnly: Boolean): List<RelatedRow> {
+    val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
+    return related.mapNotNull { row ->
+      key(row) {
+        val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
+        if (isStoredOnly) {
+          // Each row is a search, so in direct mode fetching it would spend a credit that the user did not ask for
+          rememberRetained { observeStoredRow(row.label, listing) }.collectAsRetainedState(null).value
+        } else {
+          rememberRetained {
+            // A query cannot leave out the card it is about
+            val cards = catalogCardRepository.pageCards(listing).map { page -> page.filter { it.key != cardKey } }
+            RelatedRow(row.label, cards)
+          }
         }
-      screen.packId != null -> repository.observeCardsForBoosterPack(screen.packId!!)
-        .map {
-          it.find { it.card.id == cardId }
-            ?.let { DeckState(it.count) }
-            ?: DeckState(0)
-        }
-      else -> flowOf(null)
+      }
     }
   }
 
-  private suspend fun incrementCountFor(variant: Card.Variant, amount: Int) {
-    collectionRepository.incrementCounts(
-      cardId = cardId,
-      normal = variant.amountIf(Card.Variant.Normal, amount),
-      holofoil = variant.amountIf(Card.Variant.Holofoil, amount),
-      reverseHolofoil = variant.amountIf(Card.Variant.ReverseHolofoil, amount),
-      firstEditionNormal = variant.amountIf(Card.Variant.FirstEditionNormal, amount),
-      firstEditionHolofoil = variant.amountIf(Card.Variant.FirstEditionHolofoil, amount),
-    )
+  /** The row with what is stored of [listing], or null while nothing is. Never makes a request. */
+  private fun observeStoredRow(label: Label, listing: CardListing): Flow<RelatedRow?> =
+    catalogCardRepository.observeListedCards(listing)
+      .map { cards ->
+        cards?.let { stored -> RelatedRow(label, flowOf(loadedPage(stored.filter { it.key != cardKey }))) }
+      }
+      .catch { e ->
+        bark(LogPriority.WARN, throwable = e) { "Could not read the cards related to ${cardKey.value}" }
+        emit(null)
+      }
+
+  /** A write can be refused, such as while the user's data is being deleted. That must not end the app. */
+  private fun CoroutineScope.launchWrite(write: suspend () -> Unit) {
+    launch {
+      try {
+        write()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        bark("CardDetail", LogPriority.WARN, throwable = e) { "Could not change the user's ${cardKey.value}" }
+      }
+    }
   }
 }
 
-private val CleanNameRegex by lazy {
-  "\\s*\\(.*\\)".toRegex()
+/** A list that has loaded whole. Without the states Paging would leave it loading when it is empty. */
+private fun loadedPage(cards: List<Card>): PagingData<Card> {
+  val loaded = PagingLoadState.NotLoading(endOfPaginationReached = true)
+  return PagingData.from(cards, sourceLoadStates = LoadStates(loaded, loaded, loaded))
+}
+
+private val Card?.isForeign: Boolean get() = this != null && language != GameSettings.ENGLISH
+
+private val Card?.canSwitchText: Boolean get() = isForeign && this?.attributes?.hasTranslation == true
+
+/** False for a card this build cannot read, because nothing is known about its translation. */
+private val Card?.isUntranslated: Boolean
+  get() = isForeign && !canSwitchText && this?.attributes != CardAttributes.Unreadable
+
+/** The variants of [card] in its order, whether owned or not, then those owned that it does not have. */
+private fun variantCounts(card: Card?, collected: List<CollectedVariant>): List<VariantCount> {
+  val offered = card?.variants.orEmpty().map { it.name }
+  val byName = collected.associateBy { it.name }
+  return (offered + byName.keys).distinct().map { name ->
+    val entries = byName[name]?.entries.orEmpty()
+    VariantCount(
+      name = name,
+      count = entries.sumOf { it.count },
+      plainCount = entries.filter { it.identity.condition == null && it.identity.grade == null }.sumOf { it.count },
+      isOffered = name in offered,
+    )
+  }
 }

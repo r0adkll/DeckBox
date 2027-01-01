@@ -4,19 +4,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.withCompositionLocal
+import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.Clause
+import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.SuperType
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -43,11 +46,12 @@ class BackStackRestoreTest : SavedStateTestCase() {
       BoosterPackScreen(game),
       ExpansionsScreen(game),
       BrowseScreen(game),
-      BrowseScreen(game, deckId = "deck", superType = SuperType.TRAINER),
+      BrowseScreen(game, deckId = "deck", board = "main", pickerId = "evolves-from:Mr. Mime"),
       BrowseScreen(game, packId = "pack"),
       DeckPickerScreen(game),
       BoosterPackPickerScreen(game),
       DeckTextImporterScreen(game),
+      FavoritesScreen(game),
     )
   }
 
@@ -75,10 +79,12 @@ class BackStackRestoreTest : SavedStateTestCase() {
     val card = CardDetailScreen(CardKey.of(Game.Pokemon, "en", id), cardName = "Name")
     testRestores(
       DecksScreen(Game.Pokemon),
-      CardDetailPagerScreen(PagedCards.AsList(card, listOf(card, card.copy(deckId = "deck")))),
       CardDetailPagerScreen(PagedCards.AsDeck(card, "deck")),
       CardDetailPagerScreen(PagedCards.AsBoosterPack(card, "pack")),
       CardDetailPagerScreen(PagedCards.AsExpansion(card, ExpansionKey.of(Game.Pokemon, "en", id))),
+      CardDetailPagerScreen(PagedCards.AsFavorites(card, Game.Pokemon)),
+      CardDetailPagerScreen(PagedCards.AsSearch(card, Game.Pokemon, "ja", CardQuery())),
+      CardDetailPagerScreen(PagedCards.AsSearch(card, Game.Pokemon, "ja", query)),
     )
   }
 
@@ -121,6 +127,14 @@ class BackStackRestoreTest : SavedStateTestCase() {
   private class State(val stack: SaveableBackStack) : CircuitUiState
 
   private companion object {
+    val query = CardQuery(
+      text = TextMatch("Mr. \"Mime\" é", TextMatch.Mode.Contains),
+      clauses = listOf(
+        Clause.AnyOf("types", listOf("Fire", "Water")),
+        Clause.Not(Clause.Equals("supertype", "Trainer")),
+      ),
+    )
+
     /** Every character that an id may contain and a key could mistake for its own separator. */
     val ids = listOf("sv3-125", "sv10_ja-1", "promo:1", "a-b_c:d", ":", "en:base1-4")
   }

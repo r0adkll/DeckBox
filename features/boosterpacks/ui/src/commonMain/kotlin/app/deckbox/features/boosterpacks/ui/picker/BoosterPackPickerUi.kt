@@ -34,9 +34,10 @@ import app.deckbox.common.compose.widgets.EmptyView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.BoosterPackPickerScreen
+import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.features.boosterpacks.ui.list.BoosterPackLoadState
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.BoosterPackClick
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.NewPackClick
 import app.deckbox.features.boosterpacks.ui.picker.composables.BoosterPackPickerItem
@@ -46,6 +47,7 @@ import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
 import deckbox.features.boosterpacks.ui.generated.resources.booster_picker_empty_message
 import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
+import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 private val MinSheetHeight = 300.dp
@@ -60,10 +62,10 @@ fun BoosterPackPicker(
   val eventSink = state.eventSink
 
   Column {
-    when (val packState = state.packLoadState) {
-      BoosterPackLoadState.Loading -> LoadingContent(modifier)
-      BoosterPackLoadState.Error -> ErrorContent(modifier)
-      is BoosterPackLoadState.Loaded -> if (packState.packs.isEmpty()) {
+    when (val packState = state.packs) {
+      LoadState.Loading -> LoadingContent(modifier)
+      LoadState.Error -> ErrorContent(modifier)
+      is LoadState.Loaded -> if (packState.data.isEmpty()) {
         EmptyContent(
           modifier = modifier,
           onNewClick = {
@@ -72,7 +74,7 @@ fun BoosterPackPicker(
         )
       } else {
         LoadedContent(
-          packs = packState.packs,
+          packs = packState.data,
           onPackClick = { pack ->
             eventSink(BoosterPackClick(pack))
           },
@@ -149,7 +151,7 @@ private fun EmptyContent(
 
 @Composable
 private fun LoadedContent(
-  packs: List<BoosterPack>,
+  packs: ImmutableList<BoosterPackSummary>,
   onPackClick: (BoosterPack) -> Unit,
   onNewClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -181,13 +183,13 @@ private fun LoadedContent(
     }
     items(
       items = packs,
-      key = { it.id },
+      key = { it.boosterPack.id },
     ) { pack ->
       BoosterPackPickerItem(
         pack = pack,
         modifier = Modifier
           .clickable {
-            onPackClick(pack)
+            onPackClick(pack.boosterPack)
           },
       )
     }

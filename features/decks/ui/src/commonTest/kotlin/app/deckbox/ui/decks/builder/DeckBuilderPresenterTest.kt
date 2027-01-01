@@ -1,292 +1,323 @@
 package app.deckbox.ui.decks.builder
 
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.common.test.fixtures.testCard
-import app.deckbox.common.test.turbine.awaitItemMatching
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.SuperType
-import app.deckbox.core.model.Type
+import app.deckbox.core.pricing.PriceRefresh
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
-import app.deckbox.features.cards.test.FakeCardRepository
-import app.deckbox.features.cards.test.usecase.FakeBasicEnergyUseCase
+import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
+import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
-import app.deckbox.features.decks.api.validation.DeckValidation
-import app.deckbox.features.decks.api.validation.Validation
-import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
-import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository.Invocation
-import app.deckbox.features.decks.test.testDeck
-import app.deckbox.features.decks.test.validation.FakeDeckValidator
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation
+import app.deckbox.features.settings.api.screen.SettingsScreen
+import app.deckbox.games.api.DeckItem
+import app.deckbox.games.api.GameDefinition
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.api.UncheckedReason
+import app.deckbox.games.api.Validation
+import app.deckbox.games.api.ValidationIssue
+import app.deckbox.games.api.validate
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.decks.GameWithLegalities
+import app.deckbox.ui.decks.deckSummary
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DeckBuilderPresenterTest {
 
   private val screen = DeckBuilderScreen("deck")
   private val navigator = FakeNavigator(screen)
-  private val repository = FakeDeckBuilderRepository()
-  private val cardRepository = FakeCardRepository()
-  private val deckValidator = FakeDeckValidator()
-  private val basicEnergyUseCase = FakeBasicEnergyUseCase()
+  private val repository = FakeUserDeckRepository().apply {
+    deck.value = deckSummary("deck", name = null).deck
+    contents.value = contentsOf()
+    validations.value = mapOf(null to Validation.Valid)
+  }
+  private val boosterPackRepository = FakeUserBoosterPackRepository()
+  private val catalog = FakeCatalogCardRepository()
+  private val userCards = FakeUserCardRepository()
 
-  private val TestScope.presenter
-    get() = DeckBuilderPresenter(
-      navigator = navigator,
-      screen = screen,
-      repository = repository,
-      cardRepository = cardRepository,
-      deckValidator = deckValidator,
-      basicEnergyUseCase = basicEnergyUseCase,
-      dispatcherProvider = asTestDispatcherProvider(),
-    )
-
-  private val deck = testDeck("deck")
-  private val charmander = card("charmander", "Charmander", SuperType.POKEMON, types = listOf(Type.FIRE))
-    .copy(evolvesTo = listOf("Charmeleon"))
-  private val charmeleon = card("charmeleon", "Charmeleon", SuperType.POKEMON, types = listOf(Type.FIRE))
-    .copy(evolvesFrom = "Charmander")
-  private val abra = card("abra", "Abra", SuperType.POKEMON, types = listOf(Type.PSYCHIC))
-  private val zubat = card("zubat", "Zubat", SuperType.POKEMON, types = listOf(Type.PSYCHIC))
-  private val potion = card("potion", "Potion", SuperType.TRAINER)
-  private val nestBall = card("nest-ball", "Nest Ball", SuperType.TRAINER)
-  private val fireEnergy = card("fire-energy", "Basic Fire Energy", SuperType.ENERGY)
-  private val psychicEnergy = card("psychic-energy", "Basic Psychic Energy", SuperType.ENERGY)
+  //region The deck
 
   @Test
-  fun showsLoadingUntilDataArrives() = runTest {
-    presenter.test {
+  fun showsLoadingFirst() = runTest {
+    presenter().test {
       val state = awaitItem()
 
       assertThat(state.session).isEqualTo(DeckSession.Loading)
-      assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(state.validation).isEqualTo(LoadState.Loading)
-      assertThat(state.price).isEqualTo(LoadState.Loading)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-
-    assertThat(repository.observedDeckIds).containsExactly("deck")
-    assertThat(cardRepository.observedDeckIds).containsExactly("deck")
-    assertThat(basicEnergyUseCase.requestedExpansionIds)
-      .containsExactly(BasicEnergyUseCase.DefaultEnergyExpansionId)
-  }
-
-  @Test
-  fun showsTheDeckBeforeItsCardsLoad() = runTest {
-    repository.session.value = Result.success(deck)
-
-    presenter.test {
-      val state = awaitItemMatching(
-        pending = { it.session == DeckSession.Loading },
-      ) { it.session == DeckSession.Loaded(deck) }
-
-      assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-  }
-
-  @Test
-  fun showsTipsForAnEmptyDeck() = testLoadedCards(emptyList()) { state ->
-    assertThat(state.cards.models()).isEqualTo(
-      listOf(
-        header(SuperType.POKEMON, 0),
-        Tip.Pokemon,
-        header(SuperType.TRAINER, 0),
-        Tip.Trainer,
-        header(SuperType.ENERGY, 0),
-        Tip.Energy.Default,
-      ),
-    )
-    assertThat(state.price.dataOrNull).isEqualTo(DeckPriceState(tcgPlayer = null, cardMarket = null))
-  }
-
-  @Test
-  fun groupsCardsBySuperTypeWithEvolutionLinesFirst() = testLoadedCards(
-    listOf(
-      potion.stack(4),
-      zubat.stack(1),
-      fireEnergy.stack(8),
-      abra.stack(3),
-      charmeleon.stack(2),
-      nestBall.stack(2),
-      charmander.stack(4),
-    ),
-  ) { state ->
-    assertThat(state.cards.models()).isEqualTo(
-      listOf(
-        header(SuperType.POKEMON, 10),
-        CardUiModel.EvolutionLine(Evolution.create(listOf(charmander.stack(4), charmeleon.stack(2))).single()),
-        CardUiModel.Single(abra.stack(3)),
-        CardUiModel.Single(zubat.stack(1)),
-        header(SuperType.TRAINER, 6),
-        CardUiModel.Single(nestBall.stack(2)),
-        CardUiModel.Single(potion.stack(4)),
-        header(SuperType.ENERGY, 8),
-        CardUiModel.Single(fireEnergy.stack(8)),
-      ),
-    )
-  }
-
-  @Test
-  fun suggestsBasicEnergyForTheMostCommonType() {
-    basicEnergyUseCase.result = Result.success(listOf(psychicEnergy, fireEnergy))
-    testLoadedCards(listOf(charmander.stack(3), abra.stack(1), zubat.stack(1))) { state ->
-      assertThat(state.cards.models()?.last())
-        .isEqualTo(Tip.Energy.Suggested(fireEnergy.stack(Tip.Energy.DefaultEnergyAmount)))
-    }
-  }
-
-  @Test
-  fun suggestsOnlyAsMuchEnergyAsFitsInTheDeck() {
-    basicEnergyUseCase.result = Result.success(listOf(fireEnergy))
-    testLoadedCards(listOf(charmander.stack(4), potion.stack(51))) { state ->
-      assertThat(state.cards.models()?.last()).isEqualTo(Tip.Energy.Suggested(fireEnergy.stack(5)))
-    }
-  }
-
-  @Test
-  fun suggestsNoEnergyForAFullDeck() {
-    basicEnergyUseCase.result = Result.success(listOf(fireEnergy))
-    testLoadedCards(listOf(charmander.stack(4), potion.stack(56))) { state ->
-      assertThat(state.cards.models()?.last()).isEqualTo(Tip.Energy.Default)
-    }
-  }
-
-  @Test
-  fun showsTheDefaultEnergyTipWhenBasicEnergyFailsToLoad() {
-    basicEnergyUseCase.result = Result.failure(BasicEnergyUseCase.Errors.NoEnergyCardsFound)
-    testLoadedCards(listOf(charmander.stack(4))) { state ->
-      assertThat(state.cards.models()?.last()).isEqualTo(Tip.Energy.Default)
-    }
-  }
-
-  @Test
-  fun validatesTheCards() {
-    val validation = DeckValidation(
-      isEmpty = false,
-      ruleValidations = listOf(Validation.Invalid(rule = "size", reason = "too small")),
-    )
-    deckValidator.validation = validation
-    testLoadedCards(listOf(abra.stack(2))) { state ->
-      assertThat(state.validation.dataOrNull).isEqualTo(validation)
-      assertThat(deckValidator.validatedCards).containsExactly(listOf(abra.stack(2)))
-    }
-  }
-
-  @Test
-  fun sumsPricesAndShowsTheOldestUpdate() = testLoadedCards(
-    listOf(
-      abra.copy(
-        tcgPlayer = tcgPlayer(market = 1.5, updatedAt = LocalDate(2024, 3, 2)),
-        cardMarket = cardMarket(averageSellPrice = 0.5, updatedAt = LocalDate(2024, 4, 1)),
-      ).stack(2),
-      zubat.copy(
-        tcgPlayer = tcgPlayer(market = 4.0, updatedAt = LocalDate(2024, 2, 1)),
-        cardMarket = cardMarket(averageSellPrice = 2.0, updatedAt = LocalDate(2024, 5, 1)),
-      ).stack(1),
-      potion.stack(4),
-    ),
-  ) { state ->
-    assertThat(state.price.dataOrNull).isEqualTo(
-      DeckPriceState(
-        tcgPlayer = DeckPrice(lastUpdated = "February 1, 2024", market = 7.0),
-        cardMarket = DeckPrice(lastUpdated = "April 1, 2024", market = 3.0),
-      ),
-    )
-  }
-
-  @Test
-  fun currentBehaviour_unpricedCardsStillAgeThePrice() = testLoadedCards(
-    listOf(
-      abra.copy(tcgPlayer = tcgPlayer(market = 1.0, updatedAt = LocalDate(2024, 3, 1))).stack(1),
-      zubat.copy(tcgPlayer = tcgPlayer(market = null, updatedAt = LocalDate(2020, 1, 1))).stack(1),
-    ),
-  ) { state ->
-    assertThat(state.price.dataOrNull?.tcgPlayer)
-      .isEqualTo(DeckPrice(lastUpdated = "January 1, 2020", market = 1.0))
-  }
-
-  @Test
-  fun updatesWhenTheCardsChange() = runTest {
-    cardRepository.deckCards.value = Result.success(listOf(potion.stack(1)))
-
-    presenter.test {
-      val before = awaitItemMatching(pending = { it.isAnyLoading }) { !it.isAnyLoading }
-
-      cardRepository.deckCards.value = Result.success(listOf(potion.stack(2)))
-
-      val after = awaitItemMatching(
-        pending = { it.cards.models() == before.cards.models() },
-      ) { it.cards.models() != before.cards.models() }
-      assertThat(after.cards.models()).isEqualTo(
-        listOf(
-          header(SuperType.POKEMON, 0),
-          Tip.Pokemon,
-          header(SuperType.TRAINER, 2),
-          CardUiModel.Single(potion.stack(2)),
-          header(SuperType.ENERGY, 0),
-          Tip.Energy.Default,
-        ),
-      )
-      advanceUntilIdle()
-      assertThat(deckValidator.validatedCards)
-        .containsExactly(listOf(potion.stack(1)), listOf(potion.stack(2)))
+      assertThat(state.sections).isEqualTo(LoadState.Loading)
+      assertThat(state.check).isEqualTo(LoadState.Loading)
+      assertThat(state.mark).isNull()
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun currentBehaviour_sessionFailureStaysLoading() = runTest {
-    presenter.test {
-      assertThat(awaitItem().session).isEqualTo(DeckSession.Loading)
-      advanceUntilIdle()
-      assertThat(repository.session.subscriptionCount.value).isEqualTo(1)
+  fun aDeckThatIsNotThereClosesTheBuilder() {
+    repository.deck.value = null
+    repository.contents.value = null
+    repository.validations.value = emptyMap()
+    testState { state ->
+      assertThat(state.session).isEqualTo(DeckSession.Missing)
+      assertThat(state.sections).isEqualTo(LoadState.Loading)
+      navigator.awaitPop()
 
-      repository.session.value = Result.failure(IllegalStateException("failed to load"))
+      state.eventSink(DeckBuilderUiEvent.IncrementCard(abra))
+      state.eventSink(DeckBuilderUiEvent.AddCards())
+      testScheduler.advanceUntilIdle()
 
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+      assertThat(repository.invocations).isEmpty()
+      navigator.expectNoGoToEvents()
+      navigator.expectNoPopEvents()
     }
   }
 
   @Test
-  fun currentBehaviour_cardsFailureStaysLoading() = runTest {
-    presenter.test {
-      assertThat(awaitItem().cards).isEqualTo(LoadState.Loading)
-      advanceUntilIdle()
-      assertThat(cardRepository.deckCards.subscriptionCount.value).isEqualTo(1)
-
-      cardRepository.deckCards.value = Result.failure(IllegalStateException("failed to load"))
-
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+  fun aDeckThatCannotBeReadIsAnError() {
+    val broken = object : UserDeckRepository by repository {
+      override fun observeDeck(deckId: String): Flow<Deck?> = flow { error("broken") }
+      override fun observeValidation(deckId: String): Flow<Validation?> = flow { error("broken") }
+    }
+    testState(decks = broken) { state ->
+      assertThat(state.session).isEqualTo(DeckSession.Error)
+      assertThat(state.mark).isEqualTo(BuilderMark.Unchecked)
+      navigator.expectNoPopEvents()
     }
   }
+
+  @Test
+  fun opensWithoutARequest() = testCards(charmander.stack(4)) {
+    assertThat(catalog.observedCards).isEmpty()
+    assertThat(catalog.refreshes).isEmpty()
+    assertThat(catalog.priceRefreshes).isEmpty()
+    assertThat(catalog.pagedListings).isEmpty()
+    assertThat(repository.priceRefreshes).isEmpty()
+  }
+
+  //endregion
+  //region Sections, counters and tips
+
+  @Test
+  fun arrangesAMixedDeckAsItsGameDoes() {
+    val cards = arrayOf(potion.stack(4), fireEnergy.stack(8), abra.stack(3), charmeleon.stack(2), charmander.stack(4))
+    testCards(*cards) { state ->
+      val board = PokemonGameDefinition.boards.single()
+
+      assertThat(state.sections.dataOrNull)
+        .isEqualTo(PokemonGameDefinition.sections(board, cards.toList()))
+      assertThat(state.counters).isEqualTo(PokemonGameDefinition.counters(contentsOf(*cards)))
+      assertThat(state.sections.dataOrNull!!.first().items).containsExactly(
+        DeckItem.Group(listOf(listOf(charmander.stack(4)), listOf(charmeleon.stack(2)))),
+        DeckItem.Single(abra.stack(3)),
+      )
+      assertThat(state.counters.map { it.count }).containsExactly(9, 4, 8)
+    }
+  }
+
+  @Test
+  fun anEmptyDeckHasTheTipsOfItsGame() = testCards { state ->
+    assertThat(state.sections.dataOrNull!!.mapNotNull { it.tip?.pickerId })
+      .containsExactly("pokemon", "trainer", "energy")
+    assertThat(state.suggestedCards).isEmpty()
+  }
+
+  @Test
+  fun aSuggestedCardComesFromTheCatalog() {
+    catalog.storedCards.value = listOf(grassEnergy, fireEnergy).map { it.stored() }
+    testCards(charmander.stack(4)) { state ->
+      assertThat(state.suggestion?.count).isEqualTo(14)
+      assertThat(state.suggestedCards).isEqualTo(mapOf(fireEnergy.key to fireEnergy))
+    }
+  }
+
+  @Test
+  fun aSuggestedCardTheCatalogDoesNotHaveComesFromTheUsersCards() {
+    userCards.cards.value = listOf(fireEnergy)
+    testCards(charmander.stack(4)) { state ->
+      assertThat(state.suggestedCards).isEqualTo(mapOf(fireEnergy.key to fireEnergy))
+    }
+  }
+
+  @Test
+  fun aBrokenCatalogDoesNotHideTheUsersCard() {
+    userCards.cards.value = listOf(fireEnergy)
+    repository.contents.value = contentsOf(charmander.stack(4))
+    val broken = object : CatalogCardRepository by catalog {
+      override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> = flow { error("broken") }
+    }
+    testState(cards = broken) { state ->
+      assertThat(state.suggestedCards).isEqualTo(mapOf(fireEnergy.key to fireEnergy))
+    }
+  }
+
+  @Test
+  fun aSuggestedCardThatIsNotStoredIsNotFetched() = testCards(charmander.stack(4)) { state ->
+    assertThat(state.suggestion).isNotNull()
+    assertThat(state.suggestedCards).isEmpty()
+    assertThat(catalog.observedCards).isEmpty()
+    assertThat(catalog.refreshes).isEmpty()
+  }
+
+  @Test
+  fun aSuggestedCardThatCannotBeReadIsNotOffered() {
+    catalog.storedCards.value = listOf(fireEnergy.copy(attributes = CardAttributes.Unreadable).stored())
+    testCards(charmander.stack(4)) { state -> assertThat(state.suggestedCards).isEmpty() }
+  }
+
+  @Test
+  fun theSuggestionFollowsTheLeadingType() = runTest {
+    catalog.storedCards.value = listOf(fireEnergy, psychicEnergy).map { it.stored() }
+    repository.contents.value = contentsOf(charmander.stack(2), abra.stack(1))
+    presenter().test {
+      val before = awaitSettledItem(this@runTest)
+      assertThat(before.suggestion?.card).isEqualTo(fireEnergy.key)
+      assertThat(before.suggestedCards[fireEnergy.key]).isNotNull()
+
+      repository.contents.value = contentsOf(charmander.stack(2), abra.stack(4))
+
+      val after = awaitSettledItem(this@runTest)
+      assertThat(after.suggestion?.card).isEqualTo(psychicEnergy.key)
+      assertThat(after.suggestedCards[psychicEnergy.key]).isNotNull()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  //endregion
+  //region The check and the format
+
+  @Test
+  fun aValidDeckIsNotMarkedAndOnlyItsConstructionWasChecked() = testCards(abra.stack(60)) { state ->
+    assertThat(state.mark).isNull()
+    assertThat(state.check.dataOrNull).isEqualTo(
+      DeckCheck(
+        problems = persistentListOf(),
+        unchecked = persistentListOf(),
+        cardCount = 60,
+        deckSize = 60,
+        isConstructionOnly = true,
+      ),
+    )
+  }
+
+  @Test
+  fun aBrokenRuleIsAProblem() {
+    val size = ValidationIssue.DeckSize(actual = 2, min = 60, max = 60)
+    repository.validations.value = mapOf(null to Validation(listOf(size)))
+    testCards(abra.stack(2)) { state ->
+      assertThat(state.check.dataOrNull!!.problems).containsExactly(size)
+      assertThat(state.mark).isEqualTo(BuilderMark.Problems)
+    }
+  }
+
+  @Test
+  fun aCardThatCouldNotBeCheckedKeepsTheDeckFromBeingValid() {
+    val cards = arrayOf(abra.stack(56), unnamed.stack(4))
+    repository.validations.value = mapOf(null to PokemonGameDefinition.validate(contentsOf(*cards)))
+    testCards(*cards) { state ->
+      val check = state.check.dataOrNull!!
+
+      assertThat(check.problems.map { it::class }).containsExactly(ValidationIssue.CopyLimit::class)
+      assertThat(check.unchecked).containsExactly(
+        UncheckedGroup(UncheckedReason.NoEnglishName, persistentListOf(unnamed.key), persistentListOf(unnamed)),
+      )
+      assertThat(check.copy(problems = persistentListOf()).isValid).isFalse()
+      assertThat(state.mark).isEqualTo(BuilderMark.Problems)
+      assertThat(state.copy(check = LoadState.Loaded(check.copy(problems = persistentListOf()))).mark)
+        .isEqualTo(BuilderMark.Unchecked)
+    }
+  }
+
+  @Test
+  fun aDeckWithAFormatIsCheckedForLegalityToo() {
+    repository.deck.value = repository.deck.value?.copy(format = "standard")
+    repository.validations.value = mapOf("standard" to Validation.Valid)
+    repository.contents.value = contentsOf(format = "standard")
+    testState(definition = GameWithLegalities) { state ->
+      assertThat(state.check.dataOrNull!!.isConstructionOnly).isFalse()
+    }
+    testState(definition = PokemonGameDefinition) { state ->
+      assertThat(state.check.dataOrNull!!.isConstructionOnly).isTrue()
+    }
+  }
+
+  @Test
+  fun aDeckOfAGameWithoutRulesIsNeverValidEvenWithoutCards() {
+    // What the repository reports without a definition
+    repository.validations.value =
+      mapOf(null to Validation(listOf(ValidationIssue.Unchecked(UncheckedReason.Incomplete, cards = emptyList()))))
+    testState(definition = null) { state ->
+      val check = state.check.dataOrNull!!
+
+      assertThat(check.isValid).isFalse()
+      assertThat(check.isConstructionOnly).isFalse()
+      assertThat(check.uncheckedCards).isEmpty()
+      assertThat(state.mark).isEqualTo(BuilderMark.Unchecked)
+      assertThat(state.formatTag).isNull()
+    }
+  }
+
+  @Test
+  fun theFormatIsTheFirstWithoutAnIssueOfItsOwn() {
+    val size = ValidationIssue.DeckSize(actual = 1, min = 60, max = 60)
+    val illegal = ValidationIssue.GameSpecific("not-legal", args = emptyList(), cards = listOf(abra.key))
+    repository.validations.value = mapOf(
+      null to Validation(listOf(size)),
+      "standard" to Validation(listOf(size, illegal)),
+      "expanded" to Validation(listOf(size)),
+      "unlimited" to Validation(listOf(size)),
+    )
+    testState(definition = GameWithLegalities) { state ->
+      assertThat(state.formatTag?.id).isEqualTo("expanded")
+    }
+  }
+
+  @Test
+  fun aPokemonDeckHasNoFormatToday() {
+    repository.validations.value =
+      (PokemonGameDefinition.formats.map { it.id } + null).associateWith { Validation.Valid }
+    testState { state -> assertThat(state.formatTag).isNull() }
+  }
+
+  //endregion
+  //region Events
 
   @Test
   fun navigateBackPops() = testEvent(DeckBuilderUiEvent.NavigateBack) {
@@ -295,157 +326,155 @@ class DeckBuilderPresenterTest {
   }
 
   @Test
-  fun addCardsBrowsesForTheDeck() = testEvent(DeckBuilderUiEvent.AddCards(SuperType.TRAINER)) {
-    assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", superType = SuperType.TRAINER))
+  fun addCardsOpensBrowseWithThePickerOfTheTip() =
+    testEvent(DeckBuilderUiEvent.AddCards(board = "main", pickerId = "basic-energy")) {
+      assertThat(navigator.awaitNextScreen())
+        .isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", board = "main", pickerId = "basic-energy"))
+    }
+
+  @Test
+  fun addCardsWithoutAPickerOffersEveryCard() = testEvent(DeckBuilderUiEvent.AddCards()) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BrowseScreen(Game.Pokemon, deckId = "deck", board = "main"))
   }
 
   @Test
   fun clickingACardOpensItInTheDeckPager() = testEvent(DeckBuilderUiEvent.CardClick(abra)) {
-    val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsDeck
-    assertThat(pagedCards.deckId).isEqualTo("deck")
-    assertThat(pagedCards.initialCard).isEqualTo(
-      CardDetailScreen(
-        key = CardKey.of(Game.Pokemon, "en", "abra"),
-        cardName = "Abra",
-        cardImageLarge = "abra-large",
-        deckId = "deck",
-        packId = null,
-      ),
+    assertThat(navigator.awaitNextScreen())
+      .isEqualTo(CardDetailPagerScreen(PagedCards.AsDeck(CardDetailScreen(abra, deckId = "deck"), "deck")))
+  }
+
+  @Test
+  fun addingAndRemovingCopiesChangesTheDeck() = testState { state ->
+    state.eventSink(DeckBuilderUiEvent.IncrementCard(fireEnergy, amount = 14))
+    state.eventSink(DeckBuilderUiEvent.DecrementCard(abra.key))
+    testScheduler.advanceUntilIdle()
+
+    assertThat(repository.invocations).containsExactly(
+      Invocation.AddCards("deck", listOf(fireEnergy.stack(14)), "main"),
+      Invocation.RemoveCopies("deck", abra.key, count = 1, board = "main"),
     )
   }
 
   @Test
-  fun currentBehaviour_newBoosterPackUsesARandomIdWithoutASession() = runTest {
-    presenter.test {
-      val state = awaitItem()
-      state.eventSink(DeckBuilderUiEvent.NewBoosterPack)
-      val first = navigator.awaitNextScreen()
-      state.eventSink(DeckBuilderUiEvent.NewBoosterPack)
-      val second = navigator.awaitNextScreen()
+  fun aBoosterPackIsAddedById() = testEvent(DeckBuilderUiEvent.AddBoosterPack("pack")) {
+    assertThat(repository.invocations).containsExactly(Invocation.AddBoosterPack("deck", "pack", "main"))
+  }
 
-      assertThat(first).isInstanceOf<BoosterPackBuilderScreen>()
-      assertThat(second).isInstanceOf<BoosterPackBuilderScreen>()
-      assertThat(second).isNotEqualTo(first)
-      assertThat(repository.invocations).isEmpty()
-      cancelAndIgnoreRemainingEvents()
+  @Test
+  fun aNewBoosterPackIsADraftOfTheDecksGame() = testEvent(DeckBuilderUiEvent.NewBoosterPack) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BoosterPackBuilderScreen("draft-pack"))
+    assertThat(boosterPackRepository.invocations)
+      .containsExactly(FakeUserBoosterPackRepository.Invocation.CreateDraft(Game.Pokemon))
+  }
+
+  @Test
+  fun editsTheNameAndDescription() = testState { state ->
+    state.eventSink(DeckBuilderUiEvent.EditName("Charizard"))
+    state.eventSink(DeckBuilderUiEvent.EditDescription("Burns"))
+    testScheduler.advanceUntilIdle()
+
+    assertThat(repository.deck.value?.name).isEqualTo("Charizard")
+    assertThat(repository.deck.value?.description).isEqualTo("Burns")
+  }
+
+  @Test
+  fun anEmptyTextIsNoneSoThatANewDeckStaysUnchanged() {
+    val draft = repository.deck.value
+    testState { state ->
+      state.eventSink(DeckBuilderUiEvent.EditName(""))
+      state.eventSink(DeckBuilderUiEvent.EditDescription(""))
+      testScheduler.advanceUntilIdle()
+
+      assertThat(repository.deck.value).isEqualTo(draft)
     }
   }
 
   @Test
-  fun editNameUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.EditName("New name"),
-    Invocation.EditName("deck", "New name"),
-  )
-
-  @Test
-  fun editDescriptionUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.EditDescription("New description"),
-    Invocation.EditDescription("deck", "New description"),
-  )
-
-  @Test
-  fun addTagUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.AddTag("tag"),
-    Invocation.AddTag("deck", "tag"),
-  )
-
-  @Test
-  fun removeTagUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.RemoveTag("tag"),
-    Invocation.RemoveTag("deck", "tag"),
-  )
-
-  @Test
-  fun incrementCardUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.IncrementCard("abra", amount = 2),
-    Invocation.IncrementCard("deck", "abra", amount = 2),
-  )
-
-  @Test
-  fun decrementCardUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.DecrementCard("abra", amount = 2),
-    Invocation.DecrementCard("deck", "abra", amount = 2),
-  )
-
-  @Test
-  fun removeCardUpdatesTheDeck() = testMutation(
-    DeckBuilderUiEvent.RemoveCard("abra"),
-    Invocation.RemoveCard("deck", "abra"),
-  )
-
-  @Test
-  fun addBoosterPackUpdatesTheDeck() {
-    val timestamp = LocalDateTime(2024, 1, 1, 0, 0)
-    testMutation(
-      DeckBuilderUiEvent.AddBoosterPack(BoosterPack(id = "pack", createdAt = timestamp, updatedAt = timestamp)),
-      Invocation.AddBoosterPack("deck", "pack"),
-    )
-  }
-
-  /**
-   * Presents [cards] and passes [assertions] the state in which everything derived from them loaded.
-   */
-  private fun testLoadedCards(
-    cards: List<Stacked<Card>>,
-    assertions: (DeckBuilderUiState) -> Unit,
-  ) = runTest {
-    cardRepository.deckCards.value = Result.success(cards)
-
-    presenter.test {
-      val loaded = awaitItemMatching(pending = { it.isAnyLoading }) { !it.isAnyLoading }
-      // The basic energy cards can arrive after the deck's cards, which updates the energy tip
-      assertions(cancelAndConsumeSettledItems(this@runTest).lastOrNull() ?: loaded)
+  fun aRefusedWriteDoesNotEndTheApp() {
+    val refusing = object : UserDeckRepository by repository {
+      override suspend fun addCards(deckId: String, cards: List<Stacked<Card>>, board: String): Boolean =
+        error("refused")
+    }
+    testState(decks = refusing) { state ->
+      state.eventSink(DeckBuilderUiEvent.IncrementCard(abra))
+      testScheduler.advanceUntilIdle()
     }
   }
 
-  private fun testMutation(event: DeckBuilderUiEvent, expected: Invocation) = testEvent(event) {
-    assertThat(repository.invocations).containsExactly(expected)
-    navigator.expectNoGoToEvents()
-  }
+  //endregion
+  //region Value
 
-  private fun testEvent(
-    event: DeckBuilderUiEvent,
-    assertions: suspend TestScope.() -> Unit,
-  ) = runTest {
-    presenter.test {
-      awaitItem().eventSink(event)
-      assertions()
-      cancelAndIgnoreRemainingEvents()
+  /** When it refreshes is tested in `ValuePresenterTest`. */
+  @Test
+  fun theValueIsThatOfThisDeckAndItsButtonsRefreshIt() {
+    repository.priceRefresh.value = PriceRefresh.Automatic
+    repository.onRefreshPrices = { Result.failure(Exception("offline")) }
+    testState { state ->
+      assertThat(repository.priceRefreshes).containsExactly("deck")
+
+      state.eventSink(DeckBuilderUiEvent.RetryValue)
+      testScheduler.advanceUntilIdle()
+      state.eventSink(DeckBuilderUiEvent.RefreshValue)
+      testScheduler.advanceUntilIdle()
+      assertThat(repository.priceRefreshes).containsExactly("deck", "deck", "deck")
     }
   }
 
-  private val DeckBuilderUiState.isAnyLoading: Boolean
-    get() = cards == LoadState.Loading || validation == LoadState.Loading || price == LoadState.Loading
+  @Test
+  fun theCreditLimitOpensTheScrydexSettings() = testEvent(DeckBuilderUiEvent.OpenDirectModeSettings) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+  }
 
-  private fun card(id: String, name: String, superType: SuperType, types: List<Type>? = null) =
-    testCard(id, name = name).copy(supertype = superType, types = types)
+  //endregion
 
-  private fun tcgPlayer(market: Double?, updatedAt: LocalDate) = Card.TcgPlayer(
-    url = "",
-    updatedAt = updatedAt,
-    prices = Card.TcgPlayer.Prices(
-      normal = Card.TcgPlayer.Price(market = market),
-      // Dearer than normal, so the lowest market price is the normal one
-      holofoil = market?.let { Card.TcgPlayer.Price(market = it + 1) },
-      reverseHolofoil = null,
-      firstEditionHolofoil = null,
-      firstEditionNormal = null,
+  private fun TestScope.presenter(
+    decks: UserDeckRepository = repository,
+    cards: CatalogCardRepository = catalog,
+    definition: GameDefinition? = PokemonGameDefinition,
+  ) = DeckBuilderPresenter(
+    navigator = navigator,
+    screen = screen,
+    deckRepository = decks,
+    boosterPackRepository = boosterPackRepository,
+    catalogCardRepository = cards,
+    userCardRepository = userCards,
+    games = GameDefinitions(definition?.let { mapOf(Game.Pokemon to it) }.orEmpty()),
+    dispatcherProvider = asTestDispatcherProvider(),
+    valuePresenter = ValuePresenter(
+      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
     ),
   )
 
-  private fun cardMarket(averageSellPrice: Double, updatedAt: LocalDate) = Card.CardMarket(
-    url = "",
-    updatedAt = updatedAt,
-    prices = Card.CardMarket.Prices(averageSellPrice = averageSellPrice),
-  )
-
-  /**
-   * Section headers hold a composable title lambda, so compare them by super type and count instead.
-   */
-  private fun LoadState<out List<CardUiModel>>.models(): List<Any>? = dataOrNull?.map { model ->
-    if (model is CardUiModel.SectionHeader) header(model.superType, model.count) else model
+  private fun testCards(vararg cards: Stacked<Card>, assertions: suspend TestScope.(DeckBuilderUiState) -> Unit) {
+    repository.contents.value = contentsOf(*cards)
+    testState(assertions = assertions)
   }
 
-  private fun header(superType: SuperType, count: Int): Any = superType to count
+  private fun testState(
+    decks: UserDeckRepository = repository,
+    cards: CatalogCardRepository = catalog,
+    definition: GameDefinition? = PokemonGameDefinition,
+    assertions: suspend TestScope.(DeckBuilderUiState) -> Unit,
+  ) = runTest {
+    presenter(decks, cards, definition).test {
+      val state = awaitSettledItem(this@runTest)
+      this@runTest.assertions(state)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  private fun testEvent(event: DeckBuilderUiEvent, assertions: suspend TestScope.() -> Unit) = testState { state ->
+    state.eventSink(event)
+    testScheduler.advanceUntilIdle()
+    assertions()
+  }
+
+  private fun Card.stored() = StoredCard(this, details = Fresh, prices = null)
+
+  private val DeckBuilderUiState.suggestion
+    get() = sections.dataOrNull?.firstNotNullOfOrNull { it.tip?.suggestion }
+
+  private companion object {
+    val Fresh = Freshness(fetchedAt = Instant.fromEpochSeconds(0), staleAt = Instant.DISTANT_FUTURE)
+  }
 }

@@ -1,213 +1,166 @@
 package app.deckbox.features.boosterpacks.ui.builder
 
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.common.test.fixtures.testCard
-import app.deckbox.common.test.turbine.awaitItemMatching
-import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
-import app.deckbox.core.cards.CardKey
+import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.decks.BoosterPack
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.SuperType
-import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
-import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocation
-import app.deckbox.features.boosterpacks.test.testBoosterPack
+import app.deckbox.core.pricing.PriceRefresh
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation
+import app.deckbox.features.boosterpacks.ui.boosterPack
+import app.deckbox.features.boosterpacks.ui.card
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
-import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
-import app.deckbox.features.decks.test.testDeck
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation as DeckWrite
+import app.deckbox.features.settings.api.screen.SettingsScreen
+import app.deckbox.games.api.DeckItem
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoosterPackBuilderPresenterTest {
 
   private val screen = BoosterPackBuilderScreen("pack")
   private val navigator = FakeNavigator(screen)
-  private val repository = FakeBoosterPackRepository()
-  private val cardRepository = FakeCardRepository()
-  private val deckBuilderRepository = FakeDeckBuilderRepository()
+  private val repository = FakeUserBoosterPackRepository()
+  private val deckRepository = FakeUserDeckRepository()
 
-  private val TestScope.presenter
-    get() = BoosterPackBuilderPresenter(
-      navigator = navigator,
-      screen = screen,
-      repository = repository,
-      cardRepository = cardRepository,
-      deckBuilderRepository = deckBuilderRepository,
-      dispatcherProvider = asTestDispatcherProvider(),
-    )
+  private val pack = boosterPack("pack")
+  private val charmander = card("sv3-26", "Charmander")
+  private val charmeleon = card("sv3-27", "Charmeleon", evolvesFrom = "Charmander")
+  private val abra = card("sv3-80", "Abra")
+  private val potion = card("sv3-190", "Potion", "Trainer")
+  private val nestBall = card("sv3-191", "Nest Ball", "Trainer")
+  private val fireEnergy = card("sve-2", "Basic Fire Energy", "Energy")
+  private val unknown = card("sv3-999", "Mystery", supertype = null)
 
-  private val boosterPack = testBoosterPack("pack")
-  private val charmander = card("charmander", "Charmander", SuperType.POKEMON)
-    .copy(evolvesTo = listOf("Charmeleon"))
-  private val charmeleon = card("charmeleon", "Charmeleon", SuperType.POKEMON)
-    .copy(evolvesFrom = "Charmander")
-  private val abra = card("abra", "Abra", SuperType.POKEMON)
-  private val zubat = card("zubat", "Zubat", SuperType.POKEMON)
-  private val potion = card("potion", "Potion", SuperType.TRAINER)
-  private val nestBall = card("nest-ball", "Nest Ball", SuperType.TRAINER)
-  private val fireEnergy = card("fire-energy", "Basic Fire Energy", SuperType.ENERGY)
+  private val mixedCards = listOf(
+    fireEnergy.stack(3),
+    potion.stack(2),
+    abra.stack(1),
+    charmeleon.stack(1),
+    unknown.stack(1),
+    nestBall.stack(1),
+    charmander.stack(2),
+  )
 
   @Test
-  fun showsLoadingUntilDataArrives() = runTest {
-    presenter.test {
-      val state = awaitItem()
-
-      assertThat(state.session).isEqualTo(BoosterPackSession.Loading)
-      assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(state.price).isEqualTo(LoadState.Loading)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-
-    assertThat(repository.observedIds).containsExactly("pack")
-    assertThat(cardRepository.observedBoosterPackIds).containsExactly("pack")
+  fun aPackThatDoesNotExistIsAnError() = testSettled { state ->
+    assertThat(state.pack).isEqualTo(LoadState.Error)
   }
 
   @Test
-  fun showsTheBoosterPackBeforeItsCardsLoad() = runTest {
-    repository.boosterPack.value = Result.success(boosterPack)
-
-    presenter.test {
-      val state = awaitItemMatching(
-        pending = { it.session == BoosterPackSession.Loading },
-      ) { it.session == BoosterPackSession.Loaded(boosterPack) }
-
-      assertThat(state.cards).isEqualTo(LoadState.Loading)
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
-    }
-  }
-
-  @Test
-  fun showsNothingForAnEmptyBoosterPack() = testLoadedCards(emptyList()) { state ->
-    assertThat(state.cards.models()).isEqualTo(emptyList())
-    assertThat(state.price.dataOrNull).isEqualTo(PackPriceState(tcgPlayer = null, cardMarket = null))
-  }
-
-  @Test
-  fun groupsCardsBySuperTypeWithEvolutionLinesFirst() = testLoadedCards(
-    listOf(
-      fireEnergy.stack(1),
-      zubat.stack(1),
-      potion.stack(2),
-      abra.stack(1),
-      charmeleon.stack(1),
-      nestBall.stack(1),
-      charmander.stack(2),
-    ),
-  ) { state ->
-    assertThat(state.cards.models()).isEqualTo(
-      listOf(
-        header(SuperType.POKEMON, 5),
-        CardUiModel.EvolutionLine(Evolution.create(listOf(charmander.stack(2), charmeleon.stack(1))).single()),
-        CardUiModel.Single(abra.stack(1)),
-        CardUiModel.Single(zubat.stack(1)),
-        // Unlike in the deck builder, these keep the repository's order
-        header(SuperType.TRAINER, 3),
-        CardUiModel.Single(potion.stack(2)),
-        CardUiModel.Single(nestBall.stack(1)),
-        header(SuperType.ENERGY, 1),
-        CardUiModel.Single(fireEnergy.stack(1)),
-      ),
-    )
-  }
-
-  @Test
-  fun sumsPricesAndShowsTheOldestUpdate() = testLoadedCards(
-    listOf(
-      abra.copy(
-        tcgPlayer = tcgPlayer(market = 1.5, updatedAt = LocalDate(2024, 3, 2)),
-        cardMarket = cardMarket(averageSellPrice = 0.5, updatedAt = LocalDate(2024, 4, 1)),
-      ).stack(2),
-      zubat.copy(
-        tcgPlayer = tcgPlayer(market = 4.0, updatedAt = LocalDate(2024, 2, 1)),
-        cardMarket = cardMarket(averageSellPrice = 2.0, updatedAt = LocalDate(2024, 5, 1)),
-      ).stack(1),
-      potion.stack(1),
-    ),
-  ) { state ->
-    assertThat(state.price.dataOrNull).isEqualTo(
-      PackPriceState(
-        tcgPlayer = PackPrice(lastUpdated = "February 1, 2024", market = 7.0),
-        cardMarket = PackPrice(lastUpdated = "April 1, 2024", market = 3.0),
-      ),
-    )
-  }
-
-  @Test
-  fun currentBehaviour_cardsOfUnknownSuperTypeArePricedButNotListed() = testLoadedCards(
-    listOf(
-      card("unknown", "Unknown", SuperType.UNKNOWN)
-        .copy(tcgPlayer = tcgPlayer(market = 2.0, updatedAt = LocalDate(2024, 3, 1)))
-        .stack(1),
-    ),
-  ) { state ->
-    assertThat(state.cards.models()).isEqualTo(emptyList())
-    assertThat(state.price.dataOrNull?.tcgPlayer)
-      .isEqualTo(PackPrice(lastUpdated = "March 1, 2024", market = 2.0))
-  }
-
-  @Test
-  fun updatesWhenTheCardsChange() = runTest {
-    cardRepository.boosterPackCards.value = Result.success(listOf(potion.stack(1)))
-
-    presenter.test {
-      val before = awaitItemMatching(pending = { it.isAnyLoading }) { !it.isAnyLoading }
-
-      cardRepository.boosterPackCards.value = Result.success(listOf(potion.stack(2)))
-
-      val after = awaitItemMatching(
-        pending = { it.cards.models() == before.cards.models() },
-      ) { it.cards.models() != before.cards.models() }
-      assertThat(after.cards.models())
-        .isEqualTo(listOf(header(SuperType.TRAINER, 2), CardUiModel.Single(potion.stack(2))))
+  fun showsLoadingUntilThePackArrives() = runTest {
+    presenter(repository).test {
+      assertThat(awaitItem().pack).isEqualTo(LoadState.Loading)
       cancelAndIgnoreRemainingEvents()
     }
   }
 
   @Test
-  fun currentBehaviour_sessionFailureStaysLoading() = runTest {
-    presenter.test {
-      assertThat(awaitItem().session).isEqualTo(BoosterPackSession.Loading)
-      advanceUntilIdle()
-      assertThat(repository.boosterPack.subscriptionCount.value).isEqualTo(1)
-
-      repository.boosterPack.value = Result.failure(IllegalStateException("failed to load"))
-
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+  fun anEmptyPackHasNoItems() {
+    repository.boosterPack.value = pack
+    testSettled { state ->
+      assertThat(state.pack.dataOrNull?.boosterPack).isEqualTo(pack)
+      assertThat(state.pack.dataOrNull!!.sections.flatMap { it.items }).isEmpty()
     }
   }
 
   @Test
-  fun currentBehaviour_cardsFailureStaysLoading() = runTest {
-    presenter.test {
-      assertThat(awaitItem().cards).isEqualTo(LoadState.Loading)
-      advanceUntilIdle()
-      assertThat(cardRepository.boosterPackCards.subscriptionCount.value).isEqualTo(1)
+  fun aMixedPackIsArrangedAndCountedByItsGame() {
+    repository.boosterPack.value = pack
+    repository.cards.value = mixedCards
+    testSettled { state ->
+      val loaded = state.pack.dataOrNull!!
 
-      cardRepository.boosterPackCards.value = Result.failure(IllegalStateException("failed to load"))
+      assertThat(loaded.sections.associate { it.id to it.items }).isEqualTo(
+        mapOf(
+          "pokemon" to listOf(
+            DeckItem.Group(listOf(listOf(charmander.stack(2)), listOf(charmeleon.stack(1)))),
+            DeckItem.Single(abra.stack(1)),
+          ),
+          "trainer" to listOf(DeckItem.Single(nestBall.stack(1)), DeckItem.Single(potion.stack(2))),
+          "energy" to listOf(DeckItem.Single(fireEnergy.stack(3))),
+          "other" to listOf(DeckItem.Single(unknown.stack(1))),
+        ),
+      )
+      assertThat(loaded.counters.map { it.count }).containsExactly(4, 3, 3, 1)
 
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+      val board = PokemonGameDefinition.boards.single()
+      assertThat(loaded.sections).isEqualTo(PokemonGameDefinition.sections(board, mixedCards))
+      assertThat(loaded.counters)
+        .isEqualTo(PokemonGameDefinition.counters(DeckContents(Game.Pokemon, null, mapOf(board.id to mixedCards))))
     }
+  }
+
+  @Test
+  fun followsThePackAndItsCards() = runTest {
+    repository.boosterPack.value = pack
+    presenter(repository).test {
+      awaitSettledItem(this@runTest)
+
+      repository.cards.value = listOf(potion.stack(2))
+      val withCards = awaitSettledItem(this@runTest).pack.dataOrNull!!
+      assertThat(withCards.sections.flatMap { it.items }).containsExactly(DeckItem.Single(potion.stack(2)))
+
+      repository.boosterPack.value = pack.copy(name = "Starters")
+      assertThat(awaitSettledItem(this@runTest).pack.dataOrNull?.boosterPack?.name).isEqualTo("Starters")
+    }
+  }
+
+  @Test
+  fun aLoadFailureIsShown() {
+    repository.boosterPack.value = pack
+    val withoutPack = object : UserBoosterPackRepository by repository {
+      override fun observeBoosterPack(id: String): Flow<BoosterPack?> = flow { error("failed to load") }
+    }
+    val withoutCards = object : UserBoosterPackRepository by repository {
+      override fun observeCards(id: String): Flow<List<Stacked<Card>>> = flow { error("failed to load") }
+    }
+    testSettled(withoutPack) { assertThat(it.pack).isEqualTo(LoadState.Error) }
+    testSettled(withoutCards) { assertThat(it.pack).isEqualTo(LoadState.Error) }
+  }
+
+  @Test
+  fun openingAPackAsksForNoPrices() {
+    repository.boosterPack.value = pack
+    repository.cards.value = mixedCards
+    testSettled { assertThat(it.pack.dataOrNull).isNotNull() }
+
+    assertThat(repository.priceRefreshes).isEmpty()
+    assertThat(repository.invocations).isEmpty()
   }
 
   @Test
@@ -217,129 +170,106 @@ class BoosterPackBuilderPresenterTest {
   }
 
   @Test
-  fun newDeckOpensANewDeckSession() {
-    deckBuilderRepository.nextSessionId = "session"
-    testEvent(BoosterPackBuilderUiEvent.NewDeck) {
-      assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen("session"))
-      assertThat(deckBuilderRepository.invocations)
-        .containsExactly(FakeDeckBuilderRepository.Invocation.CreateSession)
-    }
-  }
-
-  @Test
-  fun addCardsBrowsesForTheBoosterPack() = testEvent(BoosterPackBuilderUiEvent.AddCards(SuperType.TRAINER)) {
-    assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(Game.Pokemon, packId = "pack", superType = SuperType.TRAINER))
-  }
-
-  @Test
-  fun clickingACardOpensItInTheBoosterPackPager() = testEvent(BoosterPackBuilderUiEvent.CardClick(abra)) {
-    val pagedCards = (navigator.awaitNextScreen() as CardDetailPagerScreen).pagedCards as PagedCards.AsBoosterPack
-    assertThat(pagedCards.packId).isEqualTo("pack")
-    assertThat(pagedCards.initialCard).isEqualTo(
-      CardDetailScreen(
-        key = CardKey.of(Game.Pokemon, "en", "abra"),
-        cardName = "Abra",
-        cardImageLarge = "abra-large",
-        deckId = null,
-        packId = "pack",
-      ),
+  fun newDeckOpensADraftWithThePacksCards() = testEvent(BoosterPackBuilderUiEvent.NewDeck) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(DeckBuilderScreen(deckRepository.draftId))
+    assertThat(deckRepository.invocations).containsExactly(
+      DeckWrite.CreateDraft(Game.Pokemon),
+      DeckWrite.AddBoosterPack(deckRepository.draftId, "pack", MAIN_BOARD),
     )
   }
 
   @Test
-  fun editNameUpdatesTheBoosterPack() = testMutation(
-    BoosterPackBuilderUiEvent.EditName("New name"),
-    Invocation.EditName("pack", "New name"),
-  )
+  fun addCardsBrowsesForTheBoosterPack() = testEvent(BoosterPackBuilderUiEvent.AddCards) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(BrowseScreen(Game.Pokemon, packId = "pack"))
+  }
 
   @Test
-  fun incrementCardUpdatesTheBoosterPack() = testMutation(
-    BoosterPackBuilderUiEvent.IncrementCard("abra", amount = 2),
-    Invocation.IncrementCard("pack", "abra", amount = 2),
-  )
+  fun clickingACardOpensItAmongTheCardsOfThePack() = testEvent(BoosterPackBuilderUiEvent.CardClick(potion)) {
+    assertThat(navigator.awaitNextScreen())
+      .isEqualTo(CardDetailPagerScreen(PagedCards.AsBoosterPack(CardDetailScreen(potion, packId = "pack"), "pack")))
+  }
 
   @Test
-  fun decrementCardUpdatesTheBoosterPack() = testMutation(
-    BoosterPackBuilderUiEvent.DecrementCard("abra", amount = 2),
-    Invocation.DecrementCard("pack", "abra", amount = 2),
-  )
+  fun editsAreWrittenToThePack() {
+    testWrite(BoosterPackBuilderUiEvent.EditName("New name"), Invocation.Rename("pack", "New name"))
+    testWrite(BoosterPackBuilderUiEvent.IncrementCard(abra), Invocation.AddCards("pack", listOf(abra.stack())))
+    testWrite(BoosterPackBuilderUiEvent.DecrementCard(abra.key), Invocation.RemoveCopies("pack", abra.key, 1))
+  }
+
+  @Test
+  fun aRefusedWriteIsNotACrash() {
+    val refusing = object : UserBoosterPackRepository by repository {
+      override suspend fun rename(id: String, name: String): Boolean = error("refused")
+    }
+    testEvent(BoosterPackBuilderUiEvent.EditName("New name"), refusing) { navigator.expectNoGoToEvents() }
+  }
 
   @Test
   fun addToDeckAddsTheBoosterPackToTheDeck() = testEvent(
-    BoosterPackBuilderUiEvent.AddToDeck(testDeck("deck")),
+    BoosterPackBuilderUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck")),
   ) {
-    assertThat(deckBuilderRepository.invocations).containsExactly(
-      FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = "pack"),
-    )
+    assertThat(deckRepository.invocations).containsExactly(DeckWrite.AddBoosterPack("deck", "pack", MAIN_BOARD))
     navigator.expectNoGoToEvents()
   }
 
-  /**
-   * Presents [cards] and passes [assertions] the state in which everything derived from them loaded.
-   */
-  private fun testLoadedCards(
-    cards: List<Stacked<Card>>,
-    assertions: (BoosterPackBuilderUiState) -> Unit,
-  ) = runTest {
-    cardRepository.boosterPackCards.value = Result.success(cards)
-
-    presenter.test {
-      assertions(awaitItemMatching(pending = { it.isAnyLoading }) { !it.isAnyLoading })
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+  /** When it refreshes is tested in `ValuePresenterTest`. */
+  @Test
+  fun theValueIsThatOfThisPackAndItsButtonsRefreshIt() {
+    repository.priceRefresh.value = PriceRefresh.Automatic
+    repository.onRefreshPrices = { Result.failure(Exception("offline")) }
+    testEvent(BoosterPackBuilderUiEvent.RetryValue) {
+      assertThat(repository.priceRefreshes).containsExactly("pack", "pack")
+    }
+    testEvent(BoosterPackBuilderUiEvent.RefreshValue) {
+      assertThat(repository.priceRefreshes).containsExactly("pack", "pack", "pack", "pack")
     }
   }
 
-  private fun testMutation(
-    event: BoosterPackBuilderUiEvent,
-    expected: Invocation,
-  ) = testEvent(event) {
-    assertThat(repository.invocations).containsExactly(expected)
-    navigator.expectNoGoToEvents()
+  @Test
+  fun theCreditLimitOpensTheScrydexSettings() = testEvent(BoosterPackBuilderUiEvent.OpenDirectModeSettings) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
   }
 
+  private fun TestScope.presenter(repository: UserBoosterPackRepository) = BoosterPackBuilderPresenter(
+    navigator = navigator,
+    screen = screen,
+    repository = repository,
+    deckRepository = deckRepository,
+    games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
+    dispatcherProvider = asTestDispatcherProvider(),
+    valuePresenter = ValuePresenter(
+      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+    ),
+  )
+
+  private fun testSettled(
+    repository: UserBoosterPackRepository = this.repository,
+    assertions: (BoosterPackBuilderUiState) -> Unit,
+  ) = runTest {
+    presenter(repository).test { assertions(awaitSettledItem(this@runTest)) }
+  }
+
+  private fun testWrite(event: BoosterPackBuilderUiEvent, expected: Invocation) {
+    repository.invocations.clear()
+    testEvent(event) {
+      assertThat(repository.invocations).containsExactly(expected)
+      navigator.expectNoGoToEvents()
+    }
+  }
+
+  /** Sends [event] once the pack with the mixed cards has loaded. */
   private fun testEvent(
     event: BoosterPackBuilderUiEvent,
+    repository: UserBoosterPackRepository = this.repository,
     assertions: suspend () -> Unit,
   ) = runTest {
-    presenter.test {
-      awaitItem().eventSink(event)
+    this@BoosterPackBuilderPresenterTest.repository.boosterPack.value = pack
+    this@BoosterPackBuilderPresenterTest.repository.cards.value = mixedCards
+    presenter(repository).test {
+      awaitSettledItem(this@runTest).eventSink(event)
+      advanceUntilIdle()
       assertions()
       cancelAndIgnoreRemainingEvents()
     }
   }
-
-  private val BoosterPackBuilderUiState.isAnyLoading: Boolean
-    get() = cards == LoadState.Loading || price == LoadState.Loading
-
-  private fun card(id: String, name: String, superType: SuperType) =
-    testCard(id, name = name).copy(supertype = superType)
-
-  private fun tcgPlayer(market: Double?, updatedAt: LocalDate) = Card.TcgPlayer(
-    url = "",
-    updatedAt = updatedAt,
-    prices = Card.TcgPlayer.Prices(
-      normal = Card.TcgPlayer.Price(market = market),
-      // Dearer than normal, so the lowest market price is the normal one
-      holofoil = market?.let { Card.TcgPlayer.Price(market = it + 1) },
-      reverseHolofoil = null,
-      firstEditionHolofoil = null,
-      firstEditionNormal = null,
-    ),
-  )
-
-  private fun cardMarket(averageSellPrice: Double, updatedAt: LocalDate) = Card.CardMarket(
-    url = "",
-    updatedAt = updatedAt,
-    prices = Card.CardMarket.Prices(averageSellPrice = averageSellPrice),
-  )
-
-  /**
-   * Section headers hold a composable title lambda, so compare them by super type and count instead.
-   */
-  private fun LoadState<out List<CardUiModel>>.models(): List<Any>? = dataOrNull?.map { model ->
-    if (model is CardUiModel.SectionHeader) header(model.superType, model.count) else model
-  }
-
-  private fun header(superType: SuperType, count: Int): Any = superType to count
 }

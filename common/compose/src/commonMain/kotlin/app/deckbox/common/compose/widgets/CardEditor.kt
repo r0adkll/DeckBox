@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.icons.rounded.RemoveCard
@@ -31,6 +32,8 @@ fun CardEditor(
   onRemoveClick: () -> Unit,
   modifier: Modifier = Modifier,
   shape: Shape = RoundedCornerShape(8.dp),
+  addContentDescription: AnnotatedString? = null,
+  removeContentDescription: AnnotatedString? = null,
   content: @Composable () -> Unit,
 ) {
   Box(
@@ -64,6 +67,7 @@ fun CardEditor(
           Icon(
             Icons.Rounded.AddCard,
             contentDescription = null,
+            modifier = addContentDescription?.let { Modifier.description(it) } ?: Modifier,
           )
         }
         val removeColor = if (count > 1) {
@@ -86,6 +90,7 @@ fun CardEditor(
           Icon(
             if (count > 1) Icons.Rounded.SubtractCard else Icons.Rounded.RemoveCard,
             contentDescription = null,
+            modifier = removeContentDescription?.let { Modifier.description(it) } ?: Modifier,
           )
         }
       }

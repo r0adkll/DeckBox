@@ -1,8 +1,6 @@
 package app.deckbox.common.screens
 
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.SuperType
 import app.deckbox.core.parcelize.Parcelize
 import com.slack.circuit.runtime.screen.ParcelableScreen
 
@@ -33,24 +31,32 @@ data class BoosterPackPickerScreen(
   override val arguments get() = mapOf("game" to game)
 
   sealed interface Response {
-    data class Pack(val boosterPack: BoosterPack) : Response
+    /** @property name null, or blank, for a booster pack that the user has not named */
+    data class Pack(val id: String, val name: String?) : Response
     data object NewPack : Response
   }
 }
 
+/**
+ * @property board the id of the deck's board that cards are added to; null for the main one
+ * @property pickerId the picker of the game's `GameDefinition` whose cards are listed; null for every card. Design 0006,
+ * section 3
+ */
 @Parcelize
 data class BrowseScreen(
   override val game: Game,
   val deckId: String? = null,
   val packId: String? = null,
-  val superType: SuperType? = null,
+  val board: String? = null,
+  val pickerId: String? = null,
 ) : BaseScreen(name = "Browse()"), GameScreen {
   override val arguments
     get() = mapOf(
       "game" to game,
       "deckId" to deckId,
       "packId" to packId,
-      "superType" to superType,
+      "board" to board,
+      "pickerId" to pickerId,
     )
 
   @CommonIgnoredOnParcel
