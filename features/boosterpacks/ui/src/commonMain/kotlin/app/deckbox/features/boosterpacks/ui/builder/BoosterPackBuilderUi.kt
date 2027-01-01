@@ -40,6 +40,7 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Na
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.OpenDirectModeSettings
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RefreshValue
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryPack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryValue
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.games.api.ui.GameScope
@@ -49,6 +50,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_add_cards
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_error_message
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_value
 import kotlinx.collections.immutable.persistentListOf
@@ -111,6 +113,8 @@ private fun BoosterPackBuilder(
       )
       else -> AnnotatedString(name.text)
     },
+    errorMessage = stringResource(Res.string.booster_pack_error_message),
+    onRetry = { eventSink(RetryPack) },
     floatingActionButton = { isScrolled ->
       if (pack != null) {
         ExtendedFloatingActionButton(

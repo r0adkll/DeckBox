@@ -7,8 +7,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -35,12 +41,15 @@ import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.DispatcherProvider
+import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilder
@@ -68,6 +77,8 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 
 /** The real presenters and their UI together. */
@@ -187,6 +198,58 @@ class BoosterPackUiTest {
   }
 
   @Test
+  fun packsThatFailToLoadSaySoAndCanBeRetried() = runComposeUiTest {
+    repository.boosterPacks.value = listOf(boosterPack("1", "Starters").summary())
+    val flaky = FlakyRepository()
+    setList(flaky)
+
+    onNodeWithText("Uh-oh! Unable to load your packs").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    capture("packs-failed", onRoot())
+    flaky.isBroken = false
+    onNodeWithText("Retry").assertHasClickAction().performClick()
+    waitForIdle()
+
+    onNodeWithText("Starters").assertIsDisplayed()
+    onNodeWithText("Retry").assertDoesNotExist()
+  }
+
+  @Test
+  fun thePickerSaysThatPacksFailedToLoadAndCanBeRetried() = runComposeUiTest {
+    repository.boosterPacks.value = listOf(boosterPack("1", "Starters").summary())
+    val flaky = FlakyRepository()
+    val screen = BoosterPackPickerScreen(Game.Pokemon)
+    setContent { Themed { BoosterPackPicker(BoosterPackPickerPresenter(navigator, screen, flaky).present()) } }
+
+    onNodeWithText("Uh-oh! Unable to load your packs").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    capture("pack-picker-failed")
+    flaky.isBroken = false
+    onNodeWithText("Retry").assertHasClickAction().performClick()
+    waitForIdle()
+
+    onNodeWithText("Starters").assertIsDisplayed()
+  }
+
+  @Test
+  fun aBuilderThatFailsToLoadSaysSoAndCanBeRetried() = runComposeUiTest {
+    repository.boosterPack.value = boosterPack("1", "Starters")
+    val flaky = FlakyRepository()
+    setBuilder(packs = flaky)
+
+    onNodeWithText("Uh-oh! Unable to load your pack").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    capture("pack-builder-failed")
+    flaky.isBroken = false
+    onNodeWithText("Retry").assertHasClickAction().performClick()
+    waitForIdle()
+
+    // The stored name, which arrives after the screen is first drawn
+    onNode(hasText("Starters") and !hasSetTextAction()).assertIsDisplayed()
+    onNodeWithText("Retry").assertDoesNotExist()
+  }
+
+  @Test
   fun theListCallsItsPacksPacks() = runComposeUiTest {
     repository.boosterPacks.value = listOf(boosterPack("1", name = null).summary())
     setList()
@@ -220,11 +283,22 @@ class BoosterPackUiTest {
     assertThat(result).isEqualTo(OverlayResultScreen(BoosterPackPickerScreen.Response.Pack("2", null)))
   }
 
-  private fun ComposeUiTest.setList() {
+  /** Fails to read until [isBroken] is false. */
+  private inner class FlakyRepository : UserBoosterPackRepository by repository {
+    var isBroken = true
+
+    override fun observeBoosterPacks(): Flow<List<BoosterPackSummary>> =
+      if (isBroken) flow { error("broken") } else repository.observeBoosterPacks()
+
+    override fun observeBoosterPack(id: String): Flow<BoosterPack?> =
+      if (isBroken) flow { error("broken") } else repository.observeBoosterPack(id)
+  }
+
+  private fun ComposeUiTest.setList(packs: UserBoosterPackRepository = repository) {
     val presenter = BoosterPackPresenter(
       navigator,
       BoosterPackScreen(Game.Pokemon),
-      repository,
+      packs,
       FakeUserDeckRepository(),
       FakeDisplaySettings(),
     )
@@ -232,18 +306,21 @@ class BoosterPackUiTest {
   }
 
   /** To look at. */
-  private fun ComposeUiTest.capture(name: String) {
+  private fun ComposeUiTest.capture(name: String, node: SemanticsNodeInteraction = onNodeWithTag(SCREEN)) {
     waitForIdle()
-    val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+    val image = node.captureToImage().toAwtImage()
     ImageIO.write(image, "png", File("build/renders/$name.png").apply { parentFile.mkdirs() })
   }
 
-  private fun ComposeUiTest.setBuilder(mode: CatalogMode = CatalogMode.Backend) {
+  private fun ComposeUiTest.setBuilder(
+    mode: CatalogMode = CatalogMode.Backend,
+    packs: UserBoosterPackRepository = repository,
+  ) {
     val main = Dispatchers.Unconfined
     val presenter = BoosterPackBuilderPresenter(
       navigator = navigator,
       screen = BoosterPackBuilderScreen("1"),
-      repository = repository,
+      repository = packs,
       deckRepository = FakeUserDeckRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = DispatcherProvider(main, main, main, main, main),

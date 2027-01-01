@@ -3,8 +3,11 @@ package app.deckbox.features.boosterpacks.ui.builder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.Card
@@ -28,6 +31,7 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Na
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.OpenDirectModeSettings
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RefreshValue
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryPack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryValue
 import app.deckbox.features.boosterpacks.ui.launchWrite
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
@@ -71,7 +75,8 @@ class BoosterPackBuilderPresenter(
   override fun present(): BoosterPackBuilderUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    val packState by remember { observePack() }.collectAsState(LoadState.Loading)
+    var attempt by remember { mutableIntStateOf(0) }
+    val packState = key(attempt) { remember { observePack() }.collectAsState(LoadState.Loading).value }
     val pack = packState.dataOrNull
 
     val value = valuePresenter.present(valuedCards)
@@ -79,6 +84,7 @@ class BoosterPackBuilderPresenter(
     return BoosterPackBuilderUiState(packState, value.state, value.catalog) { event ->
       when (event) {
         NavigateBack -> navigator.pop()
+        RetryPack -> attempt++
         NewDeck -> if (pack != null) {
           coroutineScope.launchWrite {
             val deckId = deckRepository.createDraft(pack.boosterPack.game)

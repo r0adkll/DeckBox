@@ -3,7 +3,10 @@ package app.deckbox.features.boosterpacks.ui.picker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import app.deckbox.common.compose.overlays.overlayResult
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen.Response
@@ -26,11 +29,15 @@ class BoosterPackPickerPresenter(
 
   @Composable
   override fun present(): BoosterPackPickerUiState {
-    val packs by remember { repository.observeBoosterPacks(screen.game) }.collectAsState(LoadState.Loading)
+    var attempt by remember { mutableIntStateOf(0) }
+    val packs = key(attempt) {
+      remember { repository.observeBoosterPacks(screen.game) }.collectAsState(LoadState.Loading).value
+    }
 
     return BoosterPackPickerUiState(packs) { event ->
       when (event) {
         BoosterPackPickerUiEvent.Close -> navigator.pop()
+        BoosterPackPickerUiEvent.Retry -> attempt++
         BoosterPackPickerUiEvent.NewPackClick -> navigator.overlayResult(Response.NewPack)
         is BoosterPackPickerUiEvent.BoosterPackClick -> navigator.overlayResult(
           Response.Pack(event.boosterPack.id, event.boosterPack.name),

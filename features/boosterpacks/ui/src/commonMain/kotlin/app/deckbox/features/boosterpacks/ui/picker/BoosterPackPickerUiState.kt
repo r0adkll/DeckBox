@@ -15,6 +15,9 @@ data class BoosterPackPickerUiState(
 
 sealed interface BoosterPackPickerUiEvent {
   data object Close : BoosterPackPickerUiEvent
+
+  /** Loads the packs again after they failed. */
+  data object Retry : BoosterPackPickerUiEvent
   data class BoosterPackClick(val boosterPack: BoosterPack) : BoosterPackPickerUiEvent
   data object NewPackClick : BoosterPackPickerUiEvent
 }

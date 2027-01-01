@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.extensions.plus
 import app.deckbox.common.compose.widgets.ContentLoadingSize
-import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.EditingAppBar
+import app.deckbox.common.compose.widgets.ErrorView
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
@@ -89,6 +89,7 @@ private val ButtonSpace = 88.dp
  * and a bottom sheet whose header has the format and the counts.
  *
  * @param title drawn in the app bar, usually [name] or a text for a deck without one
+ * @param errorMessage shown with a retry button, which calls [onRetry], when [sections] failed
  * @param counters from the game's definition, in the sheet's header
  * @param bottomSheetContent below the field for the name
  * @param mark why the header is marked; null for no mark. The issues themselves belong in [bottomSheetContent]
@@ -109,6 +110,8 @@ fun SectionBuilder(
   onCardClick: (Stacked<Card>) -> Unit,
   onAddCardClick: (Stacked<Card>) -> Unit,
   onRemoveCardClick: (Stacked<Card>) -> Unit,
+  errorMessage: String,
+  onRetry: () -> Unit,
   floatingActionButton: @Composable (isScrolled: Boolean) -> Unit,
   modifier: Modifier = Modifier,
   onTipClick: ((DeckTip) -> Unit)? = null,
@@ -210,7 +213,11 @@ fun SectionBuilder(
           contentPadding = paddingValues + PaddingValues(bottom = ButtonSpace),
           headerContent = headerContent,
         )
-        LoadState.Error -> DefaultEmptyView(Modifier.padding(paddingValues))
+        LoadState.Error -> ErrorView(
+          message = errorMessage,
+          onRetry = onRetry,
+          modifier = Modifier.padding(paddingValues),
+        )
         LoadState.Loading -> SpinningPokeballLoadingIndicator(
           size = ContentLoadingSize,
           modifier = Modifier.padding(paddingValues).align(Alignment.Center),

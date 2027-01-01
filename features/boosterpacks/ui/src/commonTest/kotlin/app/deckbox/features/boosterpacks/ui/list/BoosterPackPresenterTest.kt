@@ -76,6 +76,26 @@ class BoosterPackPresenterTest {
   }
 
   @Test
+  fun retryLoadsThePacksAgain() = runTest {
+    repository.boosterPacks.value = packs
+    var isBroken = true
+    val flaky = object : UserBoosterPackRepository by repository {
+      override fun observeBoosterPacks(): Flow<List<BoosterPackSummary>> =
+        if (isBroken) flow { error("broken") } else repository.observeBoosterPacks()
+    }
+
+    presenter(flaky).test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.packs).isEqualTo(LoadState.Error)
+
+      isBroken = false
+      failed.eventSink(BoosterPackUiEvent.Retry)
+
+      assertThat(awaitSettledItem(this@runTest).packs.dataOrNull).isEqualTo(listOf(bravo, charlie, alpha))
+    }
+  }
+
+  @Test
   fun followsTheRepositoryAndTheSortOption() = runTest {
     repository.boosterPacks.value = packs
 

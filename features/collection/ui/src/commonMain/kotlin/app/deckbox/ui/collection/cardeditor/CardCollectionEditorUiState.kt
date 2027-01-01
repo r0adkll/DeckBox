@@ -36,6 +36,9 @@ data class VariantCount(
 
 sealed interface CardCollectionEditorUiEvent : CircuitUiEvent {
   data object Close : CardCollectionEditorUiEvent
+
+  /** Loads the card and its counts again after that failed. */
+  data object Retry : CardCollectionEditorUiEvent
   data class Increment(val variant: String) : CardCollectionEditorUiEvent
   data class Decrement(val variant: String) : CardCollectionEditorUiEvent
 }

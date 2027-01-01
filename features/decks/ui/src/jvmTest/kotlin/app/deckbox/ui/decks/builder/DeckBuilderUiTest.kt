@@ -1,12 +1,19 @@
 package app.deckbox.ui.decks.builder
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -14,10 +21,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextRange
 import app.deckbox.common.compose.theme.DeckBoxTheme
@@ -31,6 +40,7 @@ import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
@@ -39,6 +49,7 @@ import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation
 import app.deckbox.games.api.GameDefinition
@@ -57,8 +68,12 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -73,6 +88,28 @@ class DeckBuilderUiTest {
     deck.value = deckSummary("deck", name = null).deck
     contents.value = contentsOf()
     validations.value = mapOf(null to Validation.Valid)
+  }
+
+  @Test
+  fun aDeckThatFailsToLoadSaysSoAndCanBeRetried() = runComposeUiTest {
+    var isBroken = true
+    val flaky = object : UserDeckRepository by repository {
+      override fun observeDeck(deckId: String): Flow<Deck?> =
+        if (isBroken) flow { error("broken") } else repository.observeDeck(deckId)
+    }
+    setBuilder(decks = flaky)
+
+    onNodeWithText("Uh-oh! Unable to load your deck").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    val file = File("build/renders/deck-builder-failed.png").apply { parentFile.mkdirs() }
+    ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+
+    isBroken = false
+    onNodeWithText("Retry").assertHasClickAction().performClick()
+    waitForIdle()
+
+    onNodeWithContentDescription("Add cards").assertIsDisplayed()
+    onNodeWithText("Retry").assertDoesNotExist()
   }
 
   @Test
@@ -291,11 +328,14 @@ class DeckBuilderUiTest {
   private fun runTallUiTest(block: ComposeUiTest.() -> Unit) =
     runDesktopComposeUiTest(width = 400, height = 2000) { block() }
 
-  private fun ComposeUiTest.setBuilder(definition: GameDefinition = PokemonGameDefinition) {
+  private fun ComposeUiTest.setBuilder(
+    definition: GameDefinition = PokemonGameDefinition,
+    decks: UserDeckRepository = repository,
+  ) {
     val presenter = DeckBuilderPresenter(
       navigator = navigator,
       screen = screen,
-      deckRepository = repository,
+      deckRepository = decks,
       boosterPackRepository = FakeUserBoosterPackRepository(),
       catalogCardRepository = FakeCatalogCardRepository(),
       userCardRepository = userCards,

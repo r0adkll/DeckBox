@@ -92,6 +92,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The booster pack list and picker, the collection editor, the deck picker and the deck and booster pack builders say when something could not be read, and offer to try again. The deck picker no longer looks as if there were no decks.
 - [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
 - A price request goes on when you leave the screen, so one tap never sends it twice
 - [Desktop] Refreshing old cards fetches every downloaded page again, says what all of them cost, and keeps each page until its new one is there. Before, "Refresh · 1 credit" on a long search removed the later pages, and scrolling to them cost more.

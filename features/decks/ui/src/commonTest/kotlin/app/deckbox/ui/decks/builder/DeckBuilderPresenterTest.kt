@@ -17,6 +17,7 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.Deck
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
@@ -120,6 +121,50 @@ class DeckBuilderPresenterTest {
       assertThat(state.session).isEqualTo(DeckSession.Error)
       assertThat(state.mark).isEqualTo(BuilderMark.Unchecked)
       navigator.expectNoPopEvents()
+    }
+  }
+
+  @Test
+  fun retryReadsTheDeckAgain() = runTest {
+    var isBroken = true
+    val flaky = object : UserDeckRepository by repository {
+      override fun observeDeck(deckId: String): Flow<Deck?> =
+        if (isBroken) flow { error("broken") } else repository.observeDeck(deckId)
+    }
+
+    presenter(decks = flaky).test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.session).isEqualTo(DeckSession.Error)
+      // Its cards can be read, but there is no deck to show them for
+      assertThat(failed.sections).isEqualTo(LoadState.Error)
+
+      isBroken = false
+      failed.eventSink(DeckBuilderUiEvent.RetryDeck)
+
+      val loaded = awaitSettledItem(this@runTest)
+      assertThat(loaded.session.deckOrNull()).isEqualTo(repository.deck.value)
+      assertThat(loaded.sections.dataOrNull).isNotNull()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun retryArrangesTheCardsAgain() = runTest {
+    var isBroken = true
+    val flaky = object : UserDeckRepository by repository {
+      override fun observeContents(deckId: String): Flow<DeckContents?> =
+        if (isBroken) flow { error("broken") } else repository.observeContents(deckId)
+    }
+
+    presenter(decks = flaky).test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.sections).isEqualTo(LoadState.Error)
+
+      isBroken = false
+      failed.eventSink(DeckBuilderUiEvent.RetryDeck)
+
+      assertThat(awaitSettledItem(this@runTest).sections.dataOrNull).isNotNull()
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

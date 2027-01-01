@@ -43,6 +43,7 @@ import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_builder_add_booster_pack
 import deckbox.features.decks.ui.generated.resources.deck_builder_add_cards
+import deckbox.features.decks.ui.generated.resources.deck_error_message
 import deckbox.features.decks.ui.generated.resources.deck_title_no_name
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.launch
@@ -100,6 +101,8 @@ private fun DeckBuilder(
     onCardClick = { stack -> eventSink(DeckBuilderUiEvent.CardClick(stack.card)) },
     onAddCardClick = { stack -> eventSink(DeckBuilderUiEvent.IncrementCard(stack.card)) },
     onRemoveCardClick = { stack -> eventSink(DeckBuilderUiEvent.DecrementCard(stack.card.key)) },
+    errorMessage = stringResource(Res.string.deck_error_message),
+    onRetry = { eventSink(DeckBuilderUiEvent.RetryDeck) },
     floatingActionButton = { isScrolled ->
       if (deck != null) {
         ExtendedFloatingActionButton(

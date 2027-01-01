@@ -29,8 +29,8 @@ import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.Pokedex
 import app.deckbox.common.compose.icons.rounded.AddDeck
 import app.deckbox.common.compose.widgets.ContentLoadingSize
-import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.EmptyView
+import app.deckbox.common.compose.widgets.ErrorView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.di.UiScope
@@ -42,6 +42,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
 import deckbox.features.decks.ui.generated.resources.deck_picker_empty_message
 import deckbox.features.decks.ui.generated.resources.decks
+import deckbox.features.decks.ui.generated.resources.decks_error_message
 import deckbox.features.decks.ui.generated.resources.fab_action_new_deck_button
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +59,8 @@ fun DeckPicker(
   Column(modifier) {
     if (state.isLoading) {
       LoadingContent()
+    } else if (state.isFailed) {
+      ErrorContent(onRetry = { eventSink(DeckPickerUiEvent.Retry) })
     } else if (state.decks.isEmpty()) {
       EmptyContent(
         onNewClick = { eventSink(DeckPickerUiEvent.NewDeck) },
@@ -90,9 +93,12 @@ private fun LoadingContent(
 
 @Composable
 private fun ErrorContent(
+  onRetry: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  DefaultEmptyView(
+  ErrorView(
+    message = stringResource(Res.string.decks_error_message),
+    onRetry = onRetry,
     modifier = modifier
       .fillMaxWidth()
       .height(MinSheetHeight),

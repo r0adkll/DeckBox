@@ -29,8 +29,8 @@ import app.deckbox.common.compose.icons.Booster
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.icons.rounded.AddBoosterPack
 import app.deckbox.common.compose.widgets.ContentLoadingSize
-import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.EmptyView
+import app.deckbox.common.compose.widgets.ErrorView
 import app.deckbox.common.compose.widgets.FilledTonalIconButton
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.common.screens.BoosterPackPickerScreen
@@ -40,10 +40,12 @@ import app.deckbox.core.di.UiScope
 import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.BoosterPackClick
 import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.NewPackClick
+import app.deckbox.features.boosterpacks.ui.picker.BoosterPackPickerUiEvent.Retry
 import app.deckbox.features.boosterpacks.ui.picker.composables.BoosterPackPickerItem
 import app.deckbox.features.boosterpacks.ui.picker.composables.NewBoosterPackItem
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_error_message
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
 import deckbox.features.boosterpacks.ui.generated.resources.booster_picker_empty_message
 import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
@@ -64,7 +66,7 @@ fun BoosterPackPicker(
   Column {
     when (val packState = state.packs) {
       LoadState.Loading -> LoadingContent(modifier)
-      LoadState.Error -> ErrorContent(modifier)
+      LoadState.Error -> ErrorContent(onRetry = { eventSink(Retry) }, modifier = modifier)
       is LoadState.Loaded -> if (packState.data.isEmpty()) {
         EmptyContent(
           modifier = modifier,
@@ -106,9 +108,12 @@ private fun LoadingContent(
 
 @Composable
 private fun ErrorContent(
+  onRetry: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  DefaultEmptyView(
+  ErrorView(
+    message = stringResource(Res.string.booster_packs_error_message),
+    onRetry = onRetry,
     modifier = modifier
       .fillMaxWidth()
       .height(MinSheetHeight),

@@ -40,6 +40,9 @@ data class LoadedBoosterPack(
 
 sealed interface BoosterPackBuilderUiEvent {
   data object NavigateBack : BoosterPackBuilderUiEvent
+
+  /** Loads the pack again after that failed. */
+  data object RetryPack : BoosterPackBuilderUiEvent
   data object AddCards : BoosterPackBuilderUiEvent
   data class CardClick(val card: Card) : BoosterPackBuilderUiEvent
 
