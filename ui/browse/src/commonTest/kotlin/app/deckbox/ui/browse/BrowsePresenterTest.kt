@@ -28,6 +28,7 @@ import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
@@ -291,6 +292,55 @@ class BrowsePresenterTest {
       assertThat(cardRepository.pagedListings).containsExactly(search(), search("char", language = "ja"))
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  // endregion
+
+  // region Tip about Japanese cards
+
+  @Test
+  fun theTipIsShownUntilItIsDismissed() = runTest {
+    presenter().test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.showJapaneseTip).isTrue()
+
+      state.eventSink(BrowseUiEvent.JapaneseTipDismissed)
+
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+    // A presenter made after a restart reads the same settings
+    testState(BrowseScreen(Game.Pokemon)) { assertThat(it.showJapaneseTip).isFalse() }
+  }
+
+  @Test
+  fun theTipDoesNotComeBackAfterJapaneseWasOn() = runTest {
+    presenter().test {
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isTrue()
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = false)
+      assertThat(awaitSettledItem(this@runTest).showJapaneseTip).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun thereIsNoTipWhilePickingCardsOrForAGameWithoutJapanese() {
+    testState(BrowseScreen(Game.Pokemon, deckId = "deck")) { assertThat(it.showJapaneseTip).isFalse() }
+    testState(BrowseScreen(Game.Pokemon, packId = "pack")) { assertThat(it.showJapaneseTip).isFalse() }
+    testState(BrowseScreen(Game.Lorcana)) { assertThat(it.showJapaneseTip).isFalse() }
+  }
+
+  @Test
+  fun theTipOpensTheGamesPageAndStays() = testEvent(
+    BrowseScreen(Game.Pokemon),
+    BrowseUiEvent.OpenLanguageSettings,
+  ) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Games))
+    assertThat(gameSettings.japaneseTipDone).isFalse()
   }
 
   // endregion

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -156,9 +157,11 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
   // Cards scroll away behind the round search bar, but not behind what is under it
   val overlap = if (state.hasScopeRow) 0.dp else SearchBarHeight / 2
 
+  val cards = rememberRetainedPagingItems(state.cards)
+
   BoxWithConstraints(Modifier.fillMaxSize()) {
     CardGrid(
-      cards = rememberRetainedPagingItems(state.cards),
+      cards = cards,
       onClick = { card -> state.eventSink(BrowseUiEvent.CardClicked(card)) },
       onLongClick = { card -> state.eventSink(BrowseUiEvent.CardLongClicked(card)) },
       contentPadding = PaddingValues(
@@ -169,14 +172,28 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
       ),
       columns = state.cardGridStyle.columnsForStyles(isLarge = maxWidth > AdaptiveExpandedThreshold),
       counts = { key -> state.counts[key]?.let { CardCounts(count = it, collected = null) } },
+      headerContent = {
+        // Without cards, the loading grid or the empty view would be drawn over it
+        if (state.showJapaneseTip && cards.itemCount > 0) {
+          item(key = "JapaneseTip", span = { GridItemSpan(maxLineSpan) }) { JapaneseTip(state) }
+        }
+      },
       emptyContent = {
-        if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
-          SearchEmptyView(
-            query = state.query,
-            modifier = Modifier.imePadding(),
-          )
-        } else {
-          DefaultEmptyView()
+        Column {
+          if (state.showJapaneseTip) {
+            JapaneseTip(
+              state,
+              Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding + overlap),
+            )
+          }
+          if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
+            SearchEmptyView(
+              query = state.query,
+              modifier = Modifier.imePadding(),
+            )
+          } else {
+            DefaultEmptyView()
+          }
         }
       },
       state = gridState,
@@ -184,3 +201,10 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
     )
   }
 }
+
+@Composable
+private fun JapaneseTip(state: BrowseUiState, modifier: Modifier = Modifier) = JapaneseTip(
+  onOpenSettings = { state.eventSink(BrowseUiEvent.OpenLanguageSettings) },
+  onDismiss = { state.eventSink(BrowseUiEvent.JapaneseTipDismissed) },
+  modifier = modifier,
+)

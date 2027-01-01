@@ -1,4 +1,8 @@
 <resources>
   <string name="browse_back">Back</string>
   <string name="browse_search_hint">Search for any card</string>
+  <string name="browse_japanese_tip_title">DeckBox has Japanese cards too.</string>
+  <string name="browse_japanese_tip_text">Switch them on in Settings to browse Japanese expansions and search Japanese cards.</string>
+  <string name="browse_japanese_tip_open_settings">Open settings</string>
+  <string name="browse_japanese_tip_dismiss">Dismiss</string>
 </resources>

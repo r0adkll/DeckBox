@@ -34,6 +34,8 @@ import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.features.settings.api.GameSettings
+import app.deckbox.features.settings.api.GameSettings.Companion.JAPANESE
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import app.deckbox.ui.filter.sheet.toClauses
@@ -75,6 +77,9 @@ class BrowsePresenter(
   /** An id that this build does not know, such as a saved one, restricts nothing. */
   private val picker = screen.pickerId?.let { definition?.picker(it) }
 
+  private val isEditing = screen.deckId != null || screen.packId != null
+  private val offersJapanese = JAPANESE in definition?.capabilities?.languages.orEmpty()
+
   @OptIn(FlowPreview::class)
   @Composable
   override fun present(): BrowseUiState {
@@ -97,6 +102,8 @@ class BrowsePresenter(
       }
     }
     val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
+
+    val isJapaneseTipDone by remember { gameSettings.observeJapaneseTipDone() }.collectAsState()
 
     var expansions by rememberRetained(language) { mutableStateOf(emptyList<Expansion>()) }
     val filterUiState = filterPresenter.present(
@@ -132,9 +139,10 @@ class BrowsePresenter(
 
     return BrowseUiState(
       game = screen.game,
-      isEditing = screen.deckId != null || screen.packId != null,
+      isEditing = isEditing,
       query = query,
       languageScope = LanguageScope.of(languages, selected = language),
+      showJapaneseTip = offersJapanese && !isEditing && !isJapaneseTipDone && JAPANESE !in languages,
       picker = picker?.label,
       filterUiState = filterUiState,
       cards = cards,
@@ -153,7 +161,11 @@ class BrowsePresenter(
 
         is BrowseUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)
 
-        is BrowseUiEvent.CardClicked -> if (screen.deckId != null || screen.packId != null) {
+        BrowseUiEvent.OpenLanguageSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Games))
+
+        BrowseUiEvent.JapaneseTipDismissed -> gameSettings.japaneseTipDone = true
+
+        is BrowseUiEvent.CardClicked -> if (isEditing) {
           coroutineScope.launch { add(event.card) }
         } else {
           openCard(event.card, listing)

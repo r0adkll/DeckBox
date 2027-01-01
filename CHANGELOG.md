@@ -38,6 +38,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A deck check above the cards in the deck builder, with its details in a sheet. It counts English and Japanese prints of a card together. Cards that cannot be checked are marked and listed with what to check by hand, and a deck with such a card never reads as free of problems.
 - When Browse is opened from a deck or booster pack for one kind of card, a locked chip under the search bar and in the filter sheet says which.
 - With Japanese cards switched on, a switch between English and 日本語 on Browse, Expansions and the card picker. The choice is shared by the three. Changing it keeps the search and the filters, except the expansion filter, and says so.
+- A tip on Browse that Japanese cards can be switched on. It is gone for good once it is dismissed or they are switched on.
 - Japanese cards can be read without knowing Japanese. Card detail shows the English name under the printed one, and a switch between the printed and the English text wherever a card has a translation. It keeps the choice for every card, and says so when a card has no translation. Japanese cards have a "JA" badge in decks, booster packs and favorites, and screen readers read printed names in Japanese.
 - A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. The deck builder uses it.
 

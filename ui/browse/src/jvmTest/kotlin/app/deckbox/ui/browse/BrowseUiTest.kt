@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
@@ -34,7 +35,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
@@ -161,6 +165,24 @@ class BrowseUiTest {
   }
 
   @Test
+  fun `the tip can be used and dismissed with and without cards`() {
+    for (pages in listOf(pages, flowOf(PagingData.from(emptyList<Card>(), Loaded)))) {
+      for (fontScale in listOf(1f, 2f)) {
+        events.clear()
+        runComposeUiTest {
+          setBrowse(pages = pages, showTip = true, fontScale = fontScale)
+          waitUntilExactlyOneExists(hasText("DeckBox has Japanese cards too."))
+          render("browse-tip-${if (pages === this@BrowseUiTest.pages) "cards" else "empty"}-$fontScale")
+          onNodeWithText("Open settings").performClick()
+          onNodeWithText("Dismiss").performClick()
+        }
+        assertThat(events)
+          .containsExactly(BrowseUiEvent.OpenLanguageSettings, BrowseUiEvent.JapaneseTipDismissed)
+      }
+    }
+  }
+
+  @Test
   fun `the picker is announced as fixed and cannot be removed`() = runComposeUiTest {
     setBrowse(picker = Label("picker_evolves_from", listOf("Charmander")))
 
@@ -215,9 +237,16 @@ class BrowseUiTest {
     isEditing: Boolean = picker != null,
     pages: Flow<PagingData<Card>> = this@BrowseUiTest.pages,
     hasLanguages: Boolean = false,
+    showTip: Boolean = false,
+    fontScale: Float = 1f,
   ) = setContent {
     App(isDark) {
-      Browse(state(picker, isEditing, pages, hasLanguages), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
+      CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+        Browse(
+          state(picker, isEditing, pages, hasLanguages, showTip),
+          Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN),
+        )
+      }
     }
   }
 
@@ -238,6 +267,7 @@ class BrowseUiTest {
     isEditing: Boolean,
     pages: Flow<PagingData<Card>>,
     hasLanguages: Boolean,
+    showTip: Boolean = false,
   ): BrowseUiState {
     val current = FilterPresenter()
       .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, language, expansions = emptyList())
@@ -247,6 +277,7 @@ class BrowseUiTest {
       isEditing = isEditing,
       query = null,
       languageScope = if (hasLanguages) LanguageScope(persistentListOf("en", "ja"), language) else null,
+      showJapaneseTip = showTip,
       picker = picker,
       filterUiState = current,
       cards = pages,
@@ -258,5 +289,11 @@ class BrowseUiTest {
 
   private companion object {
     const val SCREEN = "screen"
+
+    val Loaded = LoadStates(
+      refresh = LoadState.NotLoading(endOfPaginationReached = true),
+      prepend = LoadState.NotLoading(endOfPaginationReached = true),
+      append = LoadState.NotLoading(endOfPaginationReached = true),
+    )
   }
 }
