@@ -2,6 +2,7 @@ package app.deckbox.network.test
 
 import app.deckbox.network.direct.KeyCheck
 import app.deckbox.network.direct.ScrydexCredentials
+import app.deckbox.network.direct.ScrydexKeyNotDeletedException
 import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
@@ -10,6 +11,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -67,6 +69,60 @@ class FakeScrydexCredentialStoreTest {
   }
 
   @Test
+  fun anUnreadableKeyIsNeitherGivenNorChecked() = runTest {
+    store.save(credentials)
+    store.setState(unreadable)
+
+    assertThat(store.credentials()).isNull()
+    assertThat(store.check()).isEqualTo(unreadable)
+    assertThat(store.observe().value).isEqualTo(unreadable)
+  }
+
+  @Test
+  fun readingAgainRestoresTheKeyWithItsLastCheck() = runTest {
+    store.onCheck = { KeyCheck.CreditCapReached }
+    store.save(credentials)
+    store.setState(unreadable)
+    store.onCheck = { error("Reading again asks Scrydex nothing") }
+
+    assertThat(store.retryRead()).isEqualTo(saved(KeyCheck.CreditCapReached))
+    assertThat(store.credentials()).isSameInstanceAs(credentials)
+    assertThat(store.retryReadCount).isEqualTo(1)
+  }
+
+  @Test
+  fun readingAgainCanFindNothingOrFailAgain() = runTest {
+    store.setState(unreadable)
+    store.onRetryRead = { unreadable }
+    assertThat(store.retryRead()).isEqualTo(unreadable)
+
+    store.onRetryRead = { ScrydexKeyState.NoKey }
+    assertThat(store.retryRead()).isEqualTo(ScrydexKeyState.NoKey)
+  }
+
+  @Test
+  fun aKeySavedOverAnUnreadableOneIsUsed() = runTest {
+    store.setState(unreadable)
+
+    store.save(credentials)
+
+    assertThat(store.credentials()).isSameInstanceAs(credentials)
+  }
+
+  @Test
+  fun aRefusedDeletionThrowsAndStillForgetsTheKey() = runTest {
+    val store = FakeScrydexCredentialStore(SecretStorageKind.MacKeychain)
+    store.save(credentials)
+    store.refusesToDelete = true
+
+    val failure = assertFailsWith<ScrydexKeyNotDeletedException> { store.remove() }
+
+    assertThat(failure.storage).isEqualTo(SecretStorageKind.MacKeychain)
+    assertThat(store.observe().value).isEqualTo(ScrydexKeyState.NoKey)
+    assertThat(store.credentials()).isNull()
+  }
+
+  @Test
   fun callsWaitForTheOneBefore() = runTest {
     val answer = CompletableDeferred<KeyCheck>()
     store.onCheck = { answer.await() }
@@ -91,6 +147,8 @@ class FakeScrydexCredentialStoreTest {
     assertThat(text).doesNotContain(credentials.apiKey)
     assertThat(text).doesNotContain(credentials.teamId)
   }
+
+  private val unreadable = ScrydexKeyState.Unreadable(SecretStorageKind.MacKeychain, canRetry = true)
 
   private fun saved(check: KeyCheck) =
     ScrydexKeyState.Saved(keyHint = "4f2a", check = check, storage = SecretStorageKind.ThisRunOnly)
