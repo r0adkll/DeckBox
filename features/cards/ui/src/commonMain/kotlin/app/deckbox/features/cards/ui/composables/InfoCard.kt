@@ -30,7 +30,9 @@ internal fun InfoCard(
     Text(
       text = name,
       style = MaterialTheme.typography.headlineMedium,
-      modifier = Modifier.padding(16.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
     )
 
     if (card != null) {
