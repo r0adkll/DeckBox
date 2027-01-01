@@ -12,7 +12,9 @@ import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.CardTextMode
 import app.deckbox.core.cards.CollectionEntry
+import app.deckbox.core.cards.PokemonTranslation
 import app.deckbox.core.cards.Stacked
+import app.deckbox.core.cards.TranslatedText
 import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
@@ -68,6 +70,24 @@ class CardDetailPresenterTest {
   private val charizard = testPokemonCard("base1-4", "Charizard", variants = listOf("holofoil", "normal")).run {
     copy(attributes = (attributes as CardAttributes.Pokemon).copy(evolvesFrom = listOf("Charmeleon")))
   }
+
+  /** With a translation of its one attack. */
+  private val japanese = testPokemonCard("sv3_ja-66", "リザードンex", language = "ja").run {
+    val attack = CardAttributes.Pokemon.Attack(
+      name = "バーニングダーク",
+      text = null,
+      damage = "180+",
+      cost = listOf("Fire", "Fire"),
+      convertedEnergyCost = null,
+    )
+    copy(
+      nameEn = "Charizard ex",
+      attributes = (attributes as CardAttributes.Pokemon).copy(
+        attacks = listOf(attack),
+        translation = PokemonTranslation(attacks = listOf(TranslatedText(name = "Burning Darkness"))),
+      ),
+    )
+  }
   private val other = testPokemonCard("sv3-26", "Charmeleon")
   private val key = charizard.key
 
@@ -87,9 +107,10 @@ class CardDetailPresenterTest {
     catalog: CatalogCardRepository = this.catalog,
     decks: UserDeckRepository = this.decks,
     mode: CatalogMode = CatalogMode.Backend,
+    card: Card = charizard,
   ) = CardDetailPresenter(
     navigator = navigator,
-    screen = CardDetailScreen(key, "Charizard", cardImageLarge, deckId, packId),
+    screen = CardDetailScreen(card.key, card.name, cardImageLarge, deckId, packId),
     catalogCardRepository = catalog,
     userCardRepository = userCards,
     favoriteRepository = favorites,
@@ -196,6 +217,98 @@ class CardDetailPresenterTest {
     settings.cardTextMode = CardTextMode.Printed
 
     testSettled { state -> assertThat(state.textMode).isEqualTo(CardTextMode.Printed) }
+  }
+
+  // endregion
+
+  // region Names and text in two languages
+
+  @Test
+  fun offersBothTextsOfATranslatedCard() = testSettled(presenter(card = japanese), japanese) { state ->
+    assertThat(state.cardName).isEqualTo("リザードンex")
+    assertThat(state.language).isEqualTo("ja")
+    assertThat(state.textMode).isEqualTo(CardTextMode.English)
+    assertThat(state.canSwitchText).isTrue()
+    assertThat(state.isUntranslated).isFalse()
+  }
+
+  @Test
+  fun offersBothTextsWhenOnlySomeAreTranslated() {
+    val card = japanese.withAttributes {
+      copy(
+        attacks = attacks + attacks,
+        translation = PokemonTranslation(attacks = listOf(null, TranslatedText(name = "Burning Darkness"))),
+      )
+    }
+
+    testSettled(presenter(card = card), card) { state ->
+      assertThat(state.canSwitchText).isTrue()
+      assertThat(state.isUntranslated).isFalse()
+    }
+  }
+
+  @Test
+  fun saysThatACardHasNoTranslationInsteadOfOfferingOne() {
+    val card = japanese.withAttributes { copy(translation = null) }
+
+    testSettled(presenter(card = card), card) { state ->
+      assertThat(state.canSwitchText).isFalse()
+      assertThat(state.isUntranslated).isTrue()
+    }
+  }
+
+  @Test
+  fun anEnglishCardHasNothingToTranslate() = testSettled { state ->
+    assertThat(state.canSwitchText).isFalse()
+    assertThat(state.isUntranslated).isFalse()
+  }
+
+  @Test
+  fun saysNothingAboutTheTranslationOfACardThatIsNotThereOrCannotBeRead() {
+    val unreadable = japanese.copy(attributes = CardAttributes.Unreadable)
+
+    listOf(null, unreadable).forEach { card ->
+      testSettled(presenter(card = japanese), card) { state ->
+        assertThat(state.canSwitchText).isFalse()
+        assertThat(state.isUntranslated).isFalse()
+      }
+    }
+  }
+
+  @Test
+  fun theChosenTextIsKept() {
+    testEvents(
+      CardDetailUiEvent.SwitchText(CardTextMode.Printed),
+      presenter = presenter(card = japanese),
+      card = japanese,
+    ) { state ->
+      assertThat(state.textMode).isEqualTo(CardTextMode.Printed)
+      assertThat(state.canSwitchText).isTrue()
+    }
+    assertThat(settings.cardTextMode).isEqualTo(CardTextMode.Printed)
+
+    testSettled(presenter(card = japanese), japanese) { state ->
+      assertThat(state.textMode).isEqualTo(CardTextMode.Printed)
+    }
+  }
+
+  /** Nothing here follows the languages that are switched on, because the card is the user's. */
+  @Test
+  fun aJapaneseCardInADeckOpensFromItsSnapshotWithoutTheCatalogAndWithJapaneseOff() {
+    val noCatalog = object : CatalogCardRepository by catalog {
+      override fun observeCards(keys: List<CardKey>): Flow<List<StoredCard>> = flow { error("no catalog") }
+    }
+    userCards.cards.value = listOf(japanese)
+    decks.contents.value = contents(japanese.stack(2))
+    settings.setLanguageEnabled(Game.Pokemon, "ja", true)
+    settings.setLanguageEnabled(Game.Pokemon, "ja", false)
+
+    testSettled(presenter(deckId = "deck", catalog = noCatalog, card = japanese), card = null) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(japanese)
+      assertThat(state.deckState).isEqualTo(DeckState(2))
+      assertThat(state.canSwitchText).isTrue()
+      assertNoRequestForTheCard()
+    }
   }
 
   // endregion
@@ -513,6 +626,9 @@ class CardDetailPresenterTest {
   }
 
   // endregion
+
+  private fun Card.withAttributes(change: CardAttributes.Pokemon.() -> CardAttributes.Pokemon) =
+    copy(attributes = (attributes as CardAttributes.Pokemon).change())
 
   private fun Card.stored() = StoredCard(this, Freshness(Instant.fromEpochSeconds(0), 1.days), prices = null)
 

@@ -1,8 +1,7 @@
 <resources>
-  <string name="deck_default_no_name">A deck has no name</string>
   <string name="deck_last_updated">Last updated %1$s</string>
-  <string name="deck_action_duplicate_button_content_description">Duplicate deck</string>
-  <string name="deck_action_delete_button_content_description">Delete deck</string>
+  <string name="booster_pack_action_duplicate_button_content_description">Duplicate pack</string>
+  <string name="booster_pack_action_delete_button_content_description">Delete pack</string>
   <string name="booster_packs_title_long">Booster Packs</string>
   <string name="booster_pack_title_no_name">Enter pack name</string>
   <string name="fab_action_new_booster_pack">New pack</string>

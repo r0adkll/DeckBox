@@ -7,7 +7,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +20,7 @@ import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.OverlayResultScreen
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.games.Game
@@ -87,16 +90,33 @@ class BoosterPackUiTest {
   }
 
   @Test
+  fun aJapaneseCardInAPackHasABadge() = runComposeUiTest {
+    repository.boosterPack.value = boosterPack("1", "Starters")
+    repository.cards.value = listOf(
+      card("sv3-26", "Charmander").stack(),
+      testPokemonCard("sv3_ja-11", "ヒトカゲ", language = "ja").copy(nameEn = "Charmander").stack(),
+    )
+    setBuilder()
+
+    onNodeWithText("ヒトカゲ, Charmander, Japanese").assertExists()
+    onNodeWithContentDescription("Charmander").assertTextEquals()
+  }
+
+  @Test
+  fun theListCallsItsPacksPacks() = runComposeUiTest {
+    repository.boosterPacks.value = listOf(boosterPack("1", name = null).summary())
+    setList()
+
+    onNodeWithText("Unnamed pack").assertExists()
+    onNodeWithContentDescription("Duplicate pack").assertExists()
+    onNodeWithContentDescription("Delete pack").assertExists()
+    onNodeWithContentDescription("New pack").assertHasClickAction()
+  }
+
+  @Test
   fun theListOffersNoLegalityOrder() = runComposeUiTest {
     repository.boosterPacks.value = listOf(boosterPack("1", "Starters").summary())
-    val presenter = BoosterPackPresenter(
-      navigator,
-      BoosterPackScreen(Game.Pokemon),
-      repository,
-      FakeUserDeckRepository(),
-      FakeDisplaySettings(),
-    )
-    setContent { Themed { BoosterPack(presenter.present()) } }
+    setList()
 
     onNodeWithText("Starters").assertIsDisplayed()
     onNodeWithText("Last updated").performClick()
@@ -114,6 +134,17 @@ class BoosterPackUiTest {
 
     val result = runBlocking { navigator.awaitNextScreen() }
     assertThat(result).isEqualTo(OverlayResultScreen(BoosterPackPickerScreen.Response.Pack("2", null)))
+  }
+
+  private fun ComposeUiTest.setList() {
+    val presenter = BoosterPackPresenter(
+      navigator,
+      BoosterPackScreen(Game.Pokemon),
+      repository,
+      FakeUserDeckRepository(),
+      FakeDisplaySettings(),
+    )
+    setContent { Themed { BoosterPack(presenter.present()) } }
   }
 
   private fun ComposeUiTest.setBuilder() {

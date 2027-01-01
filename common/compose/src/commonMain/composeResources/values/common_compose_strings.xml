@@ -37,4 +37,6 @@
   <string name="builder_counter_total">Cards</string>
   <string name="builder_not_checked">Not checked</string>
   <string name="builder_issues">Has problems</string>
+  <!-- Read out for the badge "JA" -->
+  <string name="language_japanese">Japanese</string>
 </resources>

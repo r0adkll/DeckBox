@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.CardCornerRadius
 import app.deckbox.common.compose.widgets.CardEditor
 import app.deckbox.common.compose.widgets.CardTile
+import app.deckbox.common.compose.widgets.spokenName
+import app.deckbox.common.compose.widgets.stringResourceOfName
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
@@ -191,8 +193,8 @@ private fun EditableCard(
     isEditing = isEditing,
     onAddClick = onAddClick,
     onRemoveClick = onRemoveClick,
-    addContentDescription = stringResource(Res.string.builder_add_copy, stack.card.name),
-    removeContentDescription = stringResource(Res.string.builder_remove_copy, stack.card.name),
+    addContentDescription = stringResourceOfName(Res.string.builder_add_copy, stack.card.spokenName()),
+    removeContentDescription = stringResourceOfName(Res.string.builder_remove_copy, stack.card.spokenName()),
   ) {
     CardTile(
       card = stack.card,
@@ -200,6 +202,8 @@ private fun EditableCard(
       onLongClick = onLongClick,
       count = stack.count.takeIf { it > 1 },
       collected = stack.collected,
+      // A deck or booster pack can mix languages
+      showLanguage = true,
       modifier = modifier,
     )
   }

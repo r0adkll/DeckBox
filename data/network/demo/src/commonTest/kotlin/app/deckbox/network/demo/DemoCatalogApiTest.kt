@@ -183,6 +183,14 @@ class DemoCatalogApiTest {
   }
 
   @Test
+  fun `a card without an English text has no translation`() = runTest {
+    val cards = allCards("ja").associate { it.id to (it.attributes as CardAttributesDto.Pokemon).translation }
+
+    assertThat(cards.getValue("sv3_ja-31")).isNull()
+    assertThat(cards.getValue("sv3_ja-66")).isNotNull()
+  }
+
+  @Test
   fun `a name is found in either language`() = runTest {
     suspend fun find(text: String, mode: TextMatch.Mode) =
       search("ja", CardQuery(text = TextMatch(text, mode)))

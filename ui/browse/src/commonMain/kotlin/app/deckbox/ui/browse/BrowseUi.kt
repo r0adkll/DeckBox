@@ -48,6 +48,7 @@ import app.deckbox.ui.filter.sheet.FilterSheet
 import app.deckbox.ui.filter.sheet.FilterUiEvent
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.ui.browse.generated.resources.Res
+import deckbox.ui.browse.generated.resources.browse_back
 import deckbox.ui.browse.generated.resources.browse_search_hint
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,7 +94,7 @@ private fun BrowseTopBar(state: BrowseUiState) {
       leading = {
         if (state.isEditing) {
           IconButton(onClick = { state.eventSink(BrowseUiEvent.NavigateBack) }) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.browse_back))
           }
         } else {
           Icon(Icons.Rounded.Search, contentDescription = null)
