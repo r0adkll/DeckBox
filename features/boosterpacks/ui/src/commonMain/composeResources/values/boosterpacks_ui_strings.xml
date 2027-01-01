@@ -9,4 +9,6 @@
   <string name="booster_pack_no_name">Unnamed pack</string>
   <string name="booster_pack_add_cards">Add cards</string>
   <string name="booster_pack_value">Pack value</string>
+  <string name="booster_packs_error_message">Uh-oh! Unable to load your packs</string>
+  <string name="booster_pack_error_message">Uh-oh! Unable to load your pack</string>
 </resources>

@@ -114,6 +114,8 @@ class SectionBuilderTest {
       onCardClick = {},
       onAddCardClick = {},
       onRemoveCardClick = {},
+      errorMessage = "",
+      onRetry = {},
       floatingActionButton = { Text("Add cards") },
       mark = mark,
       format = format,

@@ -27,6 +27,7 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
+import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
@@ -141,6 +142,11 @@ class CardDetailPresenter(
     ) { event ->
       when (event) {
         CardDetailUiEvent.NavigateBack -> navigator.pop()
+
+        // In every language, whatever is switched on (design 0006, section 2). Nothing is fetched for it until it opens
+        CardDetailUiEvent.OpenExpansion -> if (card != null) {
+          navigator.goTo(ExpansionDetailScreen(card.expansion.key))
+        }
 
         CardDetailUiEvent.DecrementCount -> coroutineScope.launchWrite {
           screen.deckId?.let { deckRepository.removeCopies(it, cardKey) }

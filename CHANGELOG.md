@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - [Desktop] With your own Scrydex key, a card's related rows that are not downloaded have a button that loads them and says what it costs
+- The expansion's name on a card's page opens that expansion
 - The deck and booster pack builders say why prices cannot be fetched when none are downloaded. The tip about Japanese cards waits until cards can be browsed.
 - A card that is not downloaded, and a deck text with such cards, say why the app cannot fetch them. Your own cards, decks and collection work all the same.
 - Refreshing a card's prices shows that it is running
@@ -93,6 +94,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The booster pack list and picker, the collection editor, the deck picker and the deck and booster pack builders say when something could not be read, and offer to try again. The deck picker no longer looks as if there were no decks.
 - [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
 - A price request goes on when you leave the screen, so one tap never sends it twice
 - [Desktop] Refreshing old cards fetches every downloaded page again, says what all of them cost, and keeps each page until its new one is there. Before, "Refresh · 1 credit" on a long search removed the later pages, and scrolling to them cost more.

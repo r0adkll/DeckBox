@@ -1,5 +1,7 @@
 package app.deckbox.features.cards.ui.composables
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,11 +10,16 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.ChoiceSwitch
+import app.deckbox.common.compose.widgets.description
 import app.deckbox.common.compose.widgets.englishNameBeside
 import app.deckbox.common.compose.widgets.printedText
+import app.deckbox.common.compose.widgets.stringResourceOfName
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardTextMode
 import app.deckbox.games.api.ui.LocalGameUi
@@ -24,6 +31,7 @@ import deckbox.features.cards.ui.generated.resources.card_text_switch
 import deckbox.features.cards.ui.generated.resources.info_artist
 import deckbox.features.cards.ui.generated.resources.info_expansion
 import deckbox.features.cards.ui.generated.resources.info_number
+import deckbox.features.cards.ui.generated.resources.info_open_expansion
 import deckbox.features.cards.ui.generated.resources.info_rarity
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -37,6 +45,7 @@ internal fun InfoCard(
   canSwitchText: Boolean,
   isUntranslated: Boolean,
   onTextModeChange: (CardTextMode) -> Unit,
+  onOpenExpansion: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   OutlinedCard(modifier) {
@@ -62,7 +71,7 @@ internal fun InfoCard(
           .padding(horizontal = 16.dp),
       ) {
         InfoChip(stringResource(Res.string.info_expansion)) {
-          Text(printedText(card.expansion.name, card.language))
+          ExpansionLink(printedText(card.expansion.name, card.language), onOpenExpansion)
         }
         InfoChip(stringResource(Res.string.info_number)) {
           Text(card.printedNumber ?: card.number)
@@ -93,6 +102,26 @@ internal fun InfoCard(
 
       LocalGameUi.current.Attributes(card, textMode, Modifier.padding(16.dp))
     }
+  }
+}
+
+/** The expansion's name, which opens the expansion. */
+@Composable
+private fun ExpansionLink(name: AnnotatedString, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val description = stringResourceOfName(Res.string.info_open_expansion, name)
+  Box(
+    modifier
+      .clickable(role = Role.Button, onClick = onClick)
+      // As text where the name has a language, which a content description cannot have
+      .description(description),
+  ) {
+    Text(
+      text = name,
+      color = MaterialTheme.colorScheme.primary,
+      textDecoration = TextDecoration.Underline,
+      // Or it would be read twice
+      modifier = Modifier.clearAndSetSemantics {},
+    )
   }
 }
 

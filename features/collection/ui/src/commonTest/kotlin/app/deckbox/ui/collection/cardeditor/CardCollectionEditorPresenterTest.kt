@@ -4,14 +4,17 @@ import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.CollectionEntry
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.features.cards.api.catalog.StoredCard
+import app.deckbox.features.cards.api.user.UserCardRepository
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.cards.test.user.FakeUserCardRepository
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.features.collection.api.user.CollectedVariant
+import app.deckbox.features.collection.api.user.UserCollectionRepository
 import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
 import app.deckbox.features.collection.test.user.FakeUserCollectionRepository.Invocation
 import assertk.assertThat
@@ -25,6 +28,8 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
@@ -38,12 +43,17 @@ class CardCollectionEditorPresenterTest {
   private val userCards = FakeUserCardRepository()
   private val collection = FakeUserCollectionRepository()
 
-  private val presenter = CardCollectionEditorPresenter(
+  private val presenter = presenter()
+
+  private fun presenter(
+    userCards: UserCardRepository = this.userCards,
+    collectionRepository: UserCollectionRepository = collection,
+  ) = CardCollectionEditorPresenter(
     navigator = navigator,
     screen = screen,
     catalogCardRepository = catalog,
     userCardRepository = userCards,
-    collectionRepository = collection,
+    collectionRepository = collectionRepository,
   )
 
   @Test
@@ -91,6 +101,50 @@ class CardCollectionEditorPresenterTest {
     testState { state ->
       assertThat(state.card).isNull()
       assertThat(state.variants).isEqualTo(LoadState.Error)
+    }
+  }
+
+  @Test
+  fun retryLoadsTheCardAgain() = runTest {
+    var isBroken = true
+    val flaky = object : UserCardRepository by userCards {
+      override fun observeCard(key: CardKey): Flow<Card?> =
+        if (isBroken) flow { error("broken") } else userCards.observeCard(key)
+    }
+    userCards.cards.value = listOf(card)
+
+    presenter(userCards = flaky).test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.variants).isEqualTo(LoadState.Error)
+
+      isBroken = false
+      failed.eventSink(CardCollectionEditorUiEvent.Retry)
+
+      assertThat(awaitSettledItem(this@runTest).card).isEqualTo(card)
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertThat(catalog.observedCards).isEmpty()
+  }
+
+  @Test
+  fun aCollectionThatCannotBeReadIsAnErrorAndRetryReadsItAgain() = runTest {
+    userCards.cards.value = listOf(card)
+    collect(variant("holofoil", plain = 2))
+    var isBroken = true
+    val flaky = object : UserCollectionRepository by collection {
+      override fun observeCard(card: CardKey): Flow<List<CollectedVariant>> =
+        if (isBroken) flow { error("broken") } else collection.observeCard(card)
+    }
+
+    presenter(collectionRepository = flaky).test {
+      val failed = awaitSettledItem(this@runTest)
+      assertThat(failed.variants).isEqualTo(LoadState.Error)
+
+      isBroken = false
+      failed.eventSink(CardCollectionEditorUiEvent.Retry)
+
+      assertThat(awaitSettledItem(this@runTest).totalCount).isEqualTo(2)
+      cancelAndIgnoreRemainingEvents()
     }
   }
 

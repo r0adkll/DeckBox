@@ -120,6 +120,9 @@ sealed interface RelatedRow {
 /** An event that adds the card does nothing until the card has loaded, because its snapshot is stored with it. */
 sealed interface CardDetailUiEvent : CircuitUiEvent {
   data object NavigateBack : CardDetailUiEvent
+
+  /** Opens the expansion of the card. */
+  data object OpenExpansion : CardDetailUiEvent
   data object NewBoosterPack : CardDetailUiEvent
   data object NewDeck : CardDetailUiEvent
 

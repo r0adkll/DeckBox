@@ -3,8 +3,11 @@ package app.deckbox.ui.decks.builder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.Card
@@ -88,11 +91,12 @@ class DeckBuilderPresenter(
   override fun present(): DeckBuilderUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    // Retained, so that the deck is there at once on the way back from Browse or a card
-    val session by rememberRetained { observeSession() }.collectAsRetainedState(DeckSession.Loading)
-    val arrangement by rememberRetained { observeArrangement() }.collectAsRetainedState(LoadState.Loading)
-    val check by rememberRetained { observeCheck() }.collectAsRetainedState(LoadState.Loading)
-    val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
+    var attempt by rememberRetained { mutableIntStateOf(0) }
+    val stored = key(attempt) { presentStored() }
+    val session = stored.session
+    val arrangement = stored.arrangement
+    val check = stored.check
+    val formatTag = stored.formatTag
     val value = valuePresenter.present(valuedCards)
 
     // As if the unchanged deck had just been left
@@ -113,7 +117,10 @@ class DeckBuilderPresenter(
     return DeckBuilderUiState(
       session = session,
       formatTag = formatTag,
-      sections = remember(arrangement) { arrangement.map { it.sections } },
+      // A deck that cannot be read has no sections to show, whatever its cards say
+      sections = remember(session, arrangement) {
+        if (session == DeckSession.Error) LoadState.Error else arrangement.map { it.sections }
+      },
       counters = arrangement.dataOrNull?.counters ?: persistentListOf(),
       suggestedCards = suggestedCards,
       check = check,
@@ -122,12 +129,23 @@ class DeckBuilderPresenter(
     ) { event ->
       when (event) {
         DeckBuilderUiEvent.NavigateBack -> navigator.pop()
+        DeckBuilderUiEvent.RetryDeck -> attempt++
         DeckBuilderUiEvent.RetryValue, DeckBuilderUiEvent.RefreshValue -> value.onRefresh()
         DeckBuilderUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
         // Nothing else can be done to a deck that is not there
         is DeckBuilderUiEvent.DeckEvent -> session.deckOrNull()?.let { coroutineScope.onEvent(it.id, it.game, event) }
       }
     }
+  }
+
+  /** What is read of the deck. Retained, so that it is there at once on the way back from Browse or a card. */
+  @Composable
+  private fun presentStored(): StoredDeck {
+    val session by rememberRetained { observeSession() }.collectAsRetainedState(DeckSession.Loading)
+    val arrangement by rememberRetained { observeArrangement() }.collectAsRetainedState(LoadState.Loading)
+    val check by rememberRetained { observeCheck() }.collectAsRetainedState(LoadState.Loading)
+    val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
+    return StoredDeck(session, arrangement, check, formatTag)
   }
 
   private fun CoroutineScope.onEvent(deckId: String, game: Game, event: DeckBuilderUiEvent.DeckEvent) {
@@ -255,6 +273,13 @@ class DeckBuilderPresenter(
       }
     }
   }
+
+  private class StoredDeck(
+    val session: DeckSession,
+    val arrangement: LoadState<out Arrangement>,
+    val check: LoadState<out DeckCheck>,
+    val formatTag: DeckFormat?,
+  )
 
   private class Arrangement(
     val sections: ImmutableList<DeckSection>,

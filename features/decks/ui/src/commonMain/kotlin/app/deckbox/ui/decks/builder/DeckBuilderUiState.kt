@@ -75,6 +75,9 @@ sealed interface DeckSession {
 sealed interface DeckBuilderUiEvent : CircuitUiEvent {
   data object NavigateBack : DeckBuilderUiEvent
 
+  /** Loads the deck again after that failed. */
+  data object RetryDeck : DeckBuilderUiEvent
+
   /** Fetches the prices of the deck's cards again, after that failed. */
   data object RetryValue : DeckBuilderUiEvent
 
