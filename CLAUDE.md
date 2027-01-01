@@ -139,9 +139,9 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :core                           domain models, DI scopes, logging (`bark {}`), dispatchers
 :common:{screens,compose}
 :common:test                    shared test helpers: test dispatchers, in-memory `testDb { }`, `testCatalog { }` and `testDatabases { }` (the user and catalog databases together)
-:data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), whose real implementations do not exist yet
+:data:network:{api,impl}        pokemontcg.io client; api also has CatalogApi (design 0002), whose real implementations do not exist yet, and direct mode's key store, daily limit and `CreditCosts` (`network.direct`, designs 0002 and 0005), of which every app graph binds the versions that do nothing
 :data:network:demo              temporary: `DemoCatalogApi`, a made-up catalog in memory, and `DemoImageFetcher`, which draws its images. Development builds bind it. Removed by the last PR of #440
-:data:network:test              FakeCatalogApi and wire-type JSON fixtures
+:data:network:test              FakeCatalogApi, FakeScrydexCredentialStore, FakeDirectModeUsage and wire-type JSON fixtures
 :data:db                        SQLDelight schema, adapters, mappers
 :data:db:catalog                the disposable catalog database (design 0001); no screen uses it yet. Change its schema only with a bump of `CATALOG_CONTENT_VERSION`
 :data:db:mapping                wire types to catalog rows and domain types, the only builder of card and expansion keys (design 0001), and `CatalogStore`, a Store over the catalog; only the catalog repositories use it. Snapshots are mapped in :data:db:user
@@ -155,6 +155,7 @@ Add a class to `compose-stability.conf` only if it is immutable data. `Evolution
 :games:pokemon:ui               Pokémon's GameUi: symbols, the attributes block and wording; only :app:common depends on it, and settings shows its name, nothing else yet
 :backend:contract               wire types, CardQuery, search schemas (design 0002); only :data:network:{api,test} and :games:api use it so far. `src/queryFixtures` has the search queries that every query builder and search is tested against
 :backend:server                 the Ktor server, `/healthz` and `/v1/config` so far, and its Postgres schema, whose migrations are never edited once merged (see its README); not part of the app (app.deckbox.ktor.server)
+:infra:secrets:{api,impl,test}   plain JVM modules (design 0005): SecretStore and the store that keeps secrets for this run only. Only :app:desktop links impl, and nothing uses it yet
 :thirdparty:shimmer             vendored
 ```
 
@@ -170,7 +171,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - `.idea/fileTemplates` has "Circuit Screen" and "Store Object" templates, which Android Studio lists in its New menu. The Circuit one imports its key from `:common:screens`; change that to the feature's `api` package.
 - A new `impl` or `ui` module is added to `app/common/build.gradle.kts`.
 - The code in `:app:common`, and the desktop and iOS graphs, keep the package `app.deckbox.shared` from the old `:shared` module.
-- `:app:desktop` is not multiplatform, so its test task is `test`. Its build file adds a `jvmTest` alias, so `./gradlew jvmTest` runs the desktop graph tests too.
+- `:app:desktop` and `:infra:secrets:*` are not multiplatform, so their test task is `test`. The build files of `:app:desktop` and `:infra:secrets:impl` add a `jvmTest` alias, so `./gradlew jvmTest` runs their tests too.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
 - Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,ktor.server,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
 
@@ -238,7 +239,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:games:test`, `:backend:scrydex`, `:features:userdata:*` and `:infra:secrets` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:data:network:direct`, `:games:test`, `:backend:scrydex` and `:features:userdata:*` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

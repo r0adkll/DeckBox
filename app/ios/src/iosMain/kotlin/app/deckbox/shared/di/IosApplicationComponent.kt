@@ -9,6 +9,10 @@ import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
+import app.deckbox.network.direct.DirectModeUsage
+import app.deckbox.network.direct.NoDirectModeUsage
+import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.ScrydexCredentialStore
 import coil3.PlatformContext
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -50,6 +54,12 @@ interface IosApplicationComponent : SharedAppComponent {
     keyEntry = false,
     shareExport = true,
   )
+
+  @Provides
+  fun provideScrydexCredentialStore(): ScrydexCredentialStore = NoScrydexCredentials
+
+  @Provides
+  fun provideDirectModeUsage(): DirectModeUsage = NoDirectModeUsage
 
   @Provides
   fun provideNsUserDefaults(): NSUserDefaults = NSUserDefaults.standardUserDefaults

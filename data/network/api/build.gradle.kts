@@ -13,5 +13,12 @@ kotlin {
         implementation(libs.kotlinx.coroutines.core)
       }
     }
+
+    commonTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+        implementation(libs.kotlinx.coroutines.test)
+      }
+    }
   }
 }

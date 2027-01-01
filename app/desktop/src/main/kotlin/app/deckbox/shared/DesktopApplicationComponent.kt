@@ -13,6 +13,11 @@ import app.deckbox.db.catalog.DesktopCatalogDirectory
 import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
+import app.deckbox.infra.secrets.SecretStore
+import app.deckbox.network.direct.DirectModeUsage
+import app.deckbox.network.direct.NoDirectModeUsage
+import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.ScrydexCredentialStore
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
 import dev.zacsweers.metro.DependencyGraph
@@ -22,6 +27,9 @@ import java.util.prefs.Preferences
 
 @DependencyGraph(AppScope::class)
 interface DesktopApplicationComponent : SharedAppComponent {
+
+  /** Where the Scrydex key will be kept. Nothing uses it until #496. */
+  val secretStore: SecretStore
 
   @SingleIn(AppScope::class)
   @Provides
@@ -40,6 +48,13 @@ interface DesktopApplicationComponent : SharedAppComponent {
     keyEntry = true,
     shareExport = false,
   )
+
+  /** Until direct mode is linked (#431, #496, #500). */
+  @Provides
+  fun provideScrydexCredentialStore(): ScrydexCredentialStore = NoScrydexCredentials
+
+  @Provides
+  fun provideDirectModeUsage(): DirectModeUsage = NoDirectModeUsage
 
   @SingleIn(AppScope::class)
   @Provides

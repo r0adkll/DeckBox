@@ -32,6 +32,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - After a downgrade, decks, booster packs, favorites and collection entries of a game that only the newer version knows are kept and left out of the lists. Before, one of them stopped its whole list from loading. The app does not use these lists yet.
 - Made-up card data in development builds, with drawn placeholder images, until the app can reach Scrydex. Release builds have no card data of the new kind yet. No screen shows it yet.
 - The new user database is opened and tidied in the background each time the app starts. The app still keeps its decks and collection in the old one.
+- The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 
 ### Changed

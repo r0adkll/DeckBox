@@ -1,0 +1,82 @@
+package app.deckbox.network.test
+
+import app.deckbox.network.direct.KeyCheck
+import app.deckbox.network.direct.ScrydexCredentialStore
+import app.deckbox.network.direct.ScrydexCredentials
+import app.deckbox.network.direct.ScrydexKeyState
+import app.deckbox.network.direct.SecretStorageKind
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * In-memory [ScrydexCredentialStore] that handles its calls one at a time, as production does.
+ *
+ * @param storage the kind of store it says it is
+ */
+class FakeScrydexCredentialStore(
+  private val storage: SecretStorageKind = SecretStorageKind.ThisRunOnly,
+) : ScrydexCredentialStore {
+
+  private val mutex = Mutex()
+  private val state = MutableStateFlow<ScrydexKeyState>(ScrydexKeyState.NoKey)
+  private var stored: ScrydexCredentials? = null
+
+  /** Answers each check. It can suspend to keep the key in [KeyCheck.Checking]. Accepts every key by default. */
+  var onCheck: suspend (ScrydexCredentials) -> KeyCheck = { KeyCheck.Valid(usage = null, checkedAt = CheckedAt) }
+
+  /** The calls to [save], including one that is still checking. */
+  var saveCount: Int = 0
+    private set
+
+  /** The calls to [check]. The check that is part of [save] is not counted. */
+  var checkCount: Int = 0
+    private set
+
+  var removeCount: Int = 0
+    private set
+
+  /** Shows [value] without a call, for a state that is hard to reach, or one from an earlier run. */
+  fun setState(value: ScrydexKeyState) {
+    state.value = value
+  }
+
+  override fun observe(): StateFlow<ScrydexKeyState> = state.asStateFlow()
+
+  override suspend fun credentials(): ScrydexCredentials? = mutex.withLock { stored }
+
+  override suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState {
+    saveCount++
+    return mutex.withLock {
+      stored = credentials
+      runCheck(credentials)
+    }
+  }
+
+  override suspend fun check(): ScrydexKeyState {
+    checkCount++
+    return mutex.withLock { stored?.let { runCheck(it) } ?: state.value }
+  }
+
+  override suspend fun remove() {
+    removeCount++
+    mutex.withLock {
+      stored = null
+      state.value = ScrydexKeyState.NoKey
+    }
+  }
+
+  private suspend fun runCheck(credentials: ScrydexCredentials): ScrydexKeyState {
+    val checking = ScrydexKeyState.Saved(credentials.apiKey.takeLast(4), KeyCheck.Checking, storage)
+    state.value = checking
+    return checking.copy(check = onCheck(credentials)).also { state.value = it }
+  }
+
+  companion object {
+    /** When the default [onCheck] says it checked. */
+    val CheckedAt: Instant = Instant.parse("2027-01-01T12:00:00Z")
+  }
+}
