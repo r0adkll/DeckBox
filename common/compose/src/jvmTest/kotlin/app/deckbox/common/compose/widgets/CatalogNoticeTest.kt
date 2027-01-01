@@ -1,0 +1,159 @@
+package app.deckbox.common.compose.widgets
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.format.DeviceFormats
+import app.deckbox.common.compose.format.LocalDeviceFormats
+import app.deckbox.common.compose.theme.DeckBoxTheme
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isGreaterThan
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.Test
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+
+@OptIn(ExperimentalTestApi::class)
+class CatalogNoticeTest {
+
+  private val events = mutableListOf<String>()
+  private val offer = CatalogNotice.RefreshOffered(Instant.parse("2026-12-21T09:30:00Z"), credits = 3)
+
+  @Test
+  fun withoutAKeyItLeadsToSettings() = test(CatalogNotice.NoKey) {
+    onNodeWithText("Connect Scrydex to browse cards.").assertIsDisplayed().assert(isHeading())
+    onNodeWithText("The desktop app uses your own Scrydex key. Your decks and collection work without one.")
+      .assertIsDisplayed()
+    onNodeWithText("Open settings").performClick()
+
+    assertThat(events).containsExactly("settings")
+  }
+
+  @Test
+  fun atTheLimitItLeadsToSettings() = test(CatalogNotice.LimitReached) {
+    onNodeWithText("Today's credit limit is reached.").assertIsDisplayed().assert(isHeading())
+    onNodeWithText(
+      "Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.",
+    ).assertIsDisplayed()
+    onNodeWithText("Open settings").performClick()
+
+    assertThat(events).containsExactly("settings")
+  }
+
+  @Test
+  fun anOfferHasTheDateAndTheCost() = test(offer) {
+    onNodeWithText("Downloaded 21 Dec").assertIsDisplayed()
+    onAllNodes(hasClickAction()).assertCountEquals(1)
+    onNodeWithText("Refresh · 3 credits").assertIsEnabled().performClick()
+
+    assertThat(events).containsExactly("refresh")
+  }
+
+  @Test
+  fun anOfferOfOneCreditIsSingular() = test(offer.copy(credits = 1)) {
+    onNodeWithText("Refresh · 1 credit").assertIsDisplayed()
+  }
+
+  @Test
+  fun atTheLimitAnOfferIsDisabledAndSaysWhy() = test(offer.copy(isLimitReached = true)) {
+    onNodeWithText("Downloaded 21 Dec").assertIsDisplayed()
+    onNodeWithText("Refresh · 3 credits").assertIsNotEnabled()
+    onNodeWithText("Today's credit limit is reached.").assertIsDisplayed()
+    onNodeWithText("Open settings").performClick()
+
+    assertThat(events).containsExactly("settings")
+  }
+
+  @Test
+  fun theKeyboardReachesTheAction() {
+    for (notice in listOf(CatalogNotice.NoKey, CatalogNotice.LimitReached, offer)) {
+      test(notice) {
+        for (key in listOf(Key.Tab, Key.Enter)) onNode(isRoot()).performKeyInput { pressKey(key) }
+      }
+    }
+
+    assertThat(events).containsExactly("settings", "settings", "refresh")
+  }
+
+  /** Writes every state to `build/renders`, to compare with `docs/design/assets/0005/scrydex-states.svg`. */
+  @Test
+  fun render() {
+    val notices = mapOf(
+      "no-key" to CatalogNotice.NoKey,
+      "limit-reached" to CatalogNotice.LimitReached,
+      "refresh-offered" to offer,
+      "refresh-at-limit" to offer.copy(isLimitReached = true),
+    )
+    for ((name, notice) in notices) {
+      for (isDark in listOf(false, true)) {
+        for (fontScale in listOf(1f, 2f)) {
+          test(notice, isDark, fontScale) {
+            val image = onNodeWithTag(SCENE).captureToImage().toAwtImage()
+            val colors = image.getRGB(0, 0, image.width, image.height, null, 0, image.width).distinct()
+            assertThat(colors.size).isGreaterThan(2)
+            val file = "catalog-$name-${if (isDark) "dark" else "light"}-${fontScale.toInt()}x.png"
+            ImageIO.write(image, "png", File("build/renders/$file").apply { parentFile.mkdirs() })
+          }
+        }
+      }
+    }
+  }
+
+  private fun test(
+    notice: CatalogNotice,
+    isDark: Boolean = false,
+    fontScale: Float = 1f,
+    block: ComposeUiTest.() -> Unit,
+  ) = runDesktopComposeUiTest(width = 480, height = 800) {
+    setContent {
+      CompositionLocalProvider(
+        LocalDensity provides Density(1f, fontScale),
+        LocalDeviceFormats provides DeviceFormats("en-GB", December28, TimeZone.UTC),
+      ) {
+        DeckBoxTheme(useDarkColors = isDark) {
+          Surface(Modifier.testTag(SCENE)) {
+            Box(Modifier.padding(16.dp).width(400.dp)) {
+              CatalogNotice(notice, onOpenSettings = { events += "settings" }, onRefresh = { events += "refresh" })
+            }
+          }
+        }
+      }
+    }
+    block()
+  }
+
+  private object December28 : Clock {
+    override fun now(): Instant = Instant.parse("2026-12-28T12:00:00Z")
+  }
+}
+
+private const val SCENE = "scene"

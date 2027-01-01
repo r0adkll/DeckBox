@@ -46,10 +46,16 @@ kotlin {
       dependsOn(jvmCommon)
     }
 
+    commonTest {
+      dependencies {
+        implementation(libs.bundles.test.common)
+        implementation(libs.compose.ui.test)
+      }
+    }
+
     jvmTest {
       dependencies {
         implementation(projects.common.test)
-        implementation(libs.bundles.test.common)
         implementation(compose.desktop.currentOs)
         implementation(libs.compose.ui.test)
       }

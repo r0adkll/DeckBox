@@ -1,9 +1,9 @@
-package app.deckbox.ui.pricing
+package app.deckbox.common.compose.format
 
 import kotlinx.datetime.LocalDate
 
 /** How long a date's month is: "21 Dec" or "21 December". */
-internal enum class DateLength { Medium, Long }
+enum class DateLength { Medium, Long }
 
 /**
  * [date] as the locale writes it, without its year unless [withYear]. Design 0004, Appendix C.
