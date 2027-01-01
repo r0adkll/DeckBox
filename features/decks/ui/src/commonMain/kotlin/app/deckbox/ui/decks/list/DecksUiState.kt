@@ -14,6 +14,8 @@ import kotlinx.collections.immutable.ImmutableMap
 
 /**
  * @property formatTags by deck id, of the decks that have been on screen and have one
+ * @property isTextExportWarningShown whether to warn, before a deck is exported as text, that other tools may not read
+ * the lines of its Japanese cards
  */
 @Stable
 data class DecksUiState(
@@ -23,6 +25,7 @@ data class DecksUiState(
   val deckSortOrder: SortOption,
   val decks: ImmutableList<DeckSummary>,
   val formatTags: ImmutableMap<String, DeckFormat>,
+  val isTextExportWarningShown: Boolean = false,
   val eventSink: (DecksUiEvent) -> Unit,
 ) : CircuitUiState
 
@@ -30,6 +33,8 @@ sealed interface DecksUiEvent : CircuitUiEvent {
   data object CreateNewDeck : DecksUiEvent
   data object OpenAppSettings : DecksUiEvent
   data object ImportDeck : DecksUiEvent
+  data object ConfirmTextExport : DecksUiEvent
+  data object DismissTextExport : DecksUiEvent
   data class ChangeSortOrder(val sortOrder: SortOption) : DecksUiEvent
 
   /** The decks that are on screen now, by id. Only these are checked for their tags. */

@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.map
 @Inject
 class StoreCatalogExpansionRepository(
   api: CatalogApi,
-  dao: CatalogDao,
+  private val dao: CatalogDao,
   mode: CatalogMode,
   fatherTime: FatherTime,
   @ForScope(AppScope::class) scope: CoroutineScope,
@@ -41,14 +41,7 @@ class StoreCatalogExpansionRepository(
   private val lists = CatalogStore<ListKey, List<ExpansionDto>, Stored<List<Expansion>>>(
     scope = scope,
     fetch = { key -> api.getExpansions(key.game, key.language) },
-    read = { key ->
-      dao.observeExpansions(key.game, key.language).map { list ->
-        // Until the list itself was fetched, the rows are only those that cards brought along
-        list.fetchedAt?.let { fetchedAt ->
-          Stored(list.expansions.map { it.toExpansion() }, Freshness(fetchedAt, CatalogFreshness.ExpansionList))
-        }
-      }
-    },
+    read = { key -> observeStoredExpansions(key.game, key.language) },
     write = { key, response ->
       val now = fatherTime.nowInstant()
       dao.saveExpansions(key.game, key.language, response.toExpansionRows(now), now)
@@ -72,6 +65,14 @@ class StoreCatalogExpansionRepository(
 
   override fun observeExpansions(game: Game, language: String): Flow<Stored<List<Expansion>>> =
     lists.observe(ListKey(game, language))
+
+  override fun observeStoredExpansions(game: Game, language: String): Flow<Stored<List<Expansion>>?> =
+    dao.observeExpansions(game, language).map { list ->
+      // Until the list itself was fetched, the rows are only those that cards brought along
+      list.fetchedAt?.let { fetchedAt ->
+        Stored(list.expansions.map { it.toExpansion() }, Freshness(fetchedAt, CatalogFreshness.ExpansionList))
+      }
+    }
 
   override fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>> = expansions.observe(key)
 

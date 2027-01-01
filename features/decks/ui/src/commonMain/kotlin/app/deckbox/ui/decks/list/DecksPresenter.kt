@@ -3,40 +3,52 @@ package app.deckbox.ui.decks.list
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import app.deckbox.core.coroutines.LoadState
+import app.deckbox.core.decks.Deck
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
+import app.deckbox.core.model.DeckShareAction
+import app.deckbox.core.model.DeckShareAction.ExportType
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.SortOption
 import app.deckbox.features.decks.api.DeckCardConfigurator
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.api.screen.DecksScreen
+import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.features.decks.api.user.DeckSummary
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.observeFormatTag
 import app.deckbox.features.settings.api.DisplaySettings
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckFormat
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.sharing.api.ShareManager
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -53,6 +65,7 @@ class DecksPresenter(
   private val games: GameDefinitions,
   private val deckCardConfigurator: DeckCardConfigurator,
   private val settings: DisplaySettings,
+  private val shareManager: ShareManager,
 ) : Presenter<DecksUiState> {
 
   private val definition get() = games[screen.game]
@@ -80,6 +93,8 @@ class DecksPresenter(
         .map { it.toImmutableMap() }
     }.collectAsState(persistentMapOf())
 
+    var textExportToConfirm by rememberSaveable { mutableStateOf<String?>(null) }
+
     return DecksUiState(
       game = screen.game,
       isLoading = decksLoadState is LoadState.Loading,
@@ -87,6 +102,7 @@ class DecksPresenter(
       deckSortOrder = deckSortOrder,
       decks = decksLoadState.dataOrNull ?: persistentListOf(),
       formatTags = formatTags,
+      isTextExportWarningShown = textExportToConfirm != null,
     ) { event ->
       when (event) {
         is DecksUiEvent.CardEvent -> when (event.event) {
@@ -99,9 +115,22 @@ class DecksPresenter(
             deckRepository.duplicate(event.deckId)
           }
 
-          // Not offered until #485 moves the exporter to these decks
-          is DeckCardEvent.Export -> Unit
+          is DeckCardEvent.Export -> coroutineScope.launchExport(event.deckId) { deck ->
+            val isText = event.event.option == DeckExportOption.Text
+            if (isText && hasCardsInOtherLanguages(deck.id)) {
+              textExportToConfirm = deck.id
+            } else {
+              shareManager.share(DeckShareAction(deck, if (isText) ExportType.Text else ExportType.Image))
+            }
+          }
         }
+
+        DecksUiEvent.ConfirmTextExport -> textExportToConfirm?.let { deckId ->
+          textExportToConfirm = null
+          coroutineScope.launchExport(deckId) { shareManager.share(DeckShareAction(it, ExportType.Text)) }
+        }
+
+        DecksUiEvent.DismissTextExport -> textExportToConfirm = null
 
         is DecksUiEvent.DecksShown -> shownDecks.value = event.deckIds
         DecksUiEvent.CreateNewDeck -> navigator.goTo(DeckBuilderScreen(deckRepository.createDraft(screen.game)))
@@ -110,6 +139,21 @@ class DecksPresenter(
 
         DecksUiEvent.ImportDeck -> navigator.goTo(DeckTextImporterScreen(screen.game))
       }
+    }
+  }
+
+  /** Their lines in deck text may mean nothing to other tools. Design 0006, section 2. */
+  private suspend fun hasCardsInOtherLanguages(deckId: String): Boolean =
+    deckRepository.observeContents(deckId).first()?.cards.orEmpty().values.flatten().any { it.card.language != ENGLISH }
+
+  /** The exporter and the system can both fail, such as for a deck that was just deleted. That must not end the app. */
+  private fun CoroutineScope.launchExport(deckId: String, export: suspend (Deck) -> Unit) = launch {
+    try {
+      deckRepository.observeDeck(deckId).first()?.let { export(it) }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      bark("DecksPresenter", LogPriority.ERROR, throwable = e) { "Could not export the deck $deckId" }
     }
   }
 

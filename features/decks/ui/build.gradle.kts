@@ -11,6 +11,7 @@ kotlin {
         implementation(projects.features.decks.api)
         implementation(projects.features.decks.publicUi)
         implementation(projects.features.settings.api)
+        implementation(projects.features.sharing.api)
         implementation(projects.games.publicUi)
 
         implementation(libs.compose.components.resources)
@@ -23,6 +24,7 @@ kotlin {
         implementation(projects.features.cards.test)
         implementation(projects.features.decks.test)
         implementation(projects.features.settings.test)
+        implementation(projects.features.sharing.test)
         // Only tests see a game
         implementation(projects.games.pokemon.impl)
       }
