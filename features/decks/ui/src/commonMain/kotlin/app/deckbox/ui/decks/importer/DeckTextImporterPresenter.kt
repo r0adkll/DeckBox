@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.SpanStyle
@@ -15,37 +16,27 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel
 import app.deckbox.common.screens.UrlScreen
-import app.deckbox.core.cards.Stacked
-import app.deckbox.core.coroutines.map
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.extensions.prependIfNotEmpty
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.SuperType
-import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.decks.api.DeckRepository
+import app.deckbox.core.logging.bark
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
+import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.ui.decks.importer.util.addStyleCardSpec
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
-import com.slack.circuit.runtime.ui.ui
-import deckbox.features.decks.ui.generated.resources.Res
-import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
-import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
-import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
 import dev.zacsweers.metro.Inject
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(DeckTextImporterScreen::class, UiScope::class)
 @Inject
@@ -53,37 +44,44 @@ class DeckTextImporterPresenter(
   private val navigator: Navigator,
   private val screen: DeckTextImporterScreen,
   private val deckTextParser: DeckTextParser,
-  private val deckRepository: DeckRepository,
+  private val deckRepository: UserDeckRepository,
 ) : Presenter<DeckTextImporterUiState> {
 
+  @OptIn(FlowPreview::class)
   @Composable
   override fun present(): DeckTextImporterUiState {
     val coroutineScope = rememberCoroutineScope()
-    var textFieldState by remember { mutableStateOf(TextFieldValue()) }
+    var textFieldState by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    var isImporting by remember { mutableStateOf(false) }
 
     val deckSpec by remember {
-      snapshotFlow { textFieldState }
-        .map { deckTextParser.parse(it.text) }
+      snapshotFlow { textFieldState.text }
+        .debounce { text -> if (text.isEmpty()) Duration.ZERO else ParseDelay }
+        // A lookup is finished even if the text changes meanwhile, because its request is already paid for
+        .map { deckTextParser.parse(screen.game, it) }
     }.collectAsState(DeckSpec())
 
     val richTextFieldState = enrichTextFieldValue(textFieldState, deckSpec)
+    val isLoading = textFieldState.text != deckSpec.originalText
+
+    // Not for an earlier text than the one shown
+    val isImportEnabled = deckSpec.canImport && !isLoading && !isImporting
 
     return DeckTextImporterUiState(
       textField = richTextFieldState,
-      isLoading = textFieldState.text != deckSpec.originalText,
-      isImportEnabled = deckSpec.canImport,
-      previewModels = convertToUiModels(deckSpec.cards),
+      isLoading = isLoading,
+      isImportEnabled = isImportEnabled,
     ) { event ->
       when (event) {
         DeckTextImporterUiEvent.NavigateBack -> navigator.pop()
-        DeckTextImporterUiEvent.Import -> coroutineScope.launch {
-          importDeck(deckSpec)
+        DeckTextImporterUiEvent.Import -> if (isImportEnabled) {
+          isImporting = true
+          coroutineScope.launch { isImporting = importDeck(deckSpec) }
         }
 
         is DeckTextImporterUiEvent.TextFieldUpdated -> textFieldState = event.field
         is DeckTextImporterUiEvent.OpenUrl -> navigator.goTo(UrlScreen(event.url))
         DeckTextImporterUiEvent.ClearInput -> textFieldState = TextFieldValue()
-        is DeckTextImporterUiEvent.CardClick -> navigator.goTo(CardDetailScreen(event.card))
       }
     }
   }
@@ -115,6 +113,8 @@ class DeckTextImporterPresenter(
         is DeckSpec.Content.Parsed -> {
           var currentOffset = 0
           deckContent.cards.forEach { spec ->
+            // After a newline of one or two characters
+            val lineOffset = value.text.indexOf(spec.line, currentOffset)
             when (spec.result) {
               CardSpec.ParseResult.Error.Invalid -> Unit
               CardSpec.ParseResult.Error.MissingCount -> Unit
@@ -122,7 +122,7 @@ class DeckTextImporterPresenter(
                 CardSpec.Validation.None -> Unit
                 is CardSpec.Validation.Failure.InvalidNumber -> {
                   addStyleCardSpec(
-                    lineOffset = currentOffset,
+                    lineOffset = lineOffset,
                     line = spec.line,
                     countStyle = DisabledSpanStyle,
                     nameStyle = DisabledSpanStyle,
@@ -137,7 +137,7 @@ class DeckTextImporterPresenter(
 
                 is CardSpec.Validation.Failure.InvalidSetCode -> {
                   addStyleCardSpec(
-                    lineOffset = currentOffset,
+                    lineOffset = lineOffset,
                     line = spec.line,
                     countStyle = DisabledSpanStyle,
                     nameStyle = DisabledSpanStyle,
@@ -152,7 +152,7 @@ class DeckTextImporterPresenter(
 
                 is CardSpec.Validation.Success -> {
                   addStyleCardSpec(
-                    lineOffset = currentOffset,
+                    lineOffset = lineOffset,
                     line = spec.line,
                     countStyle = SpanStyle(color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold),
                     nameStyle = SpanStyle(fontStyle = FontStyle.Italic),
@@ -166,8 +166,7 @@ class DeckTextImporterPresenter(
               }
             }
 
-            // Increment the offset so the next line processing can offset styling appropriately
-            currentOffset += spec.line.length + 1 // Accounting for the newline character
+            currentOffset = lineOffset + spec.line.length
           }
         }
       }
@@ -179,99 +178,29 @@ class DeckTextImporterPresenter(
     )
   }
 
-  @Composable
-  private fun convertToUiModels(
-    cards: List<Stacked<Card>>,
-  ): ImmutableList<CardUiModel> {
-    val pokemon = mutableListOf<CardUiModel>()
-    val trainers = mutableListOf<CardUiModel>()
-    val energy = mutableListOf<CardUiModel>()
-
-    val evolutions = Evolution.create(cards)
-    evolutions.forEach { evolution ->
-      if (evolution.size == 1) {
-        evolution.firstNodeCards().forEach { card ->
-          when (card.card.supertype) {
-            SuperType.ENERGY -> energy += CardUiModel.Single(card)
-            SuperType.TRAINER -> trainers += CardUiModel.Single(card)
-            else -> pokemon += CardUiModel.Single(card)
-          }
-        }
-      } else {
-        pokemon += CardUiModel.EvolutionLine(evolution)
-      }
-    }
-
-    pokemon.apply {
-      sortBy {
-        when (it) {
-          is CardUiModel.EvolutionLine -> it.evolution.firstNodeCards().first().card.name
-          is CardUiModel.Single -> "zzzz${it.card.card.name}"
-          else -> BottomSortName
-        }
-      }
-    }
-
-    trainers.apply {
-      sortBy {
-        when (it) {
-          is CardUiModel.Single -> it.card.card.name
-          else -> BottomSortName
-        }
-      }
-    }
-
-    energy.apply {
-      sortBy {
-        when (it) {
-          is CardUiModel.Single -> it.card.card.name
-          else -> BottomSortName
-        }
-      }
-    }
-
-    // Concatenate the models
-    val uiModels = pokemon.prependIfNotEmpty(
-      CardUiModel.SectionHeader(
-        superType = SuperType.POKEMON,
-        count = pokemon.sumOf { it.size },
-        title = { stringResource(Res.string.deck_list_header_pokemon) },
-      ),
-    ) + trainers.prependIfNotEmpty(
-      CardUiModel.SectionHeader(
-        superType = SuperType.TRAINER,
-        count = trainers.sumOf { it.size },
-        title = { stringResource(Res.string.deck_list_header_trainer) },
-      ),
-    ) + energy.prependIfNotEmpty(
-      CardUiModel.SectionHeader(
-        superType = SuperType.ENERGY,
-        count = energy.sumOf { it.size },
-        title = { stringResource(Res.string.deck_list_header_energy) },
-      ),
-    )
-
-    return uiModels.toImmutableList()
-  }
-
-  private suspend fun importDeck(deckSpec: DeckSpec) {
-    val cards = deckSpec.cards
-    if (cards.isNotEmpty()) {
-      val newDeckId = deckRepository.importDeck(
-        name = "",
-        cards = cards,
-      )
-
-      navigator.pop()
-      navigator.goTo(DeckBuilderScreen(newDeckId))
-    }
+  /** Opens the new deck in place of this screen. Returns false if it was not stored. */
+  private suspend fun importDeck(deckSpec: DeckSpec): Boolean = try {
+    val newDeckId = deckRepository.import(screen.game, name = "", cards = deckSpec.cards)
+    navigator.pop()
+    navigator.goTo(DeckBuilderScreen(newDeckId))
+    true
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    // A write can be refused, such as while the user's data is being deleted
+    bark(throwable = e) { "Could not import the deck" }
+    false
   }
 }
+
+/**
+ * How long the text has to stay the same before its cards are looked up. A lookup can cost the user credits, so the
+ * numbers that are passed while typing one are not looked up.
+ */
+internal val ParseDelay = 500.milliseconds
 
 private val DisabledSpanStyle
   @Composable get() = SpanStyle(
     fontStyle = FontStyle.Italic,
     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
   )
-
-private const val BottomSortName = "zzzzzzzzzzzz"

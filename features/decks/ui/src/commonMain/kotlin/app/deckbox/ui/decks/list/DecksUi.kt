@@ -59,6 +59,7 @@ import app.deckbox.games.api.Label
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.LocalGameUi
 import app.deckbox.ui.decks.list.composables.FilterBar
+import app.deckbox.ui.decks.list.composables.TextExportWarning
 import app.deckbox.ui.decks.list.composables.WelcomeTips
 import com.slack.circuit.codegen.annotations.CircuitInject
 import deckbox.features.decks.ui.generated.resources.Res
@@ -68,9 +69,6 @@ import deckbox.features.decks.ui.generated.resources.import_deck_menu_header
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import org.jetbrains.compose.resources.stringResource
-
-/** None until #485: export still looks decks up in the old database, and would share an empty one. */
-private val ExportOptions = emptyList<DeckExportOption>()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @CircuitInject(DecksScreen::class, UiScope::class)
@@ -173,7 +171,18 @@ internal fun Decks(
       )
     }
   }
+
+  if (state.isTextExportWarningShown) {
+    TextExportWarning(
+      onConfirm = { eventSink(DecksUiEvent.ConfirmTextExport) },
+      onDismiss = { eventSink(DecksUiEvent.DismissTextExport) },
+    )
+  }
 }
+
+/** There is no picture of a deck without cards. */
+private fun exportOptions(summary: DeckSummary): List<DeckExportOption> =
+  if (summary.cardCount > 0) DeckExportOption.entries else listOf(DeckExportOption.Text)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -220,7 +229,7 @@ private fun DeckList(
         state = DeckCardState(
           summary = summary,
           formatTag = formatTags[summary.deck.id]?.let { LocalGameUi.current.label(Label(it.labelKey)) },
-          exportOptions = ExportOptions,
+          exportOptions = exportOptions(summary),
         ),
         config = deckCardConfig,
         onEvent = { event -> onDeckEvent(summary.deck.id, event) },

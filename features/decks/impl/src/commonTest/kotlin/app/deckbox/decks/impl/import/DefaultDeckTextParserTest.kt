@@ -1,29 +1,14 @@
 package app.deckbox.decks.impl.import
 
-import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.core.cards.stack
-import app.deckbox.core.model.Card
-import app.deckbox.decks.impl.BrilliantStars
-import app.deckbox.decks.impl.CharizardDeck
-import app.deckbox.decks.impl.CrownZenith
-import app.deckbox.decks.impl.FakeCardRepository
-import app.deckbox.decks.impl.FakeExpansionsRepository
-import app.deckbox.decks.impl.ObsidianFlames
-import app.deckbox.decks.impl.PaldeaEvolved
-import app.deckbox.decks.impl.ParadoxRift
-import app.deckbox.decks.impl.Pokemon151
-import app.deckbox.decks.impl.ScarletViolet
-import app.deckbox.decks.impl.ScarletVioletEnergies
-import app.deckbox.decks.impl.SilverTempest
-import app.deckbox.decks.impl.TemporalForces
-import app.deckbox.decks.impl.deck
-import app.deckbox.decks.impl.expansion
-import app.deckbox.decks.impl.export.TextConverter
-import app.deckbox.decks.impl.pokemon
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.games.Game
+import app.deckbox.core.time.nowInstant
+import app.deckbox.decks.impl.DeckTextTestCase
 import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
+import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -31,296 +16,280 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import kotlin.test.Test
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
+import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
-class DefaultDeckTextParserTest {
+class DefaultDeckTextParserTest : DeckTextTestCase() {
 
-  private val cards = FakeCardRepository(catalog = CharizardDeck.map { it.card })
+  private val expansionList = Call.GetExpansions(Game.Pokemon, "en")
 
-  private val expansions = FakeExpansionsRepository(
-    ScarletViolet,
-    PaldeaEvolved,
-    ObsidianFlames,
-    Pokemon151,
-    ParadoxRift,
-    TemporalForces,
-    BrilliantStars,
-    SilverTempest,
-    CrownZenith,
-    ScarletVioletEnergies,
-  )
-
-  private val nestBall = CharizardDeck.first { it.card.name == "Nest Ball" }.card
-  private val fireEnergy = CharizardDeck.first { it.card.name == "Basic Fire Energy" }.card
-
-  // region Whole lists
+  // region Requests
 
   @Test
-  fun `full PTCG Live list imports every card with its count`() = runTest {
-    val spec = parser().parse(PtcgLiveDeckList)
+  fun `a list of 60 cards takes two requests`() = deckTextTest { text ->
+    val spec = text.parse(SixtyCards)
 
-    assertThat(spec.originalText).isEqualTo(PtcgLiveDeckList)
     assertThat(spec.canImport).isTrue()
-    assertThat(spec.cards).isEqualTo(CharizardDeck)
     assertThat(spec.cards.sumOf { it.count }).isEqualTo(60)
-    assertThat(cards.requestedIds).containsExactly(CharizardDeck.map { it.card.id })
-  }
-
-  @Test
-  fun `headings and blank lines are kept as errors without blocking the import`() = runTest {
-    val spec = parser().parse("Trainer: 1\n\n3 Nest Ball SVI 181\n\nTotal Cards: 3")
-
-    assertThat(spec.lines).containsExactly(
-      CardSpec("Trainer: 1", ParseResult.Error.Invalid),
-      CardSpec("", ParseResult.Error.Invalid),
-      CardSpec(
-        line = "3 Nest Ball SVI 181",
-        result = ParseResult.Success(3, "Nest Ball", "SVI", "181"),
-        validation = Validation.Success(nestBall.stack(3)),
-      ),
-      CardSpec("", ParseResult.Error.Invalid),
-      CardSpec("Total Cards: 3", ParseResult.Error.MissingCount),
+    assertThat(api.calls).containsExactly(
+      expansionList,
+      Call.GetCards(Game.Pokemon, "en", spec.cards.map { it.card.key.id }),
     )
-    assertThat(spec.canImport).isTrue()
   }
 
   @Test
-  fun `windows line endings are split`() = runTest {
-    val spec = parser().parse("3 Nest Ball SVI 181\r\n6 Basic Fire Energy SVE 2")
+  fun `60 different cards take two requests too`() = deckTextTest { text ->
+    val lines = (1..24).map { "1 Energy card SVE $it" } +
+      EnglishObsidianFlames.map { "1 OBF $it" } +
+      EnglishBaseSet.map { "1 BS $it" }
 
-    assertThat(spec.lines.map { it.line }).containsExactly("3 Nest Ball SVI 181", "6 Basic Fire Energy SVE 2")
-    assertThat(spec.cards).containsExactly(nestBall.stack(3), fireEnergy.stack(6))
+    val spec = text.parse(lines.take(60).joinToString("\n"))
+
+    assertThat(spec.cards.size).isEqualTo(60)
+    assertThat(api.calls.size).isEqualTo(2)
   }
 
   @Test
-  fun `empty text is empty content`() = runTest {
-    val spec = parser().parse("")
+  fun `cards that are stored take none`() = deckTextTest { text ->
+    text.parse(SixtyCards)
+    api.calls.clear()
 
-    assertThat(spec).isEqualTo(DeckSpec("", DeckSpec.Content.Empty))
-    assertThat(spec.canImport).isFalse()
-    assertThat(cards.requestedIds).isEmpty()
+    assertThat(text.newParser().parse(Game.Pokemon, SixtyCards).canImport).isTrue()
+    assertThat(api.calls).isEmpty()
   }
 
   @Test
-  fun `text with no cards can be imported - documents current behaviour`() = runTest {
-    val spec = parser().parse("   ")
+  fun `stored data is used however old it is in direct mode`() = deckTextTest { text ->
+    text.parse(SixtyCards)
+    api.calls.clear()
+    passDays(90)
 
-    assertThat(spec.lines).containsExactly(CardSpec("   ", ParseResult.Error.Invalid))
-    assertThat(spec.cards).isEmpty()
-    assertThat(spec.canImport).isTrue()
+    assertThat(text.parse("$SixtyCards\n1 Pikachu XXX 5").canImport).isFalse()
+    assertThat(api.calls).isEmpty()
   }
 
   @Test
-  fun `our own text export imports no cards - documents current behaviour of rejecting the leading asterisk`() =
-    runTest {
-      val deck = deck("Charizard ex")
-      val exported = TextConverter(FakeCardRepository(decks = mapOf(deck.id to CharizardDeck))).convert(deck)
+  fun `in backend mode an old expansion list is fetched again for a code that is not in it`() =
+    deckTextTest(CatalogMode.Backend) { text ->
+      val answer = api.onGetExpansions
+      api.onGetExpansions = { call -> answer(call).map { list -> list.filter { it.code != "OBF" } } }
+      assertThat(text.parse("4 Charmander OBF 26").canImport).isFalse()
+      api.onGetExpansions = answer
 
-      val spec = parser().parse(exported)
+      // It is not fetched again and again
+      assertThat(text.parse("3 Charmander OBF 26").canImport).isFalse()
+      assertThat(api.calls).containsExactly(expansionList)
 
-      assertThat(spec.lines.single { it.line == "* 3 Nest Ball SVI 181" })
-        .isEqualTo(CardSpec("* 3 Nest Ball SVI 181", ParseResult.Error.MissingCount))
-      assertThat(spec.cards).isEmpty()
-      assertThat(spec.canImport).isTrue()
+      passDays(2)
+      assertThat(text.parse("4 Charmander OBF 26").canImport).isTrue()
     }
 
-  // endregion
-
-  // region Single lines
-
   @Test
-  fun `surrounding whitespace is ignored but kept in the line`() = runTest {
-    val spec = parser().parse("  3 Nest Ball SVI 181 ")
+  fun `only what is new in a changed text is asked for`() = deckTextTest { text ->
+    text.parse("4 Charmander OBF 26\n1 Nobody OBF 999")
+    api.calls.clear()
 
-    assertThat(spec.lines.single()).isEqualTo(
-      CardSpec(
-        line = "  3 Nest Ball SVI 181 ",
-        result = ParseResult.Success(3, "Nest Ball", "SVI", "181"),
-        validation = Validation.Success(nestBall.stack(3)),
-      ),
-    )
+    text.parse("4 Charmander OBF 26\n1 Nobody OBF 999\n1 Charmeleon OBF 27")
+
+    assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf("sv3-27")))
   }
 
   @Test
-  fun `line with only a count set code and number has no name`() = runTest {
-    val spec = parser().parse("3 SVI 181")
-
-    assertThat(spec.lines.single().result).isEqualTo(ParseResult.Success(3, null, "SVI", "181"))
-    assertThat(spec.cards).containsExactly(nestBall.stack(3))
-  }
-
-  @Test
-  fun `generic energy without a set code uses the scarlet and violet energies`() = runTest {
-    val spec = parser().parse("4 Fire Energy 2")
-
-    assertThat(spec.lines.single().result).isEqualTo(ParseResult.Success(4, "Fire", "SVE", "2"))
-    assertThat(spec.cards).containsExactly(fireEnergy.stack(4))
-  }
-
-  @Test
-  fun `the name is not checked against the card that was found - documents current behaviour`() = runTest {
-    val spec = parser().parse("3 Ultra Ball SVI 181")
-
-    assertThat(spec.cards).containsExactly(nestBall.stack(3))
-  }
-
-  @Test
-  fun `repeated lines stay separate stacks`() = runTest {
-    val spec = parser().parse("2 Nest Ball SVI 181\n1 Nest Ball SVI 181")
-
-    assertThat(spec.cards).containsExactly(nestBall.stack(2), nestBall.stack(1))
-  }
-
-  @Test
-  fun `PTCG Live holo marker is read as the number - documents current behaviour`() = runTest {
-    val spec = parser().parse("3 Charizard ex OBF 125 PH")
-
-    assertThat(spec.lines.single()).isEqualTo(
-      CardSpec(
-        line = "3 Charizard ex OBF 125 PH",
-        result = ParseResult.Success(3, "Charizard ex OBF", "125", "PH"),
-        validation = Validation.Failure.InvalidSetCode("125"),
-      ),
-    )
-  }
-
-  // endregion
-
-  // region Validation failures
-
-  @Test
-  fun `unknown set code blocks the import but keeps the valid cards`() = runTest {
-    val spec = parser().parse("3 Nest Ball SVI 181\n1 Pikachu XXX 5")
-
-    assertThat(spec.lines.last().validation).isEqualTo(Validation.Failure.InvalidSetCode("XXX"))
-    assertThat(spec.cards).containsExactly(nestBall.stack(3))
+  fun `a request that failed is made again`() = deckTextTest { text ->
+    val answer = api.onGetCards
+    api.onGetCards = { Result.failure(IllegalStateException("offline")) }
+    val spec = text.parse("4 Charmander OBF 26")
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("OBF", "26"))
     assertThat(spec.canImport).isFalse()
-    assertThat(cards.requestedIds).containsExactly(listOf("sv1-181"))
+
+    api.onGetCards = answer
+    assertThat(text.parse("4 Charmander OBF 26").canImport).isTrue()
   }
 
   @Test
-  fun `unknown number in a known set blocks the import`() = runTest {
-    val spec = parser().parse("1 Pikachu SVI 9999")
-
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("SVI", "9999"))
-    assertThat(spec.canImport).isFalse()
+  fun `text without a card makes no request`() = deckTextTest { text ->
+    listOf("", "   ", "Pokemon: 16\n\nTotal Cards: 60", "4 Charmander").forEach {
+      assertThat(text.parse(it).canImport).isFalse()
+    }
+    assertThat(text.parse("").content).isEqualTo(DeckSpec.Content.Empty)
+    assertThat(api.calls).isEmpty()
   }
 
   @Test
-  fun `failure to load expansions marks every set code invalid`() = runTest {
-    val offline = FakeExpansionsRepository { throw IllegalStateException("offline") }
+  fun `without the list of expansions no code is known`() = deckTextTest { text ->
+    api.onGetExpansions = { Result.failure(IllegalStateException("offline")) }
 
-    val spec = parser(expansions = offline).parse("3 Nest Ball SVI 181\n1 Super Rod PAL 188")
+    val spec = text.parse("4 Charmander OBF 26\n2 Switch BS 95")
 
     assertThat(spec.lines.map { it.validation }).containsExactly(
-      Validation.Failure.InvalidSetCode("SVI"),
-      Validation.Failure.InvalidSetCode("PAL"),
+      Validation.Failure.InvalidSetCode("OBF"),
+      Validation.Failure.InvalidSetCode("BS"),
     )
-  }
-
-  @Test
-  fun `failure to load cards marks every number invalid`() = runTest {
-    val offline = FakeCardRepository { throw IllegalStateException("offline") }
-
-    val spec = parser(cards = offline).parse("3 Nest Ball SVI 181")
-
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("SVI", "181"))
-    assertThat(spec.canImport).isFalse()
-  }
-
-  @Test
-  fun `lowercase set code is invalid - documents current behaviour`() = runTest {
-    val spec = parser().parse("3 Nest Ball svi 181")
-
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidSetCode("svi"))
   }
 
   // endregion
 
-  // region Expansion lookup
+  // region Lines
 
   @Test
-  fun `each set code is requested once`() = runTest {
-    val requested = mutableListOf<Set<String>>()
-    val recording = FakeExpansionsRepository { codes ->
-      requested += codes
-      listOf(ScarletViolet, PaldeaEvolved)
+  fun `headings and blank lines are kept and do not block the import`() = deckTextTest { text ->
+    val spec = text.parse("Trainer: 1\r\n\r\n3 Arven OBF 186\nTotal Cards: 3")
+
+    assertThat(spec.lines.map { it.line to it.result }).containsExactly(
+      "Trainer: 1" to ParseResult.Error.Invalid,
+      "" to ParseResult.Error.Invalid,
+      "3 Arven OBF 186" to ParseResult.Success(3, "Arven", "OBF", "186"),
+      "Total Cards: 3" to ParseResult.Error.MissingCount,
+    )
+    assertThat(spec.canImport).isTrue()
+  }
+
+  @Test
+  fun `a line is read without a name or with more space or as a list item or with its code in lower case`() =
+    deckTextTest { text ->
+      val spec = text.parse("1 OBF 26\n  1  Charmander  OBF  26 \n* 1 Charmander OBF 26\n1 Charmander obf 26")
+
+      assertThat(spec.cards.map { it.card.key.id }).containsExactly("sv3-26", "sv3-26", "sv3-26", "sv3-26")
     }
 
-    parser(expansions = recording).parse("3 Nest Ball SVI 181\n4 Ultra Ball SVI 196\n1 Super Rod PAL 188")
-
-    assertThat(requested).containsExactly(setOf("SVI", "PAL"))
+  @Test
+  fun `generic energy without a set code uses the scarlet and violet energies`() = deckTextTest { text ->
+    assertThat(text.parse("4 Fire Energy 2").cards.single().card.key).isEqualTo(keyOf("sve-2"))
   }
 
   @Test
-  fun `expansion without a ptcgo code is matched by id`() = runTest {
-    val mcDonalds = expansion("mcd21", ptcgoCode = null)
-    val pikachu = pokemon("Pikachu", mcDonalds, "25")
+  fun `a line with no copies is not a card`() = deckTextTest { text ->
+    val spec = text.parse("0 Charmander OBF 26\n-1 Charmander OBF 26")
 
-    val spec = parser(
-      cards = FakeCardRepository(catalog = listOf(pikachu)),
-      expansions = FakeExpansionsRepository(mcDonalds),
-    ).parse("1 Pikachu mcd21 25")
-
-    assertThat(spec.cards).containsExactly(pikachu.stack(1))
+    assertThat(spec.lines.map { it.result })
+      .containsExactly(ParseResult.Error.MissingCount, ParseResult.Error.MissingCount)
   }
 
   @Test
-  fun `only the first expansion sharing a set code is searched - documents current behaviour`() = runTest {
-    val trainerGallery = expansion("swsh9tg", "BRS")
-    val flareon = pokemon("Flareon", trainerGallery, "TG01")
+  fun `a card that is not found blocks the import and the others stay found`() = deckTextTest { text ->
+    val spec = text.parse("3 Arven OBF 186\n1 Pikachu XXX 5\n1 Pikachu OBF 9999")
 
-    val spec = parser(
-      cards = FakeCardRepository(catalog = listOf<Card>(flareon)),
-      expansions = FakeExpansionsRepository(BrilliantStars, trainerGallery),
-    ).parse("1 Flareon BRS TG01")
+    assertThat(spec.lines.drop(1).map { it.validation }).containsExactly(
+      Validation.Failure.InvalidSetCode("XXX"),
+      Validation.Failure.InvalidNumber("OBF", "9999"),
+    )
+    assertThat(spec.cards.map { it.card.name }).containsExactly("Arven")
+    assertThat(spec.canImport).isFalse()
+  }
 
-    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNumber("BRS", "TG01"))
+  @Test
+  fun `expansions that share a code are all searched with one request and the name decides`() = deckTextTest { text ->
+    val answer = api.onGetExpansions
+    api.onGetExpansions = { call ->
+      answer(call).map { list -> list.map { if (it.id == "base1") it.copy(code = "OBF") else it } }
+    }
+
+    // Number 1 is in both, and the others in one
+    val spec = text.parse("1 Alakazam OBF 1\n1 Oddish OBF 1\n1 Charmander OBF 26\n1 Pikachu OBF 58")
+
+    assertThat(spec.cards.map { it.card.key.id }).containsExactly("base1-1", "sv3-1", "sv3-26", "base1-58")
+    assertThat(api.calls.size).isEqualTo(2)
+    api.calls.clear()
+    assertThat(text.newParser().parse(Game.Pokemon, "1 Pikachu OBF 58").canImport).isTrue()
+    assertThat(api.calls).isEmpty()
+  }
+
+  // endregion
+
+  // region Our own export
+
+  @Test
+  fun `an exported English deck imports as the same deck`() = deckTextTest { text ->
+    val deck = text.deckOf(
+      "sve-2" to 12, "sv3-186" to 4, "base1-95" to 2, "sv3-125" to 3, "sv3-223" to 1, "sv3-27" to 1, "sv3-26" to 4,
+      "base1-46" to 2, "sv3-110" to 1,
+    )
+
+    text.assertSurvivesExport(deck.id, requests = 2)
+  }
+
+  @Test
+  fun `an exported deck with Japanese cards imports as the same deck`() = deckTextTest { text ->
+    val deck = text.deckOf(
+      "sve-2" to 12,
+      "sv3-26" to 2,
+      "sv3_ja-11" to 2,
+      "sv3_ja-60" to 1,
+      "sv3_ja-66" to 3,
+      "sv3_ja-106" to 4,
+    )
+
+    text.assertSurvivesExport(deck.id, requests = 3)
+  }
+
+  @Test
+  fun `a deck of only Japanese cards needs no list of expansions`() = deckTextTest { text ->
+    val deck = text.deckOf("sv3_ja-11" to 4, "sv3_ja-98" to 2)
+
+    text.assertSurvivesExport(deck.id, requests = 1)
+  }
+
+  private suspend fun DeckText.assertSurvivesExport(deckId: String, requests: Int) {
+    val exported = export(checkNotNull(decks.observeDeck(deckId).first()))
+    clearCatalog()
+    api.calls.clear()
+
+    val spec = newParser().parse(Game.Pokemon, exported)
+
+    assertThat(spec.canImport).isTrue()
+    assertThat(api.calls.size).isEqualTo(requests)
+    val copy = decks.import(Game.Pokemon, name = "", cards = spec.cards)
+    assertThat(countsOf(copy)).isEqualTo(countsOf(deckId))
+  }
+
+  @Test
+  fun `a card on two lines is imported with the copies of both`() = deckTextTest { text ->
+    val spec = text.parse("2 Arven OBF 186\n1 Arven OBF 186")
+
+    val deckId = text.decks.import(Game.Pokemon, name = "", cards = spec.cards)
+
+    assertThat(text.countsOf(deckId)).isEqualTo(mapOf(keyOf("sv3-186") to 3))
   }
 
   // endregion
 
   private val DeckSpec.lines: List<CardSpec> get() = (content as DeckSpec.Content.Parsed).cards
 
-  private fun TestScope.parser(
-    cards: FakeCardRepository = this@DefaultDeckTextParserTest.cards,
-    expansions: FakeExpansionsRepository = this@DefaultDeckTextParserTest.expansions,
-  ) = DefaultDeckTextParser(cards, expansions, asTestDispatcherProvider())
+  private fun passDays(count: Int) {
+    time.now = (time.nowInstant() + count.days).toLocalDateTime(TimeZone.UTC)
+  }
 }
 
-private val PtcgLiveDeckList = """
-  Pokémon: 9
-  4 Charmander MEW 4
-  1 Charmeleon MEW 5
+/** As PTCG Live writes a list, with cards of the demo catalog. */
+private val SixtyCards = """
+  Pokémon: 8
+  4 Charmander OBF 26
+  2 Charmeleon OBF 27
   3 Charizard ex OBF 125
-  2 Pidgey MEW 16
+  4 Pidgey OBF 162
+  2 Pidgeotto OBF 163
   2 Pidgeot ex OBF 164
-  1 Radiant Charizard CRZ 20
-  1 Rotom V CRZ 45
-  1 Lumineon V BRS 40
-  1 Manaphy BRS 41
+  2 Cleffa OBF 80
+  1 Mewtwo BS 10
 
-  Trainer: 16
-  4 Arven SVI 166
-  4 Iono PAL 185
-  2 Boss's Orders PAL 172
-  4 Buddy-Buddy Poffin TEF 144
-  4 Rare Candy SVI 191
-  4 Ultra Ball SVI 196
-  3 Nest Ball SVI 181
-  1 Super Rod PAL 188
-  2 Counter Catcher PAR 160
-  1 Prime Catcher TEF 157
-  1 Forest Seal Stone SIT 156
-  2 Technical Machine: Evolution PAR 178
-  1 Collapsed Stadium BRS 137
-  2 Artazon PAL 171
-  2 Switch SVI 194
-  1 Lost Vacuum CRZ 135
+  Trainer: 7
+  4 Arven OBF 186
+  4 Geeta OBF 188
+  4 Poppy OBF 195
+  2 Town Store OBF 196
+  2 Vengeful Punch OBF 197
+  4 Switch BS 95
+  4 Bill BS 91
 
-  Energy: 1
-  6 Basic Fire Energy SVE 2
+  Energy: 2
+  12 Basic Fire Energy SVE 2
+  4 Double Colorless Energy BS 96
 
   Total Cards: 60
 """.trimIndent()
+
+private val EnglishObsidianFlames =
+  listOf(1, 2, 3, 26, 27, 42, 66, 80, 105, 106, 110, 125, 156, 162, 163, 164, 186, 188, 189, 195, 196, 197, 223, 225)
+private val EnglishBaseSet = listOf(1, 2, 4, 6, 10, 15, 16, 24, 30, 32, 35, 42, 43, 44, 46, 58, 63)

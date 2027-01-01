@@ -1,21 +1,25 @@
 package app.deckbox.features.decks.api.import
 
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
-import app.deckbox.core.model.Card
+import app.deckbox.core.games.Game
 
+/**
+ * Reads deck text. Use one instance for as long as the user edits a text: it remembers which cards were not found, so
+ * that they are not asked for again at each change.
+ */
 interface DeckTextParser {
 
   /**
-   * Parse a string formatted deck list and return the list of stacked cards, or error
-   * if unable to parse
+   * Finds the cards of a deck list of [game], one line at a time.
+   *
+   * Expansions and cards that are stored cost no request. For the others it makes one request for the list of expansions
+   * and one for every 100 cards of a language, and never one for each card. In direct mode these spend the user's
+   * credits, so do not call this at every key press.
+   *
+   * A request that fails is not an error of its own: the lines that needed it are marked as not found.
    */
-  suspend fun parse(text: String): DeckSpec
-
-  sealed class Errors(message: String? = null, cause: Throwable? = null) : Exception(message, cause) {
-    data class MissingExpansions(val setCodes: List<String>) : Errors("Missing [$setCodes] expansions")
-    data class MissingCards(val cardIds: List<String>) : Errors("Missing [$cardIds] cards")
-    data object CardMappingError : Errors()
-  }
+  suspend fun parse(game: Game, text: String): DeckSpec
 }
 
 /**
@@ -28,10 +32,11 @@ data class DeckSpec(
   val content: Content = Content.Empty,
 ) {
 
+  /** Whether the text has cards and every one of them was found. */
   val canImport: Boolean
     get() {
       if (content !is Content.Parsed) return false
-      return content.cards.none { it.validation is CardSpec.Validation.Failure }
+      return cards.isNotEmpty() && content.cards.none { it.validation is CardSpec.Validation.Failure }
     }
 
   val cards: List<Stacked<Card>>
@@ -73,13 +78,10 @@ data class CardSpec(
       val name: String?,
       val setCode: String,
       val setNumber: String,
-    ) : ParseResult {
-
-      val key: String
-        get() = "$setCode-$setNumber"
-    }
+    ) : ParseResult
 
     sealed interface Error : ParseResult {
+      /** The line does not start with the number of copies, which is at least 1. Headings are such lines. */
       data object MissingCount : Error
       data object Invalid : Error
     }

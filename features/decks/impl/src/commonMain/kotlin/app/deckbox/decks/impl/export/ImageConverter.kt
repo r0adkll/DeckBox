@@ -12,30 +12,24 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.coroutines.DispatcherProvider
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Deck
-import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.SuperType
-import app.deckbox.core.settings.ImageExportConfig
-import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.core.decks.Deck
 import app.deckbox.features.settings.api.DisplaySettings
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.asPainter
 import coil3.request.ImageRequest
 import dev.zacsweers.metro.Inject
-import kotlin.math.ceil
-import kotlin.math.min
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+/** Draws the cards of a deck side by side, in the order of its sections. */
 @Inject
 class ImageConverter(
-  private val cardRepository: CardRepository,
+  private val sections: ExportSections,
   private val platformContext: PlatformContext,
   private val settings: DisplaySettings,
   private val dispatcherProvider: DispatcherProvider,
@@ -43,41 +37,27 @@ class ImageConverter(
   suspend fun convert(deck: Deck): ImageBitmap {
     val exportConfig = settings.imageExportConfig
 
-    val cards = loadCards(deck)
-    val images = loadCardImages(exportConfig, cards)
+    val cards = sections.of(deck).flatMap { section -> section.items.flatMap { it.cards } }
+    val layout = ImageLayout(exportConfig, cards.size)
+    val images = loadCardImages(layout.cardSize, cards)
 
-    val columns = min(cards.size, exportConfig.maxColumns)
-    val rows = ceil(cards.size.toFloat() / columns.toFloat())
+    val bitmap = ImageBitmap(layout.size.width.toInt(), layout.size.height.toInt())
 
-    val rowHeightPx = exportConfig.widthPx.toFloat() * CardAspectRatio
-    val totalWidthPx = columns * exportConfig.widthPx.toFloat() + ((columns - 1) * exportConfig.horizontalSpacing)
-    val totalHeightPx = rows * rowHeightPx + ((rows - 1) * exportConfig.verticalSpacing)
-
-    val size = Size(totalWidthPx, totalHeightPx)
-
-    val drawScope = CanvasDrawScope()
-    val bitmap = ImageBitmap(size.width.toInt(), size.height.toInt())
-    val canvas = Canvas(bitmap)
-
-    drawScope.draw(
+    CanvasDrawScope().draw(
       density = Density(1f),
       layoutDirection = LayoutDirection.Ltr,
-      canvas = canvas,
-      size = size,
+      canvas = Canvas(bitmap),
+      size = layout.size,
     ) {
       images.forEachIndexed { index, image ->
-        val spacingX = (index % columns).minus(1).coerceAtLeast(0) * exportConfig.horizontalSpacing
-        val spacingY = (index / columns).minus(1).coerceAtLeast(0) * exportConfig.verticalSpacing
-        val positionX = (index % columns) * exportConfig.widthPx.toFloat() + spacingX.toFloat()
-        val positionY = (index / columns) * rowHeightPx + spacingY.toFloat()
-        val cardSize = Size(exportConfig.widthPx.toFloat(), exportConfig.widthPx.toFloat() * CardAspectRatio)
+        val position = layout.positionOf(index)
 
         with(image.painter) {
-          translate(positionX, positionY) {
-            draw(cardSize)
+          translate(position.x, position.y) {
+            draw(layout.cardSize)
             renderCardCount(
               count = image.card.count,
-              size = cardSize,
+              size = layout.cardSize,
               color = Color(0xFF006493),
               textSize = 128.sp,
               padding = PaddingValues(
@@ -94,48 +74,29 @@ class ImageConverter(
     return bitmap
   }
 
-  private suspend fun loadCards(deck: Deck): List<Stacked<Card>> {
-    val cards = cardRepository.observeCardsForDeck(deck.id).first()
-    val pokemon = cards.filter { it.card.supertype == SuperType.POKEMON }
-    val evolutionSortedCards = Evolution.create(pokemon)
-      .sortedBy { it.size }
-      .flatMap { it.nodes.flatMap { it.cards } }
-    val trainers = cards.filter { it.card.supertype == SuperType.TRAINER }
-    val energy = cards.filter { it.card.supertype == SuperType.ENERGY }
-
-    return evolutionSortedCards + trainers + energy
-  }
-
   private suspend fun loadCardImages(
-    config: ImageExportConfig,
+    size: Size,
     cards: List<Stacked<Card>>,
-  ): List<CardImage> {
-    return withContext(dispatcherProvider.io) {
-      val imageLoader = SingletonImageLoader.get(platformContext)
-      val cardHeight = config.widthPx * CardAspectRatio
+  ): List<LoadedCard> = withContext(dispatcherProvider.io) {
+    val imageLoader = SingletonImageLoader.get(platformContext)
 
-      val requests = cards.map { stack ->
-        val request = ImageRequest.Builder(platformContext)
-          .data(stack.card.image.small)
-          .size(config.widthPx, cardHeight.toInt())
-          .softwareBitmaps()
-          .build()
+    cards.map { stack ->
+      val request = ImageRequest.Builder(platformContext)
+        .data(stack.card.frontImage?.small)
+        .size(size.width.toInt(), size.height.toInt())
+        .softwareBitmaps()
+        .build()
 
-        async {
-          // The image is null when the request fails, and the card is then left out.
-          val painter = imageLoader.execute(request).image?.asPainter(platformContext)
-          stack.card.id to painter?.let { CardImage(stack, it) }
-        }
+      async {
+        // The image is null when the request fails, and the card is then left out.
+        val painter = imageLoader.execute(request).image?.asPainter(platformContext)
+        painter?.let { LoadedCard(stack, it) }
       }
-
-      requests.awaitAll()
-        .sortedBy { (id, _) -> cards.indexOfFirst { it.card.id == id } }
-        .mapNotNull { it.second }
-    }
+    }.awaitAll().filterNotNull()
   }
 }
 
-data class CardImage(
+private class LoadedCard(
   val card: Stacked<Card>,
   val painter: Painter,
 )

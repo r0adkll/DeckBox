@@ -1,5 +1,7 @@
 package app.deckbox.core.model
 
+import app.deckbox.core.decks.Deck
+
 sealed interface ShareAction
 
 data class DeckShareAction(

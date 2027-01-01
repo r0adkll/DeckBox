@@ -18,7 +18,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.screens.OverlayResultScreen
+import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
+import app.deckbox.core.model.DeckShareAction
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
@@ -34,13 +36,19 @@ import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.sharing.test.FakeShareManager
+import app.deckbox.ui.decks.builder.charmander
+import app.deckbox.ui.decks.builder.contentsOf
+import app.deckbox.ui.decks.builder.unnamed
 import app.deckbox.ui.decks.list.Decks
 import app.deckbox.ui.decks.list.DecksPresenter
 import app.deckbox.ui.decks.picker.DeckPicker
 import app.deckbox.ui.decks.picker.DeckPickerPresenter
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.containsExactly
 import assertk.assertions.doesNotContain
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isLessThan
 import com.slack.circuit.test.FakeNavigator
@@ -53,6 +61,7 @@ class DeckListUiTest {
 
   private val repository = FakeUserDeckRepository()
   private val configurator = FakeDeckCardConfigurator()
+  private val shareManager = FakeShareManager()
   private val navigator = FakeNavigator(DecksScreen(Game.Pokemon))
 
   @Test
@@ -93,13 +102,54 @@ class DeckListUiTest {
   }
 
   @Test
-  fun aDeckHasNoExportUntilItCanBeExported() = runComposeUiTest {
+  fun aDeckIsExportedFromItsMenu() = runComposeUiTest {
     configurator.update(headerOnly)
-    repository.decks.value = listOf(deckSummary("1", name = null))
+    val summary = deckSummary("1", name = null)
+    repository.decks.value = listOf(summary)
+    repository.deck.value = summary.deck
+    repository.contents.value = contentsOf(charmander.stack())
     setDecks(PokemonGameDefinition)
 
     onNodeWithText("A deck has no name").assertExists()
-    onAllNodes(isButtonInACard).assertCountEquals(0)
+    onNode(isButtonInACard).performClick()
+    onNodeWithText("Image").assertExists()
+    onNodeWithText("Text").performClick()
+    waitForIdle()
+
+    assertThat(shareManager.shared).containsExactly(DeckShareAction(summary.deck, DeckShareAction.ExportType.Text))
+  }
+
+  @Test
+  fun anEmptyDeckIsNotOfferedAsAnImage() = runComposeUiTest {
+    configurator.update(headerOnly)
+    repository.decks.value = listOf(deckSummary("1").copy(cardCount = 0))
+    setDecks(PokemonGameDefinition)
+
+    onNode(isButtonInACard).performClick()
+
+    onNodeWithText("Text").assertExists()
+    onAllNodesWithText("Image").assertCountEquals(0)
+  }
+
+  @Test
+  fun aTextExportWithJapaneseCardsWarnsFirst() = runComposeUiTest {
+    configurator.update(headerOnly)
+    val summary = deckSummary("1")
+    repository.decks.value = listOf(summary)
+    repository.deck.value = summary.deck
+    repository.contents.value = contentsOf(unnamed.stack())
+    setDecks(PokemonGameDefinition)
+
+    onNode(isButtonInACard).performClick()
+    onNodeWithText("Text").performClick()
+    waitForIdle()
+    onNodeWithText("This deck has Japanese cards").assertExists()
+    assertThat(shareManager.shared).isEmpty()
+
+    onNodeWithText("Export").performClick()
+    waitForIdle()
+    onAllNodesWithText("This deck has Japanese cards").assertCountEquals(0)
+    assertThat(shareManager.shared.size).isEqualTo(1)
   }
 
   @Test
@@ -129,6 +179,7 @@ class DeckListUiTest {
       games = GameDefinitions(mapOf(Game.Pokemon to definition)),
       deckCardConfigurator = configurator,
       settings = FakeDisplaySettings(),
+      shareManager = shareManager,
     )
     setContent { Themed { Decks(presenter.present(), Modifier.requiredSize(400.dp, 800.dp)) } }
   }

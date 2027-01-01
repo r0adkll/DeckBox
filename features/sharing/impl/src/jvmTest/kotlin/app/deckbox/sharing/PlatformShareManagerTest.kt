@@ -1,7 +1,8 @@
 package app.deckbox.sharing
 
 import androidx.compose.ui.graphics.asComposeImageBitmap
-import app.deckbox.core.model.Deck
+import app.deckbox.core.decks.Deck
+import app.deckbox.core.games.Game
 import app.deckbox.core.model.DeckShareAction
 import app.deckbox.features.decks.test.export.FakeDeckExporter
 import assertk.assertThat
@@ -11,14 +12,23 @@ import java.awt.Image
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.DataFlavor
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 import org.jetbrains.skia.Bitmap
 
 class PlatformShareManagerTest {
 
-  private val time = LocalDateTime(2026, 1, 1, 0, 0)
-  private val deck = Deck(id = "deck", name = "Deck", createdAt = time, updatedAt = time)
+  private val time = Instant.fromEpochSeconds(0)
+  private val deck = Deck(
+    id = "deck",
+    game = Game.Pokemon,
+    name = "Deck",
+    description = null,
+    tags = emptySet(),
+    format = null,
+    createdAt = time,
+    updatedAt = time,
+  )
 
   private val exporter = FakeDeckExporter()
   private val clipboard = Clipboard("test")

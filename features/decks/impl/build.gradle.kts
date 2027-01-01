@@ -32,9 +32,12 @@ kotlin {
       dependencies {
         implementation(projects.common.test)
         implementation(projects.data.db.mapping)
+        // The cards that deck text is tested with. Goes with the demo catalog (#440)
+        implementation(projects.data.network.demo)
         implementation(projects.data.network.test)
         // The tests of decks without a catalog use the real catalog repository, rules and in-deck filter
         implementation(projects.features.cards.impl)
+        implementation(projects.features.expansions.impl)
         implementation(projects.games.pokemon.impl)
         implementation(projects.ui.filter)
         implementation(libs.bundles.test.common)
