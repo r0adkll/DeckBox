@@ -1,19 +1,30 @@
 package app.deckbox.common.compose.widgets
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState as PagingLoadState
 import androidx.paging.PagingData
@@ -25,6 +36,9 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
 import com.slack.circuit.retained.rememberRetained
+import com.valentinilk.shimmer.shimmer
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,6 +47,12 @@ import kotlinx.coroutines.flow.Flow
 
 private const val DEFAULT_COLUMNS = 4
 private val ItemSpacing = 8.dp
+
+/** The numbers on a card's tile, as in [CardTile]. */
+data class CardCounts(
+  val count: Int,
+  val collected: Int?,
+)
 
 /**
  * Collects [pages] and keeps what has loaded while the screen is on the back stack. Circuit takes the screen out of the
@@ -187,6 +207,49 @@ private fun CardGrid(
       ShimmerLoadingGrid(columns, contentPadding, Modifier.fillMaxSize())
     } else if (isEmpty) {
       emptyContent()
+    }
+  }
+}
+
+/** Placeholders for the cards of a grid that is loading. */
+@Composable
+private fun ShimmerLoadingGrid(
+  columns: Int,
+  contentPadding: PaddingValues,
+  modifier: Modifier,
+) = with(LocalDensity.current) {
+  BoxWithConstraints(modifier = modifier) {
+    // Compute size info
+    val unPaddedWidth = maxWidth.toPx() - ((columns - 1) * ItemSpacing.toPx())
+    val cardWidth = unPaddedWidth / columns
+    val cardHeight = cardWidth / CardAspectRatio
+
+    // Compute rows
+    val rows = floor(maxHeight.toPx() / cardHeight).roundToInt()
+
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(contentPadding)
+        .shimmer(),
+      verticalArrangement = Arrangement.spacedBy(ItemSpacing),
+    ) {
+      repeat(rows) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(ItemSpacing),
+        ) {
+          repeat(columns) {
+            Box(
+              Modifier
+                .weight(1f)
+                .aspectRatio(CardAspectRatio)
+                .clip(RoundedCornerShape(CardCornerRadius))
+                .background(Color.LightGray),
+            )
+          }
+        }
+      }
     }
   }
 }

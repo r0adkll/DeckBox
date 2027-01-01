@@ -26,8 +26,8 @@ interface CatalogDatabaseComponent : CatalogDatabasePlatformComponent {
 }
 
 /**
- * The database and its cleaner, which must share one driver. The driver itself is not bound, because the graph already
- * has a `SqlDriver`, for the old database.
+ * The database and its cleaner, which must share one driver. The driver itself is not bound, because the user database
+ * has one too.
  */
 class CatalogStorage(files: CatalogFiles, dispatchers: DispatcherProvider) {
   private val driver = CatalogDriver(files)

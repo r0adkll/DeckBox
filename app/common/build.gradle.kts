@@ -15,8 +15,7 @@ kotlin {
         api(projects.common.compose)
 
         // Data Modules
-        api(projects.data.db)
-        // The databases of the new repositories. The graphs have to see what these contribute.
+        // The graphs have to see what these contribute
         api(projects.data.db.catalog)
         api(projects.data.db.user)
         api(projects.data.network.impl)

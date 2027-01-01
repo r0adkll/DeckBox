@@ -30,7 +30,13 @@ data class DesktopCatalogDirectory(val file: File) {
   }
 }
 
-/** The same directory as the old database's, whose module goes away at the switch-over. See `:data:db`. */
+/**
+ * DeckBox's directory under the operating system's application-data directory:
+ *
+ * - macOS: `~/Library/Application Support/DeckBox`
+ * - Windows: `%APPDATA%\DeckBox`
+ * - Linux and others: `$XDG_DATA_HOME/DeckBox`, or `~/.local/share/DeckBox`
+ */
 internal fun desktopDataDirectory(
   osName: String = System.getProperty("os.name"),
   userHome: String = System.getProperty("user.home"),

@@ -3,8 +3,8 @@ package app.deckbox.sharing
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import app.deckbox.core.decks.Deck
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.DeckShareAction
 import app.deckbox.features.decks.test.export.FakeDeckExporter
+import app.deckbox.sharing.api.DeckShareAction
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo

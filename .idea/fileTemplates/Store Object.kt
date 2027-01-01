@@ -2,8 +2,8 @@
 
 #end
 #parse("File Header.java")
-import app.deckbox.DeckBoxDatabase
 import app.deckbox.core.coroutines.DispatcherProvider
+import app.deckbox.db.catalog.CatalogDao
 import app.deckbox.network.catalog.CatalogApi
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -16,12 +16,12 @@ object ${NAME}Store {
   @Inject
   class Factory(
     api: CatalogApi,
-    db: DeckBoxDatabase,
+    dao: CatalogDao,
     dispatcherProvider: DispatcherProvider,
   ) {
 
     private val fetcherFactory = ${NAME}FetcherFactory(api)
-    private val sourceOfTruthFactory = ${NAME}SourceOfTruthFactory(db, dispatcherProvider)
+    private val sourceOfTruthFactory = ${NAME}SourceOfTruthFactory(dao, dispatcherProvider)
 
     fun create(): Store<Key, Output> {
       return StoreBuilder

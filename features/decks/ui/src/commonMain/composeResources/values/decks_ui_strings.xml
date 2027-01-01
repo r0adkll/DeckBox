@@ -8,14 +8,12 @@
   <string name="fab_action_import">Import deck</string>
   <string name="import_error_message">Uh-oh! Unable to look up these cards</string>
   <string name="decks_error_message">Uh-oh! Unable to load your decks</string>
-  <string name="decks_empty_state_message">Looks like you don't have any decks!\nTry building one or importing an existing deck to see them appear here</string>
   <string name="export_warning_title">This deck has Japanese cards</string>
   <string name="export_warning_text">Other tools may not read the lines of these cards.</string>
   <string name="export_warning_confirm">Export</string>
   <string name="export_warning_cancel">Cancel</string>
   <string name="deck_title_no_name">Enter a name for your deck</string>
   <string name="deck_no_name">Unnamed deck</string>
-  <string name="deck_picker_title">Choose a deck</string>
   <string name="deck_picker_empty_message">You don't have any decks. Try creating one to start building.</string>
   <string name="deck_builder_add_cards">Add cards</string>
   <string name="deck_builder_add_booster_pack">Add a booster pack</string>

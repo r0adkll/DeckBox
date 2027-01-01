@@ -83,6 +83,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Removed
 
+- The old data layer: the client for the previous card API, its card and deck models, the old database `deckbox.db` with its repositories, and the marketplace prices. Decks, booster packs, favorites and the collection of earlier builds are not carried over. A `deckbox.db` from such a build stays on the device and is not opened.
 - The unmaintained `insetsx`, `com.benasher44:uuid` and `dev.chrisbanes` window size class libraries, replaced by the Compose Multiplatform and Kotlin standard library equivalents.
 
 - The iOS simulator build for Intel Macs (`iosX64`)

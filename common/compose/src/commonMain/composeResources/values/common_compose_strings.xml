@@ -1,21 +1,11 @@
 <resources>
-  <string name="standard_legality">Standard</string>
-  <string name="expanded_legality">Expanded</string>
-  <string name="unlimited_legality">Unlimited</string>
   <string name="generic_empty_cards_message">A Snorlax has blocked the path.\nPlease try another way.</string>
   <string name="generic_search_empty">Unable to find results for %1$s.\nYou've hurt yourself with confusion.</string>
   <string name="generic_search_empty_no_query">No cards found</string>
   <string name="retry">Retry</string>
   <string name="cards_error_message">Uh-oh! Unable to load these cards</string>
   <string name="cards_later_page_error_message">Uh-oh! Unable to load more cards</string>
-  <string name="card_placeholder_content_description">Pokemon Card Placeholder</string>
   <string name="card_loading_content_description">Loading card</string>
-  <string name="format_standard">Standard</string>
-  <string name="format_expanded">Expanded</string>
-  <string name="format_unlimited">Unlimited</string>
-  <string name="format_legacy">Legacy</string>
-  <string name="format_theme">Theme</string>
-  <string name="add_suggested_energy_cards">Add %1$d %2$s cards to the deck</string>
   <string name="action_cancel">Cancel</string>
   <string name="action_delete">Delete</string>
   <string name="action_delete_are_you_sure">Are you sure?</string>

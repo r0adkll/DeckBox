@@ -8,9 +8,9 @@ import app.deckbox.core.session.UserSession
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.network.catalog.CatalogUnavailableException
 import app.deckbox.network.demo.DemoImageFetcher
-import app.deckbox.shared.di.CatalogSwitchOverRepositories
+import app.deckbox.shared.di.CatalogRepositories
 import app.deckbox.shared.di.UserComponent
-import app.deckbox.shared.di.UserSwitchOverRepositories
+import app.deckbox.shared.di.UserRepositories
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -22,7 +22,6 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -30,12 +29,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-/** The repositories that #440 moves the screens to, from the real desktop graph and over the demo catalog. */
-class SwitchOverGraphTest {
+/** The repositories from the real desktop graph, over the demo catalog. */
+class RepositoryGraphTest {
 
-  private val directory = Files.createTempDirectory("deckbox-switch-over-test").toFile()
-  private val graph by lazy { createDesktopGraph(File(directory, "deckbox.db")) }
-  private val catalog by lazy { graph as CatalogSwitchOverRepositories }
+  private val directory = Files.createTempDirectory("deckbox-repository-test").toFile()
+  private val graph by lazy { createDesktopGraph(directory) }
+  private val catalog by lazy { graph as CatalogRepositories }
   private val charizard = CardKey.of(Game.Pokemon, "en", "sv3-125")
 
   @AfterTest
@@ -102,7 +101,7 @@ class SwitchOverGraphTest {
 
     System.setProperty("jpackage.app-path", "/Applications/DeckBox.app")
     try {
-      val packaged = createDesktopGraph(File(directory, "deckbox.db"))
+      val packaged = createDesktopGraph(directory)
       withUserSession(packaged) { user ->
         assertThat(user.decks.observeDecks().first().map { it.deck.name }).containsExactly("Demo")
         assertThat(user.decks.observeContents(deck).first()?.cards?.get(MAIN_BOARD)?.map { it.card.key })
@@ -129,11 +128,11 @@ class SwitchOverGraphTest {
 
   private suspend fun withUserSession(
     graph: DesktopApplicationComponent = this.graph,
-    block: suspend (UserSwitchOverRepositories) -> Unit,
+    block: suspend (UserRepositories) -> Unit,
   ) {
     graph.userComponentManager.create(UserSession.Anonymous(id = "test-session"))
     try {
-      block(ComponentHolder.component<UserSwitchOverRepositories>())
+      block(ComponentHolder.component<UserRepositories>())
     } finally {
       ComponentHolder.component<UserComponent>().coroutineScope.cancel()
     }

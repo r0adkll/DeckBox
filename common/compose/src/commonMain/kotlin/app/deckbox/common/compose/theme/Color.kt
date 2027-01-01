@@ -1,11 +1,8 @@
 package app.deckbox.common.compose.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import app.deckbox.core.model.Type
 
 val md_theme_light_primary = Color(0xFF006493)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
@@ -132,47 +129,3 @@ val DeckBoxDarkColors = darkColorScheme(
 )
 
 val seed = Color(0xFF03a9f4)
-
-object PokemonTypeColor {
-  val Colorless = Color(0xFFE7E3D4)
-  val Fire = Color(0xFFE11119)
-  val Grass = Color(0xFF1D8520)
-  val Water = Color(0xFF0F61C0)
-  val Lightning = Color(0xFFF6DD0A)
-  val Fighting = Color(0xFFCD2C13)
-  val Psychic = Color(0xFF67267C)
-  val Metal = Color(0xFF767D86)
-  val Dragon = Color(0xFF947718)
-  val Fairy = Color(0xFFFC5897)
-  val Darkness = Color(0xFF122640)
-
-  fun Type.toColor(): Color = when (this) {
-    Type.COLORLESS -> Colorless
-    Type.DARKNESS -> Darkness
-    Type.DRAGON -> Dragon
-    Type.FAIRY -> Fairy
-    Type.FIGHTING -> Fighting
-    Type.FIRE -> Fire
-    Type.GRASS -> Grass
-    Type.LIGHTNING -> Lightning
-    Type.METAL -> Metal
-    Type.PSYCHIC -> Psychic
-    Type.WATER -> Water
-    Type.UNKNOWN -> Colorless
-  }
-
-  @Composable
-  fun Type.toContentColor(isSelected: Boolean = false): Color = when (this) {
-    Type.COLORLESS -> if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
-    else -> if (isSelected) Color.White else toColor()
-  }
-
-  fun Type.toBackgroundColor(): Color = when (this) {
-    Type.LIGHTNING -> Lightning.copy(alpha = 0.12f)
-    Type.UNKNOWN,
-    Type.COLORLESS,
-    -> Colorless.copy(alpha = 0.20f)
-
-    else -> toColor().copy(alpha = 0.20f)
-  }
-}

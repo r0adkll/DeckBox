@@ -1,6 +1,5 @@
 package app.deckbox.features.cards.api.screen
 
-import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.CardImage
 import app.deckbox.core.cards.CardKey
@@ -25,14 +24,5 @@ class CardDetailScreenTest {
   @Test
   fun aCardWithoutImagesHasNoneInItsKey() {
     assertThat(CardDetailScreen(card.copy(images = emptyList())).cardImageLarge).isNull()
-  }
-
-  @Test
-  fun anOldCardHasTheKeyOfAnEnglishPokemonCard() {
-    val old = testCard("base1-4")
-
-    assertThat(CardDetailScreen(old, packId = "pack")).isEqualTo(
-      CardDetailScreen(CardKey("pokemon:en:base1-4"), old.name, old.image.large, packId = "pack"),
-    )
   }
 }

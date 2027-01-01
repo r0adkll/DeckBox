@@ -22,12 +22,9 @@
 
 _This re-write is largely inspired and based on [chrisbanes/tivi](https://github.com/chrisbanes/tivi) and it served as the launching point for this code base to get up and running on KMP/Compose_
 
-## API
-[![pokemontcg-developers on discord](https://img.shields.io/badge/discord-pokemontcg--developers-738bd7.svg)](https://discord.gg/dpsTCvg)
-DeckBox is powered by [pokemontcg.io](https://pokemontcg.io)
+## Card data
 
-**API:** [PokemonTCG/pokemon-tcg-api](https://github.com/PokemonTCG/pokemon-tcg-api)
-**DATA:** [PokemonTCG/pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data)
+Card data and prices are to come from [Scrydex](https://scrydex.com). The app cannot reach it yet, so development builds show a small made-up catalog and release builds have no cards to browse.
 
 [kotlin-multiplatform]: https://kotlinlang.org/docs/multiplatform.html
 [compose-multiplatform]: https://www.jetbrains.com/lp/compose-multiplatform/

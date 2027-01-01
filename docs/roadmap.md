@@ -5,7 +5,7 @@ This file is authoritative for the workstream's decisions. The tracking issue, [
 ## Goals
 
 - Bring the project to the same standard as [Campfire](https://github.com/r0adkll/Campfire): toolchain, module structure, build logic, architecture, quality tooling and CI.
-- Move the data source from pokemontcg.io to [Scrydex](https://scrydex.com/docs). pokemontcg.io's deprecation notice says existing keys stop working on **March 1, 2027**.
+- Move the data source from pokemontcg.io to [Scrydex](https://scrydex.com/docs). pokemontcg.io's deprecation notice says existing keys stop working on **March 1, 2027**. The app no longer uses it.
 - Support every game Scrydex offers.
 - Use Scrydex pricing data (raw and graded prices, trends, history) as the only pricing source.
 - Make the project pay for its own API costs (see "Backend, accounts and monetization").
@@ -133,7 +133,7 @@ Bring the existing Pokémon app to Campfire parity without changing what it does
 - Circuit 0.40.
 - Module layout: `:app:{android,common,desktop,ios}`, `public` renamed to `api` (done, #393), `test` modules with fakes.
 - Coil 3 replaces image-loader. Compose Multiplatform resources replace the KSP-generated strings.
-- ktlint via `scripts/ktlint` replaces Spotless. Danger, Kover, Renovate rules and CI workflows follow Campfire.
+- ktlint via `scripts/ktlint` replaces Spotless. Danger, Renovate rules and CI workflows follow Campfire.
 - Tournaments and playtest have left the build, and `.github/workflows/todo.yml` (the TODO-to-issue bot) is deleted (#392, PR #420).
 - Settings is rebuilt, after its design is accepted.
 - The `ios-test` CI job is made to run tests; today it executes none.
@@ -161,10 +161,10 @@ Live verification against Scrydex needs an account and key, which the maintainer
 - A verification spike against the live Scrydex API once a key exists, recording real responses as the first fixtures.
 - The contract module, the Scrydex module and direct mode first. This gives the app Scrydex data on desktop and in debug builds without the backend. The backend modules need Phase 1 to have reached #407.
 - The backend from design 0002 in its minimal first version, built in parallel once the contract exists. It runs self-hosted for testing first and moves to Fly.io before the public release.
-- A new network layer, the two databases, the Pokémon game module and the domain model from design 0001, built as new modules that nothing uses yet.
-- Pricing from Scrydex, replacing the TCGPlayer- and Cardmarket-shaped tables.
-- The generic, schema-driven filter sheet, rebuilt for the switch-over.
-- One change that switches every feature to the new modules and removes the old ones.
+- A new network layer, the two databases, the Pokémon game module and the domain model from design 0001, built as new modules. Done.
+- Pricing from Scrydex, replacing the TCGPlayer- and Cardmarket-shaped tables. The prices and their UI are done; real data waits for the Scrydex client.
+- The generic, schema-driven filter sheet, rebuilt for the switch-over. Done.
+- One change that switches every feature to the new modules and removes the old ones. Every feature has moved and the old modules are gone, on the branch `phase3/switch-over`. It merges once the real `CatalogApi` replaces the demo catalog (#440).
 - English and Japanese Pokémon cards, with English as the default.
 - Feature parity with the Pokémon app as it stood at the end of Phase 1, minus marketplace buy links and "evolves into".
 - Target, not a hard deadline: the switch-over is merged before March 1, 2027.

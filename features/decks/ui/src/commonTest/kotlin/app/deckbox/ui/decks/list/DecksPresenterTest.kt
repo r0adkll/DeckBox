@@ -5,8 +5,6 @@ import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.stack
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.DeckShareAction
-import app.deckbox.core.model.DeckShareAction.ExportType
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.core.settings.DeckCardSlice
 import app.deckbox.core.settings.SortOption
@@ -27,6 +25,8 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.sharing.api.DeckShareAction
+import app.deckbox.sharing.api.DeckShareAction.ExportType
 import app.deckbox.sharing.test.FakeShareManager
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.builder.charmander
