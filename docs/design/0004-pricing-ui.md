@@ -29,20 +29,15 @@
 
 ## Amendment 3 (2026-12-31): cards the catalog does not have
 
-**Proposed, awaiting maintainer approval.** Appendix B shows the refresh button, or starts a refresh, whenever cards are not loaded. For a card that Scrydex does not know that never ends: in backend mode the deck would cost a request on every open, and in direct mode a credit on every press. PR #593 (#492) already leaves such cards out of the refresh; this amendment records that rule and says what the summary shows. The text below is corrected in place and marked "amendment 3".
+**Accepted by the maintainer on 2026-12-31** (PR #596). Appendix B shows the refresh button, or starts a refresh, whenever cards are not loaded. For a card that Scrydex does not know that never ends: in backend mode the deck would cost a request on every open, and in direct mode a credit on every press. PR #593 (#492) already leaves such cards out of the refresh; this amendment records that rule and says what the summary shows. The text below is corrected in place and marked "amendment 3".
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 3, Appendix B | A card reported missing starts no refresh, adds no credits and is not sent. [The rule](#cards-reported-missing) is in section 3. | Asking again would bring nothing and cost a request or a credit each time. |
-| A2 | Section 4, Appendices A and B | Such cards have their own count, `missingCards`, and their own line: "2 of 60 cards were not found on Scrydex." **This is the decision below.** | "Not loaded" suggests that loading them would help. |
+| A2 | Section 4, Appendices A and B | Such cards have their own count, `missingCards`, and their own line: "2 of 60 cards were not found on Scrydex." | "Not loaded" suggests that loading them would help. |
 | A3 | Section 4, Appendix B | The skeleton and "Prices not loaded" need at least one card that can still be fetched. A deck of only missing cards shows a dash and the line from A2. | With nothing stored and no refresh to come, the merged `ValueSummary` shows the skeleton forever. |
 
-**Decision for the maintainer: what the summary says about missing cards**
-
-| Option | The summary shows | Cost |
-|---|---|---|
-| **1. Their own line (recommended, and what the text below says)** | "2 of 60 cards were not found on Scrydex." | One more count on `Valuation`, and one string |
-| 2. Count them as not loaded | "Prices not loaded for 2 cards.", with no button | None, but the user is told that something is not loaded and has no way to load it. A2 is dropped. A1 and A3 stay, and a deck of only missing cards shows the dash with this line |
+**Maintainer decision** (2026-12-31): missing cards get their own line (option 1), rather than being counted in "Prices not loaded for N cards" with no button.
 
 #493 builds A2 and A3, including the count in `:core` and in `observeValue`. A1 is merged.
 
