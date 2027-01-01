@@ -8,10 +8,12 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.Sort
 import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.db.testCatalog
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
@@ -22,6 +24,7 @@ import app.deckbox.db.mapping.saveResultPage
 import app.deckbox.db.mapping.toCatalogCards
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.network.catalog.GatedCatalogApi
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
@@ -251,6 +254,43 @@ class CardListingTest {
     runCurrent()
 
     assertThat(list.numbers()).isEqualTo((1..100).toList())
+  }
+
+  @Test
+  fun whileTheCatalogCannotBeAskedStoredCardsStayAndNothingIsRequested() = listingTest { repository, dao ->
+    answerPages()
+    present(repository, expansion)
+    time.pass(8.days)
+    api.calls.clear()
+    val connection = FakeCatalogConnection()
+    val gated = StoreCatalogCardRepository(
+      GatedCatalogApi(api, connection),
+      dao,
+      CatalogMode.Backend,
+      time,
+      backgroundScope,
+    )
+
+    for (access in CatalogAccess.entries - CatalogAccess.Allowed) {
+      connection.access = access
+      val stored = present(gated, expansion)
+      stored.scrollToEnd()
+      assertThat(stored.numbers()).isEqualTo((1..100).toList())
+      // The refresh of old cards fails first in backend mode, and then no next page is asked for
+      assertThat(listOf(stored.states().refresh, stored.states().append).any { it is LoadState.Error }).isTrue()
+
+      val other = present(gated, search)
+      assertThat(other.numbers()).isEmpty()
+      assertThat(other.states().refresh).isInstanceOf<LoadState.Error>()
+
+      assertThat(gated.fetchNextPage(expansion, after = key(100)).isFailure).isTrue()
+      assertThat(gated.refresh(listOf(key(4)), withPrices = true).isFailure).isTrue()
+    }
+    assertThat(api.calls).isEmpty()
+
+    // A failure is not remembered
+    connection.access = CatalogAccess.Allowed
+    assertThat(present(gated, search).numbers().size).isEqualTo(100)
   }
 
   @Test

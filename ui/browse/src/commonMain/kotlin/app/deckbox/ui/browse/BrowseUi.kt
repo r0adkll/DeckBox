@@ -37,14 +37,19 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.AdaptiveExpandedThreshold
 import app.deckbox.common.compose.widgets.CardCounts
 import app.deckbox.common.compose.widgets.CardGrid
+import app.deckbox.common.compose.widgets.CardsErrorView
 import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
 import app.deckbox.common.compose.widgets.LanguageScopeSwitch
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.common.compose.widgets.SearchBar
 import app.deckbox.common.compose.widgets.SearchBarHeight
 import app.deckbox.common.compose.widgets.SearchEmptyView
+import app.deckbox.common.compose.widgets.hasFirstPageFailed
+import app.deckbox.common.compose.widgets.laterPageError
+import app.deckbox.common.compose.widgets.refreshOffer
 import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.di.UiScope
@@ -158,6 +163,8 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
   val overlap = if (state.hasScopeRow) 0.dp else SearchBarHeight / 2
 
   val cards = rememberRetainedPagingItems(state.cards)
+  val onOpenSettings = { state.eventSink(BrowseUiEvent.OpenDirectModeSettings) }
+  OnCatalogUnblocked(state.catalog) { cards.retry() }
 
   BoxWithConstraints(Modifier.fillMaxSize()) {
     CardGrid(
@@ -177,7 +184,9 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
         if (state.showJapaneseTip && cards.itemCount > 0) {
           item(key = "JapaneseTip", span = { GridItemSpan(maxLineSpan) }) { JapaneseTip(state) }
         }
+        refreshOffer(cards, state.catalog, onOpenSettings)
       },
+      footerContent = { laterPageError(cards, state.catalog, onOpenSettings) },
       emptyContent = {
         Column {
           if (state.showJapaneseTip) {
@@ -186,7 +195,9 @@ private fun BrowseCards(state: BrowseUiState, paddingValues: PaddingValues) {
               Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding + overlap),
             )
           }
-          if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
+          if (cards.hasFirstPageFailed) {
+            CardsErrorView(cards, state.catalog, onOpenSettings, Modifier.imePadding())
+          } else if (state.query != null || state.filterUiState.applied.selections.isNotEmpty()) {
             SearchEmptyView(
               query = state.query,
               modifier = Modifier.imePadding(),

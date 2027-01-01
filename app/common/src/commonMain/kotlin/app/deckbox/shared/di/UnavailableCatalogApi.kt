@@ -9,6 +9,7 @@ import app.deckbox.backend.contract.PricesDto
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
+import app.deckbox.network.catalog.CatalogUnavailableException
 
 /** The [CatalogApi] of a release build while there is nothing to connect to. Every call is a failure. */
 internal object UnavailableCatalogApi : CatalogApi {
@@ -40,6 +41,3 @@ internal object UnavailableCatalogApi : CatalogApi {
 
   private fun <T> unavailable(): Result<T> = Result.failure(CatalogUnavailableException())
 }
-
-/** This build has nowhere to get card data from. */
-class CatalogUnavailableException : Exception("There is no catalog connection in this build")

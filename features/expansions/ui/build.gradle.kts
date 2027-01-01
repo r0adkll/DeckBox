@@ -6,6 +6,7 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
+        implementation(projects.data.network.api)
         implementation(projects.features.expansions.api)
         implementation(projects.features.cards.api)
         implementation(projects.features.collection.api)

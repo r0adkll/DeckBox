@@ -4,24 +4,35 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.Sort
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
 import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.StoredListing
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.collection.api.user.CollectedCount
 import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.direct.CreditCosts
+import app.deckbox.ui.expansions.blockedNotices
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
 import app.deckbox.ui.expansions.japaneseExpansion
@@ -42,6 +53,7 @@ import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 
@@ -55,7 +67,12 @@ class ExpansionDetailPresenterTest {
   private val collectionRepository = FakeUserCollectionRepository()
   private val settings = FakeDisplaySettings()
 
-  private fun presenter(key: ExpansionKey = this.key) = ExpansionDetailPresenter(
+  private val connection = FakeCatalogConnection()
+
+  private fun presenter(
+    key: ExpansionKey = this.key,
+    mode: CatalogMode = CatalogMode.Backend,
+  ) = ExpansionDetailPresenter(
     navigator = navigator,
     screen = ExpansionDetailScreen(key),
     expansionRepository = expansionRepository,
@@ -63,6 +80,7 @@ class ExpansionDetailPresenterTest {
     collectionRepository = collectionRepository,
     filterPresenter = FilterPresenter(),
     settings = settings,
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
@@ -108,6 +126,45 @@ class ExpansionDetailPresenterTest {
       expansionRepository.expansion.value = stored(expansion)
       assertThat(awaitSettledItem(this@runTest).expansion.dataOrNull).isEqualTo(expansion)
       assertThat(expansionRepository.observedKeys).containsExactly(key, key)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun saysWhyTheCatalogCannotBeAskedAndLoadsWhenItCan() {
+    for ((access, notice) in blockedNotices) runTest {
+      connection.access = access
+      expansionRepository.expansion.value = Result.failure(IllegalStateException("$access"))
+
+      presenter().test {
+        val blocked = awaitSettledItem(this@runTest)
+        assertThat(blocked.expansion).isEqualTo(LoadState.Error)
+        assertThat(blocked.catalog.blocked).isEqualTo(notice)
+
+        expansionRepository.expansion.value = stored(expansion)
+        connection.access = CatalogAccess.Allowed
+        assertThat(awaitSettledItem(this@runTest).expansion.dataOrNull).isEqualTo(expansion)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+  }
+
+  @Test
+  fun inDirectModeOldCardsCanBeRefreshedForWhatTheirPagesCost() = runTest {
+    expansionRepository.expansion.value = stored(expansion)
+    cardRepository.listing.value =
+      StoredListing(totalCount = 230, Freshness(fetchedAt = Instant.DISTANT_PAST, staleAt = Instant.DISTANT_PAST))
+
+    presenter(mode = CatalogMode.Direct).test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.catalog.offer)
+        .isEqualTo(CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, CreditCosts.expansionCards(230)))
+
+      checkNotNull(state.filterUiState).eventSink(selectCommon)
+      assertThat(awaitSettledItem(this@runTest).catalog.offer?.credits).isEqualTo(CreditCosts.SEARCH_PAGE)
+
+      state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings)
+      assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
       cancelAndIgnoreRemainingEvents()
     }
   }

@@ -1,6 +1,7 @@
 package app.deckbox.ui.expansions.list
 
 import androidx.compose.runtime.Stable
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
@@ -14,6 +15,7 @@ import com.slack.circuit.runtime.CircuitUiState
 /**
  * @property languageScope the language of the expansions; null while the game has only one language on
  * @property groups the expansions that match [query], as the game groups them
+ * @property catalog why nothing can be fetched, and whether the list can be refreshed
  * @property collectedCards how many different cards of an expansion the user owns, for those with any
  */
 @Stable
@@ -21,6 +23,7 @@ data class ExpansionsUiState(
   val game: Game,
   val languageScope: LanguageScope?,
   val groups: LoadState<out List<ExpansionGroup>>,
+  val catalog: CatalogStatus = CatalogStatus(),
   val collectedCards: Map<ExpansionKey, Int>,
   val expansionCardStyle: ExpansionCardStyle,
   val query: String?,
@@ -31,6 +34,12 @@ data class ExpansionsUiState(
 sealed interface ExpansionsUiEvent : CircuitUiEvent {
   /** Loads the expansions again after they failed. */
   data object Retry : ExpansionsUiEvent
+
+  /** Fetches the stored list again. Offered in direct mode only, where it costs credits. */
+  data object Refresh : ExpansionsUiEvent
+
+  /** Opens the settings of the user's own Scrydex key and of the daily credit limit. */
+  data object OpenDirectModeSettings : ExpansionsUiEvent
   data class ChangeCardStyle(val style: ExpansionCardStyle) : ExpansionsUiEvent
   data class ExpansionClicked(val expansion: Expansion) : ExpansionsUiEvent
   data class SearchUpdated(val query: String?) : ExpansionsUiEvent

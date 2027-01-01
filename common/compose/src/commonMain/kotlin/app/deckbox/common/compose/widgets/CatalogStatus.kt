@@ -1,0 +1,197 @@
+package app.deckbox.common.compose.widgets
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState as PagingLoadState
+import androidx.paging.compose.LazyPagingItems
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogConnection
+import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.Freshness
+import app.deckbox.core.time.FatherTime
+import app.deckbox.core.time.nowInstant
+import deckbox.common.compose.generated.resources.Res
+import deckbox.common.compose.generated.resources.cards_error_message
+import deckbox.common.compose.generated.resources.cards_later_page_error_message
+import dev.zacsweers.metro.Inject
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * What a screen has to say about the catalog, apart from what it shows of it.
+ *
+ * @property blocked why nothing can be fetched. Say so where something is not stored, and not where it is
+ * @property offer goes above stored data that is past its window, in direct mode
+ * @property canOpenSettings whether [blocked] and [offer] may lead to settings
+ * @property totalCount how many items what the screen shows has in the catalog, or null if that is not stored
+ */
+@Immutable
+data class CatalogStatus(
+  val blocked: CatalogNotice.Blocked? = null,
+  val offer: CatalogNotice.RefreshOffered? = null,
+  val canOpenSettings: Boolean = false,
+  val totalCount: Int? = null,
+)
+
+/** Works out the [CatalogStatus] of a screen. It makes no request. */
+@Inject
+class CatalogStatusPresenter(
+  private val connection: CatalogConnection,
+  private val mode: CatalogMode,
+  private val fatherTime: FatherTime,
+) {
+
+  /**
+   * @param freshness of the stored data that the screen shows, or null if there is none or it cannot be refreshed
+   * @param credits what refreshing it costs
+   * @param totalCount as [CatalogStatus.totalCount]
+   */
+  @Composable
+  fun present(freshness: Freshness? = null, credits: Int = 0, totalCount: Int? = null): CatalogStatus {
+    val access by remember { connection.observeAccess() }.collectAsState(connection.access)
+    return remember(access, freshness, credits, totalCount) {
+      CatalogStatus(
+        blocked = access.notice,
+        offer = freshness
+          // Without a key no refresh is offered: design 0005, section 5. In backend mode it happens by itself
+          ?.takeIf { mode == CatalogMode.Direct && it.isStale(fatherTime.nowInstant()) }
+          ?.takeIf { access == CatalogAccess.Allowed || access == CatalogAccess.LimitReached }
+          ?.let { CatalogNotice.RefreshOffered(it.fetchedAt, credits, access == CatalogAccess.LimitReached) },
+        canOpenSettings = connection.isInSettings,
+        totalCount = totalCount,
+      )
+    }
+  }
+
+  private val CatalogAccess.notice: CatalogNotice.Blocked?
+    get() = when (this) {
+      CatalogAccess.Allowed -> null
+      CatalogAccess.NotInBuild -> CatalogNotice.NotInBuild
+      CatalogAccess.NoKey -> CatalogNotice.NoKey
+      CatalogAccess.LimitReached -> CatalogNotice.LimitReached
+    }
+}
+
+/**
+ * Calls [onUnblocked] when requests can be sent again, such as after a key was saved, so that a screen does not go on
+ * showing a failure whose reason is gone. Also when that happened while the screen was on the back stack.
+ */
+@Composable
+fun OnCatalogUnblocked(status: CatalogStatus, onUnblocked: () -> Unit) {
+  val isBlocked = status.blocked != null
+  var wasBlocked by rememberSaveable { mutableStateOf(isBlocked) }
+  LaunchedEffect(isBlocked) {
+    if (wasBlocked && !isBlocked) onUnblocked()
+    wasBlocked = isBlocked
+  }
+}
+
+/**
+ * Takes the place of everything a screen could not load: why the catalog cannot be asked, or else [message] and a way
+ * to try again.
+ */
+@Composable
+fun CatalogErrorView(
+  status: CatalogStatus,
+  message: String,
+  onRetry: () -> Unit,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier = modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState()),
+  ) {
+    CatalogError(status, message, onRetry, onOpenSettings)
+  }
+}
+
+/** [CatalogErrorView] as high as it needs, for a place among other content. */
+@Composable
+fun CatalogError(
+  status: CatalogStatus,
+  message: String,
+  onRetry: () -> Unit,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val blocked = status.blocked
+  if (blocked != null) {
+    CatalogNotice(
+      notice = blocked,
+      onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
+      onRefresh = {},
+      modifier = modifier,
+    )
+  } else {
+    ErrorView(message, onRetry, modifier)
+  }
+}
+
+/** Whether the first page failed, so that an empty list does not mean that there are no cards. */
+val LazyPagingItems<*>.hasFirstPageFailed: Boolean
+  get() = itemCount == 0 && loadState.refresh is PagingLoadState.Error
+
+/** Takes the place of cards whose first page failed. */
+@Composable
+fun CardsErrorView(
+  cards: LazyPagingItems<*>,
+  status: CatalogStatus,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) = CatalogErrorView(
+  status = status,
+  message = stringResource(Res.string.cards_error_message),
+  onRetry = cards::retry,
+  onOpenSettings = onOpenSettings,
+  modifier = modifier,
+)
+
+/**
+ * Goes after the cards when the next page of them failed. That a refresh of stored cards failed is not said, except
+ * here, because Paging then does not ask for the next page.
+ */
+fun LazyGridScope.laterPageError(cards: LazyPagingItems<*>, status: CatalogStatus, onOpenSettings: () -> Unit) {
+  val isCutShort = cards.loadState.refresh is PagingLoadState.Error && (status.totalCount ?: 0) > cards.itemCount
+  if (cards.itemCount == 0 || !isCutShort && cards.loadState.append !is PagingLoadState.Error) return
+  item(key = "LaterPageError", span = { GridItemSpan(maxLineSpan) }) {
+    CatalogError(
+      status = status,
+      message = stringResource(Res.string.cards_later_page_error_message),
+      onRetry = cards::retry,
+      onOpenSettings = onOpenSettings,
+      modifier = Modifier.padding(vertical = 16.dp),
+    )
+  }
+}
+
+/** Goes before stored cards that the user can refresh. The refresh is that of [cards]. */
+fun LazyGridScope.refreshOffer(cards: LazyPagingItems<*>, status: CatalogStatus, onOpenSettings: () -> Unit) {
+  val offer = status.offer
+  if (offer == null || cards.itemCount == 0) return
+  item(key = "RefreshOffer", span = { GridItemSpan(maxLineSpan) }) {
+    CatalogNotice(
+      notice = offer.copy(isRefreshing = cards.loadState.refresh is PagingLoadState.Loading),
+      onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
+      onRefresh = cards::refresh,
+    )
+  }
+}

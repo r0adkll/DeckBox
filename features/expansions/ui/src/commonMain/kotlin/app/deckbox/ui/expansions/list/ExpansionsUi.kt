@@ -38,6 +38,8 @@ import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ChangeCardStyle
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.ExpansionClicked
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.FavoritesClick
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.LanguageChanged
+import app.deckbox.ui.expansions.list.ExpansionsUiEvent.OpenDirectModeSettings
+import app.deckbox.ui.expansions.list.ExpansionsUiEvent.Refresh
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.Retry
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchCleared
 import app.deckbox.ui.expansions.list.ExpansionsUiEvent.SearchUpdated
@@ -78,12 +80,15 @@ internal fun Expansions(
       state = lazyListState,
       query = state.query,
       groups = state.groups,
+      catalog = state.catalog,
       collectedCards = state.collectedCards,
       style = state.expansionCardStyle,
       hasFavorites = state.hasFavorites,
       onClick = { state.eventSink(ExpansionClicked(it)) },
       onFavoritesClick = { state.eventSink(FavoritesClick) },
       onRetry = { state.eventSink(Retry) },
+      onRefresh = { state.eventSink(Refresh) },
+      onOpenSettings = { state.eventSink(OpenDirectModeSettings) },
       contentPadding = PaddingValues(
         start = 16.dp,
         end = 16.dp,

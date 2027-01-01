@@ -16,7 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.deckbox.common.compose.widgets.CatalogErrorView
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.ContentLoadingSize
+import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.SearchEmptyView
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.cards.Expansion
@@ -25,7 +29,6 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.games.api.ExpansionGroup
 import app.deckbox.games.api.ui.LocalGameUi
-import app.deckbox.ui.expansions.ErrorView
 import deckbox.features.expansions.ui.generated.resources.Res
 import deckbox.features.expansions.ui.generated.resources.expansions_error_message
 import org.jetbrains.compose.resources.stringResource
@@ -34,12 +37,15 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExpansionsContent(
   query: String?,
   groups: LoadState<out List<ExpansionGroup>>,
+  catalog: CatalogStatus,
   collectedCards: Map<ExpansionKey, Int>,
   hasFavorites: Boolean,
   style: ExpansionCardStyle,
   onClick: (Expansion) -> Unit,
   onFavoritesClick: () -> Unit,
   onRetry: () -> Unit,
+  onRefresh: () -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   state: LazyListState = rememberLazyListState(),
   contentPadding: PaddingValues = PaddingValues(),
@@ -53,17 +59,18 @@ internal fun ExpansionsContent(
       if (groups == LoadState.Loading) {
         LoadingContent()
       } else {
-        ErrorView(stringResource(Res.string.expansions_error_message), onRetry)
+        CatalogErrorView(catalog, stringResource(Res.string.expansions_error_message), onRetry, onOpenSettings)
       }
     }
     is LoadState.Loaded -> if (groups.data.isEmpty()) {
-      SearchEmptyView(
-        query = query,
-      )
+      if (query.isNullOrBlank()) DefaultEmptyView() else SearchEmptyView(query)
     } else {
       ExpansionsContent(
         state = state,
         groups = groups.data,
+        offer = catalog.offer,
+        onRefresh = onRefresh,
+        onOpenSettings = onOpenSettings.takeIf { catalog.canOpenSettings },
         collectedCards = collectedCards,
         hasFavorites = hasFavorites,
         style = style,
@@ -93,6 +100,9 @@ private fun LoadingContent(
 @Composable
 private fun ExpansionsContent(
   groups: List<ExpansionGroup>,
+  offer: CatalogNotice.RefreshOffered?,
+  onRefresh: () -> Unit,
+  onOpenSettings: (() -> Unit)?,
   collectedCards: Map<ExpansionKey, Int>,
   hasFavorites: Boolean,
   style: ExpansionCardStyle,
@@ -114,6 +124,10 @@ private fun ExpansionsContent(
           onClick = onFavoritesClick,
         )
       }
+    }
+
+    if (offer != null) {
+      item { CatalogNotice(offer, onOpenSettings, onRefresh) }
     }
 
     groups.forEach { group ->

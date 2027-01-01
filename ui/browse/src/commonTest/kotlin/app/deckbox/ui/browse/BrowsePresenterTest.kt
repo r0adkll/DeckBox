@@ -8,13 +8,19 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.TextMatch
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.screens.BrowseScreen
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.catalog.Stored
 import app.deckbox.core.decks.DeckContents
@@ -23,6 +29,7 @@ import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.catalog.StoredListing
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -73,8 +80,12 @@ class BrowsePresenterTest {
   private val boosterPackRepository = FakeUserBoosterPackRepository()
   private val displaySettings = FakeDisplaySettings()
   private val gameSettings = FakeGameSettings()
+  private val connection = FakeCatalogConnection()
 
-  private fun presenter(screen: BrowseScreen = BrowseScreen(Game.Pokemon)) = BrowsePresenter(
+  private fun presenter(
+    screen: BrowseScreen = BrowseScreen(Game.Pokemon),
+    mode: CatalogMode = CatalogMode.Backend,
+  ) = BrowsePresenter(
     navigator = navigator,
     screen = screen,
     cardRepository = cardRepository,
@@ -84,6 +95,7 @@ class BrowsePresenterTest {
     filterPresenter = FilterPresenter(),
     displaySettings = displaySettings,
     gameSettings = gameSettings,
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
@@ -139,6 +151,40 @@ class BrowsePresenterTest {
       assertThat(state.isEditing).isTrue()
       assertThat(state.counts).isEqualTo(mapOf(card.key to 3))
     }
+  }
+
+  // endregion
+
+  // region The catalog
+
+  @Test
+  fun saysWhyTheCatalogCannotBeAskedAlsoWhenPickingCards() {
+    for (screen in listOf(BrowseScreen(Game.Pokemon), BrowseScreen(Game.Pokemon, deckId = "deck"))) {
+      for ((access, notice) in Blocked) {
+        connection.access = access
+        testState(screen) { state -> assertThat(state.catalog.blocked).isEqualTo(notice) }
+      }
+    }
+    assertThat(cardRepository.refreshes).isEmpty()
+    assertThat(cardRepository.nextPages).isEmpty()
+  }
+
+  @Test
+  fun theNoticeLeadsToTheKey() = testEvent(BrowseScreen(Game.Pokemon), BrowseUiEvent.OpenDirectModeSettings) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+  }
+
+  @Test
+  fun inDirectModeAnOldSearchCanBeRefreshedForOneCredit() = runTest {
+    val freshness = Freshness(fetchedAt = Instant.DISTANT_PAST, staleAt = Instant.DISTANT_PAST)
+    cardRepository.listing.value = StoredListing(totalCount = 250, freshness)
+
+    presenter(mode = CatalogMode.Direct).test {
+      assertThat(awaitSettledItem(this@runTest).catalog.offer)
+        .isEqualTo(CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, credits = 1))
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertThat(cardRepository.refreshes).isEmpty()
   }
 
   // endregion
@@ -633,4 +679,12 @@ class BrowsePresenterTest {
   /** The pager over the search that lists every card. */
   private fun pager(initialCard: CardDetailScreen) =
     CardDetailPagerScreen(PagedCards.AsSearch(initialCard, Game.Pokemon, "en", CardQuery()))
+
+  private companion object {
+    val Blocked = mapOf(
+      CatalogAccess.NotInBuild to CatalogNotice.NotInBuild,
+      CatalogAccess.NoKey to CatalogNotice.NoKey,
+      CatalogAccess.LimitReached to CatalogNotice.LimitReached,
+    )
+  }
 }

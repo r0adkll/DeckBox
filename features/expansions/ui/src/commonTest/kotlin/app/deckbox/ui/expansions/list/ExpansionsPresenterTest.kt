@@ -1,10 +1,16 @@
 package app.deckbox.ui.expansions.list
 
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.LanguageScope
+import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.CatalogAccess
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.ExpansionCardStyle
@@ -15,11 +21,13 @@ import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.cards.test.user.FakeFavoriteRepository
 import app.deckbox.features.collection.api.user.CollectedCount
 import app.deckbox.features.collection.test.user.FakeUserCollectionRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.expansions.blockedNotices
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
 import app.deckbox.ui.expansions.stored
@@ -33,7 +41,9 @@ import assertk.assertions.isTrue
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 
@@ -47,7 +57,10 @@ class ExpansionsPresenterTest {
   private val displaySettings = FakeDisplaySettings()
   private val gameSettings = FakeGameSettings()
 
-  private val presenter = ExpansionsPresenter(
+  private val connection = FakeCatalogConnection()
+  private val presenter = presenter(CatalogMode.Backend)
+
+  private fun presenter(mode: CatalogMode) = ExpansionsPresenter(
     navigator = navigator,
     screen = ExpansionsScreen(Game.Pokemon),
     expansionRepository = expansionRepository,
@@ -55,6 +68,7 @@ class ExpansionsPresenterTest {
     collectionRepository = collectionRepository,
     displaySettings = displaySettings,
     gameSettings = gameSettings,
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
@@ -187,6 +201,79 @@ class ExpansionsPresenterTest {
       assertThat(awaitSettledItem(this@runTest).groups())
         .containsExactly("expansion_series(Base)" to listOf(base))
       assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "en")
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun saysWhyTheCatalogCannotBeAskedAndKeepsFavorites() {
+    favoriteRepository.favorites.value = listOf(testPokemonCard("base1-4"))
+    for ((access, notice) in blockedNotices) {
+      connection.access = access
+      expansionRepository.expansions.value = Result.failure(IllegalStateException("$access"))
+      runTest {
+        presenter.test {
+          val state = awaitSettledItem(this@runTest)
+          assertThat(state.groups).isEqualTo(LoadState.Error)
+          assertThat(state.catalog.blocked).isEqualTo(notice)
+          assertThat(state.hasFavorites).isTrue()
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+      testLoaded(base) { assertThat(it.expansions()).containsExactly(base) }
+    }
+    assertThat(expansionRepository.refreshes).isEmpty()
+  }
+
+  @Test
+  fun loadsOnceTheKeyIsSaved() = runTest {
+    connection.access = CatalogAccess.NoKey
+    expansionRepository.expansions.value = Result.failure(IllegalStateException("no key"))
+
+    presenter.test {
+      awaitSettledItem(this@runTest)
+
+      expansionRepository.expansions.value = stored(listOf(base))
+      connection.access = CatalogAccess.Allowed
+
+      assertThat(awaitSettledItem(this@runTest).expansions()).containsExactly(base)
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "en")
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun inDirectModeAnOldListIsRefreshedOnceWhenTheUserAsks() = runTest {
+    val answer = CompletableDeferred<Result<Unit>>()
+    expansionRepository.onRefresh = { _, _ -> answer.await() }
+    expansionRepository.expansions.value = stored(listOf(base, jungle))
+
+    presenter(CatalogMode.Direct).test {
+      val state = awaitSettledItem(this@runTest)
+      val offer = CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, credits = 1)
+      assertThat(state.catalog.offer).isEqualTo(offer)
+      assertThat(expansionRepository.refreshes).isEmpty()
+
+      state.eventSink(ExpansionsUiEvent.Refresh)
+      val during = awaitSettledItem(this@runTest)
+      assertThat(during.catalog.offer).isEqualTo(offer.copy(isRefreshing = true))
+      during.eventSink(ExpansionsUiEvent.Refresh)
+
+      answer.complete(Result.failure(IllegalStateException("offline")))
+      val after = awaitSettledItem(this@runTest)
+      assertThat(after.catalog.offer).isEqualTo(offer)
+      assertThat(after.expansions()).containsExactly(jungle, base)
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertThat(expansionRepository.refreshes).containsExactly(Game.Pokemon to "en")
+  }
+
+  @Test
+  fun theNoticeLeadsToTheKey() = runTest {
+    presenter.test {
+      awaitSettledItem(this@runTest).eventSink(ExpansionsUiEvent.OpenDirectModeSettings)
+
+      assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
       cancelAndIgnoreRemainingEvents()
     }
   }

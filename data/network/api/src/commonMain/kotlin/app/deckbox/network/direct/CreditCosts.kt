@@ -38,5 +38,8 @@ object CreditCosts {
   /** An expansion with [cardCount] cards, loaded or refreshed as a whole. */
   fun expansionCards(cardCount: Int): Int = pages(cardCount) * EXPANSION_CARDS_PAGE
 
+  /** The list of a game's expansions in one language, as a whole. Assumes pages of the same size as those of cards. */
+  fun expansionList(expansionCount: Int): Int = pages(expansionCount).coerceAtLeast(1) * EXPANSION_LIST_PAGE
+
   private fun pages(cardCount: Int): Int = (cardCount + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE
 }

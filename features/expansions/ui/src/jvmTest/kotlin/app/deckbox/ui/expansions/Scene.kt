@@ -7,15 +7,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.core.games.Game
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.ui.PokemonGameUi
@@ -35,6 +39,15 @@ fun ComposeUiTest.setScene(isDark: Boolean = false, content: @Composable () -> U
     }
   }
 }
+
+val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+
+/** The title of the notice for each reason. */
+val blockedTitles = mapOf(
+  CatalogStatus(CatalogNotice.NotInBuild) to "The card catalog is not available in this build.",
+  CatalogStatus(CatalogNotice.NoKey) to "Connect Scrydex to browse cards.",
+  CatalogStatus(CatalogNotice.LimitReached) to "Today's credit limit is reached.",
+)
 
 /** The parts of a text that are tagged as Japanese. */
 fun SemanticsNodeInteraction.japaneseText(): List<String> =

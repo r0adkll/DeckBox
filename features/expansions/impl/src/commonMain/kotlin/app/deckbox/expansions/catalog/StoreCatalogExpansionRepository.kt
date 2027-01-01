@@ -22,6 +22,7 @@ import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,7 +34,7 @@ class StoreCatalogExpansionRepository(
   private val dao: CatalogDao,
   mode: CatalogMode,
   fatherTime: FatherTime,
-  @ForScope(AppScope::class) scope: CoroutineScope,
+  @ForScope(AppScope::class) private val scope: CoroutineScope,
 ) : CatalogExpansionRepository {
 
   private data class ListKey(val game: Game, val language: String)
@@ -77,5 +78,5 @@ class StoreCatalogExpansionRepository(
   override fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>> = expansions.observe(key)
 
   override suspend fun refreshExpansions(game: Game, language: String): Result<Unit> =
-    lists.refresh(ListKey(game, language))
+    scope.async { lists.refresh(ListKey(game, language)) }.await()
 }

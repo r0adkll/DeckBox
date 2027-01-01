@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -14,6 +15,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.backend.contract.search.searchSchemaOf
+import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.Card
@@ -27,6 +29,7 @@ import app.deckbox.expansions.catalog.CatalogExpansionRepository
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.catalog.StoredListing
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -37,6 +40,7 @@ import app.deckbox.features.settings.api.GameSettings
 import app.deckbox.features.settings.api.GameSettings.Companion.JAPANESE
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.network.direct.CreditCosts
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import app.deckbox.ui.filter.sheet.toClauses
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -68,6 +72,7 @@ class BrowsePresenter(
   private val filterPresenter: FilterPresenter,
   private val displaySettings: DisplaySettings,
   private val gameSettings: GameSettings,
+  private val catalogStatusPresenter: CatalogStatusPresenter,
   games: GameDefinitions,
 ) : Presenter<BrowseUiState> {
 
@@ -132,6 +137,10 @@ class BrowsePresenter(
     )
     // Another instance would make the request again. See `rememberRetainedPagingItems`
     val cards = rememberRetained(listing) { cardRepository.pageCards(listing) }
+    val stored = key(listing) {
+      remember { observeStored(listing) }.collectAsState(null).value
+    }
+    val catalog = catalogStatusPresenter.present(stored?.freshness, CreditCosts.SEARCH_PAGE, stored?.totalCount)
 
     val counts by rememberRetained { observeCounts() }.collectAsRetainedState(emptyMap())
 
@@ -146,6 +155,7 @@ class BrowsePresenter(
       picker = picker?.label,
       filterUiState = filterUiState,
       cards = cards,
+      catalog = catalog,
       counts = counts,
       cardGridStyle = gridStyle,
     ) { event ->
@@ -163,6 +173,8 @@ class BrowsePresenter(
 
         BrowseUiEvent.OpenLanguageSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Games))
 
+        BrowseUiEvent.OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+
         BrowseUiEvent.JapaneseTipDismissed -> gameSettings.japaneseTipDone = true
 
         is BrowseUiEvent.CardClicked -> if (isEditing) {
@@ -177,6 +189,12 @@ class BrowsePresenter(
       }
     }
   }
+
+  private fun observeStored(listing: CardListing): Flow<StoredListing?> = cardRepository.observeListing(listing)
+    .catch { e ->
+      bark(throwable = e) { "Could not read how old the cards are" }
+      emit(null)
+    }
 
   private fun openCard(card: Card, listing: CardListing.Search) {
     val initialCard = CardDetailScreen(card, deckId = screen.deckId, packId = screen.packId)

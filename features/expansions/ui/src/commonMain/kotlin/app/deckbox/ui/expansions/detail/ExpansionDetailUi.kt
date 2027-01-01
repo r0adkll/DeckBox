@@ -44,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import androidx.paging.LoadState as PagingLoadState
 import app.deckbox.common.compose.PlatformBackHandler
 import app.deckbox.common.compose.deckBoxSystemBars
 import app.deckbox.common.compose.icons.rounded.EditSquare
@@ -52,15 +51,21 @@ import app.deckbox.common.compose.overlays.showBottomSheetScreen
 import app.deckbox.common.compose.widgets.CardCornerRadius
 import app.deckbox.common.compose.widgets.CardGrid
 import app.deckbox.common.compose.widgets.CardTile
+import app.deckbox.common.compose.widgets.CardsErrorView
+import app.deckbox.common.compose.widgets.CatalogErrorView
 import app.deckbox.common.compose.widgets.CollectionBar
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.FilterIcon
 import app.deckbox.common.compose.widgets.GridStyleDropdownIconButton
+import app.deckbox.common.compose.widgets.OnCatalogUnblocked
 import app.deckbox.common.compose.widgets.PokeballLoadingIndicator
+import app.deckbox.common.compose.widgets.hasFirstPageFailed
 import app.deckbox.common.compose.widgets.isFirstPageLoading
+import app.deckbox.common.compose.widgets.laterPageError
 import app.deckbox.common.compose.widgets.printedText
+import app.deckbox.common.compose.widgets.refreshOffer
 import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
@@ -70,7 +75,6 @@ import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.games.api.ui.GameScope
-import app.deckbox.ui.expansions.ErrorView
 import app.deckbox.ui.expansions.ExpansionName
 import app.deckbox.ui.expansions.progressText
 import app.deckbox.ui.expansions.progressTotal
@@ -83,7 +87,6 @@ import deckbox.features.expansions.ui.generated.resources.Res
 import deckbox.features.expansions.ui.generated.resources.collection_edit
 import deckbox.features.expansions.ui.generated.resources.collection_edit_done
 import deckbox.features.expansions.ui.generated.resources.collection_editing_title
-import deckbox.features.expansions.ui.generated.resources.expansion_cards_error_message
 import deckbox.features.expansions.ui.generated.resources.expansion_error_message
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -117,9 +120,11 @@ internal fun ExpansionDetail(
   ) { paddingValues ->
     when (expansion) {
       LoadState.Loading -> Loading(Modifier.padding(paddingValues))
-      LoadState.Error -> ErrorView(
+      LoadState.Error -> CatalogErrorView(
+        status = state.catalog,
         message = stringResource(Res.string.expansion_error_message),
         onRetry = { state.eventSink(ExpansionDetailUiEvent.Retry) },
+        onOpenSettings = { state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings) },
         modifier = Modifier.padding(paddingValues),
       )
       is LoadState.Loaded -> ExpansionCards(
@@ -213,6 +218,8 @@ private fun ExpansionCards(
 
   val cards = rememberRetainedPagingItems(state.cards)
   val isFirstPageLoading = cards.isFirstPageLoading
+  val onOpenSettings = { state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings) }
+  OnCatalogUnblocked(state.catalog) { cards.retry() }
   // Other cards start at the top
   val gridState = key(state.filterUiState?.applied) { rememberLazyGridState() }
 
@@ -223,6 +230,7 @@ private fun ExpansionCards(
     columns = state.cardGridStyle.columnsForStyles(),
     contentPadding = contentPadding,
     headerContent = {
+      refreshOffer(cards, state.catalog, onOpenSettings)
       // The loading grid would be drawn over it. A grid with only a header would also lose its restored position
       if (!isFirstPageLoading) {
         item(key = "DetailHeader", span = { GridItemSpan(maxLineSpan) }) {
@@ -230,9 +238,10 @@ private fun ExpansionCards(
         }
       }
     },
+    footerContent = { laterPageError(cards, state.catalog, onOpenSettings) },
     emptyContent = {
-      if (cards.loadState.refresh is PagingLoadState.Error) {
-        ErrorView(stringResource(Res.string.expansion_cards_error_message), onRetry = cards::retry)
+      if (cards.hasFirstPageFailed) {
+        CardsErrorView(cards, state.catalog, onOpenSettings)
       } else {
         DefaultEmptyView()
       }
