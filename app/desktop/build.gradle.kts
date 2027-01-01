@@ -34,8 +34,9 @@ compose.desktop {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
       packageName = "app.deckbox"
       packageVersion = "1.0.0"
-      // The database is opened through JDBC. Without this the packaged app's runtime has no java.sql.
-      modules("java.sql")
+      // The packaged app's runtime has only these modules beside the default ones. The database is opened through JDBC,
+      // and without the locale data amounts and dates come out in English formats.
+      modules("java.sql", "jdk.localedata")
 
       macOS {
         // Already the default, from the main class. Explicit because the Keychain item depends on it.

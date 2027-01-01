@@ -198,7 +198,10 @@ class UserDeckPriceRefreshTest : UserDeckTestCase() {
     assertThat(repository.refreshPrices(id).isSuccess).isTrue()
 
     assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf(charmander.id, switch.id)))
-    assertThat(repository.observeValue(id).first().notLoadedCards).isEqualTo(1)
+    repository.observeValue(id).first().let {
+      assertThat(it.notLoadedCards).isEqualTo(0)
+      assertThat(it.missingCards).isEqualTo(1)
+    }
 
     // The others are still refreshed, without it
     pass(24.hours)
@@ -269,5 +272,5 @@ class UserDeckPriceRefreshTest : UserDeckTestCase() {
   private fun CardDto.refreshedNotBefore(time: Instant) =
     copy(variants = variants.map { it.copy(nextPriceRefreshNotBefore = time) })
 
-  private fun notLoaded(cards: Int) = Valuation(emptyList(), 0, 0, notLoadedCards = cards, 0, null)
+  private fun notLoaded(cards: Int) = Valuation(emptyList(), 0, 0, notLoadedCards = cards, 0, 0, null)
 }

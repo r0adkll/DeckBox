@@ -19,6 +19,7 @@ class ValuationTest {
     pricedCards = 0,
     unpricedCards = 0,
     notLoadedCards = 0,
+    missingCards = 0,
     stalePrices = 0,
     oldestPriceAt = null,
   )
@@ -62,6 +63,28 @@ class ValuationTest {
   }
 
   @Test
+  fun `only a card without prices counts as missing when it was reported so`() {
+    val price = raw(5.0)
+    val cases = listOf(
+      Triple("never fetched", card(neverFetched("a")), empty.copy(missingCards = 3)),
+      Triple("unreadable with no variants", unreadableCard(), empty.copy(missingCards = 3)),
+      Triple("fetched and empty", card(fetched("a")), empty.copy(unpricedCards = 3)),
+      Triple(
+        "priced",
+        card(fetched("a", price)),
+        empty.copy(
+          subtotals = listOf(Subtotal(Money(1_500, "USD"), 3)),
+          pricedCards = 3,
+          oldestPriceAt = FetchedAt,
+        ),
+      ),
+    )
+    for ((name, card, expected) in cases) {
+      assertThat(listOf(card.stack(3)).valuation(now, missing = setOf(card.key)), name).isEqualTo(expected)
+    }
+  }
+
+  @Test
   fun `a mixed deck reports every group in copies`() {
     val old = now - 8.days
     val older = now - 9.days
@@ -80,6 +103,7 @@ class ValuationTest {
         pricedCards = 9,
         unpricedCards = 28,
         notLoadedCards = 20,
+        missingCards = 0,
         stalePrices = 5,
         oldestPriceAt = older,
       ),

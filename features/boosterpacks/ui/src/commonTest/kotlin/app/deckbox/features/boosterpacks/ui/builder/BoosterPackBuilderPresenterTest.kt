@@ -7,10 +7,12 @@ import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.BoosterPack
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation
@@ -24,9 +26,13 @@ import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation as DeckWrite
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -205,6 +211,24 @@ class BoosterPackBuilderPresenterTest {
     navigator.expectNoGoToEvents()
   }
 
+  /** When it refreshes is tested in `ValuePresenterTest`. */
+  @Test
+  fun theValueIsThatOfThisPackAndItsButtonsRefreshIt() {
+    repository.priceRefresh.value = PriceRefresh.Automatic
+    repository.onRefreshPrices = { Result.failure(Exception("offline")) }
+    testEvent(BoosterPackBuilderUiEvent.RetryValue) {
+      assertThat(repository.priceRefreshes).containsExactly("pack", "pack")
+    }
+    testEvent(BoosterPackBuilderUiEvent.RefreshValue) {
+      assertThat(repository.priceRefreshes).containsExactly("pack", "pack", "pack", "pack")
+    }
+  }
+
+  @Test
+  fun theCreditLimitOpensTheScrydexSettings() = testEvent(BoosterPackBuilderUiEvent.OpenDirectModeSettings) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+  }
+
   private fun TestScope.presenter(repository: UserBoosterPackRepository) = BoosterPackBuilderPresenter(
     navigator = navigator,
     screen = screen,
@@ -212,6 +236,7 @@ class BoosterPackBuilderPresenterTest {
     deckRepository = deckRepository,
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
     dispatcherProvider = asTestDispatcherProvider(),
+    valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
   )
 
   private fun testSettled(

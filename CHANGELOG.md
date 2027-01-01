@@ -46,6 +46,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Japanese cards can be read without knowing Japanese. Card detail shows the English name under the printed one, and a switch between the printed and the English text wherever a card has a translation. It keeps the choice for every card, and says so when a card has no translation. Japanese cards have a "JA" badge in decks, booster packs and favorites, and screen readers read printed names in Japanese.
 - A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. The deck builder uses it.
 - Card detail shows prices by condition for each variant of a card, with the day they were checked. Prices older than two days are marked. On the phone apps old prices are updated when a card is opened. On desktop, where that costs Scrydex credits, a button says what it costs and nothing is updated until it is pressed.
+- The deck and booster pack builders show what their cards are worth, in each currency, and say how many cards have no price and how old the prices are. On the phone apps old prices are updated when a builder is opened. On desktop, where that costs Scrydex credits, a button says about how many and nothing is updated until it is pressed.
+- [Desktop] The packaged app writes amounts and dates in the format of the computer's language and region.
 
 ### Changed
 

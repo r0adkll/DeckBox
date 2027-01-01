@@ -10,10 +10,12 @@ import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.Deck
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.catalog.StoredCard
@@ -26,6 +28,7 @@ import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.GameDefinition
 import app.deckbox.games.api.GameDefinitions
@@ -34,8 +37,11 @@ import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ValidationIssue
 import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -395,6 +401,30 @@ class DeckBuilderPresenterTest {
   }
 
   //endregion
+  //region Value
+
+  /** When it refreshes is tested in `ValuePresenterTest`. */
+  @Test
+  fun theValueIsThatOfThisDeckAndItsButtonsRefreshIt() {
+    repository.priceRefresh.value = PriceRefresh.Automatic
+    repository.onRefreshPrices = { Result.failure(Exception("offline")) }
+    testState { state ->
+      assertThat(repository.priceRefreshes).containsExactly("deck")
+
+      state.eventSink(DeckBuilderUiEvent.RetryValue)
+      testScheduler.advanceUntilIdle()
+      state.eventSink(DeckBuilderUiEvent.RefreshValue)
+      testScheduler.advanceUntilIdle()
+      assertThat(repository.priceRefreshes).containsExactly("deck", "deck", "deck")
+    }
+  }
+
+  @Test
+  fun theCreditLimitOpensTheScrydexSettings() = testEvent(DeckBuilderUiEvent.OpenDirectModeSettings) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))
+  }
+
+  //endregion
 
   private fun TestScope.presenter(
     decks: UserDeckRepository = repository,
@@ -409,6 +439,7 @@ class DeckBuilderPresenterTest {
     userCardRepository = userCards,
     games = GameDefinitions(definition?.let { mapOf(Game.Pokemon to it) }.orEmpty()),
     dispatcherProvider = asTestDispatcherProvider(),
+    valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
   )
 
   private fun testCards(vararg cards: Stacked<Card>, assertions: suspend TestScope.(DeckBuilderUiState) -> Unit) {
