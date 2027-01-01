@@ -28,6 +28,7 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardTextMode
@@ -37,6 +38,7 @@ import app.deckbox.core.cards.TranslatedText
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
@@ -52,6 +54,8 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -99,6 +103,9 @@ class CardDetailTest {
   private val navigator = FakeNavigator(CardDetailScreen(charizard))
   private val catalog = FakeCatalogCardRepository()
   private val settings = FakeGameSettings()
+  private val credentials = FakeScrydexCredentialStore()
+  private val usage = FakeDirectModeUsage()
+  private val time = FakeFatherTime()
 
   @BeforeTest
   fun setUp() {
@@ -111,7 +118,7 @@ class CardDetailTest {
 
   @Test
   fun showsTheCardWithTheAttributesOfItsGame() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     setScreen()
 
     waitUntilExactlyOneExists(hasText("HP 120"))
@@ -122,7 +129,7 @@ class CardDetailTest {
 
   @Test
   fun aJapaneseCardHasBothNamesAndOnlyPrintedTextIsTagged() = runComposeUiTest {
-    catalog.card.value = Result.success(japanese.stored())
+    catalog.storedCards.value = listOf(japanese.stored())
     setScreen(card = japanese)
 
     waitUntilExactlyOneExists(hasText("Burning Darkness"))
@@ -140,7 +147,7 @@ class CardDetailTest {
 
   @Test
   fun theTextOfAJapaneseCardCanBeSwitched() = runComposeUiTest {
-    catalog.card.value = Result.success(japanese.stored())
+    catalog.storedCards.value = listOf(japanese.stored())
     setScreen(card = japanese)
 
     waitUntilExactlyOneExists(hasText("Burning Darkness"))
@@ -160,7 +167,7 @@ class CardDetailTest {
       nameEn = null,
       attributes = (japanese.attributes as CardAttributes.Pokemon).copy(translation = null),
     )
-    catalog.card.value = Result.success(card.stored())
+    catalog.storedCards.value = listOf(card.stored())
     setScreen(card = card)
 
     waitUntilExactlyOneExists(hasText("This card has no English translation from Scrydex."))
@@ -170,7 +177,7 @@ class CardDetailTest {
 
   @Test
   fun offersTheVariantsOfTheCardByTheirLabels() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     setScreen()
 
     waitUntilExactlyOneExists(hasText("HP 120"))
@@ -182,7 +189,7 @@ class CardDetailTest {
 
   @Test
   fun aRelatedRowLeavesOutTheCardAndOpensAnother() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     catalog.listedCards.value = listOf(charizard, similar)
     setScreen()
 
@@ -208,7 +215,7 @@ class CardDetailTest {
           override fun pageCards(listing: CardListing): Flow<PagingData<Card>> =
             flowOf(PagingData.empty(LoadStates(refresh, idle, idle)))
         }
-        catalog.card.value = Result.success(charizard.stored())
+        catalog.storedCards.value = listOf(charizard.stored())
         setScreen(pages)
 
         waitUntilExactlyOneExists(hasText(text))
@@ -218,7 +225,7 @@ class CardDetailTest {
 
   @Test
   fun inDirectModeARowShowsItsStoredCards() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     catalog.storedListedCards.value = listOf(charizard, similar)
     setScreen(mode = CatalogMode.Direct)
 
@@ -228,7 +235,7 @@ class CardDetailTest {
 
   @Test
   fun inDirectModeAStoredSearchWithoutCardsSaysSo() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     catalog.storedListedCards.value = listOf(charizard)
     setScreen(mode = CatalogMode.Direct)
 
@@ -237,7 +244,7 @@ class CardDetailTest {
 
   @Test
   fun inDirectModeARowThatIsNotStoredIsLeftOut() = runComposeUiTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
     setScreen(mode = CatalogMode.Direct)
 
     waitUntilExactlyOneExists(hasText("HP 120"))
@@ -246,7 +253,8 @@ class CardDetailTest {
 
   @Test
   fun aCardThatFailsToLoadSaysSoAndKeepsItsName() = runComposeUiTest {
-    catalog.card.value = Result.failure(IllegalStateException("offline"))
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+    catalog.onRefreshPrices = { Result.failure(IllegalStateException("offline")) }
     setScreen()
 
     waitUntilExactlyOneExists(hasText("Uh-oh! Unable to load this card"))
@@ -280,6 +288,7 @@ class CardDetailTest {
       gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       gameSettings = settings,
       catalogMode = mode,
+      pricesPresenter = CardPricesPresenter(catalog, mode, credentials, usage, time),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

@@ -24,6 +24,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
+import app.deckbox.ui.expansions.japaneseExpansion
 import app.deckbox.ui.expansions.stored
 import app.deckbox.ui.filter.sheet.FieldSelection
 import app.deckbox.ui.filter.sheet.FilterPresenter
@@ -192,6 +193,18 @@ class ExpansionDetailPresenterTest {
     assertThat(fields).doesNotContain(PokemonFieldIds.EXPANSION)
     assertThat(PokemonFieldIds.RARITY in fields).isEqualTo(true)
     assertThat(state.filterUiState().isOpen).isFalse()
+  }
+
+  /** The screen reads no language setting, so it opens with Japanese switched off too. */
+  @Test
+  fun aJapaneseExpansionOpensByItsKey() = runTest {
+    presenter(japaneseExpansion.key).test {
+      awaitSettledItem(this@runTest)
+
+      assertThat(expansionRepository.observedKeys).containsExactly(japaneseExpansion.key)
+      assertThat(cardRepository.pagedListings).containsExactly(CardListing.OfExpansion(japaneseExpansion.key))
+      cancelAndIgnoreRemainingEvents()
+    }
   }
 
   @Test

@@ -119,8 +119,8 @@ class StoreCatalogCardRepository(
     }
     .distinctUntilChanged()
 
-  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = priceRefreshes.withLock {
-    refresh(observeKeysThatWantPrices(keys).first(), withPrices = true)
+  override suspend fun refreshPrices(keys: List<CardKey>): Result<Unit> = carryOut {
+    priceRefreshes.withLock { refresh(observeKeysThatWantPrices(keys).first(), withPrices = true) }
   }
 
   /**
@@ -202,9 +202,14 @@ class StoreCatalogCardRepository(
       .distinctUntilChanged()
   }
 
-  override suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit> = scope.async {
+  override suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit> = carryOut {
+    fetcher(listing).fetchNext(after)
+  }
+
+  /** Finishes [request] even if the caller is cancelled, so that asking again does not spend a request twice. */
+  private suspend fun carryOut(request: suspend () -> Result<Unit>): Result<Unit> = scope.async {
     try {
-      fetcher(listing).fetchNext(after)
+      request()
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {

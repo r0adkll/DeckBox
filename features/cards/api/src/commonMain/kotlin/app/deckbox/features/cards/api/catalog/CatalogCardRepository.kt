@@ -67,7 +67,8 @@ interface CatalogCardRepository {
    * Fetches the prices of those of [keys] that want it, as [observePriceRefresh] says, together, as [refresh] does. If
    * there are none it makes no request. In direct mode call it only when the user asked.
    *
-   * One runs at a time. A second for the same cards waits, and then finds nothing left to fetch.
+   * One runs at a time. A second for the same cards waits, and then finds nothing left to fetch. It is carried out even
+   * if the caller is cancelled, so that asking again does not spend a request twice.
    */
   suspend fun refreshPrices(keys: List<CardKey>): Result<Unit>
 

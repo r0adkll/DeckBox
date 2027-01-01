@@ -1,6 +1,7 @@
 package app.deckbox.features.cards.impl.catalog
 
 import app.cash.turbine.test
+import app.deckbox.backend.contract.CardBatchDto
 import app.deckbox.common.test.db.createTestDriver
 import app.deckbox.common.test.db.testCatalog
 import app.deckbox.common.test.time.FakeFatherTime
@@ -35,7 +36,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.LocalDateTime
@@ -379,6 +382,38 @@ class StoreCatalogCardRepositoryTest {
     // As a page of its expansion does, with prices that are already a day old
     dao.saveCards(listOf(card(101, market = 1.0, pricedAt = now - 24.hours)).toCatalogCards(now))
     assertThat(offer.first()).isEqualTo(PriceRefresh.OnRequest(credits = 2))
+  }
+
+  /** As card detail does each time it is opened with a card that the catalog does not have. */
+  @Test
+  fun aMissingCardThatIsNotStoredIsAskedForOnce() = repositoryTest { repository, _ ->
+    api.onGetCards = { call -> Result.success(CardBatchDto(items = emptyList(), missing = call.ids)) }
+
+    repeat(3) { assertThat(repository.refreshPrices(listOf(key(4))).isSuccess).isTrue() }
+
+    assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf("base1-4")))
+    assertThat(repository.observePriceRefresh(listOf(key(4))).first()).isEqualTo(PriceRefresh.None)
+  }
+
+  @Test
+  fun aPriceRefreshThatTheCallerLeavesIsFinishedAndNotPaidForTwice() = repositoryTest { repository, dao ->
+    val answer = CompletableDeferred<Unit>()
+    api.answerBatches(time)
+    val cards = api.onGetCards
+    api.onGetCards = { call ->
+      answer.await()
+      cards(call)
+    }
+
+    val screen = launch { repository.refreshPrices(listOf(key(4))) }
+    runCurrent()
+    screen.cancelAndJoin()
+    val again = async { repository.refreshPrices(listOf(key(4))) }
+    answer.complete(Unit)
+
+    assertThat(again.await().isSuccess).isTrue()
+    assertThat(api.calls.size).isEqualTo(1)
+    assertThat(dao.observeCards(listOf(key(4))).first().size).isEqualTo(1)
   }
 
   @Test

@@ -12,6 +12,9 @@ import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Demo data: a small made-up catalog in memory, for development builds until there is a Scrydex key (#440). It answers
@@ -19,7 +22,8 @@ import app.deckbox.network.catalog.CatalogApi
  * names.
  *
  * Prices are dated from the time of the call. In a response with whole cards some are 3 days old, and in one with only
- * prices all are new, so refreshing the prices of a card has a visible effect.
+ * prices all are new, so refreshing the prices of a card has a visible effect. A card keeps its new prices until the app
+ * restarts, so that a list fetched later does not bring the old ones back.
  */
 class DemoCatalogApi internal constructor(
   private val fatherTime: FatherTime,
@@ -27,6 +31,9 @@ class DemoCatalogApi internal constructor(
 ) : CatalogApi {
 
   constructor(fatherTime: FatherTime) : this(fatherTime, pageSize = MAX_BATCH)
+
+  /** When the prices of a card were last asked for on their own, by its id. */
+  private val refreshedAt = MutableStateFlow(emptyMap<String, Instant>())
 
   override suspend fun getConfig(): Result<ConfigDto> = Result.success(
     ConfigDto(
@@ -64,13 +71,12 @@ class DemoCatalogApi internal constructor(
 
   override suspend fun getCard(game: Game, language: String, id: String): Result<CardDto> = answer {
     val card = cards(game, language).find { it.card.id == id } ?: refuse("no card $id in $language")
-    card.toDto(fatherTime.nowInstant(), withGraded = true)
+    card.toDto(withGraded = true)
   }
 
   override suspend fun getCards(game: Game, language: String, ids: List<String>): Result<CardBatchDto> = answer {
     val (found, missing) = lookUp(game, language, ids)
-    val now = fatherTime.nowInstant()
-    CardBatchDto(items = found.map { it.toDto(now) }, missing = missing)
+    CardBatchDto(items = found.map { it.toDto() }, missing = missing)
   }
 
   override suspend fun searchCards(game: Game, language: String, query: CardQuery): Result<PageDto<CardDto>> = answer {
@@ -106,8 +112,7 @@ class DemoCatalogApi internal constructor(
 
   private fun List<DemoCard>.toPage(page: Int): PageDto<CardDto> {
     if (page < 1) refuse("pages start at 1, not $page")
-    val now = fatherTime.nowInstant()
-    val items = drop((page - 1) * pageSize).take(pageSize).map { it.toDto(now) }
+    val items = drop((page - 1) * pageSize).take(pageSize).map { it.toDto() }
     return PageDto(
       items = items,
       page = page,
@@ -118,8 +123,12 @@ class DemoCatalogApi internal constructor(
     )
   }
 
+  private fun DemoCard.toDto(withGraded: Boolean = false): CardDto =
+    toDto(fatherTime.nowInstant(), refreshedAt.value[card.id], withGraded)
+
   private fun List<DemoCard>.toPrices(): PricesDto {
     val now = fatherTime.nowInstant()
+    refreshedAt.update { it + associate { card -> card.card.id to now } }
     return PricesDto(cards = associate { it.card.id to it.newPrices(now) })
   }
 
