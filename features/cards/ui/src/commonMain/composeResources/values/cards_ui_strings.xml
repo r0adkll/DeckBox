@@ -6,6 +6,7 @@
   </plurals>
   <string name="card_error_label">Uh-oh! Unable to load this card</string>
   <string name="info_expansion">Expansion</string>
+  <string name="info_open_expansion">Open expansion %1$s</string>
   <string name="info_number">Number</string>
   <string name="info_artist">Artist</string>
   <string name="info_rarity">Rarity</string>

@@ -23,6 +23,7 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.PriceRefresh
+import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation as PackWrite
 import app.deckbox.features.cards.api.catalog.CardListing
@@ -504,6 +505,37 @@ class CardDetailPresenterTest {
   // endregion
 
   // region Events
+
+  @Test
+  fun theExpansionOfTheCardCanBeOpened() = testEvents(CardDetailUiEvent.OpenExpansion) {
+    assertThat(navigator.awaitNextScreen()).isEqualTo(ExpansionDetailScreen(charizard.expansion.key))
+    assertNoRequestForTheCard()
+  }
+
+  /** Design 0006, section 2: a Japanese card's link to its expansion always opens. */
+  @Test
+  fun aJapaneseCardOpensItsJapaneseExpansionWithJapaneseOffInDirectModeWithoutARequest() = runTest {
+    catalog.storedCards.value = listOf(japanese.stored())
+
+    presenter(mode = CatalogMode.Direct, card = japanese).test {
+      awaitSettledItem(this@runTest).eventSink(CardDetailUiEvent.OpenExpansion)
+
+      val screen = navigator.awaitNextScreen() as ExpansionDetailScreen
+      assertThat(screen.key).isEqualTo(japanese.expansion.key)
+      assertThat(screen.key.language).isEqualTo("ja")
+      cancelAndIgnoreRemainingEvents()
+    }
+    assertNoRequestForTheCard()
+    assertNoListingIsFetched()
+  }
+
+  @Test
+  fun thereIsNoExpansionToOpenBeforeTheCardIsThere() = testEvents(
+    CardDetailUiEvent.OpenExpansion,
+    card = null,
+  ) {
+    navigator.expectNoGoToEvents()
+  }
 
   @Test
   fun navigateBackPops() = testEvents(CardDetailUiEvent.NavigateBack) {
