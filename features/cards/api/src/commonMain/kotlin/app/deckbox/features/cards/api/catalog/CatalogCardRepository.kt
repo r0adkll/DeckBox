@@ -80,6 +80,24 @@ interface CatalogCardRepository {
   /** What is stored of [listing], or null while nothing is. Never makes a request. */
   fun observeListing(listing: CardListing): Flow<StoredListing?>
 
+  /**
+   * The cards of the stored pages of [listing], in order, or null while nothing of it is stored. Never makes a request:
+   * [fetchNextPage] adds to them, and so does [pageCards].
+   */
+  fun observeListedCards(listing: CardListing): Flow<List<Card>?>
+
+  /**
+   * Fetches the page that follows what [observeListedCards] gives. In direct mode that spends a credit, so call it only
+   * when the user gets there.
+   *
+   * It makes no request if the listing has no more pages, or if [after] is no longer the last card because another page
+   * was stored in the meantime. It is carried out even if the caller is cancelled, so that asking again does not spend
+   * a request twice.
+   *
+   * @param after the last card the caller has of the listing, or null if it has none
+   */
+  suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit>
+
   /** Fetches raw and graded prices for the stored cards of [expansion], with one call. */
   suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit>
 }

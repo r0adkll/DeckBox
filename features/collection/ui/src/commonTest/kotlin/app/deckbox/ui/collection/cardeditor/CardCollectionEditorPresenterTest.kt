@@ -109,7 +109,7 @@ class CardCollectionEditorPresenterTest {
 
     testState { state ->
       assertThat(state.card).isEqualTo(card.unreadable())
-      assertThat(state.variants.dataOrNull).isEqualTo(listOf(VariantCount("holofoil", 2, 2)))
+      assertThat(state.variants.dataOrNull).isEqualTo(listOf(VariantCount("holofoil", 2, 2, isOffered = false)))
       assertThat(catalog.observedCards).isEmpty()
     }
   }
@@ -121,7 +121,10 @@ class CardCollectionEditorPresenterTest {
 
     testState { state ->
       assertThat(state.variants.dataOrNull).isEqualTo(
-        listOf(VariantCount("unlimitedHolofoil", 0, 0), VariantCount("holofoil", 2, 2)),
+        listOf(
+          VariantCount("unlimitedHolofoil", 0, 0, isOffered = true),
+          VariantCount("holofoil", 2, 2, isOffered = true),
+        ),
       )
       assertThat(state.totalCount).isEqualTo(2)
     }
@@ -133,8 +136,8 @@ class CardCollectionEditorPresenterTest {
     collect(variant("holofoil", plain = 1), variant("oldName", plain = 3, isRecognized = false))
 
     testState { state ->
-      assertThat(state.variants.dataOrNull?.map { it.name })
-        .isEqualTo(listOf("unlimitedHolofoil", "holofoil", "oldName"))
+      assertThat(state.variants.dataOrNull?.map { it.name to it.isOffered })
+        .isEqualTo(listOf("unlimitedHolofoil" to true, "holofoil" to true, "oldName" to false))
       assertThat(state.totalCount).isEqualTo(4)
     }
   }
@@ -155,7 +158,8 @@ class CardCollectionEditorPresenterTest {
     )
 
     testState { state ->
-      assertThat(state.variants.dataOrNull?.last()).isEqualTo(VariantCount("holofoil", count = 7, plainCount = 1))
+      assertThat(state.variants.dataOrNull?.last())
+        .isEqualTo(VariantCount("holofoil", count = 7, plainCount = 1, isOffered = true))
       assertThat(state.totalCount).isEqualTo(7)
     }
   }

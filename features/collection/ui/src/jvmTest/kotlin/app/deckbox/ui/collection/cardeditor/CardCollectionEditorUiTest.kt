@@ -33,7 +33,7 @@ class CardCollectionEditorUiTest {
 
   @Test
   fun aVariantIsNamedAndCounted() = runComposeUiTest {
-    show(VariantCount("reverseHolofoil", 12, 12), VariantCount("pokeBallPattern", 3, 3))
+    show(offered("reverseHolofoil", 12, 12), offered("pokeBallPattern", 3, 3))
 
     onNodeWithText("Reverse holofoil", ignoreCase = true).assertExists()
     onNodeWithText("Poke Ball Pattern").assertExists()
@@ -43,7 +43,7 @@ class CardCollectionEditorUiTest {
 
   @Test
   fun theButtonsNameTheirVariant() = runComposeUiTest {
-    show(VariantCount("normal", 1, 1), VariantCount("holofoil", 1, 1))
+    show(offered("normal", 1, 1), offered("holofoil", 1, 1))
 
     decrement(0).performClick()
     increment(1).performClick()
@@ -53,7 +53,7 @@ class CardCollectionEditorUiTest {
 
   @Test
   fun onlyPlainCopiesCanBeRemoved() = runComposeUiTest {
-    show(VariantCount("normal", 0, 0), VariantCount("holofoil", 2, 0), VariantCount("other", 2, 1))
+    show(offered("normal", 0, 0), offered("holofoil", 2, 0), offered("other", 2, 1))
 
     decrement(0).assertIsNotEnabled()
     decrement(1).assertIsNotEnabled()
@@ -62,13 +62,24 @@ class CardCollectionEditorUiTest {
   }
 
   @Test
+  fun copiesOfAVariantTheCardNoLongerHasCanOnlyBeRemoved() = runComposeUiTest {
+    show(VariantCount("oldName", 2, 2, isOffered = false))
+
+    decrement(0).assertIsEnabled()
+    increment(0).assertIsNotEnabled()
+  }
+
+  @Test
   fun everyVariantCanBeReachedInAShortWindow() = runComposeUiTest {
-    show(*Array(6) { VariantCount("pattern$it", 0, 0) }, height = 500.dp)
+    show(*Array(6) { offered("pattern$it", 0, 0) }, height = 500.dp)
 
     increment(5).performScrollTo().performClick()
 
     assertThat(events).containsExactly(Increment("pattern5"))
   }
+
+  private fun offered(name: String, count: Int, plainCount: Int) =
+    VariantCount(name, count, plainCount, isOffered = true)
 
   private fun ComposeUiTest.show(vararg variants: VariantCount, height: Dp = 1000.dp) = setContent {
     MaterialTheme {

@@ -71,12 +71,27 @@ class FakeCatalogCardRepository : CatalogCardRepository {
   val listing = MutableStateFlow<StoredListing?>(null)
   override fun observeListing(listing: CardListing): Flow<StoredListing?> = this.listing
 
+  /** The cards stored of every listing, and null while there are none. Separate from [listing] and [listedCards]. */
+  val storedListedCards = MutableStateFlow<List<Card>?>(null)
+  override fun observeListedCards(listing: CardListing): Flow<List<Card>?> = storedListedCards
+
+  /** What it brings, a test adds to [storedListedCards] in here. */
+  var onFetchNextPage: suspend (NextPage) -> Result<Unit> = { Result.success(Unit) }
+  val nextPages = mutableListOf<NextPage>()
+  override suspend fun fetchNextPage(listing: CardListing, after: CardKey?): Result<Unit> {
+    val page = NextPage(listing, after)
+    nextPages += page
+    return onFetchNextPage(page)
+  }
+
   var onRefreshExpansionPrices: suspend (ExpansionKey) -> Result<Unit> = { Result.success(Unit) }
   val expansionPriceRefreshes = mutableListOf<ExpansionKey>()
   override suspend fun refreshExpansionPrices(expansion: ExpansionKey): Result<Unit> {
     expansionPriceRefreshes += expansion
     return onRefreshExpansionPrices(expansion)
   }
+
+  data class NextPage(val listing: CardListing, val after: CardKey?)
 
   data class Refresh(val keys: List<CardKey>, val withPrices: Boolean)
 }

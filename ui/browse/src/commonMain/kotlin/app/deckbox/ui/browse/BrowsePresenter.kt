@@ -26,6 +26,8 @@ import app.deckbox.expansions.catalog.CatalogExpansionRepository
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
 import app.deckbox.features.cards.api.catalog.CatalogCardRepository
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
@@ -142,18 +144,21 @@ class BrowsePresenter(
         is BrowseUiEvent.CardClicked -> if (screen.deckId != null || screen.packId != null) {
           coroutineScope.launch { add(event.card) }
         } else {
-          openCard(event.card)
+          openCard(event.card, listing)
         }
 
-        is BrowseUiEvent.CardLongClicked -> openCard(event.card)
+        is BrowseUiEvent.CardLongClicked -> openCard(event.card, listing)
 
         is BrowseUiEvent.GridStyleChanged -> displaySettings.browseCardGridStyle = event.style
       }
     }
   }
 
-  private fun openCard(card: Card) {
-    navigator.goTo(CardDetailScreen(card, deckId = screen.deckId, packId = screen.packId))
+  private fun openCard(card: Card, listing: CardListing.Search) {
+    val initialCard = CardDetailScreen(card, deckId = screen.deckId, packId = screen.packId)
+    navigator.goTo(
+      CardDetailPagerScreen(PagedCards.AsSearch(initialCard, listing.game, listing.language, listing.query)),
+    )
   }
 
   /** Adds one copy. What cannot be stored is only logged, because nothing was lost. */

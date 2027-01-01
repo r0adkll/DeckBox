@@ -74,7 +74,7 @@ class BoosterPackBuilderPresenter(
         AddCards -> if (pack != null) {
           navigator.goTo(BrowseScreen(pack.boosterPack.game, packId = screen.id))
         }
-        is CardClick -> if (pack != null) navigator.goTo(pagerAt(event.card, pack))
+        is CardClick -> navigator.goTo(pagerAt(event.card))
         is EditName -> coroutineScope.launchWrite { repository.rename(screen.id, event.name) }
         is IncrementCard -> coroutineScope.launchWrite { repository.addCards(screen.id, listOf(event.card.stack())) }
         is DecrementCard -> coroutineScope.launchWrite { repository.removeCopies(screen.id, event.card) }
@@ -112,17 +112,6 @@ class BoosterPackBuilderPresenter(
     )
   }
 
-  /**
-   * The pager gets the cards themselves, in the order they are shown. Its `AsBoosterPack` still looks them up in the old
-   * database, until #482 moves it.
-   */
-  private fun pagerAt(card: Card, pack: LoadedBoosterPack) = CardDetailPagerScreen(
-    PagedCards.AsList(
-      initialCard = CardDetailScreen(card, packId = screen.id),
-      cards = pack.sections
-        .flatMap { it.items }
-        .flatMap { it.cards }
-        .map { CardDetailScreen(it.card, packId = screen.id) },
-    ),
-  )
+  private fun pagerAt(card: Card) =
+    CardDetailPagerScreen(PagedCards.AsBoosterPack(CardDetailScreen(card, packId = screen.id), screen.id))
 }

@@ -177,13 +177,10 @@ class BoosterPackBuilderPresenterTest {
   }
 
   @Test
-  fun clickingACardOpensItAmongTheCardsInTheOrderTheyAreShown() =
-    testEvent(BoosterPackBuilderUiEvent.CardClick(potion)) {
-      val screens = listOf(charmander, charmeleon, abra, nestBall, potion, fireEnergy, unknown)
-        .map { CardDetailScreen(it, packId = "pack") }
-      assertThat(navigator.awaitNextScreen())
-        .isEqualTo(CardDetailPagerScreen(PagedCards.AsList(CardDetailScreen(potion, packId = "pack"), screens)))
-    }
+  fun clickingACardOpensItAmongTheCardsOfThePack() = testEvent(BoosterPackBuilderUiEvent.CardClick(potion)) {
+    assertThat(navigator.awaitNextScreen())
+      .isEqualTo(CardDetailPagerScreen(PagedCards.AsBoosterPack(CardDetailScreen(potion, packId = "pack"), "pack")))
+  }
 
   @Test
   fun editsAreWrittenToThePack() {

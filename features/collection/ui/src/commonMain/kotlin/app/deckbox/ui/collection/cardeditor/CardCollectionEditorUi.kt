@@ -116,6 +116,7 @@ private fun LoadedContent(
       CollectionCounterListItem(
         title = variantLabel(variant.name),
         count = variant.count,
+        isIncrementEnabled = variant.isOffered,
         canDecrement = variant.plainCount > 0,
         onIncrementClick = { onIncrementClick(variant.name) },
         onDecrementClick = { onDecrementClick(variant.name) },

@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.paging.LoadState as PagingLoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import androidx.paging.filter
 import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
@@ -13,6 +16,7 @@ import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stacked
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
@@ -30,6 +34,7 @@ import app.deckbox.features.decks.api.user.UserDeckRepository
 import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
 import app.deckbox.features.settings.api.GameSettings
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.api.Label
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -68,6 +73,7 @@ class CardDetailPresenter(
   private val collectionRepository: UserCollectionRepository,
   private val gameDefinitions: GameDefinitions,
   private val gameSettings: GameSettings,
+  private val catalogMode: CatalogMode,
 ) : Presenter<CardDetailUiState> {
 
   private val cardKey get() = screen.key
@@ -234,19 +240,33 @@ class CardDetailPresenter(
   @Composable
   private fun relatedRows(card: Card?): List<RelatedRow> {
     val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
-    return related.map { row ->
+    return related.mapNotNull { row ->
       key(row) {
-        rememberRetained {
-          val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
-          RelatedRow(
-            label = row.label,
+        val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
+        when (catalogMode) {
+          CatalogMode.Backend -> rememberRetained {
             // A query cannot leave out the card it is about
-            cards = catalogCardRepository.pageCards(listing).map { page -> page.filter { it.key != cardKey } },
-          )
+            val cards = catalogCardRepository.pageCards(listing).map { page -> page.filter { it.key != cardKey } }
+            RelatedRow(row.label, cards)
+          }
+          // Each row is a search, so fetching it would spend a credit that the user did not ask for
+          CatalogMode.Direct -> rememberRetained { observeStoredRow(row.label, listing) }
+            .collectAsRetainedState(null).value
         }
       }
     }
   }
+
+  /** The row with what is stored of [listing], or null while nothing is. Never makes a request. */
+  private fun observeStoredRow(label: Label, listing: CardListing): Flow<RelatedRow?> =
+    catalogCardRepository.observeListedCards(listing)
+      .map { cards ->
+        cards?.let { stored -> RelatedRow(label, flowOf(loadedPage(stored.filter { it.key != cardKey }))) }
+      }
+      .catch { e ->
+        bark(LogPriority.WARN, throwable = e) { "Could not read the cards related to ${cardKey.value}" }
+        emit(null)
+      }
 
   /** A write can be refused, such as while the user's data is being deleted. That must not end the app. */
   private fun CoroutineScope.launchWrite(write: suspend () -> Unit) {
@@ -260,6 +280,12 @@ class CardDetailPresenter(
       }
     }
   }
+}
+
+/** A list that has loaded whole. Without the states Paging would leave it loading when it is empty. */
+private fun loadedPage(cards: List<Card>): PagingData<Card> {
+  val loaded = PagingLoadState.NotLoading(endOfPaginationReached = true)
+  return PagingData.from(cards, sourceLoadStates = LoadStates(loaded, loaded, loaded))
 }
 
 /** The variants of [card] in its order, whether owned or not, then those owned that it does not have. */

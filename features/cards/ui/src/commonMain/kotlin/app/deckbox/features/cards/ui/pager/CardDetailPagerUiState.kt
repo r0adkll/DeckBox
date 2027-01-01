@@ -23,4 +23,7 @@ data class CardDetailPage(
 
 sealed interface CardDetailPagerUiEvent : CircuitUiEvent {
   data object NavigateBack : CardDetailPagerUiEvent
+
+  /** More cards are fetched when the user gets near the end of them. */
+  data class PageShown(val page: Int) : CardDetailPagerUiEvent
 }

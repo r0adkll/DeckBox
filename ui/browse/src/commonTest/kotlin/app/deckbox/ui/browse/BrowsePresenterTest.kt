@@ -22,6 +22,8 @@ import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.catalog.CardListing
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
+import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
@@ -337,7 +339,7 @@ class BrowsePresenterTest {
 
   @Test
   fun clickingACardOpensIt() = testEvent(BrowseScreen(Game.Pokemon), BrowseUiEvent.CardClicked(card)) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(CardDetailScreen(card))
+    assertThat(navigator.awaitNextScreen()).isEqualTo(pager(CardDetailScreen(card)))
   }
 
   @Test
@@ -374,7 +376,7 @@ class BrowsePresenterTest {
     BrowseScreen(Game.Pokemon, deckId = "deck"),
     BrowseUiEvent.CardLongClicked(card),
   ) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(CardDetailScreen(card, deckId = "deck"))
+    assertThat(navigator.awaitNextScreen()).isEqualTo(pager(CardDetailScreen(card, deckId = "deck")))
     assertThat(deckRepository.invocations).isEmpty()
   }
 
@@ -383,7 +385,7 @@ class BrowsePresenterTest {
     BrowseScreen(Game.Pokemon, packId = "pack"),
     BrowseUiEvent.CardLongClicked(card),
   ) {
-    assertThat(navigator.awaitNextScreen()).isEqualTo(CardDetailScreen(card, packId = "pack"))
+    assertThat(navigator.awaitNextScreen()).isEqualTo(pager(CardDetailScreen(card, packId = "pack")))
     assertThat(boosterPackRepository.invocations).isEmpty()
   }
 
@@ -469,4 +471,8 @@ class BrowsePresenterTest {
       cancelAndIgnoreRemainingEvents()
     }
   }
+
+  /** The pager over the search that lists every card. */
+  private fun pager(initialCard: CardDetailScreen) =
+    CardDetailPagerScreen(PagedCards.AsSearch(initialCard, Game.Pokemon, "en", CardQuery()))
 }
