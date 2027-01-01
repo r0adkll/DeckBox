@@ -2,6 +2,7 @@ package app.deckbox.ui.expansions.list.composables
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,12 +45,17 @@ internal fun ExpansionsContent(
   contentPadding: PaddingValues = PaddingValues(),
 ) {
   when (groups) {
-    LoadState.Loading -> LoadingContent(modifier)
-    LoadState.Error -> ErrorView(
-      message = stringResource(Res.string.expansions_error_message),
-      onRetry = onRetry,
-      modifier = modifier,
-    )
+    LoadState.Loading, LoadState.Error -> Column(modifier.padding(contentPadding)) {
+      // They are stored apart from the catalog, so they open without it
+      if (hasFavorites) {
+        FavoritesCard(onClick = onFavoritesClick)
+      }
+      if (groups == LoadState.Loading) {
+        LoadingContent()
+      } else {
+        ErrorView(stringResource(Res.string.expansions_error_message), onRetry)
+      }
+    }
     is LoadState.Loaded -> if (groups.data.isEmpty()) {
       SearchEmptyView(
         query = query,

@@ -14,6 +14,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.backend.contract.search.searchSchemaOf
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
@@ -87,7 +88,15 @@ class BrowsePresenter(
         .collect { query = it }
     }
 
-    val language by remember { gameSettings.observeSearchLanguage(screen.game) }.collectAsState()
+    var language by remember { mutableStateOf(gameSettings.searchLanguage(screen.game)) }
+    LaunchedEffect(Unit) {
+      gameSettings.observeSearchLanguage(screen.game).collect {
+        // Together with the text typed so far, which would otherwise be a second search once typing pauses
+        query = typedQuery.value
+        language = it
+      }
+    }
+    val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
 
     var expansions by rememberRetained(language) { mutableStateOf(emptyList<Expansion>()) }
     val filterUiState = filterPresenter.present(
@@ -125,6 +134,7 @@ class BrowsePresenter(
       game = screen.game,
       isEditing = screen.deckId != null || screen.packId != null,
       query = query,
+      languageScope = LanguageScope.of(languages, selected = language),
       picker = picker?.label,
       filterUiState = filterUiState,
       cards = cards,
@@ -140,6 +150,8 @@ class BrowsePresenter(
           typedQuery.value = null
           query = null
         }
+
+        is BrowseUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)
 
         is BrowseUiEvent.CardClicked -> if (screen.deckId != null || screen.packId != null) {
           coroutineScope.launch { add(event.card) }

@@ -12,7 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - Sharing a deck on desktop copies its text or image to the clipboard
-- A Games and languages pane in Settings, to switch on Japanese cards and choose the text shown on them. Browse and Expansions do not use it yet.
+- A Games and languages pane in Settings, to switch on Japanese cards and choose the text shown on them
 - The server's first routes, `/healthz` and `/v1/config`, with its configuration and error format. The app does not call it yet.
 - The server's database schema, and a `migrate` command that updates it before a new version starts. No route uses it yet.
 - An empty `:backend:server` module, and `-Pdeckbox.serverOnly=true` to build it without the app or an Android SDK
@@ -37,6 +37,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
 - A deck check above the cards in the deck builder, with its details in a sheet. It counts English and Japanese prints of a card together. Cards that cannot be checked are marked and listed with what to check by hand, and a deck with such a card never reads as free of problems.
 - When Browse is opened from a deck or booster pack for one kind of card, a locked chip under the search bar and in the filter sheet says which.
+- With Japanese cards switched on, a switch between English and 日本語 on Browse, Expansions and the card picker. The choice is shared by the three. Changing it keeps the search and the filters, except the expansion filter, and says so.
 - Japanese cards can be read without knowing Japanese. Card detail shows the English name under the printed one, and a switch between the printed and the English text wherever a card has a translation. It keeps the choice for every card, and says so when a card has no translation. Japanese cards have a "JA" badge in decks, booster packs and favorites, and screen readers read printed names in Japanese.
 - A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. The deck builder uses it.
 
@@ -74,9 +75,11 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The unmaintained `insetsx`, `com.benasher44:uuid` and `dev.chrisbanes` window size class libraries, replaced by the Compose Multiplatform and Kotlin standard library equivalents.
 
 - The iOS simulator build for Intel Macs (`iosX64`)
+- The download button on expansions, which did nothing
 
 ### Fixed
 
+- Favorites can be opened from Expansions while the expansions load or after they failed to
 - An expansion, its cards or the list of expansions that fail to load can be loaded again with a Retry button. Before, an expansion kept loading forever.
 - On Android, going back while editing the collection of an expansion leaves the editing mode first
 - The booster pack list no longer calls a pack without a name, or its buttons, a deck. The buttons for a new deck or pack and for adding cards to a pack, and the way back from picking cards have names for screen readers, and the deck builder's warning icon no longer says that a deck has problems when its cards are only unchecked.

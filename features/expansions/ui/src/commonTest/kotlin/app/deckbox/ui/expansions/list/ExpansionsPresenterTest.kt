@@ -1,5 +1,6 @@
 package app.deckbox.ui.expansions.list
 
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.CardKey
@@ -32,6 +33,7 @@ import assertk.assertions.isTrue
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 
@@ -92,6 +94,42 @@ class ExpansionsPresenterTest {
 
     testLoaded(base) {
       assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "ja")
+    }
+  }
+
+  @Test
+  fun oneLanguageIsNoScope() = testLoaded(base) { assertThat(it.languageScope).isNull() }
+
+  @Test
+  fun changingTheLanguageListsItAndIsRemembered() = runTest {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+
+    presenter.test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.languageScope).isEqualTo(scope("en"))
+
+      state.eventSink(ExpansionsUiEvent.LanguageChanged("ja"))
+
+      assertThat(awaitSettledItem(this@runTest).languageScope).isEqualTo(scope("ja"))
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "ja")
+      assertThat(gameSettings.searchLanguage(Game.Pokemon)).isEqualTo("ja")
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun switchingJapaneseOffReturnsToEnglishWithoutAScope() = runTest {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+    gameSettings.setSearchLanguage(Game.Pokemon, "ja")
+
+    presenter.test {
+      assertThat(awaitSettledItem(this@runTest).languageScope).isEqualTo(scope("ja"))
+
+      gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = false)
+
+      assertThat(awaitSettledItem(this@runTest).languageScope).isNull()
+      assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "ja", Game.Pokemon to "en")
+      cancelAndIgnoreRemainingEvents()
     }
   }
 
@@ -234,6 +272,8 @@ class ExpansionsPresenterTest {
       cancelAndIgnoreRemainingEvents()
     }
   }
+
+  private fun scope(selected: String) = LanguageScope(persistentListOf("en", "ja"), selected)
 
   private fun testLoaded(vararg expansions: Expansion, assertions: (ExpansionsUiState) -> Unit) = runTest {
     expansionRepository.expansions.value = stored(expansions.toList())

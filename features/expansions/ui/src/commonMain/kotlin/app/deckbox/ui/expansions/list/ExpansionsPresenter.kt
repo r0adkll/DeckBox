@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
@@ -47,6 +48,7 @@ class ExpansionsPresenter(
   @Composable
   override fun present(): ExpansionsUiState {
     val language by remember { gameSettings.observeSearchLanguage(screen.game) }.collectAsState()
+    val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
     val expansions = rememberRetriedLoad(language) {
       expansionRepository.observeExpansions(screen.game, language).map { it.value }
     }
@@ -66,6 +68,7 @@ class ExpansionsPresenter(
 
     return ExpansionsUiState(
       game = screen.game,
+      languageScope = LanguageScope.of(languages, selected = language),
       groups = groups,
       collectedCards = collectedCards,
       expansionCardStyle = expansionCardStyle,
@@ -78,6 +81,7 @@ class ExpansionsPresenter(
         is ExpansionsUiEvent.ExpansionClicked -> navigator.goTo(ExpansionDetailScreen(event.expansion.key))
         is ExpansionsUiEvent.SearchUpdated -> searchQuery = event.query
         ExpansionsUiEvent.SearchCleared -> searchQuery = null
+        is ExpansionsUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)
         ExpansionsUiEvent.FavoritesClick -> navigator.goTo(FavoritesScreen(screen.game))
       }
     }

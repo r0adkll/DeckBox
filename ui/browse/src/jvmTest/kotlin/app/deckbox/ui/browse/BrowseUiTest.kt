@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
@@ -14,9 +17,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -24,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -32,6 +39,7 @@ import androidx.paging.PagingData
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.games.Game
@@ -53,6 +61,7 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -68,6 +77,7 @@ class BrowseUiTest {
   private val cards = listOf("base1-4" to "Charizard", "base1-94" to "Potion")
     .map { (id, name) -> testPokemonCard(id, name = name).copy(images = emptyList()) }
   private val pages = flowOf(PagingData.from(cards))
+  private var language by mutableStateOf("en")
   private val events = mutableListOf<BrowseUiEvent>()
   private lateinit var filter: FilterUiState
 
@@ -106,6 +116,48 @@ class BrowseUiTest {
     onNodeWithContentDescription("Back").performClick()
 
     assertThat(events).containsExactly(BrowseUiEvent.NavigateBack)
+  }
+
+  @Test
+  fun `the language switch is shown in Browse and in the card picker when there is a choice`() {
+    runComposeUiTest {
+      setBrowse()
+      onNodeWithText("English").assertDoesNotExist()
+    }
+    for (picker in listOf(null, Label("picker_trainer"))) {
+      events.clear()
+      language = "ja"
+      runComposeUiTest {
+        setBrowse(picker, hasLanguages = true)
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+        onNodeWithText("日本語").assertIsSelected()
+        render("browse-scope-${picker?.key ?: "root"}")
+        onNodeWithText("English").performClick()
+      }
+      assertThat(events).containsExactly(BrowseUiEvent.LanguageChanged("en"))
+    }
+  }
+
+  @Test
+  fun `another language starts at the top and says that it cleared the expansion`() = runComposeUiTest {
+    fun cards(language: String) = flowOf(
+      PagingData.from(List(80) { testPokemonCard("$language-$it", "$language $it") }),
+    )
+    val english = cards("en")
+    val other = cards("fr")
+    setContent {
+      App { Browse(state(null, isEditing = false, if (language == "en") english else other, hasLanguages = true)) }
+    }
+    waitUntilExactlyOneExists(hasContentDescription("en 0"))
+    filter.eventSink(FilterUiEvent.Select(PokemonFieldIds.EXPANSION, FieldSelection.Values(setOf("base1"))))
+    onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("en 79"))
+    onNodeWithContentDescription("en 0").assertDoesNotExist()
+
+    language = "ja"
+
+    waitUntilExactlyOneExists(hasContentDescription("fr 0"))
+    onNodeWithContentDescription("fr 0").assertIsDisplayed()
+    waitUntilExactlyOneExists(hasText("Expansion filter cleared: expansions differ by language"))
   }
 
   @Test
@@ -151,9 +203,7 @@ class BrowseUiTest {
         runComposeUiTest {
           setBrowse(picker, isDark)
           waitUntilExactlyOneExists(hasContentDescription("Charizard"))
-          val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
-          val name = "browse-${picker?.key ?: "root"}-${if (isDark) "dark" else "light"}"
-          ImageIO.write(image, "png", File("build/renders/$name.png").apply { parentFile.mkdirs() })
+          render("browse-${picker?.key ?: "root"}-${if (isDark) "dark" else "light"}")
         }
       }
     }
@@ -164,23 +214,39 @@ class BrowseUiTest {
     isDark: Boolean = false,
     isEditing: Boolean = picker != null,
     pages: Flow<PagingData<Card>> = this@BrowseUiTest.pages,
+    hasLanguages: Boolean = false,
   ) = setContent {
-    CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
-      DeckBoxTheme(useDarkColors = isDark) {
-        Browse(state(picker, isEditing, pages), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
-      }
+    App(isDark) {
+      Browse(state(picker, isEditing, pages, hasLanguages), Modifier.requiredSize(400.dp, 700.dp).testTag(SCREEN))
     }
   }
 
   @Composable
-  private fun state(picker: Label?, isEditing: Boolean, pages: Flow<PagingData<Card>>): BrowseUiState {
+  private fun App(isDark: Boolean = false, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
+      DeckBoxTheme(useDarkColors = isDark, content = content)
+    }
+
+  private fun ComposeUiTest.render(name: String) {
+    val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+    ImageIO.write(image, "png", File("build/renders/$name.png").apply { parentFile.mkdirs() })
+  }
+
+  @Composable
+  private fun state(
+    picker: Label?,
+    isEditing: Boolean,
+    pages: Flow<PagingData<Card>>,
+    hasLanguages: Boolean,
+  ): BrowseUiState {
     val current = FilterPresenter()
-      .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, "en", expansions = emptyList())
+      .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, language, expansions = emptyList())
     SideEffect { filter = current }
     return BrowseUiState(
       game = Game.Pokemon,
       isEditing = isEditing,
       query = null,
+      languageScope = if (hasLanguages) LanguageScope(persistentListOf("en", "ja"), language) else null,
       picker = picker,
       filterUiState = current,
       cards = pages,
