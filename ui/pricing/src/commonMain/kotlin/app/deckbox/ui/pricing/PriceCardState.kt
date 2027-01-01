@@ -31,6 +31,9 @@ data class PriceCardState(
   val isNotAskedFor: Boolean = false,
 ) {
   internal val hasStoredPrices: Boolean get() = prices is LoadState.Loaded || variants.any { it.hasPrices }
+
+  /** Whether the card's notice of why nothing can be fetched takes its place. */
+  val saysWhyBlocked: Boolean get() = refresh == RefreshOffer.NoKey && !hasStoredPrices
 }
 
 /**

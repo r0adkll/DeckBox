@@ -354,6 +354,11 @@ private fun CardDetailContent(
         }
       }
 
+      state.relatedBlocked?.let {
+        Spacer(Modifier.height(16.dp))
+        CatalogNotice(it, onOpenSettings, onRefresh = {})
+      }
+
       Spacer(Modifier.height(88.dp))
       Spacer(
         Modifier

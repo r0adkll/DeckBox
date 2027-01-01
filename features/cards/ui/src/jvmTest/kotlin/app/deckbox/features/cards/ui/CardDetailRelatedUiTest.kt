@@ -17,9 +17,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,10 +31,14 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
+import app.deckbox.core.time.nowInstant
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.StoredCard
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.catalog.FakeCatalogCardRepository
 import app.deckbox.features.cards.test.user.FakeFavoriteRepository
@@ -50,6 +55,8 @@ import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
 import app.deckbox.network.test.FakeDirectModeUsage
 import app.deckbox.network.test.FakeScrydexCredentialStore
+import assertk.assertThat
+import assertk.assertions.containsExactly
 import com.slack.circuit.overlay.ContentWithOverlays
 import com.slack.circuit.test.FakeNavigator
 import java.io.File
@@ -57,6 +64,7 @@ import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -100,8 +108,11 @@ class CardDetailRelatedUiTest {
     }
     setScreen()
 
-    waitUntil { onAllNodesWithText(OFFER).fetchSemanticsNodes().size == 2 }
-    val first = { onAllNodesWithText(OFFER).onFirst() }
+    waitUntil { onAllNodes(offers).fetchSemanticsNodes().size == 2 }
+    // Each says which row it loads, so that they can be told apart
+    onNodeWithContentDescription("Load Similar cards: Demo card · 1 credit").assertExists()
+    onNodeWithContentDescription("Load Evolves from: Demo basic · 1 credit").assertExists()
+    val first = { onAllNodes(offers).onFirst() }
     first().performScrollTo()
       .assertIsEnabled()
       .assertHasClickAction()
@@ -111,14 +122,44 @@ class CardDetailRelatedUiTest {
     first().performClick()
     waitUntilExactlyOneExists(hasText("Loading…"))
     onNodeWithText("Loading…").assert(isAnnounced).performScrollTo()
-    onAllNodesWithText(OFFER).assertCountEquals(1)
+    onAllNodes(offers).assertCountEquals(1)
     capture("loading")
 
     gate.complete(Unit)
     waitUntilExactlyOneExists(hasText(FAILED))
     onNodeWithText(FAILED).assert(isAnnounced).performScrollTo()
-    onAllNodesWithText(OFFER).assertCountEquals(2)
+    onAllNodes(offers).assertCountEquals(2)
     capture("failed")
+  }
+
+  @Test
+  fun theNameOfAJapaneseRowIsTaggedWithItsLanguage() = runComposeUiTest {
+    val japanese = testPokemonCard("sv3_ja-66", "リザードンex", language = "ja")
+    userCards.cards.value = listOf(japanese)
+    setScreen(japanese)
+
+    val name = "Load Similar cards: リザードンex · 1 credit"
+    waitUntilExactlyOneExists(hasText(name))
+    val text = onNodeWithText(name).fetchSemanticsNode().config[SemanticsProperties.Text].single()
+    assertThat(text.spanStyles.map { text.substring(it.start, it.end) }).containsExactly("リザードンex")
+  }
+
+  @Test
+  fun atTheDailyLimitTheNoticeTakesThePlaceOfTheOffers() = runComposeUiTest {
+    val priced = card.copy(
+      variants = card.variants.map {
+        it.copy(rawPrices = emptyList(), pricesFetchedAt = time.nowInstant())
+      },
+    )
+    catalog.storedCards.value = listOf(StoredCard(priced, Freshness(time.nowInstant(), 7.days), prices = null))
+    usage.dailyCreditLimit = 10
+    usage.spentToday = 10
+    setScreen()
+
+    waitUntilExactlyOneExists(hasText("Today's credit limit is reached."))
+    onNodeWithText("Today's credit limit is reached.").assert(isAnnounced).performScrollTo()
+    onAllNodes(offers).assertCountEquals(0)
+    capture("limit")
   }
 
   private fun ComposeUiTest.capture(name: String) {
@@ -127,12 +168,12 @@ class CardDetailRelatedUiTest {
     ImageIO.write(image, "png", File("build/renders/card-detail-related-$name.png").apply { parentFile.mkdirs() })
   }
 
-  private fun ComposeUiTest.setScreen() {
+  private fun ComposeUiTest.setScreen(shown: Card = card) {
     val mode = CatalogMode.Direct
     val status = catalogStatusPresenter(mode, credentials, usage, time)
     val presenter = CardDetailPresenter(
-      navigator = FakeNavigator(CardDetailScreen(card)),
-      screen = CardDetailScreen(card),
+      navigator = FakeNavigator(CardDetailScreen(shown)),
+      screen = CardDetailScreen(shown),
       catalogCardRepository = catalog,
       userCardRepository = userCards,
       favoriteRepository = FakeFavoriteRepository(),
@@ -157,7 +198,7 @@ class CardDetailRelatedUiTest {
 
   private companion object {
     const val SCREEN = "screen"
-    const val OFFER = "Load · 1 credit"
+    val offers = hasContentDescription("Load ", substring = true)
     const val FAILED = "Could not load. Try again later."
 
     val isAnnounced = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)

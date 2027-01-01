@@ -17,6 +17,7 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
 import app.deckbox.common.compose.rememberRetainedCoroutineScope
+import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
@@ -117,7 +118,7 @@ class CardDetailPresenter(
     val related = relatedRows(
       card = card,
       isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null,
-      isBlocked = prices.catalog.blocked != null,
+      blocked = prices.catalog.blocked,
     )
 
     return CardDetailUiState(
@@ -135,6 +136,7 @@ class CardDetailPresenter(
       collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
       related = related.rows,
+      relatedBlocked = related.blocked.takeUnless { prices.state.saysWhyBlocked },
       uiMessage = message,
     ) { event ->
       when (event) {
@@ -267,10 +269,11 @@ class CardDetailPresenter(
    *
    * @param isStoredOnly whether the rows show only what is stored, because fetching them would spend credits that the
    * user did not ask for, or nothing can be fetched
-   * @param isBlocked whether nothing can be fetched
+   * @param blocked why nothing can be fetched
    */
   @Composable
-  private fun relatedRows(card: Card?, isStoredOnly: Boolean, isBlocked: Boolean): RelatedRows {
+  private fun relatedRows(card: Card?, isStoredOnly: Boolean, blocked: CatalogNotice.Blocked?): RelatedRows {
+    val isBlocked = blocked != null
     val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
 
     // Retained with its scope, so that a search goes on while another screen is shown and is never sent twice
@@ -281,6 +284,7 @@ class CardDetailPresenter(
       if (isBlocked) searches = searches.filterValues { it == Search.Running }
     }
 
+    var isLeftOut = false
     val rows = related.mapNotNull { row ->
       key(row) {
         val listing = CardListing.Search(cardKey.game, cardKey.language, row.query)
@@ -293,10 +297,15 @@ class CardDetailPresenter(
             stored.cards != null -> stored.cards
             catalogMode == CatalogMode.Backend -> null
             // A running search can itself reach the limit, and still shows its progress
-            isBlocked && search != Search.Running -> null
+            isBlocked && search != Search.Running -> {
+              isLeftOut = true
+              null
+            }
             else -> RelatedRow.NotLoaded(
               label = row.label,
               query = row.query,
+              subject = row.query.text?.text,
+              language = cardKey.language,
               credits = CreditCosts.SEARCH_PAGE,
               isLoading = search == Search.Running,
               hasFailed = search == Search.Failed,
@@ -312,7 +321,7 @@ class CardDetailPresenter(
       }
     }
 
-    return RelatedRows(rows) { query ->
+    return RelatedRows(rows, blocked.takeIf { isLeftOut }) { query ->
       if (searches[query] == Search.Running) return@RelatedRows
       searches = searches + (query to Search.Running)
       scope.launch {
@@ -386,7 +395,11 @@ private fun variantCounts(card: Card?, collected: List<CollectedVariant>): List<
   }
 }
 
-private class RelatedRows(val rows: List<RelatedRow>, val onLoad: (CardQuery) -> Unit)
+private class RelatedRows(
+  val rows: List<RelatedRow>,
+  val blocked: CatalogNotice.Blocked?,
+  val onLoad: (CardQuery) -> Unit,
+)
 
 /** @property cards null while the row is not stored */
 private class StoredRow(val cards: RelatedRow.Cards?)

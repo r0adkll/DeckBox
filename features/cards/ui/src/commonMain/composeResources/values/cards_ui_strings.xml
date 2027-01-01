@@ -20,6 +20,11 @@
     <item quantity="one">Load · %1$d credit</item>
     <item quantity="other">Load · %1$d credits</item>
   </plurals>
+  <!-- What a screen reader calls that button. The second argument is the row, such as "Evolves from: Charmeleon" -->
+  <plurals name="related_cards_load_named">
+    <item quantity="one">Load %2$s · %1$d credit</item>
+    <item quantity="other">Load %2$s · %1$d credits</item>
+  </plurals>
   <string name="related_cards_loading">Loading…</string>
   <string name="related_cards_load_failed">Could not load. Try again later.</string>
   <string name="card_detail_added_to_deck">Added to "%1$s"</string>

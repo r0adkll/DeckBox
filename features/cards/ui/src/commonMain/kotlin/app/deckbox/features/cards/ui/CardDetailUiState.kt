@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.common.compose.message.UiMessage
+import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.core.cards.Card
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.Flow
  * @property collection the variants of the card, and those the user owns that it no longer has
  * @property related empty until the card has loaded. In direct mode a row that is not stored offers to load it. While
  * nothing can be fetched it is left out
+ * @property relatedBlocked why the rows that are left out cannot be loaded, in direct mode. Null if the price card
+ * says it already
  */
 @Stable
 data class CardDetailUiState(
@@ -47,6 +50,7 @@ data class CardDetailUiState(
   val collection: List<VariantCount>,
   val isFavorite: Boolean,
   val related: List<RelatedRow>,
+  val relatedBlocked: CatalogNotice.Blocked? = null,
   val uiMessage: UiMessage? = null,
   val eventSink: (CardDetailUiEvent) -> Unit,
 ) : CircuitUiState
@@ -96,6 +100,8 @@ sealed interface RelatedRow {
   /**
    * A row that is not stored, in direct mode, where loading it costs credits and so waits for a tap.
    *
+   * @property subject the name that the row searches for, to tell the buttons of two rows apart
+   * @property language of [subject]
    * @property credits what loading it costs
    * @property isLoading whether the search is running, which is shown in place of the button
    * @property hasFailed whether the last search that the user asked for failed
@@ -103,6 +109,8 @@ sealed interface RelatedRow {
   data class NotLoaded(
     override val label: Label,
     override val query: CardQuery,
+    val subject: String?,
+    val language: String,
     val credits: Int,
     val isLoading: Boolean = false,
     val hasFailed: Boolean = false,

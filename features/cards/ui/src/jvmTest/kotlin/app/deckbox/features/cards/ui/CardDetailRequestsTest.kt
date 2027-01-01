@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -352,6 +353,8 @@ class CardDetailRequestsTest {
     waitForIdle()
     onNodeWithText("Loading…").assertExists()
     assertOffers(0)
+    // For the other row
+    onNodeWithText("Today's credit limit is reached.").assertExists()
     gate.complete(Unit)
     waitForIdle()
 
@@ -382,6 +385,42 @@ class CardDetailRequestsTest {
         assertThat(api.calls.size).isEqualTo(0)
       }
     }
+  }
+
+  @Test
+  fun onACardThatIsFullyStoredABlockIsSaidOnceInPlaceOfTheOffers() {
+    val blocks = listOf(
+      Triple(CatalogSource.Direct, "Connect Scrydex to browse cards.") {
+        credentials.setState(ScrydexKeyState.NoKey)
+      },
+      Triple(CatalogSource.Direct, "Today's credit limit is reached.") {
+        usage.dailyCreditLimit = 10
+        usage.spentToday = 10
+      },
+      Triple(CatalogSource.None, "The card catalog is not available in this build.") {},
+    )
+    for ((source, notice, block) in blocks) {
+      credentials.setState(ScrydexKeyState.Saved("0000", KeyCheck.NotChecked, SecretStorageKind.ThisRunOnly))
+      usage.spentToday = 0
+      api.calls.clear()
+      requestsTest(source = source, storesPrices = true) {
+        block()
+        open(tapped)
+
+        onAllNodesWithText(notice).assertCountEquals(1)
+        assertOffers(0)
+        assertThat(api.calls.size).isEqualTo(0)
+      }
+    }
+  }
+
+  @Test
+  fun aBlockThatThePriceCardExplainsIsNotExplainedTwice() = requestsTest {
+    credentials.setState(ScrydexKeyState.NoKey)
+    open(tapped)
+
+    onNodeWithText("Connect Scrydex to see prices.").assertExists()
+    onNodeWithText("Connect Scrydex to browse cards.").assertDoesNotExist()
   }
 
   @Test
@@ -472,11 +511,13 @@ class CardDetailRequestsTest {
     totalCount = ids.size,
   )
 
-  private fun ComposeUiTest.assertOffers(count: Int) = onAllNodesWithText("Load · 1 credit").assertCountEquals(count)
+  private fun offers() = hasContentDescription("Load ", substring = true)
+
+  private fun ComposeUiTest.assertOffers(count: Int) = onAllNodes(offers()).assertCountEquals(count)
 
   /** Taps the first offer. */
   private fun ComposeUiTest.load() {
-    onAllNodesWithText("Load · 1 credit").onFirst().performScrollTo().performClick()
+    onAllNodes(offers()).onFirst().performScrollTo().performClick()
     waitForIdle()
   }
 
@@ -505,6 +546,7 @@ class CardDetailRequestsTest {
   private fun requestsTest(
     mode: CatalogMode = CatalogMode.Direct,
     source: CatalogSource = if (mode == CatalogMode.Direct) CatalogSource.Direct else CatalogSource.Open,
+    storesPrices: Boolean = false,
     block: ComposeUiTest.() -> Unit,
   ) =
     withTestCatalog { dao ->
@@ -549,7 +591,7 @@ class CardDetailRequestsTest {
         }
         .build()
       runBlocking {
-        dao.saveCards(cards.map { dto(it.key.id, isPriced = false) }.toCatalogCards(time.nowInstant()))
+        dao.saveCards(cards.map { dto(it.key.id, isPriced = storesPrices) }.toCatalogCards(time.nowInstant()))
       }
       runComposeUiTest {
         setContent { App(circuit) }

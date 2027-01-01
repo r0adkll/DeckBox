@@ -28,8 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState as PagingLoadState
@@ -39,6 +42,8 @@ import app.deckbox.common.compose.icons.Charmander
 import app.deckbox.common.compose.icons.DeckBoxIcons
 import app.deckbox.common.compose.widgets.CardTile
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
+import app.deckbox.common.compose.widgets.appendPrinted
+import app.deckbox.common.compose.widgets.describe
 import app.deckbox.core.cards.Card
 import app.deckbox.features.cards.ui.RelatedRow
 import deckbox.features.cards.ui.generated.resources.Res
@@ -46,6 +51,7 @@ import deckbox.features.cards.ui.generated.resources.related_cards_empty_label
 import deckbox.features.cards.ui.generated.resources.related_cards_error_label
 import deckbox.features.cards.ui.generated.resources.related_cards_load
 import deckbox.features.cards.ui.generated.resources.related_cards_load_failed
+import deckbox.features.cards.ui.generated.resources.related_cards_load_named
 import deckbox.features.cards.ui.generated.resources.related_cards_loading
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -132,12 +138,18 @@ internal fun RelatedCardsOffer(
           )
         }
       } else {
+        val name = offerName(offer, title)
         OutlinedButton(
           onClick = onLoad,
+          // The visible text is the same for every row
+          modifier = Modifier.semantics { describe(name) },
           // The default is too faint to read
           colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         ) {
-          Text(pluralStringResource(Res.plurals.related_cards_load, offer.credits, offer.credits))
+          Text(
+            text = pluralStringResource(Res.plurals.related_cards_load, offer.credits, offer.credits),
+            modifier = Modifier.clearAndSetSemantics {},
+          )
         }
         if (offer.hasFailed) {
           Text(
@@ -148,6 +160,26 @@ internal fun RelatedCardsOffer(
         }
       }
     }
+  }
+}
+
+/** What a screen reader calls the button of [offer], such as "Load Evolves from: Charmeleon · 1 credit". */
+@Composable
+private fun offerName(offer: RelatedRow.NotLoaded, title: String): AnnotatedString {
+  val row = buildAnnotatedString {
+    append(title)
+    offer.subject?.let {
+      append(": ")
+      appendPrinted(it, offer.language)
+    }
+  }
+  val text = pluralStringResource(Res.plurals.related_cards_load_named, offer.credits, offer.credits, row.text)
+  val start = text.indexOf(row.text)
+  if (start < 0) return AnnotatedString(text)
+  return buildAnnotatedString {
+    append(text.substring(0, start))
+    append(row)
+    append(text.substring(start + row.length))
   }
 }
 
