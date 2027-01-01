@@ -44,5 +44,8 @@ object CreditCosts {
   /** The list of a game's expansions in one language, as a whole. Assumes pages of the same size as those of cards. */
   fun expansionList(expansionCount: Int): Int = pages(expansionCount).coerceAtLeast(1) * EXPANSION_LIST_PAGE
 
+  /** A search of which [pageCount] pages are stored, refreshed as a whole. */
+  fun searchPages(pageCount: Int): Int = pageCount * SEARCH_PAGE
+
   private fun pages(cardCount: Int): Int = (cardCount + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE
 }

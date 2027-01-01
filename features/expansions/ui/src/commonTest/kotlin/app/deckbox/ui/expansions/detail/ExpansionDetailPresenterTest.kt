@@ -153,7 +153,7 @@ class ExpansionDetailPresenterTest {
   fun inDirectModeOldCardsCanBeRefreshedForWhatTheirPagesCost() = runTest {
     expansionRepository.expansion.value = stored(expansion)
     cardRepository.listing.value =
-      StoredListing(totalCount = 230, Freshness(fetchedAt = Instant.DISTANT_PAST, staleAt = Instant.DISTANT_PAST))
+      StoredListing(totalCount = 230, Freshness(Instant.DISTANT_PAST, staleAt = Instant.DISTANT_PAST), storedPages = 2)
 
     presenter(mode = CatalogMode.Direct).test {
       val state = awaitSettledItem(this@runTest)
@@ -161,7 +161,7 @@ class ExpansionDetailPresenterTest {
         .isEqualTo(CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, CreditCosts.expansionCards(230)))
 
       checkNotNull(state.filterUiState).eventSink(selectCommon)
-      assertThat(awaitSettledItem(this@runTest).catalog.offer?.credits).isEqualTo(CreditCosts.SEARCH_PAGE)
+      assertThat(awaitSettledItem(this@runTest).catalog.offer?.credits).isEqualTo(2)
 
       state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings)
       assertThat(navigator.awaitNextScreen()).isEqualTo(SettingsScreen(SettingsScreen.Page.Scrydex))

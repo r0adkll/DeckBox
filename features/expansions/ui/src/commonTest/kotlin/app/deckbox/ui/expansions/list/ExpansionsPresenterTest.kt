@@ -261,11 +261,15 @@ class ExpansionsPresenterTest {
 
       answer.complete(Result.failure(IllegalStateException("offline")))
       val after = awaitSettledItem(this@runTest)
-      assertThat(after.catalog.offer).isEqualTo(offer)
+      assertThat(after.catalog.offer).isEqualTo(offer.copy(hasFailed = true))
       assertThat(after.expansions()).containsExactly(jungle, base)
+
+      expansionRepository.onRefresh = { _, _ -> Result.success(Unit) }
+      after.eventSink(ExpansionsUiEvent.Refresh)
+      assertThat(awaitSettledItem(this@runTest).catalog.offer).isEqualTo(offer)
       cancelAndIgnoreRemainingEvents()
     }
-    assertThat(expansionRepository.refreshes).containsExactly(Game.Pokemon to "en")
+    assertThat(expansionRepository.refreshes).containsExactly(Game.Pokemon to "en", Game.Pokemon to "en")
   }
 
   @Test

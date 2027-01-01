@@ -50,6 +50,7 @@
   <string name="catalog_limit_message_prices">Prices already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow.</string>
   <string name="catalog_not_in_build_title_prices">Prices are not available in this build.</string>
   <string name="catalog_refreshing">Refreshing…</string>
+  <string name="catalog_refresh_failed">Could not refresh. Try again later.</string>
 
   <string name="catalog_open_settings">Open settings</string>
   <string name="catalog_downloaded">Downloaded %1$s</string>

@@ -194,13 +194,18 @@ fun CardsErrorView(
 )
 
 /**
- * Goes after the cards when the next page of them failed. That a refresh of stored cards failed is not said, except
- * here, because Paging then does not ask for the next page.
+ * Goes after the cards when the next page of them failed, or when they end early because their refresh failed: Paging
+ * then does not ask for the next page. Trying again would repeat that refresh, so where it has a cost this says it.
  */
 fun LazyGridScope.laterPageError(cards: LazyPagingItems<*>, status: CatalogStatus, onOpenSettings: () -> Unit) {
   val isCutShort = cards.loadState.refresh is PagingLoadState.Error && (status.totalCount ?: 0) > cards.itemCount
   if (cards.itemCount == 0 || !isCutShort && cards.loadState.append !is PagingLoadState.Error) return
+  val offer = status.offer
   item(key = "LaterPageError", span = { GridItemSpan(maxLineSpan) }) {
+    if (isCutShort && offer != null) {
+      RefreshOffer(cards, offer, status, onOpenSettings, Modifier.padding(vertical = 16.dp))
+      return@item
+    }
     CatalogError(
       status = status,
       message = stringResource(Res.string.cards_later_page_error_message),
@@ -216,10 +221,23 @@ fun LazyGridScope.refreshOffer(cards: LazyPagingItems<*>, status: CatalogStatus,
   val offer = status.offer
   if (offer == null || cards.itemCount == 0) return
   item(key = "RefreshOffer", span = { GridItemSpan(maxLineSpan) }) {
-    CatalogNotice(
-      notice = offer.copy(isRefreshing = cards.loadState.refresh is PagingLoadState.Loading),
-      onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
-      onRefresh = cards::refresh,
-    )
+    RefreshOffer(cards, offer, status, onOpenSettings)
   }
 }
+
+@Composable
+private fun RefreshOffer(
+  cards: LazyPagingItems<*>,
+  offer: CatalogNotice.RefreshOffered,
+  status: CatalogStatus,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) = CatalogNotice(
+  notice = offer.copy(
+    isRefreshing = cards.loadState.refresh is PagingLoadState.Loading,
+    hasFailed = cards.loadState.refresh is PagingLoadState.Error,
+  ),
+  onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
+  onRefresh = cards::refresh,
+  modifier = modifier,
+)
