@@ -29,4 +29,11 @@
   <string name="grid_style_small">Small</string>
   <string name="grid_style_large">Large</string>
   <string name="builder_editing_title">Editing</string>
+  <string name="builder_back">Back</string>
+  <string name="builder_edit_cards">Edit cards</string>
+  <string name="builder_add_copy">Add a copy of %1$s</string>
+  <string name="builder_remove_copy">Remove a copy of %1$s</string>
+  <string name="builder_name">Name</string>
+  <string name="builder_counter_total">Cards</string>
+  <string name="builder_issues">Has problems</string>
 </resources>

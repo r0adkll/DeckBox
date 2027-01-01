@@ -35,6 +35,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The interfaces for the user's own Scrydex key and a daily credit limit on desktop, a store that keeps a key only until the app quits, and the estimated cost of each kind of request. Nothing can enter, check or use a key yet.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
+- A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. No screen uses it yet.
 
 ### Changed
 
@@ -52,6 +53,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 - Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
 - The deck list and the deck picker show the decks of the new user database, and only those of their game. A deck's format tag comes from checking its cards against the game's rules, so Pokémon decks show none until there is legality data. Until the deck builder moves too, it cannot open these decks, and they cannot be exported.
+- The collection editor offers every variant that a card has, by name, whether or not it has a price. It opens a card that is already stored without a request, and keeps copies of a variant that the card no longer has. Its copies are in the new user database, so until the expansion screens move too they do not show them.
 
 ### Deprecated
 
