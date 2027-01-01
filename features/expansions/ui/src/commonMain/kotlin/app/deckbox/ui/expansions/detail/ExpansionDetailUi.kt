@@ -154,7 +154,7 @@ private fun ExpansionDetailTopBar(
       if (isEditing) {
         Text(stringResource(Res.string.collection_editing_title))
       } else {
-        state.expansion.dataOrNull?.let { Column { ExpansionName(it) } }
+        state.expansion.dataOrNull?.let { Column { ExpansionName(it, englishMaxLines = 1) } }
       }
     },
     colors = if (isEditing) {
