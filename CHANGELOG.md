@@ -92,6 +92,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
+- A price request goes on when you leave the screen, so one tap never sends it twice
 - [Desktop] Importing a deck text says about how many credits it costs, on the Import button and on Retry, when cards or the list of expansions have to be fetched
 - Where a price or a value cannot be fetched, the message speaks of prices instead of browsing cards
 - Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default

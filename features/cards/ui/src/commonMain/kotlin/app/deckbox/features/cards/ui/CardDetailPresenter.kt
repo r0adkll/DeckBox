@@ -85,7 +85,7 @@ class CardDetailPresenter(
     val message by uiMessageManager.message.collectAsState(null)
 
     val knownCard by rememberRetained { observeKnownCard() }.collectAsRetainedState(null)
-    val prices = pricesPresenter.present(cardKey, knownCard)
+    val prices = pricesPresenter.present(cardKey, knownCard, isOpened = !screen.isSwipedTo)
     val card = knownCard?.card
     val cardLoadState = remember(card, prices.isFetching) {
       when {

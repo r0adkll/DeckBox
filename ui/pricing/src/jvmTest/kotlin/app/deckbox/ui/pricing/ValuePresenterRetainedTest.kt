@@ -15,6 +15,7 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.slack.circuit.retained.rememberRetainedStateHolder
 import kotlin.test.Test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -45,7 +46,36 @@ class ValuePresenterRetainedTest {
     assertThat(cards.refreshes).isEqualTo(1)
   }
 
-  private class OfflineCards : ValuedCards {
+  /** In direct mode one tap must not cost two requests. */
+  @Test
+  fun aRefreshThatFailedWhileAnotherScreenWasShownIsNotRepeated() = runComposeUiTest {
+    val cards = OfflineCards(PriceRefresh.OnRequest(credits = 1))
+    val presenter =
+      ValuePresenter(CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Direct, FakeFatherTime()))
+    var isOpen by mutableStateOf(true)
+    var value: PresentedValue? = null
+    setContent {
+      val holder = rememberRetainedStateHolder()
+      if (isOpen) holder.RetainedStateProvider("builder") { value = presenter.present(cards) }
+    }
+    waitForIdle()
+    val gate = CompletableDeferred<Unit>().also { cards.gate = it }
+    value?.onRefresh?.invoke()
+    waitForIdle()
+
+    isOpen = false
+    waitForIdle()
+    gate.complete(Unit)
+    waitForIdle()
+    isOpen = true
+    waitForIdle()
+
+    assertThat(value?.state?.refresh).isEqualTo(RefreshState.Failed)
+    assertThat(cards.refreshes).isEqualTo(1)
+  }
+
+  private class OfflineCards(private val priceRefresh: PriceRefresh = PriceRefresh.Automatic) : ValuedCards {
+    var gate: CompletableDeferred<Unit>? = null
     var refreshes = 0
       private set
 
@@ -61,10 +91,11 @@ class ValuePresenterRetainedTest {
       ),
     )
 
-    override fun observePriceRefresh(): Flow<PriceRefresh> = flowOf(PriceRefresh.Automatic)
+    override fun observePriceRefresh(): Flow<PriceRefresh> = flowOf(priceRefresh)
 
     override suspend fun refreshPrices(): Result<Unit> {
       refreshes++
+      gate?.await()
       return Result.failure(Exception("offline"))
     }
   }

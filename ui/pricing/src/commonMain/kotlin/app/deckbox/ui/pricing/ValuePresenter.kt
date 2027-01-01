@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.deckbox.common.compose.rememberRetainedCoroutineScope
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.core.coroutines.LoadState
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The deck or booster pack that a [ValuePresenter] values. */
@@ -70,14 +72,14 @@ class ValuePresenter(
     val priceRefresh by rememberRetained(readings) { cards.observeRefresh() }.collectAsRetainedState(null)
     val catalog = catalogStatusPresenter.present()
 
-    // Retained, so that coming back from another screen does not refresh again, and finishes a refresh that it left
+    // Retained with its scope, so that a refresh goes on while another screen is shown and is never sent twice
+    val scope = rememberRetainedCoroutineScope()
     var request by rememberRetained { mutableStateOf(Request.None) }
-    val isRunning = request == Request.Running ||
-      (request == Request.None && priceRefresh == PriceRefresh.Automatic && catalog.blocked == null)
-    if (isRunning) {
-      val currentPriceRefresh by rememberUpdatedState(priceRefresh)
-      LaunchedEffect(Unit) {
-        request = Request.Running
+    val currentPriceRefresh by rememberUpdatedState(priceRefresh)
+    fun refresh() {
+      if (request == Request.Running) return
+      request = Request.Running
+      scope.launch {
         val isSuccess = cards.refresh()
         if (isSuccess) {
           // The new prices reach the screen a moment after they are stored. Until then it would look like a failure
@@ -86,6 +88,10 @@ class ValuePresenter(
         request = if (isSuccess) Request.Succeeded else Request.Failed
       }
     }
+    val startsByItself =
+      request == Request.None && priceRefresh == PriceRefresh.Automatic && catalog.blocked == null
+    if (startsByItself) LaunchedEffect(Unit) { refresh() }
+    val isRunning = request == Request.Running || startsByItself
 
     val state = remember(value, priceRefresh, catalog, request, isRunning) {
       when (val value = value) {
@@ -106,7 +112,7 @@ class ValuePresenter(
       when {
         // What is stored could not be read, and a request would not help
         value == LoadState.Error -> readings++
-        catalog.blocked == null && priceRefresh != PriceRefresh.None -> request = Request.Running
+        catalog.blocked == null && priceRefresh != PriceRefresh.None -> refresh()
       }
     }
   }
