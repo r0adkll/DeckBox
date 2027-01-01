@@ -1,5 +1,3 @@
 <resources>
   <string name="browse_search_hint">Search for any card</string>
-  <!-- Read out for the chip of a card picker, such as "Trainer" or "evolves from Charmander" -->
-  <string name="browse_fixed_filter">Fixed filter: %1$s</string>
 </resources>

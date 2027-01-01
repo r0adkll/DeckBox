@@ -1,0 +1,59 @@
+package app.deckbox.ui.expansions.list.composables
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import app.deckbox.common.compose.widgets.Avatar
+import app.deckbox.common.compose.widgets.ImageAvatar
+import app.deckbox.core.cards.Expansion
+import coil3.compose.AsyncImage
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.expansion_logo
+import org.jetbrains.compose.resources.stringResource
+
+/** The logo, or the code of an expansion that has none. Design 0006, Appendix D. */
+@Composable
+internal fun ExpansionLogo(expansion: Expansion, modifier: Modifier = Modifier) {
+  val logo = expansion.logo
+  if (logo != null) {
+    AsyncImage(
+      model = logo,
+      contentDescription = stringResource(Res.string.expansion_logo, expansion.name),
+      contentScale = ContentScale.Fit,
+      modifier = modifier,
+    )
+  } else {
+    Box(modifier, contentAlignment = Alignment.Center) {
+      expansion.code?.let { Text(it, style = MaterialTheme.typography.titleLarge, maxLines = 1) }
+    }
+  }
+}
+
+/** The symbol on a disc, or the code of an expansion that has none. */
+@Composable
+internal fun ExpansionSymbol(expansion: Expansion, modifier: Modifier = Modifier) {
+  val disc = modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+  val symbol = expansion.symbol
+  if (symbol != null) {
+    key(symbol) { ImageAvatar(symbol, disc) }
+  } else {
+    Avatar(disc) {
+      expansion.code?.let { code ->
+        Text(
+          text = code,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onPrimaryContainer,
+          maxLines = 1,
+          modifier = Modifier.align(Alignment.Center),
+        )
+      }
+    }
+  }
+}

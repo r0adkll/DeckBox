@@ -61,8 +61,9 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - The deck list and the deck picker show the decks of the new user database, and only those of their game. A deck's format tag comes from checking its cards against the game's rules, so Pokémon decks show none until there is legality data. Until export moves too, these decks cannot be exported.
 - The deck builder opens decks from the new user database and works without a connection. It draws the sections, counters and tips of the deck's game, with an "Other" section for cards whose kind is not known, and suggests basic Energy even when that card is not stored. A tip opens Browse with only the cards it is about. The format in the header shows only for a game with legality data, and the deck's prices are gone until Scrydex prices arrive. Opening a new deck that was never changed closes the builder if the app was ended in between. Until the importer moves too, imported decks are not listed.
 - Booster packs are kept in the new user database: the list, the builder and the picker show the packs of their game, and cards added from Browse or card detail appear in them. The builder groups cards as the game does, with cards of no known kind under "Other", and opens without a connection. Its marketplace prices and the legality sort order are gone. Packs made in earlier development builds are not listed. Adding a pack to a new deck opens that deck with the cards of the pack.
+- Expansions and their cards come from the new catalog, with progress from the new collection. They are grouped as the game groups them, with expansions of no series under "Other". A filter of an expansion is a search within it, made when the filter sheet closes, and the grid size button moved from the filter to the top bar. The legality of an expansion is gone from its card. In development builds the list has the made-up expansions.
 - Browse searches the cards of the new catalog and has the new filter sheet, whose selections apply when it closes. A search finds the text anywhere in a card's name, not only at its start. The grid size button moved from the filter to the search bar. In development builds Browse lists the made-up cards.
-- The collection editor offers every variant that a card has, by name, whether or not it has a price. It opens a card that is already stored without a request, and keeps copies of a variant that the card no longer has, which can only be removed. Its copies are in the new user database, so until the expansion screens move too they do not show them.
+- The collection editor offers every variant that a card has, by name, whether or not it has a price. It opens a card that is already stored without a request, and keeps copies of a variant that the card no longer has, which can only be removed. Its copies are in the new user database.
 
 ### Deprecated
 
@@ -74,6 +75,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- An expansion, its cards or the list of expansions that fail to load can be loaded again with a Retry button. Before, an expansion kept loading forever.
+- On Android, going back while editing the collection of an expansion leaves the editing mode first
 - A new booster pack no longer stays on the loading screen, and shows changes to it at once. A list, picker or pack that cannot be loaded says so.
 - [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme

@@ -2,19 +2,13 @@ package app.deckbox.ui.expansions.list.composables
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,34 +18,47 @@ import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.SearchEmptyView
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
-import app.deckbox.core.model.Expansion
+import app.deckbox.core.cards.Expansion
+import app.deckbox.core.cards.ExpansionKey
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.settings.ExpansionCardStyle
-import app.deckbox.ui.expansions.list.ExpansionSeries
-import app.deckbox.ui.expansions.list.ExpansionState
+import app.deckbox.games.api.ExpansionGroup
+import app.deckbox.games.api.ui.LocalGameUi
+import app.deckbox.ui.expansions.ErrorView
+import deckbox.features.expansions.ui.generated.resources.Res
+import deckbox.features.expansions.ui.generated.resources.expansions_error_message
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ExpansionsContent(
   query: String?,
-  expansionState: ExpansionState,
+  groups: LoadState<out List<ExpansionGroup>>,
+  collectedCards: Map<ExpansionKey, Int>,
   hasFavorites: Boolean,
   style: ExpansionCardStyle,
   onClick: (Expansion) -> Unit,
   onFavoritesClick: () -> Unit,
+  onRetry: () -> Unit,
   modifier: Modifier = Modifier,
   state: LazyListState = rememberLazyListState(),
   contentPadding: PaddingValues = PaddingValues(),
 ) {
-  when (expansionState) {
-    ExpansionState.Loading -> LoadingContent(modifier)
-    is ExpansionState.Error -> ErrorContent(expansionState.message, modifier)
-    is ExpansionState.Loaded -> if (expansionState.groupedExpansions.isEmpty()) {
+  when (groups) {
+    LoadState.Loading -> LoadingContent(modifier)
+    LoadState.Error -> ErrorView(
+      message = stringResource(Res.string.expansions_error_message),
+      onRetry = onRetry,
+      modifier = modifier,
+    )
+    is LoadState.Loaded -> if (groups.data.isEmpty()) {
       SearchEmptyView(
         query = query,
       )
     } else {
       ExpansionsContent(
         state = state,
-        expansions = expansionState.groupedExpansions,
+        groups = groups.data,
+        collectedCards = collectedCards,
         hasFavorites = hasFavorites,
         style = style,
         onClick = onClick,
@@ -78,29 +85,9 @@ private fun LoadingContent(
 }
 
 @Composable
-private fun ErrorContent(
-  message: String,
-  modifier: Modifier = Modifier,
-) {
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .padding(64.dp),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Icon(
-      Icons.Outlined.Error,
-      contentDescription = null,
-    )
-    Spacer(Modifier.height(16.dp))
-    Text(message)
-  }
-}
-
-@Composable
 private fun ExpansionsContent(
-  expansions: List<ExpansionSeries>,
+  groups: List<ExpansionGroup>,
+  collectedCards: Map<ExpansionKey, Int>,
   hasFavorites: Boolean,
   style: ExpansionCardStyle,
   onClick: (Expansion) -> Unit,
@@ -123,36 +110,22 @@ private fun ExpansionsContent(
       }
     }
 
-    expansions.forEach { (series, collectedExpansions) ->
+    groups.forEach { group ->
       item {
         Text(
-          text = series,
+          text = LocalGameUi.current.label(group.label),
           style = MaterialTheme.typography.labelLarge,
           modifier = Modifier.padding(vertical = 8.dp),
         )
       }
 
-      items(collectedExpansions) { collectedExpansion ->
-        val clickListener = { onClick(collectedExpansion.item) }
+      // A string, because Android cannot save an `ExpansionKey` in a `Bundle`
+      items(group.expansions, key = { it.key.value }) { expansion ->
+        val collected = collectedCards[expansion.key] ?: 0
         when (style) {
-          ExpansionCardStyle.Large -> {
-            LargeExpansionCard(
-              collectedExpansion = collectedExpansion,
-              onClick = clickListener,
-            )
-          }
-          ExpansionCardStyle.Small -> {
-            SmallExpansionCard(
-              collectedExpansion = collectedExpansion,
-              onClick = clickListener,
-            )
-          }
-          ExpansionCardStyle.Compact -> {
-            CompactExpansionCard(
-              collectedExpansion = collectedExpansion,
-              onClick = clickListener,
-            )
-          }
+          ExpansionCardStyle.Large -> LargeExpansionCard(expansion, collected, onClick = { onClick(expansion) })
+          ExpansionCardStyle.Small -> SmallExpansionCard(expansion, collected, onClick = { onClick(expansion) })
+          ExpansionCardStyle.Compact -> CompactExpansionCard(expansion, collected, onClick = { onClick(expansion) })
         }
       }
     }
