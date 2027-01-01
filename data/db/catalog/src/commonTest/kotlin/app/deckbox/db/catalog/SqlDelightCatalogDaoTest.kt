@@ -12,7 +12,9 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -74,7 +76,9 @@ class SqlDelightCatalogDaoTest {
 
     dao.saveCards(listOf(catalogCard.copy(card = changedCardRow, variants = listOf(changedVariantRow))))
 
-    assertThat(db.cardsQueries.selectByKeys(listOf(cardRow.key)).executeAsOne()).isEqualTo(changedCardRow)
+    // The new prices hold no near-mint price
+    assertThat(db.cardsQueries.selectByKeys(listOf(cardRow.key)).executeAsOne())
+      .isEqualTo(changedCardRow.copy(headline_price = null, headline_currency = null))
     assertThat(db.variants()).containsExactly(changedVariantRow)
   }
 
@@ -184,6 +188,135 @@ class SqlDelightCatalogDaoTest {
     }.isInstanceOf<IllegalArgumentException>()
 
     assertThat(dao.observeCards(listOf(cardRow.key)).first()).isEmpty()
+  }
+
+  // The age of prices
+
+  /** [changedCardRow] and [changedVariantRow], whose prices are of [pricedAt] and whose first one is [market]. */
+  private fun changedCard(pricedAt: Instant, market: Double) = CatalogCard(
+    card = changedCardRow,
+    expansion = expansionRow.copy(key = changedCardRow.expansion_key),
+    variants = listOf(changedVariantRow.withRaw(market).copy(prices_fetched_at = pricedAt)),
+  )
+
+  private fun changedVariantWithPricesOf(variant: Card_variants) = changedVariantRow.copy(
+    raw_prices = variant.raw_prices,
+    graded_prices = variant.graded_prices,
+    prices_fetched_at = variant.prices_fetched_at,
+    prices_refresh_not_before = variant.prices_refresh_not_before,
+  )
+
+  @Test
+  fun newerPricesReplaceStoredOnes() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+    val newer = changedCard(pricedAt = time1 + 1.milliseconds, market = 7.0)
+
+    dao.saveCards(listOf(newer))
+
+    assertThat(db.variants()).containsExactly(newer.variants.single())
+    assertThat(db.card()).isEqualTo(changedCardRow.copy(headline_price = 7.0, headline_currency = "USD"))
+  }
+
+  @Test
+  fun pricesOfTheSameAgeReplaceStoredOnes() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+    val sameAge = changedCard(pricedAt = time1, market = 7.0)
+
+    dao.saveCards(listOf(sameAge))
+
+    assertThat(db.variants()).containsExactly(sameAge.variants.single())
+    assertThat(db.card()).isEqualTo(changedCardRow.copy(headline_price = 7.0, headline_currency = "USD"))
+  }
+
+  @Test
+  fun olderPricesAreDroppedAndTheRestOfTheCardIsStored() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+
+    dao.saveCards(listOf(changedCard(pricedAt = time1 - 1.milliseconds, market = 7.0)))
+
+    assertThat(db.variants()).containsExactly(changedVariantWithPricesOf(variantRow))
+    assertThat(db.card()).isEqualTo(changedCardRow.copy(headline_price = 100.5, headline_currency = "USD"))
+  }
+
+  @Test
+  fun absentPricesAreKeptAndTheRestOfTheCardIsStored() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+
+    dao.saveCards(listOf(changedCard(pricedAt = time2, market = 7.0).withoutPrices()))
+
+    assertThat(db.variants()).containsExactly(changedVariantWithPricesOf(variantRow))
+    assertThat(db.card()).isEqualTo(changedCardRow.copy(headline_price = 100.5, headline_currency = "USD"))
+  }
+
+  @Test
+  fun anEmptyPriceListIsOfItsAgeLikeAnyOther() = testCatalog {
+    fun nobodySells(at: Instant) = catalogCard.copy(
+      variants = listOf(variantRow.copy(raw_prices = emptyList(), graded_prices = emptyList(), prices_fetched_at = at)),
+    )
+    dao.saveCards(listOf(catalogCard))
+
+    dao.saveCards(listOf(nobodySells(time1 - 1.milliseconds)))
+    assertThat(db.variants()).containsExactly(variantRow)
+
+    dao.saveCards(listOf(nobodySells(time2)))
+    assertThat(db.variants()).containsExactly(nobodySells(time2).variants.single())
+  }
+
+  @Test
+  fun eachCardOfABatchIsJudgedByItsOwnAge() = testCatalog {
+    val ids = listOf("newer", "older", "absent", "same", "unpriced", "new")
+    val stored = ids.dropLast(1).map(::catalogCard)
+    dao.saveCards(stored.map { if (it.card.id == "unpriced") it.withoutPrices() else it })
+
+    val incoming = ids.map(::catalogCard).map { card ->
+      val pricedAt = when (card.card.id) {
+        "newer" -> time2
+        "same" -> time1
+        else -> time1 - 1.milliseconds
+      }
+      val priced = card.copy(
+        card = card.card.copy(artist = "New"),
+        variants = card.variants.map { it.withRaw(7.0).copy(prices_fetched_at = pricedAt) },
+      )
+      if (card.card.id == "absent") priced.withoutPrices() else priced
+    }
+    dao.saveResultPage(request, 1, ids.size, ids.size, null, time2, incoming)
+
+    val cards = dao.observeResultCards(request).first()
+    assertThat(cards.map { Triple(it.card.id, it.card.headline_price, it.variants.single().prices_fetched_at) })
+      .containsExactly(
+        Triple("newer", 7.0, time2),
+        Triple("older", 100.5, time1),
+        Triple("absent", 100.5, time1),
+        Triple("same", 7.0, time1),
+        Triple("unpriced", 7.0, time1 - 1.milliseconds),
+        Triple("new", 7.0, time1 - 1.milliseconds),
+      )
+    assertThat(cards.map { it.card.artist }.distinct()).containsExactly("New")
+  }
+
+  @Test
+  fun eachVariantOfACardIsJudgedByItsOwnAge() = testCatalog {
+    val first = variantRow.withRaw(10.0).copy(prices_fetched_at = time2)
+    val second = variantRow(cardRow.key, "normal", 1).withRaw(20.0)
+    dao.saveCards(listOf(catalogCard.copy(variants = listOf(first, second))))
+
+    val older = first.withRaw(1.0).copy(prices_fetched_at = time1)
+    val newer = second.withRaw(2.0).copy(prices_fetched_at = time2)
+    dao.saveCards(listOf(catalogCard.copy(variants = listOf(older, newer))))
+
+    assertThat(db.variants()).containsExactly(first, newer)
+    assertThat(db.card().headline_price, "of the prices that were kept").isEqualTo(10.0)
+  }
+
+  @Test
+  fun olderPricesAloneAreDropped() = testCatalog {
+    dao.saveCards(listOf(catalogCard))
+
+    dao.savePrices(listOf(newPrices.copy(fetchedAt = time1 - 1.milliseconds)))
+
+    assertThat(db.variants()).containsExactly(variantRow)
+    assertThat(db.card()).isEqualTo(cardRow)
   }
 
   // Prices without cards
@@ -419,6 +552,8 @@ class SqlDelightCatalogDaoTest {
     assertThat(driver.long("PRAGMA foreign_keys")).isEqualTo(1L)
     db.transaction { assertThat(driver.long("PRAGMA foreign_keys")).isEqualTo(1L) }
   }
+
+  private fun CatalogDatabase.card(): Cards = cardsQueries.selectByKeys(listOf(cardRow.key)).executeAsOne()
 
   private fun CatalogDatabase.variants(card: CardKey = cardRow.key): List<Card_variants> =
     cardVariantsQueries.selectByCards(listOf(card)).executeAsList()

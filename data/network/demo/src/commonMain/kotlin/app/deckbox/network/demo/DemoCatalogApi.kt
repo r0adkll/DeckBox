@@ -12,9 +12,6 @@ import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
-import kotlin.time.Instant
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * Demo data: a small made-up catalog in memory, for development builds until there is a Scrydex key (#440). It answers
@@ -22,8 +19,8 @@ import kotlinx.coroutines.flow.update
  * names.
  *
  * Prices are dated from the time of the call. In a response with whole cards some are 3 days old, and in one with only
- * prices all are new, so refreshing the prices of a card has a visible effect. A card keeps its new prices until the app
- * restarts, so that a list fetched later does not bring the old ones back.
+ * prices all are new, so refreshing the prices of a card has a visible effect. The catalog database
+ * keeps the new ones when a list fetched later has the old ones again.
  */
 class DemoCatalogApi internal constructor(
   private val fatherTime: FatherTime,
@@ -31,9 +28,6 @@ class DemoCatalogApi internal constructor(
 ) : CatalogApi {
 
   constructor(fatherTime: FatherTime) : this(fatherTime, pageSize = MAX_BATCH)
-
-  /** When the prices of a card were last asked for on their own, by its id. */
-  private val refreshedAt = MutableStateFlow(emptyMap<String, Instant>())
 
   override suspend fun getConfig(): Result<ConfigDto> = Result.success(
     ConfigDto(
@@ -124,11 +118,10 @@ class DemoCatalogApi internal constructor(
   }
 
   private fun DemoCard.toDto(withGraded: Boolean = false): CardDto =
-    toDto(fatherTime.nowInstant(), refreshedAt.value[card.id], withGraded)
+    toDto(fatherTime.nowInstant(), withGraded)
 
   private fun List<DemoCard>.toPrices(): PricesDto {
     val now = fatherTime.nowInstant()
-    refreshedAt.update { it + associate { card -> card.card.id to now } }
     return PricesDto(cards = associate { it.card.id to it.newPrices(now) })
   }
 
