@@ -4,6 +4,7 @@ import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.di.UserScope
 import app.deckbox.core.session.UserSession
+import app.deckbox.features.cards.api.user.UserCardRepository
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.GraphExtension
@@ -21,6 +22,9 @@ interface UserComponent {
   /** Runs for as long as the session. [UserComponentManager] cancels it when another session replaces this one. */
   @ForScope(UserScope::class)
   val coroutineScope: CoroutineScope
+
+  /** Lazy, because creating it opens the user and catalog databases. */
+  val userCards: Lazy<UserCardRepository>
 
   @ForScope(UserScope::class)
   @SingleIn(UserScope::class)

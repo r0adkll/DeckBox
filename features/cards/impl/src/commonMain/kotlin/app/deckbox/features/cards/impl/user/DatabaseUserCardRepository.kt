@@ -65,6 +65,7 @@ class DatabaseUserCardRepository(
     scope.launch {
       logFailure("clean up") { maintenance.run() }
       logFailure("repair snapshots") { repair() }
+      bark("UserCards") { "The clean-up and repair of this start have ended" }
     }
   }
 

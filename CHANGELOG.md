@@ -30,6 +30,8 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Repositories for decks and booster packs of every game. A deck opens, is checked against its game's rules and can be filtered without a connection, and both have a value at the stored prices. The app does not use them yet.
 - The prices of a whole deck or booster pack can be refreshed together, and only those that are missing or out of date. Where that would cost the user Scrydex credits it waits until they ask, and says about how many. The app does not use it yet.
 - After a downgrade, decks, booster packs, favorites and collection entries of a game that only the newer version knows are kept and left out of the lists. Before, one of them stopped its whole list from loading. The app does not use these lists yet.
+- Made-up card data in development builds, with drawn placeholder images, until the app can reach Scrydex. Release builds have no card data of the new kind yet. No screen shows it yet.
+- The new user database is opened and tidied in the background each time the app starts. The app still keeps its decks and collection in the old one.
 - One shared lookup for a game's rules, sections and labels, which screens and repositories use instead of their own. Nothing changes in the app.
 
 ### Changed

@@ -16,7 +16,12 @@ kotlin {
 
         // Data Modules
         api(projects.data.db)
+        // The databases of the new repositories. The graphs have to see what these contribute.
+        api(projects.data.db.catalog)
+        api(projects.data.db.user)
         api(projects.data.network.impl)
+        // Temporary, until the real CatalogApi is bound (#440)
+        api(projects.data.network.demo)
 
         // Feature Modules
         api(projects.features.expansions.impl)

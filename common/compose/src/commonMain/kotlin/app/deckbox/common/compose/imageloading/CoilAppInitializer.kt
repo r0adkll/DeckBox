@@ -6,7 +6,9 @@ import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.Uri
 import coil3.disk.DiskCache
+import coil3.fetch.Fetcher
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.util.Logger
@@ -18,6 +20,7 @@ import dev.zacsweers.metro.Inject
 @Inject
 class CoilAppInitializer(
   private val cacheDirectory: ImageCacheDirectory,
+  private val fetchers: Set<Fetcher.Factory<Uri>>,
 ) : AppInitializer {
 
   override fun onInitialize() {
@@ -36,6 +39,7 @@ class CoilAppInitializer(
             .build()
         }
         .components {
+          fetchers.forEach { add(it) }
           // Not the API's HttpClient: its HttpCache plugin would hold every image in memory a second time.
           add(KtorNetworkFetcherFactory())
         }

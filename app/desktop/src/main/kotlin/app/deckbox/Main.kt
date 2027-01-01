@@ -13,6 +13,8 @@ import app.deckbox.common.compose.imageloading.desktopImageCacheDirectory
 import app.deckbox.core.di.ComponentHolder
 import app.deckbox.core.logging.bark
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.db.catalog.DesktopCatalogDirectory
+import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.shared.DesktopApplicationComponent
 import app.deckbox.shared.WindowComponent
@@ -27,8 +29,11 @@ import java.net.URI
 
 fun main() = application {
   val applicationComponent = remember {
+    val dataDirectory = DesktopCatalogDirectory.default()
     createGraphFactory<DesktopApplicationComponent.Factory>().create(
       DesktopDatabaseFile.default(),
+      dataDirectory,
+      DesktopUserDatabaseDirectory(dataDirectory.file),
       desktopImageCacheDirectory(),
     ).also { it.initializers.initialize() }
   }

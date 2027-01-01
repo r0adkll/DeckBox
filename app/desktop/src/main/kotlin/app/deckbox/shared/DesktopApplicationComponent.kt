@@ -9,6 +9,8 @@ import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.db.DesktopDatabaseFile
+import app.deckbox.db.catalog.DesktopCatalogDirectory
+import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.shared.di.SharedAppComponent
@@ -25,7 +27,7 @@ interface DesktopApplicationComponent : SharedAppComponent {
   @Provides
   fun provideApplicationId(): ApplicationInfo = ApplicationInfo(
     packageName = "app.deckbox",
-    debugBuild = true,
+    debugBuild = !isPackagedApp(),
     flavor = Flavor.Standard,
     versionName = "1.0.0",
     versionCode = 1,
@@ -74,7 +76,15 @@ interface DesktopApplicationComponent : SharedAppComponent {
   fun interface Factory {
     fun create(
       @Provides databaseFile: DesktopDatabaseFile,
+      @Provides catalogDirectory: DesktopCatalogDirectory,
+      @Provides userDatabaseDirectory: DesktopUserDatabaseDirectory,
       @Provides imageCacheDirectory: ImageCacheDirectory,
     ): DesktopApplicationComponent
   }
 }
+
+/**
+ * Whether this is an installed or packaged app, and not one that Gradle or an IDE runs from the build. The launcher
+ * that jpackage makes sets the property. Desktop has no other sign of a release: packaging has no build types here.
+ */
+internal fun isPackagedApp(): Boolean = System.getProperty("jpackage.app-path") != null

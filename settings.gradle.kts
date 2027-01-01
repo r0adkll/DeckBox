@@ -46,6 +46,7 @@ if (serverOnly) {
   )
   include(
     ":data:network:api",
+    ":data:network:demo",
     ":data:network:impl",
     ":data:network:test",
     ":data:db",

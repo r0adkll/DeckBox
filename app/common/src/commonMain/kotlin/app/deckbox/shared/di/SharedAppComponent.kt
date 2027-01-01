@@ -22,7 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 
 interface SharedAppComponent : CoreComponent
 
-interface CoreComponent {
+interface CoreComponent : CatalogApiComponent {
 
   val initializers: AppInitializers
   val userComponentManager: UserComponentManager
