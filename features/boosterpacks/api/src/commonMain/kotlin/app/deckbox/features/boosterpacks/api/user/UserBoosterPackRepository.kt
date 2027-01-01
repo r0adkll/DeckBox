@@ -10,7 +10,7 @@ import app.deckbox.core.pricing.Valuation
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The user's booster packs of every game. Design 0001, section 5.3. Nothing uses it until the switch-over (#440).
+ * The user's booster packs of every game. Design 0001, section 5.3.
  *
  * It reads the snapshots in the user database, so a pack opens without the catalog. Only [refreshPrices] makes a
  * request.

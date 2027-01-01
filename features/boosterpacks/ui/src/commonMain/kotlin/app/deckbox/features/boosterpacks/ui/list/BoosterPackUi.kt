@@ -42,11 +42,11 @@ import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DefaultEmptyView
 import app.deckbox.common.compose.widgets.SortChip
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
+import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.SortOption
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
+import app.deckbox.features.boosterpacks.api.user.BoosterPackSummary
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.AddToDeck
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.BoosterPackClick
 import app.deckbox.features.boosterpacks.ui.list.BoosterPackUiEvent.ChangeSortOption
@@ -63,6 +63,7 @@ import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
 import deckbox.features.boosterpacks.ui.generated.resources.booster_packs_title_long
 import deckbox.features.boosterpacks.ui.generated.resources.fab_action_new_booster_pack
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -117,7 +118,7 @@ fun BoosterPack(
     },
     contentWindowInsets = WindowInsets.deckBoxSystemBars.exclude(WindowInsets.navigationBars),
   ) { paddingValues ->
-    state.packState.packs?.let { packs ->
+    state.packs.dataOrNull?.let { packs ->
       BoosterPackList(
         packs = packs,
         sortOption = state.sortOption,
@@ -125,10 +126,10 @@ fun BoosterPack(
         onClick = { eventSink(BoosterPackClick(it)) },
         onDelete = { eventSink(Delete(it)) },
         onDuplicate = { eventSink(Duplicate(it)) },
-        onAddToDeck = { pack ->
+        onAddToDeck = { packId ->
           coroutineScope.launch {
             when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen(state.game))) {
-              is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result, pack))
+              is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result, packId))
               DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
               null -> Unit
             }
@@ -139,13 +140,13 @@ fun BoosterPack(
       )
     }
 
-    if (state.packState is BoosterPackLoadState.Loading) {
+    if (state.packs is LoadState.Loading) {
       Box(Modifier.fillMaxSize()) {
         SpinningPokeballLoadingIndicator(size = ContentLoadingSize)
       }
-    } else if (state.packState is BoosterPackLoadState.Error) {
+    } else if (state.packs is LoadState.Error) {
       DefaultEmptyView()
-    } else if (state.packState.packs.isNullOrEmpty()) {
+    } else if (state.packs.dataOrNull.isNullOrEmpty()) {
       WelcomeTip(
         onNewClick = { eventSink(CreateNew) },
         modifier = Modifier.padding(paddingValues),
@@ -156,13 +157,13 @@ fun BoosterPack(
 
 @Composable
 private fun BoosterPackList(
-  packs: List<BoosterPack>,
+  packs: ImmutableList<BoosterPackSummary>,
   sortOption: SortOption,
   onChangeSortOption: (SortOption) -> Unit,
-  onClick: (BoosterPack) -> Unit,
-  onDelete: (BoosterPack) -> Unit,
-  onDuplicate: (BoosterPack) -> Unit,
-  onAddToDeck: (BoosterPack) -> Unit,
+  onClick: (packId: String) -> Unit,
+  onDelete: (packId: String) -> Unit,
+  onDuplicate: (packId: String) -> Unit,
+  onAddToDeck: (packId: String) -> Unit,
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
   state: LazyListState = rememberLazyListState(),
@@ -181,7 +182,7 @@ private fun BoosterPackList(
         ) {
           SortChip(
             value = sortOption,
-            sortOptions = SortOption.All,
+            sortOptions = BoosterPackSortOptions,
             onValueChanged = onChangeSortOption,
             modifier = Modifier.align(Alignment.CenterEnd),
           )
@@ -190,14 +191,15 @@ private fun BoosterPackList(
     }
     items(
       items = packs,
-      key = { it.id },
+      key = { it.boosterPack.id },
     ) { pack ->
+      val packId = pack.boosterPack.id
       BoosterPackItem(
         pack = pack,
-        onClick = { onClick(pack) },
-        onDelete = { onDelete(pack) },
-        onDuplicate = { onDuplicate(pack) },
-        onAddToDeck = { onAddToDeck(pack) },
+        onClick = { onClick(packId) },
+        onDelete = { onDelete(packId) },
+        onDuplicate = { onDuplicate(packId) },
+        onAddToDeck = { onAddToDeck(packId) },
         interactionSource = state.interactionSource,
       )
     }

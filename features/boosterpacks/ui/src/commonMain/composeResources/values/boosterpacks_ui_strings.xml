@@ -5,11 +5,6 @@
   <string name="deck_action_delete_button_content_description">Delete deck</string>
   <string name="booster_packs_title_long">Booster Packs</string>
   <string name="booster_pack_title_no_name">Enter pack name</string>
-  <string name="tcg_player">TCGPlayer</string>
-  <string name="card_market">Cardmarket</string>
-  <string name="deck_list_header_pokemon">Pokémon</string>
-  <string name="deck_list_header_trainer">Trainer</string>
-  <string name="deck_list_header_energy">Energy</string>
   <string name="fab_action_new_booster_pack">New pack</string>
   <string name="booster_picker_empty_message">You don't have any booster packs made. Try building some to start adding them to your decks.</string>
   <string name="booster_pack_no_name">Unnamed pack</string>
