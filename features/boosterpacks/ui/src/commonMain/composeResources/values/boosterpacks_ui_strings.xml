@@ -8,4 +8,5 @@
   <string name="booster_picker_empty_message">You don't have any booster packs made. Try building some to start adding them to your decks.</string>
   <string name="booster_pack_no_name">Unnamed pack</string>
   <string name="booster_pack_picker_title">Choose a booster pack</string>
+  <string name="booster_pack_add_cards">Add cards</string>
 </resources>

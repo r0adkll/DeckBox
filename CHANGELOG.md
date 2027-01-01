@@ -75,7 +75,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
-- The booster pack list no longer calls a pack without a name, or its buttons, a deck. The buttons for a new deck or pack and the way back from picking cards have names for screen readers, and the deck builder's warning icon no longer says that a deck has problems when its cards are only unchecked.
+- The booster pack list no longer calls a pack without a name, or its buttons, a deck. The buttons for a new deck or pack and for adding cards to a pack, and the way back from picking cards have names for screen readers, and the deck builder's warning icon no longer says that a deck has problems when its cards are only unchecked.
 - A new booster pack no longer stays on the loading screen, and shows changes to it at once. A list, picker or pack that cannot be loaded says so.
 - [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme

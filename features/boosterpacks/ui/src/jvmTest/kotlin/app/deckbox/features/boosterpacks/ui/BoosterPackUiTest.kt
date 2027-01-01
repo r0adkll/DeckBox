@@ -74,6 +74,7 @@ class BoosterPackUiTest {
     setBuilder()
 
     onNodeWithText("POKÉMON").assertDoesNotExist()
+    onNodeWithContentDescription("Add cards").assertHasClickAction()
     onNodeWithText("Enter pack name").performClick()
     onNodeWithText("Name").performTextInput("Starters")
     waitForIdle()
@@ -86,7 +87,7 @@ class BoosterPackUiTest {
     setBuilder()
 
     onNodeWithContentDescription("Back").assertIsDisplayed()
-    onNodeWithText("Add cards").assertDoesNotExist()
+    onNodeWithContentDescription("Add cards").assertDoesNotExist()
   }
 
   @Test
