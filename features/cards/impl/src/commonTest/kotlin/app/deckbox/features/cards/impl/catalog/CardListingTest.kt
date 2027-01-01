@@ -332,10 +332,80 @@ class CardListingTest {
     assertThat(list.numbers()).isEqualTo((1..100).toList())
   }
 
+  // A refresh that the user pays for
+
+  @Test
+  fun inDirectModeARefreshReplacesEveryStoredPage() = listingTest(CatalogMode.Direct) { repository, dao ->
+    for (listing in listOf(search, expansion)) {
+      answerPages()
+      val list = present(repository, listing)
+      list.scrollToEnd()
+      time.pass(365.days)
+      api.calls.clear()
+      answerPages(first = 1001)
+
+      // What the button says
+      assertThat(repository.observeListing(listing).first()?.storedPages).isEqualTo(2)
+      list.refresh()
+      runCurrent()
+      assertThat(api.calls.size).isEqualTo(2)
+      assertThat(repository.observeListing(listing).first()?.freshness?.fetchedAt).isEqualTo(now)
+
+      // Scrolling through what was stored before costs nothing more
+      assertThat(repository.listedNumbers(listing)).isEqualTo((1001..1200).toList())
+      present(repository, listing)
+      assertThat(api.calls.size).isEqualTo(2)
+      assertThat(dao.observeResultPages(listing.toResultRequest()).first().map { it.page }).containsExactly(1, 2)
+    }
+  }
+
+  @Test
+  fun inDirectModeARefreshThatFailsMidwayLosesNothing() = listingTest(CatalogMode.Direct) { repository, _ ->
+    for (listing in listOf(search, expansion)) {
+      answerPages()
+      val list = present(repository, listing)
+      repeat(2) { list.scrollToEnd() }
+      time.pass(365.days)
+      answerPages(first = 1001)
+      failPage(2)
+
+      list.refresh()
+      runCurrent()
+
+      assertThat(repository.listedNumbers(listing)).isEqualTo((1001..1100) + (101..250))
+      assertThat(list.states().refresh).isInstanceOf<LoadState.Error>()
+      assertThat(repository.observeListing(listing).first()?.freshness?.isStale(now)).isEqualTo(true)
+
+      // The page that was replaced is not paid for again
+      answerPages(first = 1001)
+      api.calls.clear()
+      list.refresh()
+      runCurrent()
+      assertThat(api.calls.size).isEqualTo(2)
+      assertThat(repository.listedNumbers(listing)).isEqualTo((1001..1250).toList())
+    }
+  }
+
+  @Test
+  fun inDirectModeARefreshFollowsAListingThatGotShorter() = listingTest(CatalogMode.Direct) { repository, _ ->
+    answerPages()
+    val list = present(repository, search)
+    repeat(2) { list.scrollToEnd() }
+    time.pass(365.days)
+    api.calls.clear()
+    api.onSearchCards = { Result.success(page(1, 1001..1050, total = 50, next = null, at = now)) }
+
+    list.refresh()
+    runCurrent()
+
+    assertThat(list.numbers()).isEqualTo((1001..1050).toList())
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
   // Gaps in the stored pages
 
   @Test
-  fun aPageThatLandsAfterAnotherListWasRefreshedLeavesNoLastingGap() = listingTest { repository, dao ->
+  fun aPageThatLandsAfterAnotherListWasRefreshedLeavesNoGap() = listingTest(CatalogMode.Backend) { repository, dao ->
     answerPages()
     val late = present(repository, expansion)
     late.scrollToEnd()
@@ -495,7 +565,7 @@ class CardListingTest {
   // Changes while a list is open
 
   @Test
-  fun aListThatWasReadToItsEndCanBeRefreshedAndReadAgain() = listingTest { repository, _ ->
+  fun aListThatWasReadToItsEndCanBeRefreshedAndReadAgain() = listingTest(CatalogMode.Backend) { repository, _ ->
     answerPages()
     val list = present(repository, expansion)
     repeat(3) { list.scrollToEnd() }
@@ -580,6 +650,14 @@ class CardListingTest {
     )
     api.onGetExpansionCards = { answer(it.page) }
     api.onSearchCards = { answer(it.query.page) }
+  }
+
+  /** Makes [page] fail, and leaves the other pages as they are. */
+  private fun failPage(page: Int) {
+    val onCards = api.onGetExpansionCards
+    val onSearch = api.onSearchCards
+    api.onGetExpansionCards = { if (it.page == page) Result.failure(offline) else onCards(it) }
+    api.onSearchCards = { if (it.query.page == page) Result.failure(offline) else onSearch(it) }
   }
 
   /** Opens [listing] as a screen would, and waits until it has settled. */

@@ -69,6 +69,7 @@ class ExpansionsPresenter(
     )
     OnCatalogUnblocked(catalog) { if (expansions.state == LoadState.Error) expansions.retry() }
     var isRefreshing by remember(language) { mutableStateOf(false) }
+    var hasRefreshFailed by remember(language) { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,7 +89,7 @@ class ExpansionsPresenter(
       game = screen.game,
       languageScope = LanguageScope.of(languages, selected = language),
       groups = groups,
-      catalog = catalog.copy(offer = catalog.offer?.copy(isRefreshing = isRefreshing)),
+      catalog = catalog.copy(offer = catalog.offer?.copy(isRefreshing = isRefreshing, hasFailed = hasRefreshFailed)),
       collectedCards = collectedCards,
       expansionCardStyle = expansionCardStyle,
       query = searchQuery,
@@ -100,8 +101,9 @@ class ExpansionsPresenter(
           isRefreshing = true
           coroutineScope.launch {
             // What is stored stays, with its date and the offer
-            expansionRepository.refreshExpansions(screen.game, language)
+            val result = expansionRepository.refreshExpansions(screen.game, language)
               .onFailure { bark(throwable = it) { "Could not refresh the expansions" } }
+            hasRefreshFailed = result.isFailure
             isRefreshing = false
           }
         }

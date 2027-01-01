@@ -110,6 +110,18 @@ class CatalogNoticeTest {
   }
 
   @Test
+  fun aFailedRefreshSaysSoUntilItRunsAgain() {
+    val message = "Could not refresh. Try again later."
+    test(offer.copy(hasFailed = true)) {
+      onNodeWithText(message).assertIsDisplayed().assert(isAnnounced)
+      onNodeWithText("Refresh · 3 credits").assertIsEnabled()
+    }
+    for (other in listOf(offer.copy(isRefreshing = true), offer.copy(isLimitReached = true))) {
+      test(other.copy(hasFailed = true)) { onNodeWithText(message).assertDoesNotExist() }
+    }
+  }
+
+  @Test
   fun anOfferHasTheDateAndTheCost() = test(offer) {
     onNodeWithText("Downloaded 21 Dec").assertIsDisplayed()
     onAllNodes(hasClickAction()).assertCountEquals(1)
@@ -153,6 +165,7 @@ class CatalogNoticeTest {
       "no-key" to CatalogNotice.NoKey,
       "limit-reached" to CatalogNotice.LimitReached,
       "refresh-offered" to offer,
+      "refresh-failed" to offer.copy(hasFailed = true),
       "refresh-at-limit" to offer.copy(isLimitReached = true),
     )
     for ((name, notice) in notices) {

@@ -175,13 +175,13 @@ class BrowsePresenterTest {
   }
 
   @Test
-  fun inDirectModeAnOldSearchCanBeRefreshedForOneCredit() = runTest {
+  fun inDirectModeAnOldSearchCanBeRefreshedForOneCreditAPage() = runTest {
     val freshness = Freshness(fetchedAt = Instant.DISTANT_PAST, staleAt = Instant.DISTANT_PAST)
-    cardRepository.listing.value = StoredListing(totalCount = 250, freshness)
+    cardRepository.listing.value = StoredListing(totalCount = 250, freshness, storedPages = 3)
 
     presenter(mode = CatalogMode.Direct).test {
       assertThat(awaitSettledItem(this@runTest).catalog.offer)
-        .isEqualTo(CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, credits = 1))
+        .isEqualTo(CatalogNotice.RefreshOffered(Instant.DISTANT_PAST, credits = 3))
       cancelAndIgnoreRemainingEvents()
     }
     assertThat(cardRepository.refreshes).isEmpty()

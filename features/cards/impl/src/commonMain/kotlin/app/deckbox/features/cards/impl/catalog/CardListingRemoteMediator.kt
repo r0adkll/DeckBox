@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.first
  * Fetches the pages of [listing] into the catalog database.
  *
  * A stale listing is fetched again from its first page when it is opened, in backend mode only. Design 0001, section 8.
+ * The pages after it follow when the user scrolls to them. In direct mode only the user refreshes a listing, and has
+ * seen what all its stored pages cost, so that fetches all of them.
  */
 @OptIn(ExperimentalPagingApi::class)
 internal class CardListingRemoteMediator(
@@ -53,7 +55,7 @@ internal class CardListingRemoteMediator(
   override suspend fun load(loadType: LoadType, state: PagingState<Int, Card>): MediatorResult = try {
     when (loadType) {
       LoadType.REFRESH -> initializeError?.let { MediatorResult.Error(it) }?.also { initializeError = null }
-        ?: fetch(FIRST_PAGE)
+        ?: refresh()
       LoadType.PREPEND -> MediatorResult.Success(endOfPaginationReached = true)
       LoadType.APPEND -> append(state)
     }
@@ -79,6 +81,14 @@ internal class CardListingRemoteMediator(
       lacking -> fetch(next)
       else -> MediatorResult.Success(endOfPaginationReached = false)
     }
+  }
+
+  private suspend fun refresh(): MediatorResult = when (mode) {
+    CatalogMode.Backend -> fetch(FIRST_PAGE)
+    CatalogMode.Direct -> fetcher.refreshStored(listing.window(mode)).fold(
+      onSuccess = { isEnd -> MediatorResult.Success(endOfPaginationReached = isEnd) },
+      onFailure = { MediatorResult.Error(it) },
+    )
   }
 
   private suspend fun fetch(page: Int): MediatorResult = fetcher.fetch(page).fold(

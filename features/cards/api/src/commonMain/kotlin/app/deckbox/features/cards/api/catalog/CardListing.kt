@@ -25,5 +25,6 @@ sealed interface CardListing {
  *
  * @property totalCount how many cards all its pages have, stored or not
  * @property freshness of its oldest page
+ * @property storedPages how many of its pages are stored. In direct mode a refresh fetches no more than these
  */
-data class StoredListing(val totalCount: Int, val freshness: Freshness)
+data class StoredListing(val totalCount: Int, val freshness: Freshness, val storedPages: Int)

@@ -122,10 +122,13 @@ class ExpansionDetailPresenter(
     }
 }
 
-/** Of all the pages of an expansion, which are fetched again as the user scrolls, and of one page of a search. */
+/**
+ * A refresh fetches the stored pages, in either case. The number for an expansion is that of all its pages, so that it
+ * does not change as the user scrolls: design 0005, amendment 4, A9.
+ */
 private fun CardListing.refreshCost(stored: StoredListing): Int = when (this) {
   is CardListing.OfExpansion -> CreditCosts.expansionCards(stored.totalCount)
-  is CardListing.Search -> CreditCosts.SEARCH_PAGE
+  is CardListing.Search -> CreditCosts.searchPages(stored.storedPages)
 }
 
 /** The pager goes through the same pages as the list, so those already stored are not fetched again. */

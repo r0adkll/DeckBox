@@ -38,6 +38,7 @@ import deckbox.common.compose.generated.resources.catalog_not_in_build_message
 import deckbox.common.compose.generated.resources.catalog_not_in_build_title
 import deckbox.common.compose.generated.resources.catalog_open_settings
 import deckbox.common.compose.generated.resources.catalog_refresh
+import deckbox.common.compose.generated.resources.catalog_refresh_failed
 import deckbox.common.compose.generated.resources.catalog_refreshing
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.pluralStringResource
@@ -68,12 +69,14 @@ sealed interface CatalogNotice {
    * @property credits what a refresh costs, from `CreditCosts`. **Provisional** until the verification spike (#425).
    * @property isLimitReached whether today's credit limit is reached, which disables the refresh
    * @property isRefreshing whether the refresh is running, which is shown in place of the button
+   * @property hasFailed whether the last refresh that the user asked for failed. Not said at the limit, which says why
    */
   data class RefreshOffered(
     val downloadedAt: Instant,
     val credits: Int,
     val isLimitReached: Boolean = false,
     val isRefreshing: Boolean = false,
+    val hasFailed: Boolean = false,
   ) : CatalogNotice
 }
 
@@ -190,6 +193,12 @@ private fun RefreshBar(
           Text(stringResource(Res.string.catalog_limit_title), style = MaterialTheme.typography.bodyMedium)
           limitAction()
         }
+      } else if (offer.hasFailed && !offer.isRefreshing) {
+        Text(
+          text = stringResource(Res.string.catalog_refresh_failed),
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
       }
     }
   }

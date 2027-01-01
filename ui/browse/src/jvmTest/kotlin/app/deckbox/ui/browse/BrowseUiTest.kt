@@ -29,6 +29,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -317,6 +318,26 @@ class BrowseUiTest {
         waitForIdle()
         onNodeWithText("Uh-oh! Unable to load more cards")
           .run { if (isEarly) assertExists() else assertDoesNotExist() }
+      }
+    }
+  }
+
+  /** Another try repeats the refresh, so it has to say what that costs. */
+  @Test
+  fun `a refresh that failed in direct mode is offered again with its cost`() {
+    val offer = CatalogNotice.RefreshOffered(Instant.parse("2026-12-21T09:30:00Z"), credits = 3)
+    for ((total, offers) in mapOf(cards.size to 1, 250 to 2)) {
+      runComposeUiTest {
+        setBrowse(
+          pages = flowOf(PagingData.from(cards, FirstPageFailed)),
+          catalog = CatalogStatus(offer = offer, totalCount = total),
+        )
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+        waitForIdle()
+        onAllNodesWithText("Could not refresh. Try again later.").assertCountEquals(offers)
+        onAllNodesWithText("Refresh · 3 credits").assertCountEquals(offers)
+        onNodeWithText("Retry").assertDoesNotExist()
+        render("browse-refresh-failed-$offers")
       }
     }
   }
