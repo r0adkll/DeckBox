@@ -47,6 +47,42 @@
 |---|---|---|
 | E1 | Appendix B, "No key" | "No key" includes a stored key that cannot be read, `ScrydexKeyState.Unreadable`. |
 
+## Amendment 4 (2027-01-01): what the switch-over built
+
+**Proposed, awaiting maintainer approval.** The switch-over (#440) was built on `phase3/switch-over` before these points went through design review. This amendment lists where the merged code adds wording or behaviour that this document does not specify, or departs from it. Quoted texts are the strings in the code. The accepted text below is unchanged: the places that A1 to A3 contradict are marked "amendment 4, proposed", and are corrected when the maintainer decides.
+
+Status: **RATIFY**, this document is silent and the recommendation is to accept what was built. **DEPARTURE**, the code contradicts accepted text and needs an explicit yes. **OPEN**, not built or not settled, a decision for later.
+
+| # | Where | This document | Built | Why | Status |
+|---|---|---|---|---|---|
+| A1 | Section 3, "Cards reported missing" | Card detail asks for a missing card on every opening | `CardPricesPresenter` does not ask for a card already reported missing, by this or another screen, until the app restarts or the user presses Retry (PR #618) | Each opening would cost a credit in direct mode and bring nothing | **DEPARTURE** ([note](#amendment-4-a1)) |
+| A2 | Appendix B, "All cards loaded" | Only the valuation, whatever the refresh does | After a tap on the refresh button, `ValueSummary` shows "Loading prices…" in its place until the refresh ends (PR #622) | The button would disappear and nothing would show that the tap did anything. Asked for on #493 | **DEPARTURE** ([note](#amendment-4-a2)) |
+| A3 | Appendix B, "Nothing stored, some cards not loaded", idle | In direct mode "Prices not loaded" with the refresh button, disabled at the daily limit | At the limit the shared notice "Today's credit limit is reached." takes the place of the whole summary, title included (`ValueSummary`, PR #625) | The same as with no key and in a build without a catalog | **DEPARTURE** ([note](#amendment-4-a3)) |
+| A4 | Section 2, "States" | Silent on a tapped refresh over stored prices | `PriceCard` shows "Loading prices…" in place of the button. A refresh that the app starts by itself is not shown (PR #624) | As A2 | RATIFY |
+| A5 | Appendix B, "Some cards not loaded" | Silent on prices that are still wanted after the one automatic refresh | In backend mode `ValuePresenter` treats this as a failed refresh, with Retry, also when the request succeeded. An example is a card added since (PR #622) | A builder refreshes by itself once per opening, and a skeleton would never end | RATIFY |
+| A6 | Appendix B | Silent on a value that cannot be read from the database | "Prices could not be loaded." with Retry, which reads again and sends nothing (`ValuePresenter`, PR #622) | Nothing else would get the user out of it | RATIFY |
+| A7 | Section 2, item 4 | A row per condition "that has data"; a missing number is a dash | A row with neither a market nor a low price is left out (`rawRows` in `CardPriceStates.kt`, PR #618) | It would be a row of two dashes | RATIFY |
+| A8 | Section 2, panel D | "Scrydex has no prices for this card." when every variant's list is empty | The same text for a card with no variants, dated with the card's own fetch time (`pricesOf` in `CardPriceStates.kt`, PR #618) | Such a card has no variant to take a date from | RATIFY |
+| A9 | Sections 2 and 3 | Silent on how often a screen refreshes by itself | Once per opening. Coming back from another screen does not repeat it, and on card detail and in the builders a refresh that has started finishes if the user leaves (PRs #618 and #622) | Asking again would pay twice in direct mode | RATIFY |
+| A10 | Figure, panel F | The button says "Retry" | In direct mode it names its cost: "Retry · 1 credit", or "Retry · about N credits" in the builders (`RetryButton`; the strings came with PR #588) | Retry spends credits like a refresh does | RATIFY |
+| A11 | Sections 2 to 4 | Silent on a build without a catalog | Treated as no key: stored prices show without a button, and where nothing is stored the notice of design 0005, amendment 4, A3 shows (`CatalogStatus.refreshOffer`, PR #625) | Nothing can be fetched there either | RATIFY |
+| A12 | Figure, panel H | "Change it in Settings." under a disabled refresh button | Left out where Settings does not list the Scrydex page (`RefreshControl`, PR #625) | It would send the user to a page that is hidden | RATIFY |
+| A13 | Section 8 | Silent on a response whose prices are older than the stored ones | A variant's stored prices are replaced only by prices of the same age or newer, by `pricesFetchedAt`. Graded prices follow the raw ones, and the headline price is worked out from what is stored (`cardVariants.sq`, PR #620). **Needed from the direct client (#431), which does not exist yet:** it takes that time from the server's `Date` header, not from the device's clock | A search answered from an older cache undid a fresh refresh. With a clock set ahead, a refresh the user paid for would be dropped | RATIFY |
+| A14 | Section 5 | A variant that Scrydex no longer lists "stays visible" | Its copies can be removed but not added to. The minus button removes only copies without a condition or grade, and is off when there are none (`CollectionCard`, `CardCollectionEditorPresenter`, PRs #607, #609 and #611) | New copies of a retired variant make no sense, and a quick remove must not guess which graded copy to drop | RATIFY |
+
+<a id="amendment-4-a1"></a>**A1. Missing cards on card detail.**
+
+| Option | Direct mode | Backend mode |
+|---|---|---|
+| **1. As built (recommended)** | At most 1 credit per card in a run of the app, and none if another screen already had the card reported missing. Each Retry is 1 credit | At most 1 request per card in a run of the app, and 1 for each Retry. No credits |
+| 2. As amendment 3 says | 1 credit at every opening | 1 request at every opening. No credits |
+
+Option 1 replaces the last bullet of "Cards reported missing" in section 3. Option 2 is a small change in `CardPricesPresenter`. In both, the price card of such a card says "Prices could not be loaded. Check your connection and try again.", which is not the reason. With option 1 that text stays until a restart, so a text of its own, such as "This card was not found on Scrydex.", is worth adding. It is a proposal and is not built.
+
+<a id="amendment-4-a2"></a>**A2. Progress over a fully loaded value.** If accepted, the first row of Appendix B gains "and 'Loading prices…' while a refresh that the user asked for runs". If rejected, the button disappears until the refresh ends, with nothing in its place.
+
+<a id="amendment-4-a3"></a>**A3. The limit with nothing stored.** If accepted, Appendix B gains a row for it. If rejected, the summary shows its title, "Prices not loaded." and a disabled button with the reason. Stored prices stay visible either way.
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -193,7 +229,7 @@ In direct mode design 0002's 24-hour window therefore means "old enough to offer
 - **What changes.** The card does not start an automatic refresh, adds nothing to the credits on the button, and is not sent when the deck's other prices are refreshed or retried.
 - **Until when.** Until a later response returns the card, whichever screen asked for it and including an expansion price refresh, or until the app restarts. The list is kept in memory, so after a restart the card is asked for once more: by itself in backend mode, and in direct mode only when the user presses the button.
 - **A stored card that has since gone from the catalog** is treated the same. Its stored prices stay, count in the total and show their age.
-- **Card detail is unchanged.** Opening such a card still asks for it (section 2).
+- **Card detail is unchanged.** Opening such a card still asks for it (section 2). *(amendment 4, A1, proposed)*
 
 ### 4. Deck and booster pack value
 
@@ -461,7 +497,7 @@ data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 
 | Stored prices | Refresh | Shows | Panel |
 |---|---|---|---|
-| All cards loaded | Any | The valuation | A, B, C |
+| All cards loaded | Any | The valuation *(amendment 4, A2, proposed)* | A, B, C |
 | No card left to load, some reported missing | Any | The valuation, "N of M cards were not found on Scrydex.". A refresh button only if other cards' prices are stale (direct mode) | A, B, C with that line |
 | Nothing stored, every card reported missing | Any | A dash for the amount and "N of N cards were not found on Scrydex.". No skeleton, "At least", refresh button or Retry | None |
 | Some cards not loaded | Running | The valuation for what is stored, "Prices not loaded for N cards", "Loading prices…" | D |
@@ -469,7 +505,7 @@ data class DecrementCollectionCount(val variant: String) : CardDetailUiEvent
 | Some cards not loaded | Failed | The same, with Retry | G |
 | Nothing stored, some cards not loaded | Running | Skeleton | E |
 | Nothing stored, some cards not loaded | Failed | "Prices could not be loaded", with Retry | F |
-| Nothing stored, some cards not loaded | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button | H |
+| Nothing stored, some cards not loaded | Idle | Backend mode: a refresh starts at once, so this is transient. Direct mode: "Prices not loaded", with the refresh button *(amendment 4, A3, proposed)* | H |
 | Some or all cards loaded, no key (direct mode) | Idle | The valuation for what is stored, with "Prices not loaded for N cards" where that applies, and no refresh button | A, B, C, or H without the button |
 | Nothing stored, no key (direct mode) | Idle | Design 0005's "Connect Scrydex" state in place of the summary | Design 0005, figure 3, panel D |
 

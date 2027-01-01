@@ -72,6 +72,63 @@
 | #440 | The expansion list draws `ExpansionGroup.label`, in its own move of that screen. |
 | #565 | The legality rule, the `UncheckedReason` for it, and switching `hasLegalityData` on. |
 
+## Amendment 4 (2027-01-01): what the switch-over built
+
+**Proposed, awaiting maintainer approval.** The switch-over (#440) was built on `phase3/switch-over` before these points went through design review. This amendment lists where the merged code adds wording or behaviour that this document does not specify, or departs from it. Quoted texts are the strings in the code. The accepted text below is unchanged: the places that A1 to A3, and A2 of amendment 4 to design 0005, contradict are marked "amendment 4, proposed", and are corrected when the maintainer decides.
+
+Status: **RATIFY**, this document is silent and the recommendation is to accept what was built. **DEPARTURE**, the code contradicts accepted text and needs an explicit yes. **OPEN**, not built or not settled, a decision for later.
+
+| # | Where | This document | Built | Why | Status |
+|---|---|---|---|---|---|
+| A1 | Section 2, "Deck text export and import" | "Import reads English lists only" | The importer also reads the Japanese lines that DeckBox writes, with an expansion id such as `sv3_ja`. Japanese set codes such as `SV3` are still not read (`DefaultDeckTextParser`, `DecklistIds`, PR #615) | Otherwise DeckBox could not read its own export | **DEPARTURE** ([note](#amendment-4-a1)) |
+| A2 | Section 2, "Deck text export and import" | "The export sheet warns" | A dialog before the text is shared: "This deck has Japanese cards" / "Other tools may not read the lines of these cards." with *Export* and *Cancel* (`TextExportWarning`, PR #615) | The app has no export sheet, only a menu with Text and Image | **DEPARTURE** ([note](#amendment-4-a2)) |
+| A3 | Appendix B, "Card detail, pager" | `CardDetailScreen(key, source)` | `CardDetailScreen` has the card's key, name and image, and a `deckId` or `packId`. Only `CardDetailPagerScreen` has the sealed source (PR #611) | Browse opened from a deck is a search and is also about that deck, which one source cannot say | **DEPARTURE** ([note](#amendment-4-a3)) |
+| A4 | Section 2, "Deck checks"; figure 09 | The figure ends with a "Passed" list | Not built (PR #613) | `Validation` carries issues only, so nothing says which rules passed | **OPEN** ([note](#amendment-4-a4)) |
+| A5 | Section 2, "Deck text export and import" | Silent on what an import costs | In direct mode neither *Import deck* nor the importer's Retry names its cost (`DeckTextImporterUi`, PRs #615 and #624) | No design gives a text or a place | **OPEN** ([note](#amendment-4-a5)) |
+| A6 | Figure 07 | A removable chip, "Fire ×", beside the language switch | Not built. The filter button shows that a filter is on (`BrowseUi`, PR #619) | No text specifies the chips, and a range or a text filter would need wording | **OPEN** ([note](#amendment-4-a6)) |
+| A7 | Section 2, "What follows the setting, and what follows the data" | "A Japanese card's link to its expansion, which always opens" | Card detail has no link to the expansion, for any card. The expansion itself does open with Japanese off (`InfoCard`, PR #619) | It had none before the switch-over either | **OPEN** ([note](#amendment-4-a7)) |
+| A8 | Section 3, "Related-card rows" | Silent on direct mode | In direct mode, and while the catalog is blocked, a row shows only what is stored, and is left out if its search never was. Nothing offers to load it (`CardDetailPresenter`, PR #611) | Each row is a search, so opening a card could cost 2 credits more | **OPEN** ([note](#amendment-4-a8)) |
+| A9 | Section 2, "Deck checks"; figure 09 | Has the texts for copies and for a missing English name only | **Missing details:** "Some of its details are missing" / "The rules could not be checked for this card. Check yourself that the deck may have it, and how many copies." **Size:** "Too few cards" or "Too many cards" / "30 cards; the deck needs exactly 60." **Summary:** "No problems found", "Not checked". **Pokémon:** "The deck has no Basic Pokémon", "2 ACE SPEC cards; the limit is 1", "2 Radiant Pokémon; the limit is 1" (`DeckCheckSheet`, `DeckCheckSummary`, `PokemonWording`, PR #613) | The check needs them | RATIFY |
+| A10 | Section 2, "Deck text export and import" | Silent on when the importer looks cards up | In direct mode only on *Import deck*; until then lines that are not stored are in grey italic. In backend mode they are looked up 500 ms after typing stops. A card that does not exist is marked, and no deck is made (`DeckTextImporterPresenter`, PR #615) | Typing must not spend credits | RATIFY |
+| A11 | Section 2, "Deck text export and import" | Gives the headings and their order, not the form of a line | `4 Charmander OBF 26` with no leading asterisk, and `Pokemon: 18`, where the count is copies. The importer also reads lines with an asterisk (`TextConverter`, PR #615) | The form that other tools write and read | RATIFY |
+| A12 | Section 2, "Scope" | Silent on a search that is already on screen | Changing the language runs the same search again without asking: in direct mode 1 credit, or none if it is stored. Expansions loads the other list in the same way. Changing back is free (`BrowsePresenter`, `ExpansionsPresenter`, PR #619) | Design 0005, section 4 lets the app load what is not stored | RATIFY |
+| A13 | Section 2, "Badges" | A badge in decks, booster packs and favorites | None on the small images of the deck list, the booster pack list and the pager, nor in the check sheet (PR #616) | The lists only have image addresses. Figure 09 draws none in the sheet | RATIFY |
+| A14 | Section 8 | Printed names are tagged as Japanese | Series headings and artist names are not (`ExpansionsContent`, `InfoCard`, PRs #616 and #617) | The catalog does not say which language they are in | RATIFY |
+| A15 | Section 2, "Favorites" | A list in every language, with badges and no scope switch | No filter, edit mode, grid size button or collection bar. Kept: the count on a tile, the long press to the collection editor, and the grid size of expansions. The row on Expansions also shows while the list loads or fails (`FavoritesUi`, `ExpansionsContent`, PRs #611 and #619) | The old screen had them because it was an expansion | RATIFY |
+| A16 | Section 2, "Favorites" | The pager's source is an expansion, a search, favorites or a deck | Also a booster pack. A card on Browse now opens in the pager, over the search (`PagedCards`, `BrowsePresenter`, PR #611) | Nothing else would use the search source | RATIFY |
+| A17 | Section 2, "Favorites" | Silent on what the pager loads | The stored pages, and the next one within three cards of the end. Favorites, decks and packs are read once, in the builder's order (`CardDetailPagerPresenter`, PR #611) | Opening it from a list costs nothing unless the card is near the end | RATIFY |
+| A18 | Section 3, "Card detail"; section 5 | Silent on the old tint and labels | The card is no longer tinted by its type, "Set" reads "Expansion", and the number is as printed (`InfoCard`, PR #609) | A shared screen does not know a game's colours, and the glossary says expansion | RATIFY |
+| A19 | Section 2, "Deck checks" | Silent on legality outside decks | Not shown on card detail, and the legality row is gone from expansion cards (PRs #609 and #617) | Pokémon has no legality data, and an expansion has none in the new model | RATIFY |
+| A20 | Section 3, "The card picker" | A locked chip above the user's own filters | Under the search bar and at the top of the sheet, read out as "Fixed filter: Trainer". *Clear all* leaves it. On an expansion the sheet shows the expansion in the same way (`FixedFilterChip`, PRs #608 and #617) | The user's filters are in the sheet, which is usually closed | RATIFY |
+| A21 | Section 4 | Silent on the grid size button, which was in the old filter | In the search bar on Browse and in the top bar of an expansion, beside the filter button (PRs #608 and #617) | The new sheet has no place for it | RATIFY |
+| A22 | Section 4 | "Expansion options are loaded per scope" | Loaded only when the sheet opens (`BrowsePresenter`, PR #608) | The list can cost a credit, and most visits never open the sheet | RATIFY |
+| A23 | Section 2, "Search" | Silent on how text matches | Anywhere in a name; before, only at its start (`BrowsePresenter`, PR #608) | "charizard" missed "Dark Charizard" | RATIFY |
+| A24 | Figures 07 and 10 | The hint "Search Pokémon cards" and the title "Expansions" | As before the switch-over: the hint is "Search for any card", and Expansions has no title (PR #619) | Seen only in the figures | RATIFY |
+| A25 | Section 3 | Silent | The download button is gone from expansion cards (PR #619) | It did nothing | RATIFY |
+| A26 | Section 3 | Silent | The deck builder's switch "Only show cards in collection" is gone (PR #627, #614) | It did nothing | RATIFY |
+| A27 | Section 3, "Deck tags" | The deck list has a legality sort | The booster pack list does not offer one. A saved one counts as "Last updated" (`BoosterPackOrder.kt`, PR #610) | A pack has no format and is not checked | RATIFY |
+| A28 | Section 3 | Silent on errors | "Uh-oh! Unable to load this card", "… these cards", "… more cards", "… this expansion", "… your decks", "Uh-oh! Unable to look up these cards" and "Uh-oh! Looks like the expansions failed to load." All but the first, and the related rows on card detail, come with "Retry". The importer's Retry looks the cards up and does not import them (PRs #609, #617, #623 and #624) | A failure looked like an empty list, or loaded forever | RATIFY |
+| A29 | Section 3 | Silent | "No cards found" for an empty related row, and for filters that find nothing without a search text (PRs #609 and #623) | The old texts named a Pokémon row, or quoted an empty search | RATIFY |
+| A30 | Section 3 | Silent on an expansion whose size is not known | "12 of ?", and no progress bar (`CollectionProgress.kt`, PR #617) | The catalog may not give the number | RATIFY |
+| A31 | Section 3 | Silent on a deck without a name | "Added to deck", without the name (`CardDetailPresenter`, PR #602) | It said `Added to ""` | RATIFY |
+| A32 | Section 7 | Silent on a new deck or pack that was never changed | It is not stored. If the system ends the app while one is open, coming back closes the deck builder, and the booster pack builder shows its error view (PRs #610 and #612) | Leaving an untouched deck should leave nothing behind | RATIFY |
+
+<a id="amendment-4-a1"></a>**A1. Japanese lines in an import.** If accepted, the sentence becomes "Import reads English lists, and the Japanese lines that DeckBox itself writes". If rejected, those lines are marked as not found, and a deck with Japanese cards cannot be imported from its own export. The form of the ids is provisional until #425.
+
+<a id="amendment-4-a2"></a>**A2. The export warning.** The decision covers the dialog and its texts. If rejected, an export sheet has to be designed first.
+
+<a id="amendment-4-a3"></a>**A3. The key of card detail.** Nothing a user sees changes. If accepted, Appendix B reads `CardDetailScreen(key, deckId, packId)` for card detail, and the source moves to `CardDetailPagerScreen`.
+
+<a id="amendment-4-a4"></a>**A4. The "Passed" list.** Proposed follow-up: an issue that lets `GameDefinition` name the rules that passed, taken together with the legality rule (#565). The alternative is to drop the list from figure 09.
+
+<a id="amendment-4-a5"></a>**A5. The cost of an import.** An import costs 1 credit for every 100 cards of a language that are not stored, and 1 or more for the expansion list if it is missing or old. Proposed follow-up: an issue to word it on the button, such as "Import deck · about 2 credits", and on Retry in the same way. It can only be an estimate, because without the expansion list the cards are not known.
+
+<a id="amendment-4-a6"></a>**A6. Filter chips under the search bar.** Proposed follow-up: an issue for a row of removable chips, one per selected filter, with wording for ranges and text. Not needed for the switch-over.
+
+<a id="amendment-4-a7"></a>**A7. From a card to its expansion.** Proposed follow-up: an issue that makes the "Expansion" entry on card detail open `ExpansionDetailScreen`, for cards of every language. In direct mode an expansion that is not stored then costs 1 credit per 100 cards.
+
+<a id="amendment-4-a8"></a>**A8. Related cards in direct mode.** Little else stores these exact searches, so the rows will almost always be missing. Proposed follow-up: an issue that keeps each row's title and puts a button under it, such as "Load · 1 credit". The alternative is to accept the rows as built.
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #466 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -232,15 +289,15 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 **Deck text export and import.**
 
-- Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id and number, and the export sheet warns that other tools may not read those lines.
+- Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id and number, and the export sheet warns that other tools may not read those lines. *(amendment 4, A2, proposed)*
 - A section's heading in the text is `DeckSection.exportName` *(amendment 3, A8)*: "Pokemon", "Trainers", "Energy" and "Other", as plain English from the game's `impl`. It belongs to the text format, so it is not translated and is not a label. An empty Other section is left out, so it adds nothing to the text of an English deck. The other three headings are written even when empty, as today.
 - **The text of an English deck may still change.** Sections sort their cards by name and put evolution lines first, and a Trainer that starts a line, such as a fossil, moves to the Pokémon section. Today's export keeps the deck's own order. #485 decides how to handle this.
-- Import reads English lists only, as today.
+- Import reads English lists only, as today. *(amendment 4, A1, proposed)*
 - `TextConverter` and `ImageConverter` are rewritten against deck sections at the switch-over, since `SuperType` is deleted.
 
 **Search.** On the backend a Japanese-scope search matches the printed or the English name (design 0002). In desktop direct mode it matches the printed name only unless a translation field proves queryable *(unverified)*; the maintainer has accepted small differences there.
 
-**The tip.** Browse shows a one-time tip that Japanese cards can be switched on. It shows while the game offers Japanese and `GameSettings.japaneseTipDone` is false, so it stays until it is dismissed or Japanese is switched on. Design 0005 has the setting (section 3) and the wording (Appendix E) *(amendment 1, A3)*. It is small, and it is the first thing to cut from the switch-over.
+**The tip.** Browse shows a one-time tip that Japanese cards can be switched on. It shows while the game offers Japanese and `GameSettings.japaneseTipDone` is false, so it stays until it is dismissed or Japanese is switched on. *(design 0005, amendment 4, A2, proposed)* Design 0005 has the setting (section 3) and the wording (Appendix E) *(amendment 1, A3)*. It is small, and it is the first thing to cut from the switch-over.
 
 ### 3. Shared screens and what a game supplies
 
@@ -600,7 +657,7 @@ Screen keys live in feature `api` modules once Phase 1 moves them.
 | Expansion detail | `ExpansionDetailScreen(key: ExpansionKey)` | No Favorites handling. |
 | Browse | `BrowseScreen(game, deckId, packId, board, pickerId)` | `languageScope`, `ChangeLanguage`, the locked picker chip. |
 | Filter | embedded | Section 4. |
-| Card detail, pager | `CardDetailScreen(key: CardKey, source)` | `textMode`, `canSwitchText`, `SwitchText`. "Evolves into" goes. Related rows from the game. |
+| Card detail, pager | `CardDetailScreen(key: CardKey, source)` *(amendment 4, A3, proposed)* | `textMode`, `canSwitchText`, `SwitchText`. "Evolves into" goes. Related rows from the game. |
 | Collection editor | `CardCollectionEditorScreen(key: CardKey)` | Variants from the card (design 0004). |
 | Deck text importer | add `game` | English only. |
 

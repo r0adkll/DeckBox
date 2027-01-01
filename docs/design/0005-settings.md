@@ -52,6 +52,41 @@
 
 **Follow-up.** #496 builds A1 to A4 and the tests, and #501 builds A5, *Try again* and the failed removal. #497 and #499 drop the fallback inside the store, #497 also replaces `SecItemUpdate` with delete and add, #499 takes the `secret-tool` rules, and #498 takes the new manual checks. #493 follows the pointer in design 0004.
 
+## Amendment 4 (2027-01-01): what the switch-over built
+
+**Proposed, awaiting maintainer approval.** The switch-over (#440) was built on `phase3/switch-over` before these points went through design review. This amendment lists where the merged code adds wording or behaviour that this document does not specify, or departs from it. Quoted texts are the strings in the code. The accepted text below is unchanged: the places that A1 and A2 contradict are marked "amendment 4, proposed", and are corrected when the maintainer decides.
+
+Status: **RATIFY**, this document is silent and the recommendation is to accept what was built. **DEPARTURE**, the code contradicts accepted text and needs an explicit yes. **OPEN**, not built or not settled, a decision for later.
+
+| # | Where | This document | Built | Why | Status |
+|---|---|---|---|---|---|
+| A1 | Section 4, "With no key" and "The daily limit"; Appendix E | The notices have a button, or a link, to the Scrydex page | Where Settings does not list that page, the notices have no *Open settings*, and the limit notice says only "Cards already downloaded are still shown." (`CatalogNotice`, PRs #623 and #627) | The button would open a page that is hidden | **DEPARTURE** ([note](#amendment-4-a1)) |
+| A2 | Design 0006, section 2, "The tip" | The Japanese cards tip stays until it is dismissed or Japanese is switched on | Hidden while the catalog cannot be asked: no catalog in the build, no key, or the limit reached. It returns afterwards (`BrowsePresenter`, PR #625) | It would advertise cards that cannot be browsed | **DEPARTURE** ([note](#amendment-4-a2)) |
+| A3 | Section 8, "The three catalog states" | Three states | A fourth, for a build without a catalog: "The card catalog is not available in this build." / "Your decks and collection work without it." It has no button (`CatalogNotice.NotInBuild`, PR #623) | Release builds have no catalog until the real clients exist | RATIFY |
+| A4 | Section 5, the `ScrydexCredentialStore` interface; Appendix I | Settings lists the Scrydex page on desktop | The interface has one more property, `val acceptsKeys: Boolean`. The page is listed only if it is true, and it is false in every build until #496 (PR #604) | The page would take a key that nothing keeps | RATIFY |
+| A5 | Section 5, "Remove" | Silent on a confirmation | "Remove your Scrydex key from this computer?" with *Remove* and *Cancel*. Focus starts on *Cancel* (`ScrydexKeySection`, PR #604) | Once removed, the key has to be typed in again | RATIFY |
+| A6 | Section 5, "Try again" | Silent on a second failure | "Still could not read your key." until the state changes or the user tries again (`ScrydexKeyStatus`, PR #604) | The status would look as if nothing had happened | RATIFY |
+| A7 | Appendix E, "Key status" and "Daily limit"; figures 2 and 3 | Silent, or the figure does not fit every case | The nine defaults of PR #604. **Texts:** "Your key is saved and has not been checked."; the same after "Today's credit limit is reached." when the limit stopped the check; "Enter your Scrydex team ID." and "Enter your Scrydex API key."; on Windows "Stored in the file {path}." without "not in DeckBox's files". **Controls:** an empty limit field means "No limit"; *Cancel* leaves *Replace key*; *Check again* shows for every saved key except while it is checked or was not accepted; the list has no status line under the page's title; at the limit a refresh offer stays, disabled, with the reason | Gaps found while building the page | RATIFY |
+| A8 | Appendix E, "Key removed, item not deleted" | Silent on how long the text stays | In the phone layout it is lost when the user leaves the page (PR #604) | It is kept with the page and nowhere else | RATIFY |
+| A9 | Section 8; figure 3, panel F | The offer is shown above a stored expansion, search or expansion list | **Browse and picker:** above the cards, below the tip; 1 credit, for the first page. **Expansions:** below the Favorites row; 1 credit per 100 expansions. **Expansion:** above the progress bar; 1 credit per 100 cards, for all its pages, which are fetched as the user scrolls, or 1 credit with a filter on (`refreshOffer` in `CatalogStatus.kt`, `ExpansionsContent`, PR #623) | The figure gives no exact place, and no design says what a refresh of a list with several pages is said to cost | RATIFY |
+| A10 | Appendix E, "Stored data past its window" | Silent on a refresh that is running | "Refreshing…" with a spinner, in place of the button (`CatalogNotice`, PR #623) | Nothing would show that the tap did anything | RATIFY |
+| A11 | Section 8 | Silent on what happens when a block ends | The screen tries again by itself, for example after a key was saved (`OnCatalogUnblocked`, PR #623) | The reason for the failure is gone. In direct mode it loads only what is not stored | RATIFY |
+| A12 | Section 8 | The states are for Browse, Expansions, expansion detail and prices | Also on card detail for a card that is not stored, and in the deck text importer, above the text (PR #624) | They cannot ask the catalog either | RATIFY |
+| A13 | Design 0006, section 2, "The tip" | "Browse shows a one-time tip" | Not in the card picker. On Browse it scrolls away with the cards, and is not drawn while the first page loads (`BrowsePresenter`, `BrowseUi`, PR #619) | Its button would lead out of building a deck | RATIFY |
+| A14 | Appendix E, "No key" | One text, "Connect Scrydex to browse cards." | The same text where the notice stands in for a price card or a deck's value (`CatalogNotice.NoKey`, PRs #624 and #625) | This document gives no other, but nobody browses cards there | **OPEN** ([note](#amendment-4-a14)) |
+
+PR #604 records the maintainer's answers of 2027-01-01 to A4 to A8 (round 18). They are listed here because this document does not have them yet.
+
+<a id="amendment-4-a1"></a>**A1. Notices without a button.** This applies only until #496 lets Settings list the page. If accepted, section 4 and Appendix E say that the button and the sentence about Settings need a listed page. If rejected, the notices need something else to offer until then.
+
+<a id="amendment-4-a2"></a>**A2. The tip while the catalog is blocked.** If accepted, design 0006, section 2 gains "and the catalog can be asked". If rejected, the tip shows above the notice, and its button leads to a setting for cards that cannot be fetched yet.
+
+<a id="amendment-4-a14"></a>**A14. The no-key text in place of a price or a value.** Proposed wording, **not implemented**:
+
+> **Connect Scrydex to see prices.** The desktop app uses your own Scrydex key. Your decks and collection work without one. *Open settings*
+
+It would replace the title in the price card's and the value summary's place only. Follow-up: one string and a parameter on `CatalogNotice`.
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -264,7 +299,7 @@ interface DirectModeUsage {
 - The default is 150 a day, which is roughly Scrydex's smallest plan spread over a month. The user can change it or remove it.
 - Builds that do not link `:data:network:direct` bind a `NoDirectModeUsage` object that does nothing, declared beside the interface *(amendment 2, A2)*.
 - The count is kept locally, per calendar day in the device's time zone. It is an estimate of Scrydex's own figure, and the pane says so.
-- When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane, and refresh buttons are disabled. Everything already downloaded stays usable.
+- When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane *(amendment 4, A1, proposed)*, and refresh buttons are disabled. Everything already downloaded stays usable.
 - The key check counts against it.
 
 **What the pane says.** Design 0002 requires two things in plain words.
@@ -272,7 +307,7 @@ interface DirectModeUsage {
 - **A notice at the top:** the desktop app needs the user's own paid Scrydex plan, DeckBox does not include or sell one, every request is billed to the user's Scrydex account, **Scrydex keeps charging past the plan's credits unless the user sets a cap in their Scrydex dashboard**, and they should set one. It links to Scrydex's pricing page and states no price.
 - **A table of what each kind of action costs** ([Appendix E](#appendix-e-wording)), labelled as an estimate. Design 0004's refresh buttons use the same figures from the same constants.
 
-**With no key.** The app opens normally: decks, collections and favorites work from the user database (design 0001, section 5.2). Catalog screens show one state, "Connect Scrydex to browse cards", with a button that opens `SettingsScreen(Page.Scrydex)`. There is no blocking first-run gate (decided in round 8).
+**With no key.** The app opens normally: decks, collections and favorites work from the user database (design 0001, section 5.2). Catalog screens show one state, "Connect Scrydex to browse cards", with a button that opens `SettingsScreen(Page.Scrydex)` *(amendment 4, A1, proposed)*. There is no blocking first-run gate (decided in round 8).
 
 **Android debug builds** in direct mode take a developer key from Gradle properties (design 0002) and show no key entry. The limit still applies.
 
