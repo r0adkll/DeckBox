@@ -5,6 +5,7 @@ import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.cards.Card
@@ -21,6 +22,7 @@ import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
+import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository.Invocation as PackWrite
 import app.deckbox.features.cards.api.catalog.CardListing
@@ -44,6 +46,8 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.impl.PokemonLabels
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -58,7 +62,9 @@ import com.slack.circuit.test.test
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -120,12 +126,22 @@ class CardDetailPresenterTest {
     gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
     gameSettings = settings,
     catalogMode = mode,
+    pricesPresenter = CardPricesPresenter(
+      catalogCardRepository = catalog,
+      catalogMode = mode,
+      credentialStore = FakeScrydexCredentialStore(),
+      directModeUsage = FakeDirectModeUsage(),
+      fatherTime = FakeFatherTime(),
+    ),
   )
 
   // region Loading the card
 
   @Test
   fun showsLoadingUntilTheCardArrives() = runTest {
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+    catalog.onRefreshPrices = { awaitCancellation() }
+
     presenter().test {
       val state = awaitItem()
 
@@ -137,10 +153,10 @@ class CardDetailPresenterTest {
       assertThat(state.collection).isEmpty()
       assertThat(state.isFavorite).isFalse()
       assertThat(state.uiMessage).isNull()
-      assertThat(cancelAndConsumeSettledItems(this@runTest)).isEmpty()
+      cancelAndConsumeSettledItems(this@runTest).forEach { assertThat(it.card).isEqualTo(LoadState.Loading) }
     }
 
-    assertThat(catalog.observedCards).containsExactly(key)
+    assertThat(catalog.priceRefreshes).containsExactly(listOf(key))
     assertThat(catalog.pagedListings).isEmpty()
   }
 
@@ -200,14 +216,33 @@ class CardDetailPresenterTest {
 
   @Test
   fun showsAnErrorWhenTheCardFailsToLoad() = runTest {
+    val answer = CompletableDeferred<Result<Unit>>()
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+    catalog.onRefreshPrices = { answer.await() }
+
     presenter().test {
       assertThat(awaitSettledItem(this@runTest).card).isEqualTo(LoadState.Loading)
 
-      catalog.card.value = Result.failure(IllegalStateException("failed to load"))
+      answer.complete(Result.failure(IllegalStateException("failed to load")))
 
       val state = awaitSettledItem(this@runTest)
       assertThat(state.card).isEqualTo(LoadState.Error)
       assertThat(state.related).isEmpty()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aCardThatIsNotStoredIsFetchedOnce() = runTest {
+    catalog.priceRefresh.value = PriceRefresh.Automatic
+    catalog.onRefreshPrices = {
+      catalog.storedCards.value = listOf(charizard.stored())
+      Result.success(Unit)
+    }
+
+    presenter().test {
+      assertThat(awaitSettledItem(this@runTest).card.dataOrNull).isEqualTo(charizard)
+      assertThat(catalog.priceRefreshes).containsExactly(listOf(key))
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -373,12 +408,12 @@ class CardDetailPresenterTest {
 
   @Test
   fun aChangeToTheCardKeepsItsRows() = runTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
 
     presenter().test {
       val before = awaitSettledItem(this@runTest).related
 
-      catalog.card.value = Result.success(charizard.copy(rarity = "Rare").stored())
+      catalog.storedCards.value = listOf(charizard.copy(rarity = "Rare").stored())
 
       assertThat(awaitSettledItem(this@runTest).related).isEqualTo(before)
       assertThat(catalog.pagedListings.size).isEqualTo(2)
@@ -561,7 +596,7 @@ class CardDetailPresenterTest {
 
   @Test
   fun aShownMessageIsCleared() = runTest {
-    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedCards.value = listOf(charizard.stored())
 
     presenter().test {
       awaitSettledItem(this@runTest).eventSink(
@@ -645,7 +680,7 @@ class CardDetailPresenterTest {
     CardListing.Search(Game.Pokemon, "en", CardQuery(text = TextMatch(text, mode)))
 
   private fun assertNoRequestForTheCard() {
-    assertThat(catalog.observedCards).isEmpty()
+    assertThat(catalog.priceRefreshes).isEmpty()
     assertThat(catalog.refreshes).isEmpty()
   }
 
@@ -660,7 +695,7 @@ class CardDetailPresenterTest {
     card: Card? = charizard,
     assertions: (CardDetailUiState) -> Unit,
   ) = runTest {
-    catalog.card.value = card?.let { Result.success(it.stored()) }
+    card?.let { catalog.storedCards.value = listOf(it.stored()) }
 
     presenter.test {
       assertions(awaitSettledItem(this@runTest))
@@ -675,7 +710,7 @@ class CardDetailPresenterTest {
     card: Card? = charizard,
     assertions: suspend (CardDetailUiState) -> Unit,
   ) = runTest {
-    catalog.card.value = card?.let { Result.success(it.stored()) }
+    card?.let { catalog.storedCards.value = listOf(it.stored()) }
 
     presenter.test {
       val state = awaitSettledItem(this@runTest)

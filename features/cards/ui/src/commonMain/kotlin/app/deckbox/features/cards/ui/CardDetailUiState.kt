@@ -11,6 +11,7 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.games.api.Label
+import app.deckbox.ui.pricing.PriceCardState
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
  * @property canSwitchText whether the card has a translation of at least one text. It does not depend on the languages
  * that are switched on: the user can have the card in a deck
  * @property isUntranslated whether the card is not in English and has no translation at all
+ * @property prices of one variant at a time. Empty of variants until the card has loaded
  * @property deckState null when the card was not opened from a deck or booster pack
  * @property collection the variants of the card, and those the user owns that it no longer has
  * @property related empty until the card has loaded. In direct mode a row that is not stored is left out
@@ -35,6 +37,7 @@ data class CardDetailUiState(
   val textMode: CardTextMode,
   val canSwitchText: Boolean,
   val isUntranslated: Boolean,
+  val prices: PriceCardState,
   val deckState: DeckState?,
   val collection: List<VariantCount>,
   val isFavorite: Boolean,
@@ -85,6 +88,17 @@ sealed interface CardDetailUiEvent : CircuitUiEvent {
 
   data class ClearUiMessage(val id: Long) : CardDetailUiEvent
   data class SwitchText(val mode: CardTextMode) : CardDetailUiEvent
+
+  /** Shows the prices of the variant called [name]. */
+  data class SelectVariant(val name: String) : CardDetailUiEvent
+
+  /** Fetches the card and its prices again, after that failed. */
+  data object RetryPrices : CardDetailUiEvent
+
+  /** Fetches prices that are stored again. Offered in direct mode only, where it costs credits. */
+  data object RefreshPrices : CardDetailUiEvent
+  data object OpenDirectModeSettings : CardDetailUiEvent
+
   data class Favorite(val value: Boolean) : CardDetailUiEvent
   data class CardClick(val card: Card) : CardDetailUiEvent
   data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : CardDetailUiEvent

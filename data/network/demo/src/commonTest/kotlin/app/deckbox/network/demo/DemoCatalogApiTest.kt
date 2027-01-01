@@ -26,6 +26,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.test.runTest
@@ -126,6 +127,16 @@ class DemoCatalogApiTest {
   }
 
   @Test
+  fun `a list fetched after a refresh does not bring the old prices back`() = runTest {
+    assertThat(api.getPrices(Game.Pokemon, "en", listOf("sv3-66")).isSuccess).isTrue()
+
+    val cards = api.getExpansionCards(Game.Pokemon, "en", "sv3", page = 1).getOrThrow().items
+    fun ageOf(id: String) = time.nowInstant() - cards.first { it.id == id }.variants.first().pricesFetchedAt!!
+    assertThat(ageOf("sv3-66")).isEqualTo(Duration.ZERO)
+    assertThat(ageOf("sv3-186")).isEqualTo(3.days)
+  }
+
+  @Test
   fun `the prices of an expansion have every variant of its cards`() = runTest {
     val cards = api.getExpansionCards(Game.Pokemon, "ja", "sv3_ja", page = 1).getOrThrow().items
     val prices = api.getExpansionPrices(Game.Pokemon, "ja", "sv3_ja").getOrThrow()
@@ -145,6 +156,13 @@ class DemoCatalogApiTest {
       transform { it.gradedPrices }.isNotNull().isEmpty()
       transform { it.pricesFetchedAt }.isNotNull()
     }
+  }
+
+  @Test
+  fun `some cards have a variant that nobody sells beside one that has prices`() = runTest {
+    val variants = api.getCard(Game.Pokemon, "en", "sv3-80").getOrThrow().variants
+
+    assertThat(variants.map { it.rawPrices?.isEmpty() }).containsExactly(false, true)
   }
 
   @Test

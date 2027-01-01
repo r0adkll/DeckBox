@@ -90,6 +90,7 @@ import app.deckbox.features.cards.ui.pager.LocalCardPagerEnabled
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.LocalGameUi
+import app.deckbox.ui.pricing.PriceCard
 import coil3.compose.rememberAsyncImagePainter
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
@@ -301,6 +302,18 @@ private fun CardDetailContent(
         onDecrementClick = { variant ->
           eventSink(CardDetailUiEvent.DecrementCollectionCount(variant))
         },
+        modifier = Modifier.padding(horizontal = 16.dp),
+      )
+
+      Spacer(Modifier.height(16.dp))
+      PriceCard(
+        state = state.prices,
+        onSelectVariant = { eventSink(CardDetailUiEvent.SelectVariant(it)) },
+        onRetry = { eventSink(CardDetailUiEvent.RetryPrices) },
+        onRefresh = { eventSink(CardDetailUiEvent.RefreshPrices) },
+        onOpenSettings = { eventSink(CardDetailUiEvent.OpenDirectModeSettings) },
+        // The shared "Connect Scrydex" state of design 0005 goes here with the other catalog states (#440, B18)
+        connectScrydex = {},
         modifier = Modifier.padding(horizontal = 16.dp),
       )
 
