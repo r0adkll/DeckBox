@@ -30,17 +30,20 @@ ON CONFLICT(card_key, name) DO UPDATE SET
   images = excluded.images,
   attributes = excluded.attributes;
 
+-- Changes nothing when the stored prices are newer. At the same age the given ones win
 updateRawPrices:
 UPDATE card_variants SET
   raw_prices = :raw_prices,
   prices_fetched_at = :prices_fetched_at,
   prices_refresh_not_before = :prices_refresh_not_before
-WHERE card_key = :card_key AND name = :name;
+WHERE card_key = :card_key AND name = :name
+  AND (prices_fetched_at IS NULL OR prices_fetched_at <= :prices_fetched_at);
 
--- Graded prices have no fetch time of their own, so they are never stored without raw prices
+-- Graded prices have no fetch time of their own, so they are never stored without raw prices. Run it after
+-- `updateRawPrices` of the same response: when that kept newer prices, this keeps the graded ones too
 updateGradedPrices:
 UPDATE card_variants SET graded_prices = :graded_prices
-WHERE card_key = :card_key AND name = :name AND raw_prices IS NOT NULL;
+WHERE card_key = :card_key AND name = :name AND prices_fetched_at <= :prices_fetched_at;
 
 deleteOthers:
 DELETE FROM card_variants
