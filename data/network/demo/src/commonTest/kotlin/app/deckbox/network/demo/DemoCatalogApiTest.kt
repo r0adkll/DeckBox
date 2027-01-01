@@ -26,7 +26,6 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.test.runTest
@@ -124,16 +123,6 @@ class DemoCatalogApiTest {
     val holofoil = prices.cards.getValue("sv3-66").getValue("holofoil")
     assertThat(holofoil.pricesFetchedAt).isEqualTo(time.nowInstant())
     assertThat(holofoil.rawPrices).isNotNull().isNotEmpty()
-  }
-
-  @Test
-  fun `a list fetched after a refresh does not bring the old prices back`() = runTest {
-    assertThat(api.getPrices(Game.Pokemon, "en", listOf("sv3-66")).isSuccess).isTrue()
-
-    val cards = api.getExpansionCards(Game.Pokemon, "en", "sv3", page = 1).getOrThrow().items
-    fun ageOf(id: String) = time.nowInstant() - cards.first { it.id == id }.variants.first().pricesFetchedAt!!
-    assertThat(ageOf("sv3-66")).isEqualTo(Duration.ZERO)
-    assertThat(ageOf("sv3-186")).isEqualTo(3.days)
   }
 
   @Test

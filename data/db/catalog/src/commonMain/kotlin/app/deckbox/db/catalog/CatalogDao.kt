@@ -104,8 +104,10 @@ interface CatalogDao {
   /**
    * Stores cards and their variants, and removes stored variants that a card no longer has.
    *
-   * Prices are written only where they are present: a variant with null `raw_prices` or `graded_prices` keeps the
-   * stored ones. A card's headline price is written when any of its variants has raw prices.
+   * Prices are written only where they are present and not older than the stored ones: a variant with null `raw_prices`
+   * or `graded_prices` keeps the stored ones, and one whose `prices_fetched_at` is before the stored time keeps both
+   * lists and their times. Everything else of the card is written either way. The headline price is that of the stored
+   * variants, and not what [cards] say.
    *
    * @throws IllegalArgumentException if a variant has only one of `raw_prices` and `prices_fetched_at`
    */
@@ -113,7 +115,7 @@ interface CatalogDao {
 
   /**
    * Replaces the prices of stored variants, and updates the headline price of their cards. Prices of a card or variant
-   * that is not stored are dropped.
+   * that is not stored are dropped, and so are those fetched before the stored ones, as in [saveCards].
    */
   suspend fun savePrices(prices: List<VariantPrices>)
 
