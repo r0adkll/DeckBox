@@ -123,13 +123,16 @@ internal val SomeUnpriced =
   valuation(Subtotal(usd(17_105), 55), unpriced = 5).copy(stalePrices = 41, oldestPriceAt = Old)
 internal val TwoCurrencies = valuation(Subtotal(usd(9_240), 44), Subtotal(jpy(8_640), 16))
 internal val PartlyLoaded = valuation(Subtotal(usd(15_010), 48), notLoaded = 12)
+internal val SomeMissing = valuation(Subtotal(usd(17_800), 58), missing = 2)
+internal val EveryCardMissing = valuation(missing = 60)
 internal val NothingLoaded = valuation(notLoaded = 60)
 
-internal fun valuation(vararg subtotals: Subtotal, unpriced: Int = 0, notLoaded: Int = 0) = Valuation(
+internal fun valuation(vararg subtotals: Subtotal, unpriced: Int = 0, notLoaded: Int = 0, missing: Int = 0) = Valuation(
   subtotals = subtotals.toList(),
   pricedCards = subtotals.sumOf { it.cards },
   unpricedCards = unpriced,
   notLoadedCards = notLoaded,
+  missingCards = missing,
   stalePrices = 0,
   oldestPriceAt = Fresh.takeIf { subtotals.isNotEmpty() },
 )
@@ -152,6 +155,12 @@ internal val ValueStates: Map<String, ValueState> = mapOf(
   "h-limit-reached" to ValueState(PartlyLoaded, offer = RefreshOffer.LimitReached(1)),
   "h-nothing-stored-direct" to ValueState(null, offer = RefreshOffer.Offered(2)),
   "h-partly-loaded-idle" to ValueState(PartlyLoaded),
+  "stale-running-direct" to
+    ValueState(SomeUnpriced, RefreshState.Running, RefreshOffer.Offered(1)),
+  "missing-some" to ValueState(SomeMissing),
+  "missing-every-card" to ValueState(EveryCardMissing),
+  "missing-and-not-loaded-direct" to
+    ValueState(valuation(notLoaded = 58, missing = 2), offer = RefreshOffer.Offered(1)),
   "no-key-partly-loaded" to ValueState(PartlyLoaded, offer = RefreshOffer.NoKey),
   "no-key-nothing-stored" to ValueState(null, offer = RefreshOffer.NoKey),
 )

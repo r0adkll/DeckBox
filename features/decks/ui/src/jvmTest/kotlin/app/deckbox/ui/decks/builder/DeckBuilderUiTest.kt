@@ -26,6 +26,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
@@ -43,8 +44,11 @@ import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.test.FakeDirectModeUsage
+import app.deckbox.network.test.FakeScrydexCredentialStore
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
+import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -285,6 +289,7 @@ class DeckBuilderUiTest {
       userCardRepository = userCards,
       games = GameDefinitions(mapOf(Game.Pokemon to definition)),
       dispatcherProvider = testDispatcherProvider(UnconfinedTestDispatcher()),
+      valuePresenter = ValuePresenter(CatalogMode.Backend, FakeScrydexCredentialStore(), FakeDirectModeUsage()),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

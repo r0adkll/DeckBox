@@ -51,10 +51,15 @@ interface CatalogCardRepository {
   suspend fun refresh(keys: List<CardKey>, withPrices: Boolean): Result<Unit>
 
   /**
+   * Those of [keys] that the last response about them called missing. A later response with the card takes it out, and
+   * so does a restart of the app. Never makes a request. Design 0004, section 3 ("Cards reported missing").
+   */
+  fun observeMissing(keys: List<CardKey>): Flow<Set<CardKey>>
+
+  /**
    * Whether the prices of [keys] want a refresh, judged when what is stored of them changes. Never makes a request.
    *
-   * A card that the last response about it called missing wants none, until the app restarts or a later response has
-   * the card. So it does not cost a request again and again.
+   * A card in [observeMissing] wants none, so it does not cost a request again and again.
    */
   fun observePriceRefresh(keys: List<CardKey>): Flow<PriceRefresh>
 

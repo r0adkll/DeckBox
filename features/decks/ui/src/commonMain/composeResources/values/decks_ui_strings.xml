@@ -19,6 +19,7 @@
   <string name="deck_builder_add_booster_pack">Add a booster pack</string>
   <string name="deck_builder_description">Description</string>
   <string name="deck_builder_only_collection">Only show cards in collection</string>
+  <string name="deck_builder_value">Deck value</string>
   <string name="deck_check_title">Deck check</string>
   <string name="deck_check_note">Construction rules only. Not a legality check.</string>
   <string name="deck_check_tap">Tap for details.</string>
