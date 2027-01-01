@@ -6,6 +6,7 @@ kotlin {
   sourceSets {
     commonMain {
       dependencies {
+        implementation(projects.features.boosterpacks.api)
         implementation(projects.features.cards.api)
         implementation(projects.features.decks.api)
         implementation(projects.features.decks.publicUi)
@@ -18,6 +19,7 @@ kotlin {
 
     commonTest {
       dependencies {
+        implementation(projects.features.boosterpacks.test)
         implementation(projects.features.cards.test)
         implementation(projects.features.decks.test)
         implementation(projects.features.settings.test)

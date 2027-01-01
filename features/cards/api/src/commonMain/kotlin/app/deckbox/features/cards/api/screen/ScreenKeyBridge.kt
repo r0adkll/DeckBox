@@ -5,7 +5,6 @@ import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.Expansion
-import app.deckbox.core.model.SuperType
 
 /*
  * The only bridge between the old model, which knows only bare pokemontcg.io ids of English Pokémon cards, and screen
@@ -25,12 +24,3 @@ val Expansion.key: ExpansionKey get() = ExpansionKey.of(OldModelGame, "en", id)
 /** The key of card detail for an old [card]. For a new one there is a constructor. */
 fun CardDetailScreen(card: Card, deckId: String? = null, packId: String? = null): CardDetailScreen =
   CardDetailScreen(card.key, card.name, card.image.large, deckId, packId)
-
-/** The id of the picker in Pokémon's `GameDefinition` that lists the cards of this supertype. */
-val SuperType.pickerId: String?
-  get() = when (this) {
-    SuperType.POKEMON -> "pokemon"
-    SuperType.TRAINER -> "trainer"
-    SuperType.ENERGY -> "energy"
-    SuperType.UNKNOWN -> null
-  }
