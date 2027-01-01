@@ -16,8 +16,9 @@ import app.deckbox.core.model.collected
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
-import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.features.cards.api.screen.FavoritesScreen
 import app.deckbox.features.cards.api.screen.key
+import app.deckbox.features.cards.api.user.FavoriteRepository
 import app.deckbox.features.collection.api.CollectionRepository
 import app.deckbox.features.settings.api.DisplaySettings
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -31,8 +32,9 @@ import kotlinx.coroutines.flow.map
 @CircuitInject(ExpansionsScreen::class, UiScope::class)
 class ExpansionsPresenter(
   private val navigator: Navigator,
+  private val screen: ExpansionsScreen,
   private val expansionsRepository: ExpansionsRepository,
-  private val cardRepository: CardRepository,
+  private val favoriteRepository: FavoriteRepository,
   private val collectionRepository: CollectionRepository,
   private val settings: DisplaySettings,
 ) : Presenter<ExpansionsUiState> {
@@ -98,8 +100,8 @@ class ExpansionsPresenter(
     }
 
     val hasFavorites by remember {
-      cardRepository.observeFavorites()
-        .map { it.any { it.value } }
+      favoriteRepository.observeFavoriteKeys()
+        .map { keys -> keys.any { it.game == screen.game } }
     }.collectAsState(false)
 
     return ExpansionsUiState(
@@ -115,7 +117,7 @@ class ExpansionsPresenter(
         }
         is ExpansionsUiEvent.SearchUpdated -> searchQuery = event.query
         ExpansionsUiEvent.SearchCleared -> searchQuery = null
-        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(ExpansionDetailScreen(Expansion.Favorites.key))
+        ExpansionsUiEvent.FavoritesClick -> navigator.goTo(FavoritesScreen(screen.game))
       }
     }
   }

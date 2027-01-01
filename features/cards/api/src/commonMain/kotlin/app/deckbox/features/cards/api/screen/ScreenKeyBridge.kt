@@ -18,7 +18,6 @@ val OldModelGame: Game = Game.Pokemon
 
 val Card.key: CardKey get() = CardKey.of(OldModelGame, "en", id)
 
-/** The key of [Expansion.Favorites] is of no real expansion. #482 gives favorites a screen of their own. */
 val Expansion.key: ExpansionKey get() = ExpansionKey.of(OldModelGame, "en", id)
 
 /** The key of card detail for an old [card]. For a new one there is a constructor. */

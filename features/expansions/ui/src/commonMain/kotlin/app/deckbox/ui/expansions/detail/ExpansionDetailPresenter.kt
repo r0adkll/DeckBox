@@ -14,7 +14,6 @@ import app.deckbox.core.model.Expansion
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.expansions.ExpansionsRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
-import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.ExpansionCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -32,7 +31,6 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private const val DefaultIncrementAmount = 1
@@ -45,7 +43,6 @@ class ExpansionDetailPresenter(
   private val screen: ExpansionDetailScreen,
   private val expansionRepository: ExpansionsRepository,
   private val expansionCardRepository: ExpansionCardRepository,
-  private val cardRepository: CardRepository,
   private val collectionRepository: CollectionRepository,
   private val settings: DisplaySettings,
 ) : Presenter<ExpansionDetailUiState> {
@@ -59,12 +56,8 @@ class ExpansionDetailPresenter(
 
     val expansionLoadState by remember {
       flow {
-        if (expansionId == Expansion.FAVORITES) {
-          emit(LoadState.Loaded(Expansion.Favorites))
-        } else {
-          val expansion = expansionRepository.getExpansion(expansionId)
-          emit(LoadState.Loaded(expansion))
-        }
+        val expansion = expansionRepository.getExpansion(expansionId)
+        emit(LoadState.Loaded(expansion))
       }.catch { e ->
         // There is no error state to show, so the screen keeps loading
         bark(throwable = e) { "Error loading expansion($expansionId)" }
@@ -148,17 +141,12 @@ class ExpansionDetailPresenter(
   }
 
   private fun cardsFlow(expansion: Expansion): Flow<LoadState<out List<Card>>> {
-    return if (expansion.id == Expansion.FAVORITES) {
-      cardRepository.observeCardsForFavorites()
-        .map { LoadState.Loaded(it) }
-    } else {
-      flow<LoadState<out List<Card>>> {
-        val cards = expansionCardRepository.getCards(expansion)
-          .sortedBy { it.number.toIntOrNull() ?: 1 }
-        emit(LoadState.Loaded(cards))
-      }.catch {
-        emit(LoadState.Error)
-      }
+    return flow<LoadState<out List<Card>>> {
+      val cards = expansionCardRepository.getCards(expansion)
+        .sortedBy { it.number.toIntOrNull() ?: 1 }
+      emit(LoadState.Loaded(cards))
+    }.catch {
+      emit(LoadState.Error)
     }
   }
 }

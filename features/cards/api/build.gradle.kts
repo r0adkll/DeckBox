@@ -18,6 +18,13 @@ kotlin {
       }
     }
 
+    androidMain {
+      dependencies {
+        // The Parcelize plugin adds this for compiling only, and the query parceler needs it at runtime
+        implementation(libs.kotlin.parcelize.runtime)
+      }
+    }
+
     commonTest {
       dependencies {
         implementation(projects.common.test)

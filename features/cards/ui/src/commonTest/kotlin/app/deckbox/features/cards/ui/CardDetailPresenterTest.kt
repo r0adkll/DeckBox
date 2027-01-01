@@ -14,6 +14,7 @@ import app.deckbox.core.cards.CardTextMode
 import app.deckbox.core.cards.CollectionEntry
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.decks.DeckContents
@@ -85,6 +86,7 @@ class CardDetailPresenterTest {
     packId: String? = null,
     catalog: CatalogCardRepository = this.catalog,
     decks: UserDeckRepository = this.decks,
+    mode: CatalogMode = CatalogMode.Backend,
   ) = CardDetailPresenter(
     navigator = navigator,
     screen = CardDetailScreen(key, "Charizard", cardImageLarge, deckId, packId),
@@ -96,6 +98,7 @@ class CardDetailPresenterTest {
     collectionRepository = collection,
     gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
     gameSettings = settings,
+    catalogMode = mode,
   )
 
   // region Loading the card
@@ -207,6 +210,52 @@ class CardDetailPresenterTest {
       search("Charizard", TextMatch.Mode.Contains),
       search("Charmeleon", TextMatch.Mode.Exact),
     )
+  }
+
+  @Test
+  fun inDirectModeACardTheUserHasMakesNoRequestAtAll() {
+    userCards.cards.value = listOf(charizard)
+
+    testSettled(presenter(mode = CatalogMode.Direct), card = null) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(charizard)
+      assertThat(state.related).isEmpty()
+      assertNoRequestForTheCard()
+      assertNoListingIsFetched()
+    }
+  }
+
+  @Test
+  fun inBackendModeACardTheUserHasFetchesOnlyItsTwoRows() {
+    userCards.cards.value = listOf(charizard)
+
+    testSettled(presenter(mode = CatalogMode.Backend), card = null) { state ->
+      assertThat(state.related.size).isEqualTo(2)
+      assertThat(catalog.pagedListings.size).isEqualTo(2)
+      assertNoRequestForTheCard()
+    }
+  }
+
+  @Test
+  fun inDirectModeRowsShowWhatIsStored() {
+    catalog.storedListedCards.value = listOf(charizard, other)
+
+    testSettled(presenter(mode = CatalogMode.Direct)) { state ->
+      assertThat(state.related.map { it.label.key })
+        .containsExactly(PokemonLabels.RELATED_SIMILAR, PokemonLabels.RELATED_EVOLVES_FROM)
+      assertNoListingIsFetched()
+    }
+  }
+
+  @Test
+  fun inDirectModeACatalogThatCannotBeReadHasNoRows() {
+    val broken = object : CatalogCardRepository by catalog {
+      override fun observeListedCards(listing: CardListing): Flow<List<Card>?> = flow { error("broken") }
+    }
+
+    testSettled(presenter(catalog = broken, mode = CatalogMode.Direct)) { state ->
+      assertThat(state.card.dataOrNull).isEqualTo(charizard)
+      assertThat(state.related).isEmpty()
+    }
   }
 
   @Test
@@ -482,6 +531,11 @@ class CardDetailPresenterTest {
   private fun assertNoRequestForTheCard() {
     assertThat(catalog.observedCards).isEmpty()
     assertThat(catalog.refreshes).isEmpty()
+  }
+
+  private fun assertNoListingIsFetched() {
+    assertThat(catalog.pagedListings).isEmpty()
+    assertThat(catalog.nextPages).isEmpty()
   }
 
   /** Passes [assertions] the state that [presenter] settles on, with [card] in the catalog. */

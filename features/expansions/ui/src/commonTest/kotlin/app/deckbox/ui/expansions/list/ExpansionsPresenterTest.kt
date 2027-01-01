@@ -1,8 +1,10 @@
 package app.deckbox.ui.expansions.list
 
 import app.deckbox.common.test.fixtures.testExpansion
+import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.Collected
@@ -12,7 +14,8 @@ import app.deckbox.core.settings.ExpansionCardStyle
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.expansions.test.FakeExpansionsRepository
-import app.deckbox.features.cards.test.FakeCardRepository
+import app.deckbox.features.cards.api.screen.FavoritesScreen
+import app.deckbox.features.cards.test.user.FakeFavoriteRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import assertk.assertThat
@@ -34,14 +37,15 @@ class ExpansionsPresenterTest {
 
   private val navigator = FakeNavigator(ExpansionsScreen(Game.Pokemon))
   private val expansionsRepository = FakeExpansionsRepository()
-  private val cardRepository = FakeCardRepository()
+  private val favoriteRepository = FakeFavoriteRepository()
   private val collectionRepository = FakeCollectionRepository()
   private val settings = FakeDisplaySettings()
 
   private val presenter = ExpansionsPresenter(
     navigator = navigator,
+    screen = ExpansionsScreen(Game.Pokemon),
     expansionsRepository = expansionsRepository,
-    cardRepository = cardRepository,
+    favoriteRepository = favoriteRepository,
     collectionRepository = collectionRepository,
     settings = settings,
   )
@@ -130,14 +134,15 @@ class ExpansionsPresenterTest {
 
   @Test
   fun hasFavoritesWhenAnyCardIsFavorited() {
-    cardRepository.favorites.value = mapOf("base1-1" to false, "base1-4" to true)
+    favoriteRepository.favorites.value = listOf(testPokemonCard("base1-4"))
 
     testLoaded(base) { assertThat(it.hasFavorites).isTrue() }
   }
 
   @Test
-  fun hasNoFavoritesWhenEveryCardWasUnfavorited() {
-    cardRepository.favorites.value = mapOf("base1-1" to false)
+  fun favoritesOfAnotherGameDoNotCount() {
+    val lorcana = testPokemonCard("1-1").copy(key = CardKey.of(Game.Lorcana, "en", "1-1"))
+    favoriteRepository.favorites.value = listOf(lorcana)
 
     testLoaded(base) { assertThat(it.hasFavorites).isFalse() }
   }
@@ -194,8 +199,14 @@ class ExpansionsPresenterTest {
   fun clickingAnExpansionOpensIt() = testOpensExpansion(ExpansionsUiEvent.ExpansionClicked(jungle), "base2")
 
   @Test
-  fun clickingFavoritesOpensTheFavoritesExpansion() =
-    testOpensExpansion(ExpansionsUiEvent.FavoritesClick, Expansion.FAVORITES)
+  fun clickingFavoritesOpensThem() = runTest {
+    presenter.test {
+      awaitItem().eventSink(ExpansionsUiEvent.FavoritesClick)
+
+      assertThat(navigator.awaitNextScreen()).isEqualTo(FavoritesScreen(Game.Pokemon))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
 
   private fun testLoaded(
     vararg expansions: Expansion,

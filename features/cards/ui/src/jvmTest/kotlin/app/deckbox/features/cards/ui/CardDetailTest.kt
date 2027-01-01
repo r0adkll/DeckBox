@@ -25,6 +25,7 @@ import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stat
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
@@ -144,6 +145,34 @@ class CardDetailTest {
   }
 
   @Test
+  fun inDirectModeARowShowsItsStoredCards() = runComposeUiTest {
+    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedListedCards.value = listOf(charizard, similar)
+    setScreen(mode = CatalogMode.Direct)
+
+    waitUntilExactlyOneExists(hasContentDescription("Charizard ex"))
+    onNodeWithText("Similar cards").assertExists()
+  }
+
+  @Test
+  fun inDirectModeAStoredSearchWithoutCardsSaysSo() = runComposeUiTest {
+    catalog.card.value = Result.success(charizard.stored())
+    catalog.storedListedCards.value = listOf(charizard)
+    setScreen(mode = CatalogMode.Direct)
+
+    waitUntilExactlyOneExists(hasText("No cards found"))
+  }
+
+  @Test
+  fun inDirectModeARowThatIsNotStoredIsLeftOut() = runComposeUiTest {
+    catalog.card.value = Result.success(charizard.stored())
+    setScreen(mode = CatalogMode.Direct)
+
+    waitUntilExactlyOneExists(hasText("HP 120"))
+    onNodeWithText("Similar cards").assertDoesNotExist()
+  }
+
+  @Test
   fun aCardThatFailsToLoadSaysSoAndKeepsItsName() = runComposeUiTest {
     catalog.card.value = Result.failure(IllegalStateException("offline"))
     setScreen()
@@ -155,7 +184,10 @@ class CardDetailTest {
 
   private fun Card.stored() = StoredCard(this, Freshness(Instant.fromEpochSeconds(0), 1.days), prices = null)
 
-  private fun ComposeUiTest.setScreen(catalog: CatalogCardRepository = this@CardDetailTest.catalog) {
+  private fun ComposeUiTest.setScreen(
+    catalog: CatalogCardRepository = this@CardDetailTest.catalog,
+    mode: CatalogMode = CatalogMode.Backend,
+  ) {
     val presenter = CardDetailPresenter(
       navigator = navigator,
       screen = CardDetailScreen(charizard),
@@ -167,6 +199,7 @@ class CardDetailTest {
       collectionRepository = FakeUserCollectionRepository(),
       gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       gameSettings = FakeGameSettings(),
+      catalogMode = mode,
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

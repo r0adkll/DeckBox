@@ -60,12 +60,15 @@ fun CardDetailPager(
   modifier: Modifier = Modifier,
 ) {
   val detailPage = state.detailPage
-//  val eventSink = state.eventSink
 
   val pagerState = key(detailPage.initialIndex) {
     rememberPagerState(
       initialPage = detailPage.initialIndex,
     ) { detailPage.size }
+  }
+
+  LaunchedEffect(pagerState, pagerState.currentPage) {
+    state.eventSink(CardDetailPagerUiEvent.PageShown(pagerState.currentPage))
   }
 
   Box(modifier) {
