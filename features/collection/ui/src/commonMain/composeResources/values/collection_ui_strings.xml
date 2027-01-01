@@ -1,7 +1,0 @@
-<resources>
-  <string name="tcg_player_normal">Normal</string>
-  <string name="tcg_player_holofoil">Holo</string>
-  <string name="tcg_player_reverse_holofoil">Reverse Holo</string>
-  <string name="tcg_player_first_edition_holofoil">1st Edition Holo</string>
-  <string name="tcg_player_first_edition_normal">1st Edition</string>
-</resources>

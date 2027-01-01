@@ -1,0 +1,78 @@
+package app.deckbox.ui.collection.cardeditor
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import app.deckbox.common.test.fixtures.testPokemonCard
+import app.deckbox.core.coroutines.LoadState
+import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
+import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class)
+class CardCollectionEditorUiTest {
+
+  private val events = mutableListOf<CardCollectionEditorUiEvent>()
+
+  @Test
+  fun aVariantIsNamedAndCounted() = runComposeUiTest {
+    show(VariantCount("reverseHolofoil", 12, 12), VariantCount("pokeBallPattern", 3, 3))
+
+    onNodeWithText("Reverse holofoil", ignoreCase = true).assertExists()
+    onNodeWithText("Poke Ball Pattern").assertExists()
+    onNodeWithText("12").assertExists()
+    onNodeWithContentDescription("Charizard").assertTextEquals("15")
+  }
+
+  @Test
+  fun theButtonsNameTheirVariant() = runComposeUiTest {
+    show(VariantCount("normal", 1, 1), VariantCount("holofoil", 1, 1))
+
+    decrement(0).performClick()
+    increment(1).performClick()
+
+    assertThat(events).containsExactly(Decrement("normal"), Increment("holofoil"))
+  }
+
+  @Test
+  fun onlyPlainCopiesCanBeRemoved() = runComposeUiTest {
+    show(VariantCount("normal", 0, 0), VariantCount("holofoil", 2, 0), VariantCount("other", 2, 1))
+
+    decrement(0).assertIsNotEnabled()
+    decrement(1).assertIsNotEnabled()
+    decrement(2).assertIsEnabled()
+    increment(1).assertIsEnabled()
+  }
+
+  private fun ComposeUiTest.show(vararg variants: VariantCount) = setContent {
+    MaterialTheme {
+      CardCollectionEditor(
+        CardCollectionEditorUiState(
+          card = testPokemonCard("base1-4", name = "Charizard").copy(images = emptyList()),
+          variants = LoadState.Loaded(variants.toList()),
+          totalCount = variants.sumOf { it.count },
+          eventSink = events::add,
+        ),
+      )
+    }
+  }
+
+  private fun ComposeUiTest.decrement(row: Int) = button(row * 2)
+  private fun ComposeUiTest.increment(row: Int) = button(row * 2 + 1)
+
+  /** The buttons have no description, so they are found by their order: two for each row. */
+  private fun ComposeUiTest.button(index: Int): SemanticsNodeInteraction =
+    onAllNodes(hasClickAction() and !hasContentDescription("Charizard"))[index]
+}
