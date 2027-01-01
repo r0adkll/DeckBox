@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.deckbox.common.compose.icons.filled.Cards
 import app.deckbox.common.compose.widgets.builder.composables.BuilderTextField
 import app.deckbox.games.api.DeckCounter
@@ -59,12 +60,14 @@ import deckbox.common.compose.generated.resources.builder_name
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private val HeaderHeight = 56.dp
+private val HeaderPadding = 32.dp
+private val HeaderLineHeight = 24.sp
 private val CounterShape = RoundedCornerShape(50)
 
-/** The part of the sheet that always shows. It grows with the user's font size. */
+/** The height of the part of the sheet that always shows: 56 dp, and more with larger text. */
 @Composable
-internal fun builderSheetHeaderHeight(): Dp = HeaderHeight * LocalDensity.current.fontScale.coerceAtLeast(1f)
+internal fun builderSheetHeaderHeight(): Dp =
+  HeaderPadding + with(LocalDensity.current) { HeaderLineHeight.toDp() }.coerceAtLeast(24.dp)
 
 /** The content of the sheet of a [SectionBuilder], whose parameters these are. */
 @Composable
