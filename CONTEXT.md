@@ -2,7 +2,7 @@
 
 A deck-building and collection app for trading card games on Android, iOS and desktop.
 
-Where the old pokemontcg.io vocabulary and the Scrydex vocabulary differ, DeckBox uses the Scrydex term. Existing code still uses some of the avoided terms; rename when you touch it as part of the modernization, not as drive-by changes.
+DeckBox uses Scrydex's terms. Existing code still uses some of the avoided ones; rename when you touch it as part of the modernization, not as drive-by changes.
 
 ## Language
 
