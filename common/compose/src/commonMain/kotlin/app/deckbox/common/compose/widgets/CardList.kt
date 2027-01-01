@@ -16,9 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import app.deckbox.core.cards.Card
 
@@ -50,11 +48,15 @@ fun CardList(
 @Composable
 private fun CardListItem(card: Card, modifier: Modifier, trailingContent: (@Composable () -> Unit)?) {
   ListItem(
-    // Tagged with its language, for screen readers and so that the right glyphs are chosen. Design 0006, section 8
-    headlineContent = { Text(AnnotatedString(card.name, SpanStyle(localeList = LocaleList(card.language)))) },
+    headlineContent = { Text(printedText(card.name, card.language)) },
     supportingContent = {
-      val englishName = card.nameEn?.takeIf { it != card.name }
-      Text(listOfNotNull(englishName, card.expansion.name, card.printedNumber ?: card.number).joinToString(" · "))
+      Text(
+        buildAnnotatedString {
+          card.englishNameBeside?.let { append("$it · ") }
+          appendPrinted(card.expansion.name, card.language)
+          append(" · ${card.printedNumber ?: card.number}")
+        },
+      )
     },
     leadingContent = {
       Box(Modifier.width(40.dp).aspectRatio(CardAspectRatio).clip(RoundedCornerShape(4.dp))) {

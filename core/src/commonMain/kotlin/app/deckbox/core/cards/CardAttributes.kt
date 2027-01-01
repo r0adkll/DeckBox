@@ -15,6 +15,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface CardAttributes {
 
+  /** Whether at least one text has an English translation, so a screen can offer both. Design 0006, section 2. */
+  val hasTranslation: Boolean get() = false
+
   /**
    * Attributes of a Pokémon card. Design 0001, section 3 and Appendix A.
    *
@@ -51,6 +54,7 @@ sealed interface CardAttributes {
     val translation: PokemonTranslation? = null,
     val canonicalIncomplete: Boolean = false,
   ) : CardAttributes {
+    override val hasTranslation: Boolean get() = translation != null
 
     /** An ability or ancient trait, as printed. */
     @Serializable

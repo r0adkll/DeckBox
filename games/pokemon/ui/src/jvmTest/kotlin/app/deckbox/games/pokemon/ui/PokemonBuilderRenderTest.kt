@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.icons.rounded.AddCard
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.common.compose.widgets.builder.SectionBuilder
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
@@ -61,8 +62,8 @@ class PokemonBuilderRenderTest {
 
   @Test
   fun `a deck with Japanese cards`() = render("builder-japanese", JapaneseDeck) {
-    onNodeWithContentDescription("リザードンex").assertIsDisplayed()
-    onNodeWithContentDescription("謎のカード").assertIsDisplayed()
+    onNodeWithText("リザードンex", substring = true).assertIsDisplayed()
+    onNodeWithText("謎のカード, Japanese").assertIsDisplayed()
     onNodeWithText("OTHER").assertIsDisplayed()
   }
 
@@ -136,7 +137,7 @@ class PokemonBuilderRenderTest {
       onRemoveCardClick = {},
       onTipClick = if (isPack) null else ({}),
       suggestedCards = listOf(FireEnergy).associateBy { it.key }.toImmutableMap(),
-      isValid = isPack,
+      mark = if (isPack) null else BuilderMark.Problems,
       columns = if (isPack) 4 else 3,
       cardSpacing = if (isPack) 8.dp else 16.dp,
       floatingActionButton = { isScrolled ->

@@ -67,8 +67,8 @@ class CardGridTest {
       )
     }
 
-    waitUntilExactlyOneExists(hasContentDescription("リザードンex"))
-    onNodeWithContentDescription("リザードンex").assertTextEquals("2", "5").performClick()
+    waitUntilExactlyOneExists(hasText("リザードンex, Charizard ex"))
+    onNodeWithText("リザードンex, Charizard ex").assertTextEquals("リザードンex, Charizard ex", "2", "5").performClick()
     onNodeWithContentDescription("Charizard").assertTextEquals().performTouchInput { longClick() }
     assertThat(clicks).containsExactly("リザードンex", "long Charizard")
   }

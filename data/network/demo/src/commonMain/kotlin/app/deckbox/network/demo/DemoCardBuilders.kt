@@ -218,9 +218,11 @@ private fun Pokemon.withJapaneseText(rarity: String?): Pokemon = copy(
     rarity = rarity?.inJapanese(),
   ),
   translation = PokemonTranslationDto(
-    abilities = abilities.map { TranslatedTextDto(type = "Ability", name = JapaneseTexts[it.name]) },
-    attacks = attacks.map { TranslatedTextDto(name = JapaneseTexts[it.name]) },
-  ),
+    abilities = abilities.map { ability -> ability.name.inEnglish()?.copy(type = "Ability") },
+    attacks = attacks.map { it.name.inEnglish() },
+  ).takeIf { (it.abilities + it.attacks).any { text -> text != null } },
 )
+
+private fun String.inEnglish(): TranslatedTextDto? = JapaneseTexts[this]?.let { TranslatedTextDto(name = it) }
 
 private fun String?.inJapanese(): String = JapaneseValues[this] ?: orEmpty()

@@ -44,10 +44,26 @@ class SectionBuilderTest {
 
   @Test
   fun theHeaderShowsTheFormatAndWhetherThereAreProblems() = runComposeUiTest {
-    setBuilder(isValid = false, format = Label("standard"))
+    setBuilder(mark = BuilderMark.Problems, format = Label("standard"))
 
     onNodeWithText("STANDARD").assertIsDisplayed()
     onNodeWithContentDescription("Has problems").assertIsDisplayed()
+  }
+
+  @Test
+  fun aDeckThatWasOnlyNotCheckedIsNotSaidToHaveProblems() = runComposeUiTest {
+    setBuilder(mark = BuilderMark.Unchecked)
+
+    onNodeWithContentDescription("Not checked").assertIsDisplayed()
+    onNodeWithContentDescription("Has problems").assertDoesNotExist()
+  }
+
+  @Test
+  fun aDeckWithoutAMarkHasNone() = runComposeUiTest {
+    setBuilder()
+
+    onNodeWithContentDescription("Not checked").assertDoesNotExist()
+    onNodeWithContentDescription("Has problems").assertDoesNotExist()
   }
 
   @Test
@@ -81,7 +97,7 @@ class SectionBuilderTest {
 
   private fun ComposeUiTest.setBuilder(
     sections: LoadState<out ImmutableList<DeckSection>> = LoadState.Loaded(persistentListOf(Creatures)),
-    isValid: Boolean = true,
+    mark: BuilderMark? = null,
     format: Label? = null,
   ) = setScene {
     SectionBuilder(
@@ -99,7 +115,7 @@ class SectionBuilderTest {
       onAddCardClick = {},
       onRemoveCardClick = {},
       floatingActionButton = { Text("Add cards") },
-      isValid = isValid,
+      mark = mark,
       format = format,
     )
   }

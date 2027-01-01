@@ -24,6 +24,7 @@ import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
+import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Increment
 import app.deckbox.ui.pricing.variantLabel
@@ -56,6 +57,8 @@ fun CardCollectionEditor(
       name = state.card?.name,
       onClick = {},
       collected = state.totalCount,
+      nameEn = state.card?.nameEn,
+      language = state.card?.language ?: ENGLISH,
       modifier = Modifier
         .height(350.dp)
         .align(Alignment.CenterHorizontally),

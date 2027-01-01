@@ -120,7 +120,7 @@ private fun DeckBuilder(
       }
     },
     uncheckedCards = check?.uncheckedCards ?: persistentSetOf(),
-    isValid = !state.isMarkedInvalid,
+    mark = state.mark,
     format = state.formatTag?.let { Label(it.labelKey) },
     topBarActions = {
       if (deck != null) AddBoosterPackButton(deck.game, eventSink)

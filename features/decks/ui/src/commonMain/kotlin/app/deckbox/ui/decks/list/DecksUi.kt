@@ -137,7 +137,8 @@ internal fun Decks(
         }
         ExtendedFloatingActionButton(
           text = { Text(stringResource(Res.string.fab_action_new_deck_button)) },
-          icon = { Icon(Icons.Rounded.NewDeck, contentDescription = null) },
+          // Always described: the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.NewDeck, stringResource(Res.string.fab_action_new_deck_button)) },
           expanded = isExpanded,
           onClick = { eventSink(DecksUiEvent.CreateNewDeck) },
         )

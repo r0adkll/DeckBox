@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.common.test.fixtures.testPokemonCard
@@ -60,3 +62,8 @@ internal fun ComposeUiTest.setScene(isDark: Boolean = false, content: @Composabl
     Surface(Modifier.size(400.dp, 600.dp), content = content)
   }
 }
+
+/** The parts of a text that are tagged as Japanese. */
+internal fun AnnotatedString.japaneseText(): List<String> = spanStyles
+  .filter { it.item.localeList == LocaleList("ja") }
+  .map { text.substring(it.start, it.end) }

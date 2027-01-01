@@ -41,6 +41,7 @@ import app.deckbox.games.api.ui.rememberBuilderSlots
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.overlay.LocalOverlayHost
 import deckbox.features.boosterpacks.ui.generated.resources.Res
+import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_add_cards
 import deckbox.features.boosterpacks.ui.generated.resources.booster_pack_title_no_name
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -107,8 +108,9 @@ private fun BoosterPackBuilder(
         ExtendedFloatingActionButton(
           expanded = !isScrolled,
           onClick = { eventSink(AddCards) },
-          text = { Text("Add cards") },
-          icon = { Icon(Icons.Rounded.AddCard, contentDescription = null) },
+          text = { Text(stringResource(Res.string.booster_pack_add_cards)) },
+          // Always described: the button hides its text from screen readers
+          icon = { Icon(Icons.Rounded.AddCard, stringResource(Res.string.booster_pack_add_cards)) },
           containerColor = MaterialTheme.colorScheme.secondaryContainer,
         )
       }

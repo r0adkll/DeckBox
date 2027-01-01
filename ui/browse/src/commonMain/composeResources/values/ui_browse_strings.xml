@@ -1,3 +1,4 @@
 <resources>
+  <string name="browse_back">Back</string>
   <string name="browse_search_hint">Search for any card</string>
 </resources>

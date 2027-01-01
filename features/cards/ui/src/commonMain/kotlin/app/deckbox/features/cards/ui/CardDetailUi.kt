@@ -44,6 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -60,7 +64,10 @@ import app.deckbox.common.compose.widgets.CardAspectRatio
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DismissableSnackbarHost
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
+import app.deckbox.common.compose.widgets.description
+import app.deckbox.common.compose.widgets.printedText
 import app.deckbox.common.compose.widgets.rememberRetainedPagingItems
+import app.deckbox.common.compose.widgets.spokenName
 import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
@@ -258,7 +265,7 @@ private fun CardDetailContent(
     ) {
       CardImage(
         url = state.cardImageUrl,
-        contentDescription = state.cardName,
+        description = spokenName(state.cardName, card?.nameEn, state.language),
         modifier = Modifier
           .fillMaxWidth()
           .padding(
@@ -271,9 +278,12 @@ private fun CardDetailContent(
       Spacer(Modifier.height(16.dp))
 
       InfoCard(
-        name = state.cardName,
+        name = printedText(state.cardName, state.language),
         card = card,
         textMode = state.textMode,
+        canSwitchText = state.canSwitchText,
+        isUntranslated = state.isUntranslated,
+        onTextModeChange = { eventSink(CardDetailUiEvent.SwitchText(it)) },
         modifier = Modifier.padding(horizontal = 16.dp),
       )
 
@@ -318,7 +328,7 @@ private fun CardDetailContent(
 @Composable
 private fun CardImage(
   url: String?,
-  contentDescription: String,
+  description: AnnotatedString,
   modifier: Modifier = Modifier,
 ) {
   val painter = key(url) { url?.let { rememberAsyncImagePainter(it) } }
@@ -329,9 +339,12 @@ private fun CardImage(
     if (painter != null) {
       Image(
         painter = painter,
-        contentDescription = contentDescription,
+        contentDescription = null,
         contentScale = ContentScale.FillWidth,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .semantics { role = Role.Image }
+          .description(description),
       )
     }
 
