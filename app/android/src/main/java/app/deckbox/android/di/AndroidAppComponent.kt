@@ -8,6 +8,10 @@ import app.deckbox.core.app.Flavor
 import app.deckbox.core.di.AppScope
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
+import app.deckbox.network.direct.DirectModeUsage
+import app.deckbox.network.direct.NoDirectModeUsage
+import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.ScrydexCredentialStore
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
 import dev.zacsweers.metro.DependencyGraph
@@ -40,6 +44,12 @@ interface AndroidAppComponent : SharedAppComponent {
     keyEntry = false,
     shareExport = true,
   )
+
+  @Provides
+  fun provideScrydexCredentialStore(): ScrydexCredentialStore = NoScrydexCredentials
+
+  @Provides
+  fun provideDirectModeUsage(): DirectModeUsage = NoDirectModeUsage
 
   @Provides
   fun providePlatformContext(application: Application): PlatformContext = application

@@ -33,7 +33,7 @@ fun createDesktopGameDefinitions(databaseFile: File): GameDefinitions =
 
 fun createDesktopGameUis(databaseFile: File): Map<Game, GameUi> = createDesktopGraph(databaseFile).gameUis
 
-private fun createDesktopGraph(databaseFile: File): DesktopApplicationComponent =
+fun createDesktopGraph(databaseFile: File): DesktopApplicationComponent =
   createGraphFactory<DesktopApplicationComponent.Factory>().create(
     DesktopDatabaseFile(databaseFile),
     ImageCacheDirectory(databaseFile.resolveSibling("images").toOkioPath()),
