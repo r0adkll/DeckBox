@@ -50,6 +50,7 @@ class UserDeckValueTest : UserDeckTestCase() {
         pricedCards = 8,
         unpricedCards = 3,
         notLoadedCards = 10,
+        missingCards = 0,
         stalePrices = 4,
         oldestPriceAt = stale,
       ),
@@ -61,7 +62,7 @@ class UserDeckValueTest : UserDeckTestCase() {
     val id = repository.import(Game.Pokemon, "Deck", legalDeck)
 
     repository.observeValue(id).test {
-      assertThat(awaitItem()).isEqualTo(Valuation(emptyList(), 0, 0, notLoadedCards = 60, 0, null))
+      assertThat(awaitItem()).isEqualTo(Valuation(emptyList(), 0, 0, notLoadedCards = 60, 0, 0, null))
 
       databases.saveToCatalog(switch.priced(0.5, at = now))
       assertThat(awaitItem().notLoadedCards).isEqualTo(56)
@@ -74,7 +75,7 @@ class UserDeckValueTest : UserDeckTestCase() {
 
   @Test
   fun aDraftAndAnUnknownDeckAreWorthNothing() = deckTest { repository, _ ->
-    val nothing = Valuation(emptyList(), 0, 0, 0, 0, null)
+    val nothing = Valuation(emptyList(), 0, 0, 0, 0, 0, null)
 
     assertThat(repository.observeValue(repository.createDraft(Game.Pokemon)).first()).isEqualTo(nothing)
     assertThat(repository.observeValue("unknown").first()).isEqualTo(nothing)

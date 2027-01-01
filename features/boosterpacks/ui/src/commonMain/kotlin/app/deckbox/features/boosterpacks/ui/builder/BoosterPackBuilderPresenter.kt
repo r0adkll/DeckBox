@@ -26,13 +26,19 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Ed
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.IncrementCard
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NavigateBack
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.NewDeck
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.OpenDirectModeSettings
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RefreshValue
+import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.RetryValue
 import app.deckbox.features.boosterpacks.ui.launchWrite
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
+import app.deckbox.ui.pricing.ValuePresenter
+import app.deckbox.ui.pricing.ValuedCards
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
@@ -52,7 +58,14 @@ class BoosterPackBuilderPresenter(
   private val deckRepository: UserDeckRepository,
   private val games: GameDefinitions,
   private val dispatcherProvider: DispatcherProvider,
+  private val valuePresenter: ValuePresenter,
 ) : Presenter<BoosterPackBuilderUiState> {
+
+  private val valuedCards = object : ValuedCards {
+    override fun observeValue() = repository.observeValue(screen.id)
+    override fun observePriceRefresh() = repository.observePriceRefresh(screen.id)
+    override suspend fun refreshPrices() = repository.refreshPrices(screen.id)
+  }
 
   @Composable
   override fun present(): BoosterPackBuilderUiState {
@@ -61,7 +74,9 @@ class BoosterPackBuilderPresenter(
     val packState by remember { observePack() }.collectAsState(LoadState.Loading)
     val pack = packState.dataOrNull
 
-    return BoosterPackBuilderUiState(packState) { event ->
+    val value = valuePresenter.present(valuedCards)
+
+    return BoosterPackBuilderUiState(packState, value.state) { event ->
       when (event) {
         NavigateBack -> navigator.pop()
         NewDeck -> if (pack != null) {
@@ -79,6 +94,8 @@ class BoosterPackBuilderPresenter(
         is IncrementCard -> coroutineScope.launchWrite { repository.addCards(screen.id, listOf(event.card.stack())) }
         is DecrementCard -> coroutineScope.launchWrite { repository.removeCopies(screen.id, event.card) }
         is AddToDeck -> coroutineScope.launchWrite { deckRepository.addBoosterPack(event.deck.id, screen.id) }
+        RetryValue, RefreshValue -> value.onRefresh()
+        OpenDirectModeSettings -> navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
       }
     }
   }

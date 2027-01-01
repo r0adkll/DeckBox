@@ -107,7 +107,7 @@ class ValueSummaryTest {
     assertReads(ValueState(PartlyLoaded, RefreshState.Idle, RefreshOffer.NoKey), *stored)
   }
 
-  /** A failure or a refresh over stored prices is silent. */
+  /** A failure, or a refresh that nobody asked for, is silent over stored prices. */
   @Test
   fun withEveryCardLoadedTheRefreshStateDoesNotShow() = RefreshState.entries.forEach { refresh ->
     assertReads(
@@ -117,6 +117,51 @@ class ValueSummaryTest {
       listOf("All 60 cards priced."),
     )
   }
+
+  /** In direct mode the button goes away, so that something has to say what the tap did. */
+  @Test
+  fun aRefreshThatWasAskedForShowsWithEveryCardLoaded() = assertReads(
+    ValueState(EveryCard, RefreshState.Running, RefreshOffer.Offered(1)),
+    listOf("$184.20"),
+    listOf("Cheapest near-mint market prices"),
+    listOf("All 60 cards priced."),
+    listOf("Loading prices…"),
+  )
+
+  /** Design 0004, amendment 3. */
+  @Test
+  fun missingCardsHaveTheirOwnLine() {
+    assertReads(
+      ValueState(SomeMissing),
+      listOf("At least", "$178.00"),
+      listOf("Cheapest near-mint market prices"),
+      listOf("2 of 60 cards were not found on Scrydex."),
+    )
+    assertReads(
+      ValueState(valuation(Subtotal(usd(100), 1), missing = 1)),
+      listOf("At least", "$1.00"),
+      listOf("Cheapest near-mint market prices"),
+      listOf("1 of 2 cards was not found on Scrydex."),
+    )
+  }
+
+  @Test
+  fun aDeckOfOnlyMissingCardsShowsADashAndNothingToPress() = RefreshState.entries.forEach { refresh ->
+    assertReads(
+      ValueState(EveryCardMissing, refresh),
+      listOf("no price"),
+      listOf("Cheapest near-mint market prices"),
+      listOf("60 of 60 cards were not found on Scrydex."),
+    )
+  }
+
+  @Test
+  fun withNothingStoredTheMissingCardsAreNamedUnderTheState() = assertReads(
+    ValueState(valuation(notLoaded = 58, missing = 2), offer = RefreshOffer.Offered(1)),
+    listOf("Prices not loaded."),
+    listOf("Refresh prices · about 1 credit"),
+    listOf("2 of 60 cards were not found on Scrydex."),
+  )
 
   @Test
   fun nothingStored() = listOf(null, NothingLoaded).forEach { nothing ->
@@ -145,9 +190,11 @@ class ValueSummaryTest {
 
   @Test
   fun withNoKeyAndNothingStoredTheSlotReplacesTheSummary() = RefreshState.entries.forEach { refresh ->
-    runComposeUiTest {
-      setSummary(ValueState(null, refresh, RefreshOffer.NoKey))
-      assertThat(nodeTexts()).containsExactly(listOf(CONNECT))
+    listOf(null, NothingLoaded, EveryCardMissing).forEach { nothing ->
+      runComposeUiTest {
+        setSummary(ValueState(nothing, refresh, RefreshOffer.NoKey))
+        assertThat(nodeTexts()).containsExactly(listOf(CONNECT))
+      }
     }
   }
 

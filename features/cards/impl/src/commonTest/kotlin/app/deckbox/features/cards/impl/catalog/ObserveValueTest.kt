@@ -1,6 +1,7 @@
 package app.deckbox.features.cards.impl.catalog
 
 import app.cash.turbine.test
+import app.deckbox.backend.contract.CardBatchDto
 import app.deckbox.common.test.db.testDatabases
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.Card
@@ -19,6 +20,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Design 0004, section 4. The rules of a [app.deckbox.core.pricing.Valuation] have their own tests in `:core`. */
@@ -49,5 +51,31 @@ class ObserveValueTest {
       }
     }
     assertThat(api.calls).isEmpty()
+  }
+
+  /** Design 0004, amendment 3. */
+  @Test
+  fun aCardIsMissingFromTheReportUntilALaterResponseHasIt() = testDatabases { databases ->
+    val catalog = StoreCatalogCardRepository(api, databases.catalog, CatalogMode.Direct, time, backgroundScope)
+    val cards = MutableStateFlow<List<Stacked<Card>>>(listOf(card(1).toCard().stack(2)))
+    api.onGetCards = { Result.success(CardBatchDto(items = emptyList(), missing = it.ids)) }
+
+    catalog.observeValue(cards) { now }.test {
+      assertThat(awaitItem().notLoadedCards).isEqualTo(2)
+
+      // Nothing is stored, so only the report itself can change the value
+      catalog.refresh(listOf(key(1)), withPrices = true)
+      awaitItem().let {
+        assertThat(it.missingCards).isEqualTo(2)
+        assertThat(it.notLoadedCards).isEqualTo(0)
+      }
+
+      time.pass(1.hours)
+      databases.catalog.saveCards(listOf(card(1, market = 1.5, pricedAt = now)).toCatalogCards(now))
+      awaitItem().let {
+        assertThat(it.pricedCards).isEqualTo(2)
+        assertThat(it.missingCards).isEqualTo(0)
+      }
+    }
   }
 }

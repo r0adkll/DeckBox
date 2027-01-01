@@ -44,8 +44,8 @@ interface UserDeckRepository {
   fun observeValidations(deckId: String, formats: Set<String?>): Flow<Map<String?, Validation>?>
 
   /**
-   * What the cards of every board are worth at the stored prices. A card that the catalog does not have counts as not
-   * loaded.
+   * What the cards of every board are worth at the stored prices. A card that is not stored counts as not loaded, or as
+   * missing once the catalog reported that.
    */
   fun observeValue(deckId: String): Flow<Valuation>
 
@@ -55,7 +55,7 @@ interface UserDeckRepository {
    * A builder reads it when it opens, and calls [refreshPrices] by itself only for [PriceRefresh.Automatic].
    *
    * A card that was reported missing is not asked for again until the app restarts or a later response has it. Until
-   * then [observeValue] can count cards as not loaded while this is [PriceRefresh.None].
+   * then [observeValue] counts it as missing, unless it has stored prices.
    */
   fun observePriceRefresh(deckId: String): Flow<PriceRefresh>
 
