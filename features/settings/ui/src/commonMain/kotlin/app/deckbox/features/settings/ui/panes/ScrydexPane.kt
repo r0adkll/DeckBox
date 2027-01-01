@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.deckbox.common.compose.format.LocalDeviceFormats
@@ -215,8 +216,7 @@ private fun DailyLimit(usage: DirectUsage, onLimitChange: (Int?) -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         onKeyboardAction = { save() },
         modifier = Modifier
-          // Wider with larger text, so that the label stays on one line
-          .width(with(LocalDensity.current) { 240.sp.toDp() })
+          .width(limitFieldWidth())
           .onFocusChanged {
             if (isFocused && !it.isFocused) save()
             isFocused = it.isFocused
@@ -233,6 +233,15 @@ private fun DailyLimit(usage: DirectUsage, onLimitChange: (Int?) -> Unit) {
     QuietText(stringResource(Res.string.scrydex_daily_limit_message))
   }
 }
+
+/**
+ * Wider with larger text, so that the label stays on one line.
+ *
+ * `toDp` is public. Lint reports it on the JVM because the interface that declares it is not.
+ */
+@Suppress("RestrictedApi")
+@Composable
+private fun limitFieldWidth(): Dp = with(LocalDensity.current) { 240.sp.toDp() }
 
 /** At most six digits, which always fit a limit. */
 private val DigitsOnly = InputTransformation.maxLengthReject(6).then {
