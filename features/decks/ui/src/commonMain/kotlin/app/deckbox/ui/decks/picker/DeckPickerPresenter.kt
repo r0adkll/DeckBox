@@ -7,10 +7,10 @@ import androidx.compose.runtime.remember
 import app.deckbox.common.compose.overlays.overlayResult
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.model.Deck
-import app.deckbox.features.decks.api.DeckRepository
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen.Response
+import app.deckbox.features.decks.api.user.DeckSummary
+import app.deckbox.features.decks.api.user.UserDeckRepository
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
@@ -25,17 +25,20 @@ import kotlinx.coroutines.flow.map
 @Inject
 class DeckPickerPresenter(
   private val navigator: Navigator,
-  private val deckRepository: DeckRepository,
+  private val screen: DeckPickerScreen,
+  private val deckRepository: UserDeckRepository,
 ) : Presenter<DeckPickerUiState> {
 
   @Composable
   override fun present(): DeckPickerUiState {
     val decksLoadState by remember {
       deckRepository.observeDecks()
-        .map<List<Deck>, LoadState<ImmutableList<Deck>>> { LoadState.Loaded(it.toImmutableList()) }
+        .map<List<DeckSummary>, LoadState<ImmutableList<DeckSummary>>> { decks ->
+          LoadState.Loaded(decks.filter { it.deck.game == screen.game }.toImmutableList())
+        }
         .catch {
           @Suppress("UNCHECKED_CAST")
-          emit(LoadState.Error as LoadState<ImmutableList<Deck>>)
+          emit(LoadState.Error as LoadState<ImmutableList<DeckSummary>>)
         }
     }.collectAsState(LoadState.Loading)
 
@@ -46,7 +49,9 @@ class DeckPickerPresenter(
       when (event) {
         DeckPickerUiEvent.Close -> navigator.pop()
         DeckPickerUiEvent.NewDeck -> navigator.overlayResult(Response.NewDeck)
-        is DeckPickerUiEvent.DeckPicked -> navigator.overlayResult(Response.Deck(event.deck.id, event.deck.name))
+        is DeckPickerUiEvent.DeckPicked -> navigator.overlayResult(
+          Response.Deck(event.deck.deck.id, event.deck.deck.name),
+        )
       }
     }
   }

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardConfig
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import app.deckbox.features.decks.api.ui.slices.SliceRegistry
@@ -29,7 +28,7 @@ internal val LocalDeckInteractionSource = staticCompositionLocalOf<InteractionSo
 
 @Composable
 fun DeckCard(
-  deck: Deck,
+  state: DeckCardState,
   config: DeckCardConfig,
   onEvent: (DeckCardEvent) -> Unit,
   modifier: Modifier = Modifier,
@@ -47,7 +46,7 @@ fun DeckCard(
       config.slices.forEach { sliceConfig ->
         val composeSlice = SliceRegistry.slice(sliceConfig)
         with(composeSlice) {
-          Content(deck, onEvent)
+          Content(state, onEvent)
         }
       }
     }

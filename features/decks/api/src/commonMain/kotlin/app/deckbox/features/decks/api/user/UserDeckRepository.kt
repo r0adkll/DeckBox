@@ -12,7 +12,8 @@ import app.deckbox.games.api.Validation
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The user's decks of every game. Design 0001, sections 5.2 and 5.3. Nothing uses it until the switch-over (#440).
+ * The user's decks of every game. Design 0001, sections 5.2 and 5.3. The deck list and the deck picker use it. The
+ * builder moves to it later in #440.
  *
  * It reads the snapshots in the user database, so a deck opens without the catalog. Only [refreshPrices] makes a
  * request.
@@ -37,7 +38,7 @@ interface UserDeckRepository {
 
   /**
    * The deck checked once for each of [formats], whatever its own is, or null if there is no such deck. A null format
-   * checks construction only. For the format tag of a deck (design 0006, section 3, "Deck tags").
+   * checks construction only. [observeFormatTag] turns them into the deck's format tag.
    *
    * Results are kept in memory until the deck or one of its cards changes.
    */

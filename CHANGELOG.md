@@ -51,6 +51,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - Sort orders, grid sizes and card layouts are now stored per user session, and theme settings stay app-wide. Sort orders, grid sizes and layouts chosen in earlier builds go back to their defaults once.
 - Settings is a new screen, with the theme (system, light or dark) and, on Android, dynamic color as its first settings. The placeholder account and rows are gone. On a wide window, going back from settings returns to where you were, and on desktop it also opens from the application menu.
 - Every screen now knows which game, card or expansion it is about, and the tabs follow the game of the screen they belong to. The Decks tab is shown as selected when the app starts.
+- The deck list and the deck picker show the decks of the new user database, and only those of their game. A deck's format tag comes from checking its cards against the game's rules, so Pokémon decks show none until there is legality data. Until the deck builder moves too, it cannot open these decks, and they cannot be exported.
 
 ### Deprecated
 

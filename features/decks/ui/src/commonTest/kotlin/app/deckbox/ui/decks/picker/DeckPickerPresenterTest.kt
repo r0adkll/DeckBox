@@ -6,8 +6,10 @@ import app.deckbox.common.test.turbine.cancelAndConsumeSettledItems
 import app.deckbox.core.games.Game
 import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.api.screen.DeckPickerScreen.Response
-import app.deckbox.features.decks.test.FakeDeckRepository
-import app.deckbox.features.decks.test.testDeck
+import app.deckbox.features.decks.api.user.DeckSummary
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.test.user.FakeUserDeckRepository
+import app.deckbox.ui.decks.deckSummary
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -17,16 +19,19 @@ import assertk.assertions.isTrue
 import com.slack.circuit.test.FakeNavigator
 import com.slack.circuit.test.test
 import kotlin.test.Test
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 
 class DeckPickerPresenterTest {
 
-  private val navigator = FakeNavigator(DeckPickerScreen(Game.Pokemon))
-  private val repository = FakeDeckRepository()
-  private val presenter = DeckPickerPresenter(navigator, repository)
+  private val screen = DeckPickerScreen(Game.Pokemon)
+  private val navigator = FakeNavigator(screen)
+  private val repository = FakeUserDeckRepository()
+  private val presenter = DeckPickerPresenter(navigator, screen, repository)
 
-  private val deck = testDeck("1")
-  private val otherDeck = testDeck("2")
+  private val deck = deckSummary("1")
+  private val otherDeck = deckSummary("2")
 
   @Test
   fun showsLoadingUntilDecksArrive() = runTest {
@@ -41,7 +46,7 @@ class DeckPickerPresenterTest {
 
   @Test
   fun showsDecksInRepositoryOrder() = runTest {
-    repository.decks.value = Result.success(listOf(otherDeck, deck))
+    repository.decks.value = listOf(otherDeck, deck)
 
     presenter.test {
       val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
@@ -53,7 +58,7 @@ class DeckPickerPresenterTest {
 
   @Test
   fun showsNoDecksWhenThereAreNone() = runTest {
-    repository.decks.value = Result.success(emptyList())
+    repository.decks.value = emptyList()
 
     presenter.test {
       val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
@@ -65,9 +70,11 @@ class DeckPickerPresenterTest {
 
   @Test
   fun currentBehaviour_loadFailureLooksLikeAnEmptyList() = runTest {
-    repository.decks.value = Result.failure(IllegalStateException("failed to load"))
+    val failing = object : UserDeckRepository by repository {
+      override fun observeDecks(): Flow<List<DeckSummary>> = flow { error("failed to load") }
+    }
 
-    presenter.test {
+    DeckPickerPresenter(navigator, screen, failing).test {
       val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
 
       assertThat(state.decks).isEmpty()
@@ -97,11 +104,28 @@ class DeckPickerPresenterTest {
   }
 
   @Test
-  fun pickingADeckReturnsItsIdAndName() = runTest {
-    presenter.test {
-      awaitItem().eventSink(DeckPickerUiEvent.DeckPicked(deck))
+  fun listsOnlyTheDecksOfItsGame() = runTest {
+    repository.decks.value = listOf(deckSummary("lorcana", game = Game.Lorcana), deck)
 
-      assertThat(navigator.awaitNextScreen()).isEqualTo(OverlayResultScreen(Response.Deck(deck.id, deck.name)))
+    presenter.test {
+      val state = awaitItemMatching(pending = { it.isLoading }) { !it.isLoading }
+
+      assertThat(state.decks).containsExactly(deck)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun pickingADeckReturnsItsIdAndName() = testPick(deck, Response.Deck("1", "Deck 1"))
+
+  @Test
+  fun pickingADeckWithoutANameReturnsNoName() = testPick(deckSummary("3", name = null), Response.Deck("3", null))
+
+  private fun testPick(picked: DeckSummary, expected: Response) = runTest {
+    presenter.test {
+      awaitItem().eventSink(DeckPickerUiEvent.DeckPicked(picked))
+
+      assertThat(navigator.awaitNextScreen()).isEqualTo(OverlayResultScreen(expected))
       cancelAndIgnoreRemainingEvents()
     }
   }
