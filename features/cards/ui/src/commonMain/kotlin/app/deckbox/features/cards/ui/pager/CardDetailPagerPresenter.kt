@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import app.deckbox.core.cards.Card
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.bark
 import app.deckbox.core.model.Expansion
@@ -15,6 +17,9 @@ import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.api.screen.key
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.games.api.GameDefinitions
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
@@ -31,6 +36,8 @@ class CardDetailPagerPresenter(
   private val cardRepository: CardRepository,
   private val expansionRepository: ExpansionsRepository,
   private val expansionCardRepository: ExpansionCardRepository,
+  private val deckRepository: UserDeckRepository,
+  private val games: GameDefinitions,
 ) : Presenter<CardDetailPagerUiState> {
 
   @Composable
@@ -101,18 +108,13 @@ class CardDetailPagerPresenter(
   private fun detailPageFromDeck(asDeck: PagedCards.AsDeck): CardDetailPage {
     val cardScreens by remember {
       flow {
-        val cards = cardRepository.observeCardsForDeck(asDeck.deckId)
+        val cards = deckRepository.observeContents(asDeck.deckId)
           .firstOrNull()
-          ?.sortCards()
-          ?.map {
-            CardDetailScreen(
-              card = it.card,
-              deckId = asDeck.deckId,
-            )
-          }
-          ?: listOf(asDeck.initialCard)
+          ?.let { cardsInBuilderOrder(it) }
+          ?.map { CardDetailScreen(it, deckId = asDeck.deckId) }
+          .orEmpty()
 
-        emit(cards)
+        emit(cards.ifEmpty { listOf(asDeck.initialCard) })
       }.catch { e ->
         // Keep showing the initial card
         bark(throwable = e) { "Error loading the cards of the pager" }
@@ -123,6 +125,14 @@ class CardDetailPagerPresenter(
       initialScreen = asDeck.initialCard,
       screens = cardScreens,
     )
+  }
+
+  /** The cards of the main board as the deck builder shows them. */
+  private fun cardsInBuilderOrder(contents: DeckContents): List<Card> {
+    val cards = contents.cards[MAIN_BOARD].orEmpty()
+    val definition = games[contents.game] ?: return cards.map { it.card }
+    val board = definition.boards.first { it.id == MAIN_BOARD }
+    return definition.sections(board, cards).flatMap { it.items }.flatMap { it.cards }.map { it.card }
   }
 
   @Composable

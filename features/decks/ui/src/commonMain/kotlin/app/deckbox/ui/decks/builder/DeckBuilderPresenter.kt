@@ -1,327 +1,239 @@
 package app.deckbox.ui.decks.builder
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip
-import app.deckbox.common.compose.widgets.builder.model.CardUiModel.Tip.Energy.Companion.DefaultEnergyAmount
+import androidx.compose.runtime.rememberCoroutineScope
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.core.cards.Stacked
-import app.deckbox.core.cards.map
+import app.deckbox.core.cards.Card
+import app.deckbox.core.cards.CardAttributes
+import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.stack
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.coroutines.map
+import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.di.UiScope
-import app.deckbox.core.extensions.addIfEmpty
-import app.deckbox.core.extensions.lowestMarketPrice
-import app.deckbox.core.extensions.prependIfNotEmpty
-import app.deckbox.core.extensions.readableFormat
-import app.deckbox.core.model.Card
-import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.SuperType
-import app.deckbox.core.model.Type
-import app.deckbox.core.model.energyTypeFromCardName
-import app.deckbox.features.cards.api.CardRepository
+import app.deckbox.core.games.Game
+import app.deckbox.core.logging.LogPriority
+import app.deckbox.core.logging.bark
+import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
+import app.deckbox.features.cards.api.catalog.CatalogCardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
-import app.deckbox.features.cards.api.screen.OldModelGame
-import app.deckbox.features.cards.api.screen.pickerId
-import app.deckbox.features.cards.api.usecase.BasicEnergyUseCase
-import app.deckbox.features.decks.api.builder.DeckBuilderRepository
+import app.deckbox.features.cards.api.user.UserCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
-import app.deckbox.features.decks.api.validation.DeckValidator
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.AddBoosterPack
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.AddCards
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.AddTag
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.CardClick
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.DecrementCard
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.EditDescription
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.EditName
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.IncrementCard
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NavigateBack
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.NewBoosterPack
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveCard
-import app.deckbox.ui.decks.builder.DeckBuilderUiEvent.RemoveTag
+import app.deckbox.features.decks.api.user.UserDeckRepository
+import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOARD
+import app.deckbox.features.decks.api.user.observeFormatTag
+import app.deckbox.games.api.DeckCounter
+import app.deckbox.games.api.DeckFormat
+import app.deckbox.games.api.DeckSection
+import app.deckbox.games.api.GameDefinitions
+import app.deckbox.games.api.Validation
 import com.slack.circuit.codegen.annotations.CircuitInject
+import com.slack.circuit.retained.collectAsRetainedState
+import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
-import deckbox.features.decks.ui.generated.resources.Res
-import deckbox.features.decks.ui.generated.resources.deck_list_header_energy
-import deckbox.features.decks.ui.generated.resources.deck_list_header_pokemon
-import deckbox.features.decks.ui.generated.resources.deck_list_header_trainer
 import dev.zacsweers.metro.Inject
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
-import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.stringResource
+import kotlinx.coroutines.launch
 
+/** Everything here is stored, so opening and editing a deck makes no request. Design 0001, section 5.2. */
 @CircuitInject(DeckBuilderScreen::class, UiScope::class)
 @Inject
 class DeckBuilderPresenter(
   private val navigator: Navigator,
   private val screen: DeckBuilderScreen,
-  private val repository: DeckBuilderRepository,
-  private val cardRepository: CardRepository,
-  private val deckValidator: DeckValidator,
-  private val basicEnergyUseCase: BasicEnergyUseCase,
+  private val deckRepository: UserDeckRepository,
+  private val boosterPackRepository: UserBoosterPackRepository,
+  private val catalogCardRepository: CatalogCardRepository,
+  private val userCardRepository: UserCardRepository,
+  private val games: GameDefinitions,
   private val dispatcherProvider: DispatcherProvider,
 ) : Presenter<DeckBuilderUiState> {
 
-  @OptIn(ExperimentalCoroutinesApi::class)
   @Composable
   override fun present(): DeckBuilderUiState {
-    val session by remember {
-      repository.observeSession(screen.id)
-        .map { DeckSession.Loaded(it) }
-        .catch {
-          @Suppress("UNUSED_EXPRESSION")
-          DeckSession.Error
-        }
-    }.collectAsState(DeckSession.Loading)
+    val coroutineScope = rememberCoroutineScope()
 
-    val sessionCards by remember(screen.id) {
-      cardRepository.observeCardsForDeck(screen.id)
-        .map { LoadState.Loaded(it.toImmutableList()) }
-        .catch {
-          @Suppress("UNUSED_EXPRESSION")
-          LoadState.Error
-        }
-    }.collectAsState(LoadState.Loading)
+    // Retained, so that the deck is there at once on the way back from Browse or a card
+    val session by rememberRetained { observeSession() }.collectAsRetainedState(DeckSession.Loading)
+    val arrangement by rememberRetained { observeArrangement() }.collectAsRetainedState(LoadState.Loading)
+    val validation by rememberRetained { observeValidation() }.collectAsRetainedState(LoadState.Loading)
+    val formatTag by rememberRetained { observeFormatTag() }.collectAsRetainedState(null)
 
-    val basicEnergyCards by remember(screen.id) {
-      flow {
-        val result = basicEnergyUseCase.execute()
-        emit(result.getOrNull() ?: emptyList())
-      }
-    }.collectAsState(emptyList())
-
-    // Split the cards by supertype and build the pokemon into evolution lines
-    val uiModels by remember {
-      snapshotFlow {
-        sessionCards.map { cards ->
-          val pokemon = mutableListOf<CardUiModel>()
-          val trainers = mutableListOf<CardUiModel>()
-          val energy = mutableListOf<CardUiModel>()
-
-          val evolutions = Evolution.create(cards)
-          evolutions.forEach { evolution ->
-            if (evolution.size == 1) {
-              evolution.firstNodeCards().forEach { card ->
-                when (card.card.supertype) {
-                  SuperType.ENERGY -> energy += CardUiModel.Single(card)
-                  SuperType.TRAINER -> trainers += CardUiModel.Single(card)
-                  else -> pokemon += CardUiModel.Single(card)
-                }
-              }
-            } else {
-              pokemon += CardUiModel.EvolutionLine(evolution)
-            }
-          }
-
-          pokemon.apply {
-            sortBy {
-              when (it) {
-                is CardUiModel.EvolutionLine -> it.evolution.firstNodeCards().first().card.name
-                is CardUiModel.Single -> "zzzz${it.card.card.name}"
-                else -> BottomSortName
-              }
-            }
-          }.addIfEmpty(Tip.Pokemon)
-
-          trainers.apply {
-            sortBy {
-              when (it) {
-                is CardUiModel.Single -> it.card.card.name
-                else -> BottomSortName
-              }
-            }
-          }.addIfEmpty(Tip.Trainer)
-
-          energy.apply {
-            sortBy {
-              when (it) {
-                is CardUiModel.Single -> it.card.card.name
-                else -> BottomSortName
-              }
-            }
-          }.addIfEmpty(computeEnergyTip(cards, basicEnergyCards))
-
-          // Concatenate the models
-          pokemon.prependIfNotEmpty(
-            CardUiModel.SectionHeader(
-              superType = SuperType.POKEMON,
-              count = pokemon.sumOf { it.size },
-              title = { stringResource(Res.string.deck_list_header_pokemon) },
-            ),
-          ) + trainers.prependIfNotEmpty(
-            CardUiModel.SectionHeader(
-              superType = SuperType.TRAINER,
-              count = trainers.sumOf { it.size },
-              title = { stringResource(Res.string.deck_list_header_trainer) },
-            ),
-          ) + energy.prependIfNotEmpty(
-            CardUiModel.SectionHeader(
-              superType = SuperType.ENERGY,
-              count = energy.sumOf { it.size },
-              title = { stringResource(Res.string.deck_list_header_energy) },
-            ),
-          )
-        }.map { it.toImmutableList() }
-      }.flowOn(dispatcherProvider.computation)
-    }.collectAsState(LoadState.Loading)
-
-    val validation by remember {
-      snapshotFlow { sessionCards }
-        .mapLatest {
-          it.map { cards ->
-            deckValidator.validate(cards)
-          }
-        }
-        .flowOn(dispatcherProvider.computation)
-    }.collectAsState(LoadState.Loading)
-
-    val deckPrice by remember {
-      snapshotFlow {
-        sessionCards.map { cards ->
-          var oldestTcgPlayerUpdatedAt = LocalDate(3000, 1, 1)
-          var tcgPlayerMarketLow = 0.0
-          cards.forEach { stack ->
-            val cardPrice = stack.card.tcgPlayer?.prices?.lowestMarketPrice() ?: 0.0
-            tcgPlayerMarketLow += stack.count * cardPrice
-            stack.card.tcgPlayer?.updatedAt?.let { date ->
-              if (date < oldestTcgPlayerUpdatedAt) oldestTcgPlayerUpdatedAt = date
-            }
-          }
-
-          var oldestCardMarketUpdatedAt = LocalDate(3000, 1, 1)
-          var cardMarketLow = 0.0
-          cards.forEach { stack ->
-            val cardPrice = stack.card.cardMarket?.prices?.averageSellPrice ?: 0.0
-            cardMarketLow += stack.count * cardPrice
-            stack.card.cardMarket?.updatedAt?.let { date ->
-              if (date < oldestCardMarketUpdatedAt) oldestCardMarketUpdatedAt = date
-            }
-          }
-
-          DeckPriceState(
-            tcgPlayer = tcgPlayerMarketLow
-              .takeIf { it > 0.0 }
-              ?.let { marketPrice ->
-                DeckPrice(
-                  lastUpdated = oldestTcgPlayerUpdatedAt.readableFormat,
-                  market = marketPrice,
-                )
-              },
-            cardMarket = cardMarketLow
-              .takeIf { it > 0.0 }
-              ?.let { marketPrice ->
-                DeckPrice(
-                  lastUpdated = oldestCardMarketUpdatedAt.readableFormat,
-                  market = marketPrice,
-                )
-              },
-          )
-        }
-      }.flowOn(dispatcherProvider.computation)
-    }.collectAsState(LoadState.Loading)
+    val sections = arrangement.dataOrNull?.sections
+    val suggestions = remember(sections) { sections.orEmpty().mapNotNull { it.tip?.suggestion?.card } }
+    val suggestedCards by rememberRetained(suggestions) {
+      observeStoredCards(suggestions)
+    }.collectAsRetainedState(persistentMapOf())
 
     return DeckBuilderUiState(
-      game = OldModelGame,
       session = session,
-      cards = uiModels,
-      price = deckPrice,
+      formatTag = formatTag,
+      sections = remember(arrangement) { arrangement.map { it.sections } },
+      counters = arrangement.dataOrNull?.counters ?: persistentListOf(),
+      suggestedCards = suggestedCards,
       validation = validation,
-      eventSink = { event ->
-        onEvent(screen.id, event)
-      },
-    )
-  }
-
-  @OptIn(ExperimentalUuidApi::class)
-  private fun onEvent(deckId: String, event: DeckBuilderUiEvent) {
-    when (event) {
-      NavigateBack -> navigator.pop()
-      is AddCards -> navigator.goTo(BrowseScreen(OldModelGame, deckId = deckId, pickerId = event.superType?.pickerId))
-      is CardClick -> navigator.goTo(
-        CardDetailPagerScreen(
-          pagedCards = CardDetailPagerScreen.PagedCards.AsDeck(
-            initialCard = CardDetailScreen(event.card, deckId),
-            deckId = deckId,
-          ),
-        ),
-      )
-
-      is EditName -> repository.editName(deckId, event.name)
-      is EditDescription -> repository.editDescription(deckId, event.description)
-      is AddTag -> repository.addTag(deckId, event.tag)
-      is RemoveTag -> repository.removeTag(deckId, event.tag)
-      is IncrementCard -> repository.incrementCard(deckId, event.cardId, event.amount)
-      is DecrementCard -> repository.decrementCard(deckId, event.cardId, event.amount)
-      is AddBoosterPack -> repository.addBoosterPack(deckId, event.pack.id)
-      is NewBoosterPack -> navigator.goTo(BoosterPackBuilderScreen(Uuid.random().toString()))
-      is RemoveCard -> repository.removeCard(deckId, event.cardId)
+    ) { event ->
+      if (event == DeckBuilderUiEvent.NavigateBack) {
+        navigator.pop()
+      } else {
+        // Nothing else can be done to a deck that is not there
+        session.deckOrNull()?.let { coroutineScope.onEvent(it.id, it.game, event) }
+      }
     }
   }
 
-  private fun computeEnergyTip(
-    cards: ImmutableList<Stacked<Card>>,
-    basicEnergyCards: List<Card>,
-  ): Tip.Energy {
-    val sum = cards.sumOf { it.count }
-    val pokemon = cards.filter { it.card.supertype == SuperType.POKEMON }
-    val energy = cards.filter { it.card.supertype == SuperType.ENERGY }
+  private fun CoroutineScope.onEvent(deckId: String, game: Game, event: DeckBuilderUiEvent) {
+    when (event) {
+      DeckBuilderUiEvent.NavigateBack -> Unit
 
-    if (pokemon.isEmpty()) return Tip.Energy.Default
-    if (energy.isNotEmpty()) return Tip.Energy.Default
+      is DeckBuilderUiEvent.AddCards -> navigator.goTo(
+        BrowseScreen(game, deckId = deckId, board = event.board, pickerId = event.pickerId),
+      )
 
-    // Compute the number of cards we can suggest
-    val count = (60 - sum).coerceIn(0..DefaultEnergyAmount)
-    if (count == 0) return Tip.Energy.Default
+      is DeckBuilderUiEvent.CardClick -> navigator.goTo(
+        CardDetailPagerScreen(
+          CardDetailPagerScreen.PagedCards.AsDeck(CardDetailScreen(event.card, deckId = deckId), deckId),
+        ),
+      )
 
-    // Compute the basic energy type we want to suggest
-    val type = pokemon
-      .mapNotNull {
-        if (it.card.types.isNullOrEmpty()) {
-          null
-        } else {
-          it.map { it.types!! }
+      // No name is null, or clearing the field of a new deck would count as a change and store it
+      is DeckBuilderUiEvent.EditName -> launchWrite {
+        deckRepository.edit(deckId) { it.copy(name = event.name.ifEmpty { null }) }
+      }
+
+      is DeckBuilderUiEvent.EditDescription -> launchWrite {
+        deckRepository.edit(deckId) { it.copy(description = event.description.ifEmpty { null }) }
+      }
+
+      is DeckBuilderUiEvent.IncrementCard -> launchWrite {
+        deckRepository.addCards(deckId, listOf(event.card.stack(event.amount)))
+      }
+
+      is DeckBuilderUiEvent.DecrementCard -> launchWrite { deckRepository.removeCopies(deckId, event.card) }
+
+      is DeckBuilderUiEvent.AddBoosterPack -> launchWrite {
+        if (!deckRepository.addBoosterPack(deckId, event.packId)) {
+          bark(TAG, LogPriority.WARN) { "Nothing was added from the booster pack ${event.packId}" }
         }
       }
-      .flatMap { stack ->
-        stack.card.map { type ->
-          type.stack(stack.count)
-        }
+
+      DeckBuilderUiEvent.NewBoosterPack ->
+        navigator.goTo(BoosterPackBuilderScreen(boosterPackRepository.createDraft(game)))
+    }
+  }
+
+  private fun observeSession(): Flow<DeckSession> = deckRepository.observeDeck(screen.id)
+    .map { deck -> if (deck != null) DeckSession.Loaded(deck) else DeckSession.Error }
+    .catch { e ->
+      logFailure(e, "load")
+      emit(DeckSession.Error)
+    }
+
+  private fun observeArrangement(): Flow<LoadState<out Arrangement>> = deckRepository.observeContents(screen.id)
+    .map { it?.arrange() }
+    .flowOn(dispatcherProvider.computation)
+    .asLoadState("arrange")
+
+  private fun observeValidation(): Flow<LoadState<out Validation>> =
+    deckRepository.observeValidation(screen.id).asLoadState("check")
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  private fun observeFormatTag(): Flow<DeckFormat?> = deckRepository.observeDeck(screen.id)
+    .map { it?.game }
+    .distinctUntilChanged()
+    .flatMapLatest { game -> deckRepository.observeFormatTag(screen.id, game?.let { games[it] }) }
+    .catch { e ->
+      logFailure(e, "tag")
+      emit(null)
+    }
+
+  /** Null if this build does not have the game. */
+  private fun DeckContents.arrange(): Arrangement? {
+    val definition = games[game] ?: return null
+    // The other boards are not drawn until a game has them (design 0006, Appendix D)
+    val board = definition.boards.first { it.id == MAIN_BOARD }
+    return Arrangement(
+      sections = definition.sections(board, cards[MAIN_BOARD].orEmpty()).toImmutableList(),
+      counters = definition.counters(this).toImmutableList(),
+    )
+  }
+
+  /**
+   * Those of [keys] that are stored, from the catalog or else from the user's own cards. They are never fetched: a
+   * suggestion is complete without its card. Design 0006, section 3 ("Tips").
+   */
+  private fun observeStoredCards(keys: List<CardKey>): Flow<ImmutableMap<CardKey, Card>> {
+    if (keys.isEmpty()) return flowOf(persistentMapOf())
+    val catalog = catalogCardRepository.observeCards(keys)
+      .map { stored -> stored.map { it.card } }
+      .emptyOnFailure()
+    val snapshots = combine(keys.map { userCardRepository.observeCard(it) }) { it.filterNotNull() }.emptyOnFailure()
+    return combine(snapshots, catalog) { ofUser, ofCatalog ->
+      (ofUser + ofCatalog)
+        // A card that this build cannot read cannot be added either
+        .filter { it.attributes != CardAttributes.Unreadable }
+        .associateBy { it.key }
+        .toImmutableMap()
+    }
+  }
+
+  private fun Flow<List<Card>>.emptyOnFailure(): Flow<List<Card>> = catch { e ->
+    bark(TAG, LogPriority.WARN, throwable = e) { "Could not read the suggested cards" }
+    emit(emptyList())
+  }
+
+  /** Null, as for a deck that is not there, is an error. */
+  private fun <T : Any> Flow<T?>.asLoadState(action: String): Flow<LoadState<out T>> =
+    map<T?, LoadState<out T>> { if (it != null) LoadState.Loaded(it) else LoadState.Error }
+      .catch { e ->
+        logFailure(e, action)
+        emit(LoadState.Error)
       }
-      .groupingBy { it.card }
-      .aggregate<Stacked<Type>, Type, Int> { _, accumulator, element, _ ->
-        (accumulator ?: 0) + element.count
+
+  private fun logFailure(e: Throwable, action: String) =
+    bark(TAG, LogPriority.ERROR, throwable = e) { "Could not $action the deck ${screen.id}" }
+
+  /** A write can be refused, such as while the user's data is being deleted. That must not end the app. */
+  private fun CoroutineScope.launchWrite(write: suspend () -> Unit) {
+    launch {
+      try {
+        write()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        logFailure(e, "change")
       }
-      .maxByOrNull { it.value }
-      ?.key
+    }
+  }
 
-    // If we couldn't determine a type, then just exit to default
-    if (type == null) return Tip.Energy.Default
+  private class Arrangement(
+    val sections: ImmutableList<DeckSection>,
+    val counters: ImmutableList<DeckCounter>,
+  )
 
-    // Find Basic Energy Card for Type
-    val basicEnergyCard = basicEnergyCards.find {
-      energyTypeFromCardName(it.name) == type
-    } ?: return Tip.Energy.Default
-
-    return Tip.Energy.Suggested(basicEnergyCard.stack(count))
+  private companion object {
+    const val TAG = "DeckBuilder"
   }
 }
-
-private const val BottomSortName = "zzzzzzzzzzzz"

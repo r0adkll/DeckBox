@@ -220,7 +220,7 @@ private fun CardIndicator(
       ),
     contentAlignment = Alignment.Center,
   ) {
-    val painter = key(card.cardImageLarge) { rememberAsyncImagePainter(card.cardImageLarge!!) }
+    val painter = key(card.cardImageLarge) { rememberAsyncImagePainter(card.cardImageLarge) }
     val imageState by key(card.cardImageLarge) { painter.state.collectAsState() }
 
     Image(
