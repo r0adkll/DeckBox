@@ -1,6 +1,8 @@
 package app.deckbox.ui.collection.cardeditor
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -12,7 +14,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.ui.collection.cardeditor.CardCollectionEditorUiEvent.Decrement
@@ -56,7 +61,16 @@ class CardCollectionEditorUiTest {
     increment(1).assertIsEnabled()
   }
 
-  private fun ComposeUiTest.show(vararg variants: VariantCount) = setContent {
+  @Test
+  fun everyVariantCanBeReachedInAShortWindow() = runComposeUiTest {
+    show(*Array(6) { VariantCount("pattern$it", 0, 0) }, height = 500.dp)
+
+    increment(5).performScrollTo().performClick()
+
+    assertThat(events).containsExactly(Increment("pattern5"))
+  }
+
+  private fun ComposeUiTest.show(vararg variants: VariantCount, height: Dp = 1000.dp) = setContent {
     MaterialTheme {
       CardCollectionEditor(
         CardCollectionEditorUiState(
@@ -65,6 +79,7 @@ class CardCollectionEditorUiTest {
           totalCount = variants.sumOf { it.count },
           eventSink = events::add,
         ),
+        Modifier.height(height),
       )
     }
   }

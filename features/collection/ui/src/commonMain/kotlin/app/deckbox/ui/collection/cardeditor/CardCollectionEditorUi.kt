@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,8 @@ fun CardCollectionEditor(
     modifier = modifier
       .fillMaxWidth()
       .defaultMinSize(minHeight = MinSheetHeight)
+      // A card can have any number of variants, and a desktop window can be short
+      .verticalScroll(rememberScrollState())
       .padding(
         bottom = with(LocalDensity.current) {
           WindowInsets.navigationBars.getBottom(this).toDp()
