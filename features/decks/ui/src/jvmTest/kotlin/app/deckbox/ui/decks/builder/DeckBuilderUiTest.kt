@@ -6,9 +6,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -187,11 +189,27 @@ class DeckBuilderUiTest {
   }
 
   @Test
+  fun onlyTheJapaneseCardsOfAMixedDeckHaveABadge() = runTallUiTest {
+    setDeck(
+      abra.stack(2),
+      builderCard("sv3_ja-80", "ケーシィ", type = "Psychic", language = "ja").copy(nameEn = "Abra").stack(2),
+    )
+    setBuilder()
+
+    onNodeWithText("ケーシィ, Abra, Japanese").assertExists()
+    onNodeWithContentDescription("Abra").assertTextEquals("2")
+    onAllNodesWithText("Japanese", substring = true).assertCountEquals(1)
+  }
+
+  @Test
   fun aCardWithoutAnEnglishNameIsListedAndMarkedAsNotChecked() = runTallUiTest {
     setDeck(abra.stack(4), unnamed.stack(4), fireEnergy.stack(52))
     setBuilder()
 
     onNodeWithText("Not checked").assertExists()
+    // The header
+    onNodeWithContentDescription("Not checked").assertExists()
+    onAllNodesWithContentDescription("Has problems").assertCountEquals(0)
     onAllNodesWithText("No problems", substring = true).assertCountEquals(0)
     onNodeWithText("1 card not checked · 60 of 60").performClick()
 
@@ -201,8 +219,9 @@ class DeckBuilderUiTest {
     onAllNodesWithText("PROBLEMS").assertCountEquals(0)
     onAllNodesWithText("No problems", substring = true).assertCountEquals(0)
 
-    onNodeWithText("ミュウex").assertExists()
-    onAllNodesWithContentDescription("ミュウex").onLast().performClick()
+    // The tile, and the name beside it
+    onAllNodesWithText("ミュウex").assertCountEquals(2)
+    onNode(hasText("ミュウex") and hasClickAction()).performClick()
     waitForIdle()
     assertThat(runBlocking { navigator.awaitNextScreen() })
       .isEqualTo(CardDetailPagerScreen(PagedCards.AsDeck(CardDetailScreen(unnamed, deckId = "deck"), "deck")))

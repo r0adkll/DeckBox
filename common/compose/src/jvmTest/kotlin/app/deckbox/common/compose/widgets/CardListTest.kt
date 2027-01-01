@@ -7,10 +7,9 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.text.intl.LocaleList
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.isEqualTo
+import assertk.assertions.isEmpty
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
@@ -36,7 +35,17 @@ class CardListTest {
   fun aPrintedNameIsTaggedWithItsLanguage() = runComposeUiTest {
     setScene { CardList(listOf(Japanese), onClick = {}) }
 
-    val name = onNode(hasText("リザードンex")).fetchSemanticsNode().config[SemanticsProperties.Text].first()
-    assertThat(name.spanStyles.single().item.localeList).isEqualTo(LocaleList("ja"))
+    val (name, details) = onNode(hasText("リザードンex")).fetchSemanticsNode().config[SemanticsProperties.Text]
+    assertThat(name.japaneseText()).containsExactly("リザードンex")
+    // The expansion, and not the English name before it
+    assertThat(details.japaneseText()).containsExactly("sv3_ja")
+  }
+
+  @Test
+  fun aNameInEnglishIsNotTagged() = runComposeUiTest {
+    setScene { CardList(listOf(Loads), onClick = {}) }
+
+    val texts = onNode(hasText("Charizard")).fetchSemanticsNode().config[SemanticsProperties.Text]
+    assertThat(texts.flatMap { it.spanStyles }).isEmpty()
   }
 }

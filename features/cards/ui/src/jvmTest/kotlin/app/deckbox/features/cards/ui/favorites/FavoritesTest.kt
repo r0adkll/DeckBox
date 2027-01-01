@@ -2,6 +2,7 @@ package app.deckbox.features.cards.ui.favorites
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +31,15 @@ class FavoritesTest {
     onNodeWithContentDescription("Charizard").performClick()
 
     assertThat(events).containsExactly(FavoritesUiEvent.CardClick(charizard))
+  }
+
+  @Test
+  fun onlyTheJapaneseFavoritesHaveABadge() = runComposeUiTest {
+    val japanese = testPokemonCard("sv3_ja-11", "ヒトカゲ", language = "ja").copy(nameEn = "Charmander")
+    setScreen(LoadState.Loaded(listOf(charizard, japanese)))
+
+    onNodeWithText("ヒトカゲ, Charmander, Japanese").assertExists()
+    onNodeWithContentDescription("Charizard").assertTextEquals()
   }
 
   @Test

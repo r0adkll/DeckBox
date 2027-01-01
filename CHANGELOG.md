@@ -37,6 +37,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A card tile, grid and list for the cards of every game. They show a card back where an image is missing or fails to load, and name a card in its own language. No screen uses them yet.
 - A deck check above the cards in the deck builder, with its details in a sheet. It counts English and Japanese prints of a card together. Cards that cannot be checked are marked and listed with what to check by hand, and a deck with such a card never reads as free of problems.
 - When Browse is opened from a deck or booster pack for one kind of card, a locked chip under the search bar and in the filter sheet says which.
+- Japanese cards can be read without knowing Japanese. Card detail shows the English name under the printed one, and a switch between the printed and the English text wherever a card has a translation. It keeps the choice for every card, and says so when a card has no translation. Japanese cards have a "JA" badge in decks, booster packs and favorites, and screen readers read printed names in Japanese.
 - A deck and booster pack builder that draws the sections, counters and tips its game supplies, for cards of every game. Its buttons have names for screen readers, and its header grows with large text. The deck builder uses it.
 
 ### Changed
@@ -74,6 +75,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- The booster pack list no longer calls a pack without a name, or its buttons, a deck. The buttons for a new deck or pack and for adding cards to a pack, and the way back from picking cards have names for screen readers, and the deck builder's warning icon no longer says that a deck has problems when its cards are only unchecked.
 - A new booster pack no longer stays on the loading screen, and shows changes to it at once. A list, picker or pack that cannot be loaded says so.
 - [Android] The status and navigation bar icons stay readable when the app's theme differs from the system's
 - Text on the Import Text screen and dropdown menu headers is readable in dark theme

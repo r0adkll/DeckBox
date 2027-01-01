@@ -1,5 +1,6 @@
 package app.deckbox.ui.decks.builder
 
+import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
@@ -77,7 +78,7 @@ class DeckBuilderPresenterTest {
       assertThat(state.session).isEqualTo(DeckSession.Loading)
       assertThat(state.sections).isEqualTo(LoadState.Loading)
       assertThat(state.check).isEqualTo(LoadState.Loading)
-      assertThat(state.isMarkedInvalid).isFalse()
+      assertThat(state.mark).isNull()
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -110,7 +111,7 @@ class DeckBuilderPresenterTest {
     }
     testState(decks = broken) { state ->
       assertThat(state.session).isEqualTo(DeckSession.Error)
-      assertThat(state.isMarkedInvalid).isTrue()
+      assertThat(state.mark).isEqualTo(BuilderMark.Unchecked)
       navigator.expectNoPopEvents()
     }
   }
@@ -217,7 +218,7 @@ class DeckBuilderPresenterTest {
 
   @Test
   fun aValidDeckIsNotMarkedAndOnlyItsConstructionWasChecked() = testCards(abra.stack(60)) { state ->
-    assertThat(state.isMarkedInvalid).isFalse()
+    assertThat(state.mark).isNull()
     assertThat(state.check.dataOrNull).isEqualTo(
       DeckCheck(
         problems = persistentListOf(),
@@ -235,7 +236,7 @@ class DeckBuilderPresenterTest {
     repository.validations.value = mapOf(null to Validation(listOf(size)))
     testCards(abra.stack(2)) { state ->
       assertThat(state.check.dataOrNull!!.problems).containsExactly(size)
-      assertThat(state.isMarkedInvalid).isTrue()
+      assertThat(state.mark).isEqualTo(BuilderMark.Problems)
     }
   }
 
@@ -251,6 +252,9 @@ class DeckBuilderPresenterTest {
         UncheckedGroup(UncheckedReason.NoEnglishName, persistentListOf(unnamed.key), persistentListOf(unnamed)),
       )
       assertThat(check.copy(problems = persistentListOf()).isValid).isFalse()
+      assertThat(state.mark).isEqualTo(BuilderMark.Problems)
+      assertThat(state.copy(check = LoadState.Loaded(check.copy(problems = persistentListOf()))).mark)
+        .isEqualTo(BuilderMark.Unchecked)
     }
   }
 
@@ -278,7 +282,7 @@ class DeckBuilderPresenterTest {
       assertThat(check.isValid).isFalse()
       assertThat(check.isConstructionOnly).isFalse()
       assertThat(check.uncheckedCards).isEmpty()
-      assertThat(state.isMarkedInvalid).isTrue()
+      assertThat(state.mark).isEqualTo(BuilderMark.Unchecked)
       assertThat(state.formatTag).isNull()
     }
   }

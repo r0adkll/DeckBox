@@ -57,6 +57,7 @@ import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.builder_counter_total
 import deckbox.common.compose.generated.resources.builder_issues
 import deckbox.common.compose.generated.resources.builder_name
+import deckbox.common.compose.generated.resources.builder_not_checked
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -75,7 +76,7 @@ internal fun ColumnScope.SectionBuilderSheet(
   total: Int,
   counters: ImmutableList<DeckCounter>,
   slots: BuilderSlots,
-  isValid: Boolean,
+  mark: BuilderMark?,
   format: Label?,
   name: TextFieldValue,
   onNameChange: (TextFieldValue) -> Unit,
@@ -92,10 +93,15 @@ internal fun ColumnScope.SectionBuilderSheet(
       .clickable(onClick = onHeaderClick)
       .padding(horizontal = 16.dp),
   ) {
-    if (!isValid) {
+    if (mark != null) {
       Icon(
         Icons.Rounded.ErrorOutline,
-        contentDescription = stringResource(Res.string.builder_issues),
+        contentDescription = stringResource(
+          when (mark) {
+            BuilderMark.Problems -> Res.string.builder_issues
+            BuilderMark.Unchecked -> Res.string.builder_not_checked
+          },
+        ),
         tint = MaterialTheme.colorScheme.error,
       )
     }

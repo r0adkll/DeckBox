@@ -104,9 +104,12 @@ class CardDetailPresenter(
     return CardDetailUiState(
       game = cardKey.game,
       cardName = screen.cardName,
+      language = cardKey.language,
       cardImageUrl = screen.cardImageLarge ?: card?.frontImage?.large,
       card = cardLoadState,
       textMode = textMode,
+      canSwitchText = card.canSwitchText,
+      isUntranslated = card.isUntranslated,
       deckState = deckState,
       collection = remember(card, collected) { variantCounts(card, collected) },
       isFavorite = isFavorite,
@@ -134,6 +137,8 @@ class CardDetailPresenter(
         is CardDetailUiEvent.DecrementCollectionCount -> coroutineScope.launchWrite {
           collectionRepository.quickRemove(cardKey, event.variant)
         }
+
+        is CardDetailUiEvent.SwitchText -> gameSettings.cardTextMode = event.mode
 
         is CardDetailUiEvent.Favorite -> coroutineScope.launchWrite {
           if (!event.value) {
@@ -287,6 +292,14 @@ private fun loadedPage(cards: List<Card>): PagingData<Card> {
   val loaded = PagingLoadState.NotLoading(endOfPaginationReached = true)
   return PagingData.from(cards, sourceLoadStates = LoadStates(loaded, loaded, loaded))
 }
+
+private val Card?.isForeign: Boolean get() = this != null && language != GameSettings.ENGLISH
+
+private val Card?.canSwitchText: Boolean get() = isForeign && this?.attributes?.hasTranslation == true
+
+/** False for a card this build cannot read, because nothing is known about its translation. */
+private val Card?.isUntranslated: Boolean
+  get() = isForeign && !canSwitchText && this?.attributes != CardAttributes.Unreadable
 
 /** The variants of [card] in its order, whether owned or not, then those owned that it does not have. */
 private fun variantCounts(card: Card?, collected: List<CollectedVariant>): List<VariantCount> {

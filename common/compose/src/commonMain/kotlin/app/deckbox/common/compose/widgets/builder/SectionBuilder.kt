@@ -72,6 +72,15 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** What the header of a [SectionBuilder] warns of. */
+enum class BuilderMark {
+  /** At least one rule is broken. */
+  Problems,
+
+  /** No rule is known to be broken, but something could not be checked. */
+  Unchecked,
+}
+
 /** Room for the floating action button below the last card. */
 private val ButtonSpace = 88.dp
 
@@ -82,7 +91,7 @@ private val ButtonSpace = 88.dp
  * @param title drawn in the app bar, usually [name] or a text for a deck without one
  * @param counters from the game's definition, in the sheet's header
  * @param bottomSheetContent below the field for the name
- * @param isValid false marks the header. The issues themselves belong in [bottomSheetContent]
+ * @param mark why the header is marked; null for no mark. The issues themselves belong in [bottomSheetContent]
  * @param format the deck's format in the sheet's header. Null for none, as for a game without legality data
  * @param onTipClick null turns tips off. This, [suggestedCards], [onSuggestionClick], [uncheckedCards] and
  * [headerContent] are as for [SectionList]
@@ -106,7 +115,7 @@ fun SectionBuilder(
   suggestedCards: ImmutableMap<CardKey, Card> = persistentMapOf(),
   onSuggestionClick: (CardSuggestion) -> Unit = {},
   uncheckedCards: ImmutableSet<CardKey> = persistentSetOf(),
-  isValid: Boolean = true,
+  mark: BuilderMark? = null,
   format: Label? = null,
   columns: Int = DEFAULT_BUILDER_COLUMNS,
   cardSpacing: Dp = DefaultBuilderCardSpacing,
@@ -160,7 +169,7 @@ fun SectionBuilder(
         total = sections.dataOrNull.orEmpty().sumOf { it.count },
         counters = counters,
         slots = slots,
-        isValid = isValid,
+        mark = mark,
         format = format,
         name = name,
         onNameChange = onNameChange,

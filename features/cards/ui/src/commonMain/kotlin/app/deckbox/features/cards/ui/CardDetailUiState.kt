@@ -16,7 +16,11 @@ import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.coroutines.flow.Flow
 
 /**
+ * @property cardName as printed, in [language]
  * @property textMode which text a card that is not in English shows
+ * @property canSwitchText whether the card has a translation of at least one text. It does not depend on the languages
+ * that are switched on: the user can have the card in a deck
+ * @property isUntranslated whether the card is not in English and has no translation at all
  * @property deckState null when the card was not opened from a deck or booster pack
  * @property collection the variants of the card, and those the user owns that it no longer has
  * @property related empty until the card has loaded. In direct mode a row that is not stored is left out
@@ -25,9 +29,12 @@ import kotlinx.coroutines.flow.Flow
 data class CardDetailUiState(
   val game: Game,
   val cardName: String,
+  val language: String,
   val cardImageUrl: String?,
   val card: LoadState<out Card>,
   val textMode: CardTextMode,
+  val canSwitchText: Boolean,
+  val isUntranslated: Boolean,
   val deckState: DeckState?,
   val collection: List<VariantCount>,
   val isFavorite: Boolean,
@@ -77,6 +84,7 @@ sealed interface CardDetailUiEvent : CircuitUiEvent {
   data object NewDeck : CardDetailUiEvent
 
   data class ClearUiMessage(val id: Long) : CardDetailUiEvent
+  data class SwitchText(val mode: CardTextMode) : CardDetailUiEvent
   data class Favorite(val value: Boolean) : CardDetailUiEvent
   data class CardClick(val card: Card) : CardDetailUiEvent
   data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : CardDetailUiEvent

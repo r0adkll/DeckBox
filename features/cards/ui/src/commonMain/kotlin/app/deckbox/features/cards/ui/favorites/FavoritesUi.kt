@@ -73,6 +73,8 @@ internal fun Favorites(
             }
           },
           collected = state.collected[card.key],
+          // Favorites are of every language
+          showLanguage = true,
         )
       },
       modifier = Modifier.padding(horizontal = 16.dp),

@@ -1,6 +1,7 @@
 package app.deckbox.ui.decks.builder
 
 import androidx.compose.runtime.Stable
+import app.deckbox.common.compose.widgets.builder.BuilderMark
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.coroutines.LoadState
@@ -29,12 +30,16 @@ data class DeckBuilderUiState(
   val eventSink: (DeckBuilderUiEvent) -> Unit,
 ) : CircuitUiState {
 
-  /** A deck whose check failed is not valid either. */
-  val isMarkedInvalid: Boolean
+  /** What the builder's header warns of. A check that failed has checked nothing. */
+  val mark: BuilderMark?
     get() = when (check) {
-      LoadState.Loading -> false
-      LoadState.Error -> true
-      is LoadState.Loaded -> !check.data.isValid
+      LoadState.Loading -> null
+      LoadState.Error -> BuilderMark.Unchecked
+      is LoadState.Loaded -> when {
+        check.data.isValid -> null
+        check.data.problems.isNotEmpty() -> BuilderMark.Problems
+        else -> BuilderMark.Unchecked
+      }
     }
 }
 
