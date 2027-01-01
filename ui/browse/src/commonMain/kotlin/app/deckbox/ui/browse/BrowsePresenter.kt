@@ -140,7 +140,11 @@ class BrowsePresenter(
     val stored = key(listing) {
       remember { observeStored(listing) }.collectAsState(null).value
     }
-    val catalog = catalogStatusPresenter.present(stored?.freshness, CreditCosts.SEARCH_PAGE, stored?.totalCount)
+    val catalog = catalogStatusPresenter.present(
+      freshness = stored?.freshness,
+      credits = CreditCosts.searchPages(stored?.storedPages ?: 0),
+      totalCount = stored?.totalCount,
+    )
 
     val counts by rememberRetained { observeCounts() }.collectAsRetainedState(emptyMap())
 

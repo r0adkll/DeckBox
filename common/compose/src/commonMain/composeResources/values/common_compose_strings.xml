@@ -46,6 +46,7 @@
   <string name="catalog_not_in_build_title">The card catalog is not available in this build.</string>
   <string name="catalog_not_in_build_message">Your decks and collection work without it.</string>
   <string name="catalog_refreshing">Refreshing…</string>
+  <string name="catalog_refresh_failed">Could not refresh. Try again later.</string>
 
   <string name="catalog_open_settings">Open settings</string>
   <string name="catalog_downloaded">Downloaded %1$s</string>

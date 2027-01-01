@@ -59,7 +59,11 @@ internal suspend fun CatalogDao.listedCards(request: ResultRequest, pages: List<
 /** What these pages of one listing amount to, or null if its first page is not stored. */
 internal fun List<Result_pages>.toStoredListing(window: Duration): StoredListing? = withoutGaps().let { pages ->
   val last = pages.lastOrNull() ?: return null
-  StoredListing(totalCount = last.total_count, freshness = Freshness(pages.minOf { it.fetched_at }, window))
+  StoredListing(
+    totalCount = last.total_count,
+    freshness = Freshness(pages.minOf { it.fetched_at }, window),
+    storedPages = pages.size,
+  )
 }
 
 internal fun CardListing.window(mode: CatalogMode): Duration = when (this) {
