@@ -1,6 +1,7 @@
 package app.deckbox.features.cards.ui
 
 import app.deckbox.common.screens.BoosterPackBuilderScreen
+import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.common.screens.UrlScreen
 import app.deckbox.common.test.fixtures.testCard
 import app.deckbox.common.test.fixtures.testExpansion
@@ -16,7 +17,6 @@ import app.deckbox.core.model.CollectionCount
 import app.deckbox.core.model.SearchFilter
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
-import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.cards.api.model.CardQuery
 import app.deckbox.features.cards.api.model.OrderByReleaseDate
 import app.deckbox.features.cards.api.screen.CardDetailScreen
@@ -25,8 +25,8 @@ import app.deckbox.features.cards.test.FakeCardRepository.Favorite
 import app.deckbox.features.collection.test.FakeCollectionRepository
 import app.deckbox.features.collection.test.FakeCollectionRepository.Increment
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
-import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -403,15 +403,18 @@ class CardDetailPresenterTest {
   }
 
   @Test
-  fun addToDeckAddsTheCardAndShowsAMessage() = testMessage(CardDetailUiEvent.AddToDeck(testDeck("deck"))) {
-    assertThat(deckBuilderRepository.invocations).containsExactly(
-      FakeDeckBuilderRepository.Invocation.IncrementCard("deck", "base1-4", amount = 1),
-    )
+  fun addToDeckAddsTheCardAndShowsAMessage() = listOf("Deck", "", null).forEach { name ->
+    deckBuilderRepository.invocations.clear()
+    testMessage(CardDetailUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", name))) {
+      assertThat(deckBuilderRepository.invocations).containsExactly(
+        FakeDeckBuilderRepository.Invocation.IncrementCard("deck", "base1-4", amount = 1),
+      )
+    }
   }
 
   @Test
   fun addToBoosterPackAddsTheCardAndShowsAMessage() = testMessage(
-    CardDetailUiEvent.AddToBoosterPack(testBoosterPack("pack")),
+    CardDetailUiEvent.AddToBoosterPack(BoosterPackPickerScreen.Response.Pack("pack", "Pack")),
   ) {
     assertThat(boosterPackRepository.invocations).containsExactly(
       FakeBoosterPackRepository.Invocation.IncrementCard("pack", "base1-4", amount = 1),

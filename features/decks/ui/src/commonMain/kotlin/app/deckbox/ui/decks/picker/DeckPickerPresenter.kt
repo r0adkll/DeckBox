@@ -46,7 +46,7 @@ class DeckPickerPresenter(
       when (event) {
         DeckPickerUiEvent.Close -> navigator.pop()
         DeckPickerUiEvent.NewDeck -> navigator.overlayResult(Response.NewDeck)
-        is DeckPickerUiEvent.DeckPicked -> navigator.overlayResult(Response.Deck(event.deck))
+        is DeckPickerUiEvent.DeckPicked -> navigator.overlayResult(Response.Deck(event.deck.id, event.deck.name))
       }
     }
   }

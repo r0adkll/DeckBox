@@ -2,7 +2,6 @@ package app.deckbox.features.decks.api.screen
 
 import app.deckbox.common.screens.OverlayScreen
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.Deck as DeckModel
 import app.deckbox.core.parcelize.Parcelize
 
 @Parcelize
@@ -12,7 +11,8 @@ data class DeckPickerScreen(
   override val arguments get() = mapOf("game" to game)
 
   sealed interface Response {
-    data class Deck(val deck: DeckModel) : Response
+    /** @property name null, or blank, for a deck that the user has not named */
+    data class Deck(val id: String, val name: String?) : Response
     data object NewDeck : Response
   }
 }

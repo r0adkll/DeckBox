@@ -3,8 +3,8 @@ package app.deckbox.features.boosterpacks.ui.list
 import androidx.compose.runtime.Stable
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.SortOption
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.runtime.CircuitUiState
 
 @Stable
@@ -39,7 +39,7 @@ sealed interface BoosterPackUiEvent {
   data class Duplicate(val pack: BoosterPack) : BoosterPackUiEvent
   data object NewDeck : BoosterPackUiEvent
   data class AddToDeck(
-    val deck: Deck,
+    val deck: DeckPickerScreen.Response.Deck,
     val pack: BoosterPack,
   ) : BoosterPackUiEvent
   data class ChangeSortOption(val sortOption: SortOption) : BoosterPackUiEvent

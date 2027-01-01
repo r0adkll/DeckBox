@@ -75,7 +75,8 @@ class BoosterPackPickerPresenterTest {
   fun newPackReturnsTheNewPackResponse() = testReturns(BoosterPackPickerUiEvent.NewPackClick, Response.NewPack)
 
   @Test
-  fun pickingAPackReturnsIt() = testReturns(BoosterPackPickerUiEvent.BoosterPackClick(pack), Response.Pack(pack))
+  fun pickingAPackReturnsItsIdAndName() =
+    testReturns(BoosterPackPickerUiEvent.BoosterPackClick(pack), Response.Pack(pack.id, pack.name))
 
   private fun testLoaded(packs: List<BoosterPack>) = runTest {
     repository.boosterPacks.value = Result.success(packs)

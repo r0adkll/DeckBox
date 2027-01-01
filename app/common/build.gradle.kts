@@ -91,6 +91,7 @@ kotlin {
 
     jvmTest {
       dependencies {
+        implementation(projects.common.test)
         implementation(libs.compose.ui.test)
       }
     }

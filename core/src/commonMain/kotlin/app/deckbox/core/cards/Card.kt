@@ -39,12 +39,15 @@ data class Card(
 
   /** Lower-case language code, such as `en` or `ja`. */
   val language: String get() = key.language
+
+  /** The front of the card, or the first image if none is marked as the front. Null for a card without images. */
+  val frontImage: CardImage? get() = images.firstOrNull { it.type == CardImage.FRONT } ?: images.firstOrNull()
 }
 
 /**
  * One image of a card or variant in three sizes. Design 0001, section 2.1; stored as JSON (section 2.2).
  *
- * @property type which side it shows, `front` or `back`
+ * @property type which side it shows, [FRONT] or `back`
  */
 @Serializable
 data class CardImage(
@@ -52,7 +55,11 @@ data class CardImage(
   val small: String,
   val medium: String,
   val large: String,
-)
+) {
+  companion object {
+    const val FRONT = "front"
+  }
+}
 
 /**
  * A card's status in one format, as delivered. Design 0001, sections 2.1 and 9; stored as JSON (section 2.2).

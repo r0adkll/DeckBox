@@ -96,7 +96,7 @@ fun BoosterPackBuilder(
           coroutineScope.launch {
             when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen(state.game))) {
               DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
-              is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result.deck))
+              is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result))
               null -> Unit // Do Nothing
             }
           }

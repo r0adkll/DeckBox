@@ -6,8 +6,8 @@ import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.Deck
 import app.deckbox.core.model.SuperType
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.runtime.CircuitUiState
 import kotlinx.collections.immutable.ImmutableList
 
@@ -58,5 +58,5 @@ sealed interface BoosterPackBuilderUiEvent {
   data class EditName(val name: String) : BoosterPackBuilderUiEvent
   data class IncrementCard(val cardId: String, val amount: Int = 1) : BoosterPackBuilderUiEvent
   data class DecrementCard(val cardId: String, val amount: Int = 1) : BoosterPackBuilderUiEvent
-  data class AddToDeck(val deck: Deck) : BoosterPackBuilderUiEvent
+  data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : BoosterPackBuilderUiEvent
 }

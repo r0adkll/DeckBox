@@ -13,8 +13,8 @@ import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository
 import app.deckbox.features.boosterpacks.test.FakeBoosterPackRepository.Invocation
 import app.deckbox.features.boosterpacks.test.testBoosterPack
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
-import app.deckbox.features.decks.test.testDeck
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import assertk.assertThat
@@ -197,7 +197,7 @@ class BoosterPackPresenterTest {
 
   @Test
   fun addToDeckAddsTheBoosterPackToTheDeck() = testEvent(
-    BoosterPackUiEvent.AddToDeck(deck = testDeck("deck"), pack = alpha),
+    BoosterPackUiEvent.AddToDeck(deck = DeckPickerScreen.Response.Deck("deck", "Deck"), pack = alpha),
   ) {
     assertThat(deckBuilderRepository.invocations).containsExactly(
       FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = alpha.id),

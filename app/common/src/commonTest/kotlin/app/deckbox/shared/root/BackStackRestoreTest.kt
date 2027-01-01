@@ -10,7 +10,6 @@ import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.SuperType
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.screen.ExpansionsScreen
 import app.deckbox.features.boosterpacks.api.screen.BoosterPackScreen
@@ -43,7 +42,7 @@ class BackStackRestoreTest : SavedStateTestCase() {
       BoosterPackScreen(game),
       ExpansionsScreen(game),
       BrowseScreen(game),
-      BrowseScreen(game, deckId = "deck", superType = SuperType.TRAINER),
+      BrowseScreen(game, deckId = "deck", pickerId = "evolves-from:Mr. Mime"),
       BrowseScreen(game, packId = "pack"),
       DeckPickerScreen(game),
       BoosterPackPickerScreen(game),

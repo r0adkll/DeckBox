@@ -97,7 +97,7 @@ private fun User_cards.toUnreadableCard(): Card {
     artist = null,
     rules = emptyList(),
     images = if (small != null && large != null) {
-      listOf(CardImage(type = FRONT, small = small, medium = large, large = large))
+      listOf(CardImage(type = CardImage.FRONT, small = small, medium = large, large = large))
     } else {
       emptyList()
     },
@@ -110,7 +110,6 @@ private fun User_cards.toUnreadableCard(): Card {
 
 private fun Card.toSnapshotRow(now: Instant): User_cards {
   require(attributes.belongsTo(game)) { "The attributes of ${key.value} are of another game" }
-  val image = images.firstOrNull { it.type == FRONT } ?: images.firstOrNull()
   return User_cards(
     card_key = key,
     game = game,
@@ -121,8 +120,8 @@ private fun Card.toSnapshotRow(now: Instant): User_cards {
     name_en = nameEn,
     number = number,
     sort_order = sortOrder,
-    image_small = image?.small,
-    image_large = image?.large,
+    image_small = frontImage?.small,
+    image_large = frontImage?.large,
     snapshot = StoredJson.encodeToString(this),
     snapshot_version = SNAPSHOT_VERSION,
     refreshed_at = now,
@@ -144,5 +143,3 @@ private fun Card.keepingKnownExpansionValues(stored: User_cards): Card {
 
 @Serializable
 private class SnapshotExpansion(val expansion: ExpansionSummary)
-
-private const val FRONT = "front"

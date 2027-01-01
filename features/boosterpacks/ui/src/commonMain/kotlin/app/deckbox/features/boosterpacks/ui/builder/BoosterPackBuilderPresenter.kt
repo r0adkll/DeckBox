@@ -16,7 +16,6 @@ import app.deckbox.core.extensions.lowestMarketPrice
 import app.deckbox.core.extensions.prependIfNotEmpty
 import app.deckbox.core.extensions.readableFormat
 import app.deckbox.core.model.Evolution
-import app.deckbox.core.model.OldModelGame
 import app.deckbox.core.model.SuperType
 import app.deckbox.features.boosterpacks.api.BoosterPackRepository
 import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.AddCards
@@ -30,6 +29,8 @@ import app.deckbox.features.boosterpacks.ui.builder.BoosterPackBuilderUiEvent.Ne
 import app.deckbox.features.cards.api.CardRepository
 import app.deckbox.features.cards.api.screen.CardDetailPagerScreen
 import app.deckbox.features.cards.api.screen.CardDetailScreen
+import app.deckbox.features.cards.api.screen.OldModelGame
+import app.deckbox.features.cards.api.screen.pickerId
 import app.deckbox.features.decks.api.builder.DeckBuilderRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -192,7 +193,7 @@ class BoosterPackBuilderPresenter(
           BrowseScreen(
             game = OldModelGame,
             packId = screen.id,
-            superType = event.superType,
+            pickerId = event.superType?.pickerId,
           ),
         )
 

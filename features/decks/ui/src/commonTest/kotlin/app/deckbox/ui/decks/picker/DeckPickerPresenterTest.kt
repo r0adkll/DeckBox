@@ -97,11 +97,11 @@ class DeckPickerPresenterTest {
   }
 
   @Test
-  fun pickingADeckReturnsIt() = runTest {
+  fun pickingADeckReturnsItsIdAndName() = runTest {
     presenter.test {
       awaitItem().eventSink(DeckPickerUiEvent.DeckPicked(deck))
 
-      assertThat(navigator.awaitNextScreen()).isEqualTo(OverlayResultScreen(Response.Deck(deck)))
+      assertThat(navigator.awaitNextScreen()).isEqualTo(OverlayResultScreen(Response.Deck(deck.id, deck.name)))
       cancelAndIgnoreRemainingEvents()
     }
   }

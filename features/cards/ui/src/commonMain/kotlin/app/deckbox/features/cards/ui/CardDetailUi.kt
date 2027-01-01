@@ -177,7 +177,7 @@ internal fun CardDetail(
                 coroutineScope.launch {
                   when (val result = overlayHost.showBottomSheetScreen(BoosterPackPickerScreen(state.game))) {
                     BoosterPackPickerScreen.Response.NewPack -> eventSink(NewBoosterPack)
-                    is BoosterPackPickerScreen.Response.Pack -> eventSink(AddToBoosterPack(result.boosterPack))
+                    is BoosterPackPickerScreen.Response.Pack -> eventSink(AddToBoosterPack(result))
                     null -> Unit // Do nothing
                   }
                 }
@@ -193,7 +193,7 @@ internal fun CardDetail(
                 coroutineScope.launch {
                   when (val result = overlayHost.showBottomSheetScreen(DeckPickerScreen(state.game))) {
                     DeckPickerScreen.Response.NewDeck -> eventSink(NewDeck)
-                    is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result.deck))
+                    is DeckPickerScreen.Response.Deck -> eventSink(AddToDeck(result))
                     null -> Unit // Do nothing
                   }
                 }

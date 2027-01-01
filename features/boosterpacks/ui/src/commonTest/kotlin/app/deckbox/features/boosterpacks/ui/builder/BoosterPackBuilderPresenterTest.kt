@@ -23,8 +23,8 @@ import app.deckbox.features.cards.api.screen.CardDetailPagerScreen.PagedCards
 import app.deckbox.features.cards.api.screen.CardDetailScreen
 import app.deckbox.features.cards.test.FakeCardRepository
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import app.deckbox.features.decks.test.builder.FakeDeckBuilderRepository
-import app.deckbox.features.decks.test.testDeck
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -229,7 +229,7 @@ class BoosterPackBuilderPresenterTest {
   @Test
   fun addCardsBrowsesForTheBoosterPack() = testEvent(BoosterPackBuilderUiEvent.AddCards(SuperType.TRAINER)) {
     assertThat(navigator.awaitNextScreen())
-      .isEqualTo(BrowseScreen(Game.Pokemon, packId = "pack", superType = SuperType.TRAINER))
+      .isEqualTo(BrowseScreen(Game.Pokemon, packId = "pack", pickerId = "trainer"))
   }
 
   @Test
@@ -267,7 +267,7 @@ class BoosterPackBuilderPresenterTest {
 
   @Test
   fun addToDeckAddsTheBoosterPackToTheDeck() = testEvent(
-    BoosterPackBuilderUiEvent.AddToDeck(testDeck("deck")),
+    BoosterPackBuilderUiEvent.AddToDeck(DeckPickerScreen.Response.Deck("deck", "Deck")),
   ) {
     assertThat(deckBuilderRepository.invocations).containsExactly(
       FakeDeckBuilderRepository.Invocation.AddBoosterPack(deckId = "deck", boosterPackId = "pack"),

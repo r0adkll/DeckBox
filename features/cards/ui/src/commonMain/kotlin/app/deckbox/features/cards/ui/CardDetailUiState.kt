@@ -2,12 +2,12 @@ package app.deckbox.features.cards.ui
 
 import androidx.compose.runtime.Stable
 import app.deckbox.common.compose.message.UiMessage
+import app.deckbox.common.screens.BoosterPackPickerScreen
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
-import app.deckbox.core.model.BoosterPack
 import app.deckbox.core.model.Card
 import app.deckbox.core.model.CollectionCount
-import app.deckbox.core.model.Deck
+import app.deckbox.features.decks.api.screen.DeckPickerScreen
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
@@ -41,8 +41,8 @@ sealed interface CardDetailUiEvent : CircuitUiEvent {
   data class OpenUrl(val url: String) : CardDetailUiEvent
   data class Favorite(val value: Boolean) : CardDetailUiEvent
   data class CardClick(val card: Card) : CardDetailUiEvent
-  data class AddToDeck(val deck: Deck) : CardDetailUiEvent
-  data class AddToBoosterPack(val boosterPack: BoosterPack) : CardDetailUiEvent
+  data class AddToDeck(val deck: DeckPickerScreen.Response.Deck) : CardDetailUiEvent
+  data class AddToBoosterPack(val boosterPack: BoosterPackPickerScreen.Response.Pack) : CardDetailUiEvent
 
   data object IncrementCount : CardDetailUiEvent
   data object DecrementCount : CardDetailUiEvent

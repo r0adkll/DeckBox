@@ -64,9 +64,9 @@ import app.deckbox.common.compose.widgets.PokemonCardGrid
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.model.Card
-import app.deckbox.core.model.key
 import app.deckbox.core.settings.columnsForStyles
 import app.deckbox.expansions.screen.ExpansionDetailScreen
+import app.deckbox.features.cards.api.screen.key
 import app.deckbox.features.collection.api.screen.CardCollectionEditorScreen
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.CardSelected
 import app.deckbox.ui.expansions.detail.ExpansionDetailUiEvent.ChangeGridStyle
