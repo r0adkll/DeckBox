@@ -20,8 +20,8 @@ import app.deckbox.common.compose.widgets.CardHeader
 import app.deckbox.common.compose.widgets.DropdownHeaderText
 import app.deckbox.common.compose.widgets.DropdownIconButton
 import app.deckbox.common.compose.widgets.TonalIcon
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
+import app.deckbox.features.decks.api.ui.DeckCardState
 import app.deckbox.features.decks.api.ui.DeckExportOption
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import deckbox.features.decks.public_ui.generated.resources.Res
@@ -34,7 +34,7 @@ class ExportHeaderSlice : ComposeSlice {
 
   @Composable
   override fun ColumnScope.Content(
-    deck: Deck,
+    state: DeckCardState,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
     CardHeader(
@@ -47,16 +47,14 @@ class ExportHeaderSlice : ComposeSlice {
       },
       title = {
         Text(
-          text = deck.name.ifBlank { stringResource(Res.string.deck_default_no_name) },
+          text = deckName(state),
           style = MaterialTheme.typography.titleLarge,
         )
       },
       subtitle = {
-        Text(deck.updatedAt.timeAgo)
+        Text(state.summary.deck.updatedAt.timeAgo)
       },
-      trailing = {
-        ExportDropdownButton(eventSink)
-      },
+      trailing = exportButton(state.exportOptions, eventSink),
     )
   }
 }
@@ -66,34 +64,42 @@ class ThumbnailHeaderSlice : ComposeSlice {
 
   @Composable
   override fun ColumnScope.Content(
-    deck: Deck,
+    state: DeckCardState,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
     CardHeader(
       title = {
         Text(
-          text = deck.name.ifBlank { stringResource(Res.string.deck_default_no_name) },
+          text = deckName(state),
           style = MaterialTheme.typography.titleLarge,
         )
       },
       subtitle = {
-        Text(deck.updatedAt.timeAgo)
+        Text(state.summary.deck.updatedAt.timeAgo)
       },
-      trailing = {
-        ExportDropdownButton(eventSink)
-      },
+      trailing = exportButton(state.exportOptions, eventSink),
     )
   }
 }
 
 @Composable
+private fun deckName(state: DeckCardState): String =
+  state.summary.deck.name.orEmpty().ifBlank { stringResource(Res.string.deck_default_no_name) }
+
+private fun exportButton(
+  options: List<DeckExportOption>,
+  eventSink: (DeckCardEvent) -> Unit,
+): (@Composable () -> Unit)? = if (options.isEmpty()) null else ({ ExportDropdownButton(options, eventSink) })
+
+@Composable
 private fun ExportDropdownButton(
+  options: List<DeckExportOption>,
   eventSink: (DeckCardEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   DropdownIconButton(
     modifier = modifier,
-    options = DeckExportOption.entries,
+    options = options,
     offset = DpOffset(0.dp, (-56).dp),
     onOptionClick = { option ->
       eventSink(DeckCardEvent.Export(option))

@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import app.deckbox.core.model.Deck
 import app.deckbox.core.settings.DeckCardSlice
+import app.deckbox.features.decks.api.ui.DeckCardState
 import app.deckbox.features.decks.api.ui.events.DeckCardEvent
 import coil3.compose.rememberAsyncImagePainter
 
@@ -26,7 +26,7 @@ class FannedImageSlice : ComposeSlice {
 
   @Composable
   override fun ColumnScope.Content(
-    deck: Deck,
+    state: DeckCardState,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
     Row(
@@ -39,7 +39,7 @@ class FannedImageSlice : ComposeSlice {
         .horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      deck.cardImages.forEach { url ->
+      state.summary.images.forEach { url ->
         val painter = key(url) { rememberAsyncImagePainter(url) }
 
         val width = 90.dp
@@ -63,7 +63,7 @@ class GridImageSlice : ComposeSlice {
 
   @Composable
   override fun ColumnScope.Content(
-    deck: Deck,
+    state: DeckCardState,
     eventSink: (DeckCardEvent) -> Unit,
   ) {
     TODO("Not yet implemented")
