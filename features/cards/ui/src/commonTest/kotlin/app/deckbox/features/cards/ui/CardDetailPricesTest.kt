@@ -272,6 +272,7 @@ class CardDetailPricesTest {
       val failed = awaitSettledItem(this@runTest)
       assertThat(failed.card.dataOrNull).isEqualTo(charizard)
       assertThat(failed.prices.prices).isEqualTo(LoadState.Error)
+      assertThat(failed.prices.isMissing).isFalse()
 
       // A double tap
       failed.eventSink(CardDetailUiEvent.RetryPrices)
@@ -517,9 +518,11 @@ class CardDetailPricesTest {
     userCards.cards.value = listOf(charizard)
     // What the repository says of a card that it remembers as missing
     catalog.priceRefresh.value = PriceRefresh.None
+    catalog.missingCards.value = setOf(charizard.key)
 
     presenter(CatalogMode.Direct).test {
       val state = awaitSettledItem(this@runTest)
+      assertThat(state.prices.isMissing).isTrue()
       assertThat(state.prices.prices).isEqualTo(LoadState.Error)
       assertThat(state.prices.refresh).isEqualTo(RefreshOffer.Offered(credits = 1))
       assertNoRequest()
@@ -528,6 +531,45 @@ class CardDetailPricesTest {
       cancelAndConsumeSettledItems(this@runTest)
     }
     assertThat(catalog.refreshes).containsExactly(Refresh(listOf(charizard.key), withPrices = true))
+  }
+
+  @Test
+  fun aCardTheCatalogDoesNotHaveIsSaidToBeMissingAndAskedForOnce() {
+    saveKey()
+    userCards.cards.value = listOf(charizard)
+    catalog.onRefreshPrices = {
+      catalog.missingCards.value = setOf(charizard.key)
+      catalog.priceRefresh.value = PriceRefresh.None
+      Result.success(Unit)
+    }
+
+    CatalogMode.entries.forEach { mode ->
+      catalog.missingCards.value = emptySet()
+      catalog.priceRefresh.value =
+        if (mode == CatalogMode.Direct) PriceRefresh.OnRequest(credits = 1) else PriceRefresh.Automatic
+      catalog.priceRefreshes.clear()
+
+      // Opened again, it is still known to be missing
+      repeat(2) {
+        testPrices(card = null, mode) { prices ->
+          assertThat(prices.prices).isEqualTo(LoadState.Error)
+          assertThat(prices.isMissing).isTrue()
+        }
+      }
+      assertThat(catalog.priceRefreshes).containsExactly(listOf(charizard.key))
+      assertThat(catalog.refreshes).isEmpty()
+    }
+  }
+
+  @Test
+  fun aMissingCardWithStoredPricesShowsThem() {
+    catalog.missingCards.value = setOf(charizard.key)
+
+    testPrices(priced(3.days)) { prices ->
+      assertThat(prices.loaded().nearMint).isNotNull()
+      assertThat(prices.isMissing).isFalse()
+      assertNoRequest()
+    }
   }
 
   // endregion

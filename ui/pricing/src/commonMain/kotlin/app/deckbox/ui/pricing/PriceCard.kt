@@ -73,6 +73,7 @@ fun PriceCard(
         offer = state.refresh,
         isEstimate = false,
         suggestsConnection = true,
+        isMissing = state.isMissing,
         onRetry = onRetry,
         onOpenSettings = onOpenSettings,
       )

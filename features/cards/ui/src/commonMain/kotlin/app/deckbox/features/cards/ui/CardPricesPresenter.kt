@@ -28,6 +28,7 @@ import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 
 /**
  * What the app has of a card, before anything is fetched.
@@ -77,6 +78,12 @@ class CardPricesPresenter(
         emit(PriceRefresh.None)
       }
     }.collectAsRetainedState(null)
+    val isReportedMissing by rememberRetained {
+      catalogCardRepository.observeMissing(listOf(key)).map { key in it }.catch { e ->
+        bark(LogPriority.WARN, throwable = e) { "Could not read whether ${key.value} is missing" }
+        emit(false)
+      }
+    }.collectAsRetainedState(null)
     val catalog = catalogStatusPresenter.present()
 
     // Retained, so that coming back to the screen does not fetch again, and finishes a fetch that it left
@@ -103,8 +110,8 @@ class CardPricesPresenter(
     }
 
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val isUndecided = known == null || priceRefresh == null
-    val state = remember(known, priceRefresh, catalog, isFetching, picked) {
+    val isUndecided = known == null || priceRefresh == null || isReportedMissing == null
+    val state = remember(known, priceRefresh, isReportedMissing, catalog, isFetching, picked) {
       val variants = (known?.stored?.card ?: known?.snapshot)?.variants.orEmpty()
       val selected = selectedVariant(variants, picked)
       val prices = known?.pricesOf(selected, fatherTime.nowInstant())
@@ -115,6 +122,7 @@ class CardPricesPresenter(
         prices = prices,
         refresh = catalog.refreshOffer(credits(priceRefresh, isFetching, hasFailed = prices == LoadState.Error)),
         isRefreshing = isFetching && catalogMode == CatalogMode.Direct && prices is LoadState.Loaded,
+        isMissing = prices == LoadState.Error && isReportedMissing == true,
       )
     }
     return CardPrices(
