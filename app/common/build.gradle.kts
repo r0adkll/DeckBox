@@ -51,6 +51,7 @@ kotlin {
         // UI Modules
         api(projects.ui.browse)
         api(projects.ui.filter)
+        api(projects.ui.pricing)
 
         api(libs.compose.runtime)
         api(libs.compose.foundation)
