@@ -96,7 +96,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 - A price request goes on when you leave the screen, so one tap never sends it twice
 - [Desktop] Refreshing old cards fetches every downloaded page again, says what all of them cost, and keeps each page until its new one is there. Before, "Refresh · 1 credit" on a long search removed the later pages, and scrolling to them cost more.
 - [Desktop] A refresh of cards or expansions that fails says so next to the button
-- [Desktop] Importing a deck text says about how many credits it costs, on the Import button and on Retry, when cards or the list of expansions have to be fetched
+- [Desktop] Importing a deck text says about, or at least, how many credits it costs, on the Import button and on Retry, when cards or the list of expansions have to be fetched
 - Where a price or a value cannot be fetched, the message speaks of prices instead of browsing cards
 - Dialogs, sheets, menus and bars have the neutral colours of the app's theme, not the purple ones that Material has by default
 - Card detail says when a card was not found on Scrydex. Before, it said that the prices could not be loaded and to check the connection.

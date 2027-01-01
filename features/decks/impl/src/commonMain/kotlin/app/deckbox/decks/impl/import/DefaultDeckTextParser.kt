@@ -21,6 +21,7 @@ import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.DeckTextParser
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 import app.deckbox.network.direct.CreditCosts
 import dev.zacsweers.metro.ContributesBinding
@@ -106,8 +107,8 @@ class DefaultDeckTextParser(
       ),
       canLookUp = mode == CatalogMode.Direct && open.isNotEmpty() &&
         validations.none { (line, validation) -> line !in open && validation is Validation.Failure },
-      lookUpCredits = if (mode == CatalogMode.Direct && open.isNotEmpty()) {
-        lookUpCredits(open.map(candidates::getValue), expansions, cards)
+      lookUpCost = if (mode == CatalogMode.Direct && open.isNotEmpty()) {
+        lookUpCost(open.map(candidates::getValue), expansions, cards)
       } else {
         null
       },
@@ -118,15 +119,19 @@ class DefaultDeckTextParser(
 
   /**
    * What the requests for the [open] lines cost. An estimate, because the cards of a line whose expansion is not in the
-   * list are not known, so each such line counts as one English card.
+   * list are not known, so each such line counts as one English card. The list is taken to be as long as the stored one,
+   * however old that is. Without one it has at least a page.
    */
-  private fun lookUpCredits(open: List<Candidates>, expansions: Expansions, cards: Map<CardKey, Card>): Int {
+  private fun lookUpCost(open: List<Candidates>, expansions: Expansions, cards: Map<CardKey, Card>): LookUpCost {
     val (unknown, known) = open.partition { it.keys.isEmpty() }
     val missing = known.flatMap { it.missingFrom(cards) }.toSet() - notFound
     val counts = missing.groupingBy { it.language }.eachCount().toMutableMap()
     if (unknown.isNotEmpty()) counts[ENGLISH] = (counts[ENGLISH] ?: 0) + unknown.size
     val list = if (unknown.isEmpty()) 0 else CreditCosts.expansionList(expansions.englishCount)
-    return list + counts.values.sumOf(CreditCosts::cardBatches)
+    return LookUpCost(
+      credits = list + counts.values.sumOf(CreditCosts::cardBatches),
+      isMinimum = unknown.isNotEmpty() && expansions.englishCount == 0,
+    )
   }
 
   private suspend fun findExpansions(game: Game, setCodes: Set<String>, mayRequest: Boolean): Expansions {

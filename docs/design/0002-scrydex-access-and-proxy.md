@@ -101,7 +101,7 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 |---|---|---|---|---|
 | A1 | "Direct mode", `pricesFetchedAt` | "The time of the response" is the time in the server's `Date` header, not the device's clock. | The app replaces stored prices only with prices of the same age or newer (PR #620; design 0004, amendment 4, A13). If the device's clock was ahead and is then corrected, a refresh that the user paid for would be dropped. | Accepted 2027-01-01, not built. A requirement on #431, tracked in [#629](https://github.com/r0adkll/DeckBox/issues/629) |
 
-"Direct mode" below also says when a credit is spent. That rule stands. Design 0005, amendment 4 (A11 and A15) and design 0006, amendment 4 (A33) say how the app keeps to it, which its code does not do yet ([#629](https://github.com/r0adkll/DeckBox/issues/629)).
+"Direct mode" below also says when a credit is spent. That rule stands. Design 0005, amendment 4 (A11 and A15) and design 0006, amendment 4 (A33) say how the app keeps to it. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637), [#638](https://github.com/r0adkll/DeckBox/pull/638) and [#639](https://github.com/r0adkll/DeckBox/pull/639).
 
 ## Changes in this revision
 

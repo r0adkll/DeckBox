@@ -13,6 +13,7 @@ import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.features.decks.api.screen.DeckBuilderScreen
 import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.test.import.FakeDeckTextParser
@@ -120,7 +121,7 @@ class DeckTextImporterPresenterTest {
   fun linesThatAreNotLookedUpAreGreyedAndImportLooksThemUpFirst() = runTest {
     parser.content = content(Validation.None)
     parser.canLookUp = true
-    parser.lookUpCredits = 2
+    parser.lookUpCost = LookUpCost(2, isMinimum = true)
     parser.onLookUp = { DeckSpec(it, found) }
     presenter.test {
       val unchecked = settleOn(line, this@runTest)
@@ -128,7 +129,7 @@ class DeckTextImporterPresenterTest {
       assertThat(line.substring(span.start, span.end)).isEqualTo(line)
       assertThat(span.item.textDecoration).isNull()
       assertThat(unchecked.isImportEnabled).isTrue()
-      assertThat(unchecked.lookUpCredits).isEqualTo(2)
+      assertThat(unchecked.lookUpCost).isEqualTo(parser.lookUpCost)
       assertThat(parser.lookedUpTexts).isEmpty()
 
       unchecked.eventSink(DeckTextImporterUiEvent.Import)

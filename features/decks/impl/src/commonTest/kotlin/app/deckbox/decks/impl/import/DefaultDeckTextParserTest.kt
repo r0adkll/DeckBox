@@ -8,6 +8,7 @@ import app.deckbox.features.decks.api.import.CardSpec
 import app.deckbox.features.decks.api.import.CardSpec.ParseResult
 import app.deckbox.features.decks.api.import.CardSpec.Validation
 import app.deckbox.features.decks.api.import.DeckSpec
+import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -219,20 +220,20 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     val oldList = "4 Charmander OBF 26\n1 Pikachu XXX 5"
     val cases = mapOf(
       // The list of expansions, and the cards
-      SixtyCards to 2,
+      SixtyCards to LookUpCost(2, isMinimum = true),
       // Japanese cards need no list
-      "2 x sv3_ja 11" to 1,
-      "4 Charmander OBF 26\n2 x sv3_ja 11" to 3,
+      "2 x sv3_ja 11" to LookUpCost(1),
+      "4 Charmander OBF 26\n2 x sv3_ja 11" to LookUpCost(3, isMinimum = true),
     )
-    for ((body, credits) in cases) {
+    for ((body, cost) in cases) {
       deckTextTest(CatalogMode.Direct) { text ->
-        assertThat(text.parse(body).lookUpCredits).isEqualTo(credits)
+        assertThat(text.parse(body).lookUpCost).isEqualTo(cost)
         assertThat(api.calls).isEmpty()
 
-        assertThat(text.lookUp(body).lookUpCredits).isNull()
-        assertThat(api.calls.size).isEqualTo(credits)
+        assertThat(text.lookUp(body).lookUpCost).isNull()
+        assertThat(api.calls.size).isEqualTo(cost.credits)
         api.calls.clear()
-        assertThat(text.parse(body).lookUpCredits).isNull()
+        assertThat(text.parse(body).lookUpCost).isNull()
       }
     }
     deckTextTest(CatalogMode.Direct) { text ->
@@ -241,13 +242,40 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
       api.calls.clear()
 
       // The old list again, and the card if it turns out to exist
-      assertThat(text.parse(oldList).lookUpCredits).isEqualTo(2)
+      assertThat(text.parse(oldList).lookUpCost).isEqualTo(LookUpCost(2))
       // Every code is in the old list, so that stays as it is
-      assertThat(text.parse("1 Charmeleon OBF 27").lookUpCredits).isEqualTo(1)
+      assertThat(text.parse("1 Charmeleon OBF 27").lookUpCost).isEqualTo(LookUpCost(1))
       text.lookUp("1 Charmeleon OBF 27")
       assertThat(api.calls).containsExactly(Call.GetCards(Game.Pokemon, "en", listOf("sv3-27")))
     }
   }
+
+  @Test
+  fun `in direct mode an old list tells how many pages a new one has`() = deckTextTest(CatalogMode.Direct) { text ->
+    val answer = api.onGetExpansions
+    api.onGetExpansions = { call ->
+      answer(call).map { list -> list + List(150) { list.first().copy(id = "other$it", code = "O$it") } }
+    }
+    val unknown = "4 Charmander OBF 26\n1 Pikachu XXX 5"
+    assertThat(text.parse(unknown).lookUpCost).isEqualTo(LookUpCost(2, isMinimum = true))
+    text.lookUp("4 Charmander OBF 26")
+
+    passDays(2)
+
+    // Two pages of expansions and a card
+    assertThat(text.parse(unknown).lookUpCost).isEqualTo(LookUpCost(3))
+  }
+
+  @Test
+  fun `in direct mode without a list a request that failed still costs at least that`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      api.onGetExpansions = { Result.failure(IllegalStateException("offline")) }
+
+      val spec = text.lookUp("4 Charmander OBF 26")
+
+      assertThat(spec.isLookUpFailed).isTrue()
+      assertThat(spec.lookUpCost).isEqualTo(LookUpCost(2, isMinimum = true))
+    }
 
   @Test
   fun `in direct mode a request that failed can be repeated for a known cost beside a wrong code`() =
@@ -258,7 +286,7 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
 
       assertThat(spec.isLookUpFailed).isTrue()
       assertThat(spec.canLookUp).isFalse()
-      assertThat(spec.lookUpCredits).isEqualTo(1)
+      assertThat(spec.lookUpCost).isEqualTo(LookUpCost(1))
     }
 
   @Test
@@ -281,7 +309,7 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     api.onGetCards = { Result.failure(IllegalStateException("offline")) }
     val failed = text.parse("1 Charmeleon OBF 27")
     assertThat(failed.canLookUp).isFalse()
-    assertThat(failed.lookUpCredits).isNull()
+    assertThat(failed.lookUpCost).isNull()
   }
 
   // endregion

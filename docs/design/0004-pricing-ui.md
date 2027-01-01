@@ -55,8 +55,8 @@ Status:
 
 - **Accepted as built:** this document was silent, and the built behaviour is now the design. Where the text below says nothing on a point, the table is the specification.
 - **Departure, accepted as built:** the code contradicted this document, whose text is corrected below.
-- **Changed:** the built behaviour was not accepted. The text below states the decided behaviour, and the code does not conform yet.
-- **Follow-up accepted:** accepted 2027-01-01, not built. The row describes what is built now, and the note what was decided.
+- **Changed:** the built behaviour was not accepted. The text below states the decided behaviour, and the code does not conform until the row names the pull request that built it.
+- **Follow-up accepted:** accepted 2027-01-01, and not built until the row names the pull request that did. The row describes what was built at the time, and the note what was decided.
 
 | # | Where | This document | Built | Why | Status |
 |---|---|---|---|---|---|
@@ -74,9 +74,9 @@ Status:
 | A12 | Section 3; figure, panel H | The limit error "links to Settings", the no-key state "links to the settings pane", and "Change it in Settings." stands under a disabled refresh button | Where Settings does not list the Scrydex page, all three are left out. At the limit with nothing stored, the price card then has its one line and no button (`RefreshControl` and `FailedLoad` in `PriceElements.kt`, `CatalogNotice`, PRs #624 and #625) | It would send the user to a page that is hidden | **Departure, accepted as built**, one decision with [design 0005, A1](0005-settings.md#amendment-4-a1) |
 | A13 | Section 8 | Silent on a response whose prices are older than the stored ones | A variant's stored prices are replaced only by prices of the same age or newer, by `pricesFetchedAt`. Graded prices follow the raw ones, and the headline price is worked out from what is stored (`cardVariants.sq`, PR #620). Where that time has to come from in direct mode is [design 0002, amendment 6](0002-scrydex-access-and-proxy.md#amendment-6) | A search answered from an older cache undid a fresh refresh | Accepted as built |
 | A14 | Section 5 | A variant that Scrydex no longer lists "stays visible" | Its copies can be removed but not added to. The minus button removes only copies without a condition or grade, and is off when there are none (`CollectionCard`, `CardCollectionEditorPresenter`, PRs #607, #609 and #611) | New copies of a retired variant make no sense, and a quick remove must not guess which graded copy to drop | Accepted as built |
-| A15 | Section 3, "Cards reported missing" | Silent on a Retry that the user leaves | On a card reported missing, Retry uses a request that is cancelled when the user leaves card detail, and it is sent again on return. Scrydex may have counted the first one, so one tap on "Retry · 1 credit" can cost 2 (`CardPricesPresenter` calls `refresh`, which, unlike `refreshPrices`, does not outlive its caller) | Not intended. Found by reading the code, not observed | **Follow-up accepted**, not built: [#629](https://github.com/r0adkll/DeckBox/issues/629) ([note](#amendment-4-a15)) |
+| A15 | Section 3, "Cards reported missing" | Silent on a Retry that the user leaves | On a card reported missing, Retry uses a request that is cancelled when the user leaves card detail, and it is sent again on return. Scrydex may have counted the first one, so one tap on "Retry · 1 credit" can cost 2 (`CardPricesPresenter` calls `refresh`, which, unlike `refreshPrices`, does not outlive its caller) | Not intended. Found by reading the code, not observed | **Follow-up accepted**, built in [#637](https://github.com/r0adkll/DeckBox/pull/637) ([note](#amendment-4-a15)) |
 
-A15 points to [#629](https://github.com/r0adkll/DeckBox/issues/629), which collects the places where direct mode could spend credits wrongly and blocks the direct client (#431). No build links that client yet.
+A15 comes from [#629](https://github.com/r0adkll/DeckBox/issues/629), which collects the places where direct mode could spend credits wrongly and blocks the direct client (#431). No build links that client yet.
 
 <a id="amendment-4-a1"></a>**A1. Missing cards on card detail.** Card detail asks for a missing card once per run of the app, and then only on Retry. It costs at most 1 credit per card and run, and none if another screen already had the card reported missing. Retry costs 1 credit each time, once A15 is fixed.
 
@@ -234,7 +234,7 @@ In direct mode design 0002's 24-hour window therefore means "old enough to offer
 - **What changes.** The card does not start an automatic refresh, adds nothing to the credits on the button, and is not sent when the deck's other prices are refreshed or retried.
 - **Until when.** Until a later response returns the card, whichever screen asked for it and including an expansion price refresh, or until the app restarts. The list is kept in memory, so after a restart the card is asked for once more: by itself in backend mode, and in direct mode only when the user presses the button.
 - **A stored card that has since gone from the catalog** is treated the same. Its stored prices stay, count in the total and show their age.
-- **Card detail** asks for such a card once per run of the app, unless another screen already had it reported missing, and after that only on Retry *(amendment 4, A1)*. Its price card says "This card was not found on Scrydex." A Retry is one request, also if the user leaves and comes back *(amendment 4, A15)*; the code does not do that yet ([#629](https://github.com/r0adkll/DeckBox/issues/629)).
+- **Card detail** asks for such a card once per run of the app, unless another screen already had it reported missing, and after that only on Retry *(amendment 4, A1)*. Its price card says "This card was not found on Scrydex." A Retry is one request, also if the user leaves and comes back *(amendment 4, A15)*. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637).
 
 ### 4. Deck and booster pack value
 
@@ -522,7 +522,7 @@ A deck with 59 of 60 prices stored shows its value while the last one loads. "Id
 
 | Surface | Backend mode | Desktop direct mode |
 |---|---|---|
-| Card detail, card not stored | Automatic. Once per run of the app if it was reported missing *(amendment 4, A1)* | The same. 1 credit. Not for a card reached by swiping (design 0006, amendment 4, A34; not built, [#629](https://github.com/r0adkll/DeckBox/issues/629)) |
+| Card detail, card not stored | Automatic. Once per run of the app if it was reported missing *(amendment 4, A1)* | The same. 1 credit. Not for a card reached by swiping (design 0006, amendment 4, A34; built in [#637](https://github.com/r0adkll/DeckBox/pull/637)) |
 | Card detail, stored prices past the window | Automatic, behind the stored prices | **Never automatic.** "Refresh prices · 1 credit" |
 | Deck or booster pack builder, cards not loaded or past the window | Automatic on open: one `refresh(keys, withPrices)` call (0001 section 8) | **Never automatic.** "Refresh prices · about N credits", where N is one per 100 cards if id batching works *(unverified)*. If it does not, the button gives the cost of the fallback before anything is spent |
 | Everything else | Never; nothing else shows prices | The same |

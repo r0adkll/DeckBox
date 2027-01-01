@@ -3,6 +3,7 @@ package app.deckbox.ui.decks.importer
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.text.input.TextFieldValue
 import app.deckbox.common.compose.widgets.CatalogStatus
+import app.deckbox.features.decks.api.import.LookUpCost
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
 
@@ -10,7 +11,7 @@ import com.slack.circuit.runtime.CircuitUiState
  * @property textField the text, with the parts of each line styled by whether its card was found or is not looked up yet
  * @property isLoading whether the text as it is now was not read yet
  * @property isImportEnabled whether the text can be imported, if need be after looking up the cards that are not stored
- * @property lookUpCredits about what looking up those cards costs, for both the import and the retry. Null if nothing has
+ * @property lookUpCost what looking up those cards costs, for both the import and the retry. Null if nothing has
  * to be looked up, or if that costs nothing
  * @property isLookUpFailed whether cards of the text could not be looked up, which says nothing about whether they exist
  * @property catalog why they cannot be
@@ -20,7 +21,7 @@ data class DeckTextImporterUiState(
   val textField: TextFieldValue,
   val isLoading: Boolean,
   val isImportEnabled: Boolean,
-  val lookUpCredits: Int? = null,
+  val lookUpCost: LookUpCost? = null,
   val isLookUpFailed: Boolean = false,
   val catalog: CatalogStatus = CatalogStatus(),
   val eventSink: (DeckTextImporterUiEvent) -> Unit,
