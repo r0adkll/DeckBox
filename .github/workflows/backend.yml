@@ -84,7 +84,7 @@ jobs:
 
       # No secret and no service container: the database tests start their own Postgres from a test dependency.
       - name: Build and test the server
-        run: ./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:server:build
+        run: ./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:scrydex:build :backend:server:build
 
       # Gradle does not print test counts. This does, and fails the job if no database test ran.
       - name: Report the tests that ran

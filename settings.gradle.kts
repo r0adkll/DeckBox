@@ -25,6 +25,7 @@ val serverOnly = providers.gradleProperty("deckbox.serverOnly").orNull == "true"
 
 include(
   ":backend:contract",
+  ":backend:scrydex",
   ":backend:server",
 )
 

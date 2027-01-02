@@ -49,6 +49,11 @@ gradlePlugin {
       implementationClass = "app.deckbox.convention.KotlinMultiplatformConventionPlugin"
     }
 
+    register("kotlinMultiplatformJvm") {
+      id = "app.deckbox.multiplatform.jvm"
+      implementationClass = "app.deckbox.convention.KotlinMultiplatformJvmConventionPlugin"
+    }
+
     register("kotlinAndroid") {
       id = "app.deckbox.kotlin.android"
       implementationClass = "app.deckbox.convention.KotlinAndroidConventionPlugin"

@@ -71,7 +71,7 @@ scripts/ktlint --format    # fix in place
 ./gradlew :app:ios:linkDebugFrameworkIosSimulatorArm64
 
 # The server alone, without the app or an Android SDK, as the `backend` CI job builds it.
-./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:server:build
+./gradlew -Pdeckbox.serverOnly=true :backend:contract:build :backend:scrydex:build :backend:server:build
 
 # The iOS app (deployment target iOS 17.5). CI builds it for a simulator in the `ios` job, on pull requests and on `modern`.
 # The Xcode build runs Gradle itself, on whatever JDK it finds.
@@ -155,6 +155,7 @@ Add a class to `compose-stability.conf` only if it is immutable data.
 :games:pokemon:impl             Pokémon's definition, deck rules and presentation data; only :app:common depends on it, and everything else reads it through GameDefinitions in :games:api. PokemonLabels (keys, arguments, tips) and PokemonIssueCodes.all list what the game's ui module must word
 :games:pokemon:ui               Pokémon's GameUi: symbols, the attributes block and wording; only :app:common depends on it. Screens get it through LocalGameUi
 :backend:contract               wire types, CardQuery, search schemas (design 0002); the app's catalog modules and :games:api use it. `src/queryFixtures` has the search queries that every query builder and search is tested against
+:backend:scrydex                the Scrydex client, `ScrydexApi`, and its DTOs, for the server and direct mode (design 0002). JVM and Android only, because iOS must never link it. Nothing uses it yet: the mapper to wire types is #428, the `q` renderer #429, and direct mode #431. It sends each request once, because a failed one costs a credit too. Its test answers are written by hand: never commit a real one until Scrydex allows it
 :backend:server                 the Ktor server, `/healthz` and `/v1/config` so far, and its Postgres schema, whose migrations are never edited once merged (see its README); not part of the app (app.deckbox.ktor.server)
 :infra:secrets:{api,impl,test}   plain JVM modules (design 0005): SecretStore and the store that keeps secrets for this run only, which every system uses until its own store exists and is switched on with the Gradle property `deckbox.desktop.secretStore` (#497 to #499). Only :app:desktop links impl
 :thirdparty:shimmer             vendored
@@ -174,7 +175,7 @@ Features: `expansions`, `cards`, `boosterpacks`, `decks` (also `public-ui`), `co
 - The code in `:app:common`, and the desktop and iOS graphs, keep the package `app.deckbox.shared` from the old `:shared` module.
 - `:app:desktop` and `:infra:secrets:*` are not multiplatform, so their test task is `test`. The build files of `:app:desktop` and `:infra:secrets:impl` add a `jvmTest` alias, so `./gradlew jvmTest` runs their tests too.
 - Source directories follow their packages. The directories that had literal dots in their names were fixed in #421.
-- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,compose,di,ui,kotlin.android,kotlin.jvm,ktor.server,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin.
+- Convention plugins are in `gradle/build-logic/convention`, with ids `app.deckbox.{root,multiplatform,multiplatform.jvm,compose,di,ui,kotlin.android,kotlin.jvm,ktor.server,android.application,android.library,android.test,parcelize}`. Apply `android.library` before `multiplatform`, which adds the Android target only if it finds the plugin. `multiplatform.jvm` is the same without the iOS targets.
 
 ### Dependency injection
 
@@ -245,7 +246,7 @@ Targets: Android (minSdk 31), JVM desktop, iosArm64, iosSimulatorArm64. iosX64 i
 :ui:*             shared UI; :ui:pricing is design 0004's
 ```
 
-The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:games:test`, `:backend:scrydex` and `:features:userdata:*` modules do not exist yet.
+The modules are laid out in design 0001 section 10, design 0002 ("Module layout" and "Client side"), design 0004 section 9, design 0005 section 1, design 0006 section 3 and design 0007 section 10. The `:games:test` and `:features:userdata:*` modules do not exist yet.
 
 - `api`: interfaces and that feature's screen keys. Depends only on `:core`, `:common:screens` and other `:api` modules.
 - `impl`: bindings and data access. Only the app depends on it.

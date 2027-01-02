@@ -15,7 +15,10 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
-class KotlinMultiplatformConventionPlugin : Plugin<Project> {
+open class KotlinMultiplatformConventionPlugin : Plugin<Project> {
+  /** Whether the module has the iOS targets, which a server-only build leaves out everywhere. */
+  protected open val hasIosTargets: Boolean = true
+
   override fun apply(target: Project) = with(target) {
     with(pluginManager) {
       apply("org.jetbrains.kotlin.multiplatform")
@@ -43,7 +46,7 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
         }
       }
 
-      if (!isServerOnly) {
+      if (hasIosTargets && !isServerOnly) {
         listOf(
           iosArm64(),
           iosSimulatorArm64(),
@@ -108,4 +111,9 @@ class KotlinMultiplatformConventionPlugin : Plugin<Project> {
       configureKotlin()
     }
   }
+}
+
+/** A multiplatform module that iOS must never link, such as `:backend:scrydex`: the JVM, and Android as above. */
+class KotlinMultiplatformJvmConventionPlugin : KotlinMultiplatformConventionPlugin() {
+  override val hasIosTargets: Boolean = false
 }
