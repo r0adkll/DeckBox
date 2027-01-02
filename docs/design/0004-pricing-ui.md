@@ -96,9 +96,10 @@ Such a card has a text of its own, "This card was not found on Scrydex.", with R
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 2, items 2 to 4; "What changes underneath" | The price card has one row per condition **and currency**, so a Japanese variant can have two near-mint rows. | All 300 priced Japanese variants in the sample have a near-mint price in JPY, and 248 have one in USD. The other conditions are in USD. |
-| A2 | Section 4, rule 1; Appendix A | A card is valued in one currency. Which one is open: [Q1 in design 0001](0001-multi-game-card-model.md#amendment-7-q1). | Taking both would count the card twice. Today's code takes the row that comes first, which was JPY each time. |
+| A2 | Section 4, rule 1; Appendix A | A card is valued in one currency, which one function decides for every caller. Which one is open: [Q1 in design 0001](0001-multi-game-card-model.md#amendment-7-q1). | Taking both would count the card twice. Today's code takes the row that comes first, variant by variant, which was JPY each time. |
 | A3 | Section 2, after item 4; "What changes underneath" | Corrects a fact: Scrydex does send marketplaces, with a purchase link. Nothing is added to the price card. | The decision to drop buy links stands (design 0001, amendment 7, A10). |
 | A4 | Appendix E | Says which items are answered. | |
+| A5 | Section 2, "States" | In direct mode, opening a card again does not repeat a request that failed and was charged. | Design 0002, amendment 7, A3. |
 
 ## Changes in this revision
 
@@ -224,7 +225,7 @@ There is no Buy button, no marketplace name, no trend and no graded section. Sel
 | No key (desktop direct mode) | Nothing stored, and no Scrydex key is entered | Design 0005's "Connect Scrydex" state in place of the card (section 3) |
 
 - **A failed refresh over stored prices is silent.** The stored prices stay, and the date already says how old they are.
-- **Retry, not auto-reload.** The app has no connectivity monitor and this design does not add one. Retry is offered whenever a fetch failed; opening the card again also tries again, unless the card was [reported missing](#cards-reported-missing) *(amendment 4, A1)*.
+- **Retry, not auto-reload.** The app has no connectivity monitor and this design does not add one. Retry is offered whenever a fetch failed; opening the card again also tries again, unless the card was [reported missing](#cards-reported-missing) *(amendment 4, A1)* or, in direct mode, the failed request was charged (design 0002, "Direct mode") *(amendment 5, A5)*.
 - **When the catalog row is absent** (the catalog was wiped, or the card was only ever seen in a deck), card detail renders from the card snapshot, which has no prices (0001 section 5.2). The price card then loads or shows Unavailable; the rest of the screen works.
 
 ### 3. Refreshing prices
@@ -439,7 +440,7 @@ fun toMinorUnits(value: Double, decimals: Int): Long           // half up, with 
 /** A near-mint raw market price and where it came from. */
 data class CardPrice(val money: Money, val variant: String, val fetchedAt: Instant)
 
-fun CardVariant.nearMintPrice(): CardPrice?    // unflagged NM row with a market value, in the card's currency (amendment 5)
+fun CardVariant.nearMintPrice(currency: String): CardPrice?    // unflagged NM row with a market value in it (amendment 5)
 fun Card.cheapestPrice(): CardPrice?           // lowest nearMintPrice across variants; ties go to the earlier variant
 fun isStale(fetchedAt: Instant, now: Instant): Boolean   // older than design 0002's 48-hour label threshold
 
@@ -461,7 +462,22 @@ data class Subtotal(val money: Money, val cards: Int)
 2. *Not loaded*, or *missing* if the card was reported missing *(amendment 3, A2)*: it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group. So is a card with `Unreadable` attributes and no variants *(amendment 2, A2)*.
 3. *Unpriced:* anything else, including a card with no variants.
 
-A Japanese variant can have a near-mint row in two currencies *(amendment 5, A2)*. The currency is chosen for the card first ([Q1](0001-multi-game-card-model.md#amendment-7-q1)), and `cheapestPrice` compares the variants within it. As built, `nearMintPrice()` takes the first such row and `cheapestPrice` the currency of the first priced variant, so the result follows Scrydex's order.
+A Japanese variant can have a near-mint row in two currencies *(amendment 5, A2)*. One function in `:core` owns the choice, and nothing else reads a near-mint row without it:
+
+```kotlin
+/** The currency that a card with these prices counts in: one list per variant. Null if none has a near-mint market price. */
+fun valuationCurrency(language: String, prices: List<List<Price.Raw>>): String?
+```
+
+`nearMint(currency)` and `nearMintPrice(currency)` take its result.
+
+| Caller | Uses it for |
+|---|---|
+| `Card.cheapestPrice()` | Deck and booster pack value |
+| `CatalogCardMapper.toCatalogCard`, `SqlDelightCatalogDao.updateHeadlinePrice` | The headline price |
+| `CardPriceStates` | Which variant starts selected, and the large price |
+| `RawPriceTable`, through the state it gets | That currency's row first |
+| The server's price sort (#449) | The same rule in SQL |
 
 ```kotlin
 // :features:decks:api (the booster pack repository gains the same functions)

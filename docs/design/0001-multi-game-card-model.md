@@ -123,7 +123,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | A2 | Section 3, "Search scope" | English names and filter values match Japanese cards in direct mode too. | Measured for name, type, subtype, rarity and evolves from. |
 | A3 | Section 8; section 3, "Expansions" | The mapper fills `code` and `nameEn` of a card's expansion from the card. A code is never used as a key. | Scrydex sends both. Codes are not unique: in English 45 of 229 expansions have none and 9 codes are shared; in Japanese 57 of 239 and 14. |
 | A4 | Section 9, "Basic" | A Pokémon with the subtype `Basic` **or `Baby`** counts as a Basic. | All 20 English babies have `Baby` alone, so a deck whose only Basics are babies would fail. |
-| A5 | Section 9; section 3, "When a translation is missing" | **No subtypes at all.** A Japanese Energy whose printed name starts with 基本 (basic) gets the subtype `Basic` from the mapper. Any other Pokémon or Energy without subtypes is marked `canonicalIncomplete`. | 28 Japanese basic Energies in the sample have no subtypes and English names such as "Darkness Energy". The duplicate rule would limit them to 4. 27 old promo Pokémon have none either, and would count as not Basic. |
+| A5 | Section 9; section 3, "When a translation is missing" | **Missing subtypes.** The mapper gives `Basic` to an Energy without subtypes that is named "Basic …" or 基本…, `ACE SPEC` to Japanese ACE SPEC cards and `Radiant` to Japanese Radiant Pokémon. Any other Pokémon or Energy without subtypes is marked `canonicalIncomplete`. | The deck rules read these subtypes. 28 Japanese basic Energies and 2 English ones (`clv-33`, `clv-34`) have none. 32 of 32 Japanese ACE SPEC cards and 2 of 2 Radiant ones lack theirs, so **a deck with two of them would pass without a word**. |
 | A6 | Section 9, "Legality" | The shape is known, and the mapper builds the map from it. Whether a rule uses it is open (Q2). | See the table in section 9. |
 | A7 | Appendix A; section 8 | How the mapper reads `number`, `evolves_from`, `converted_retreat_cost` and stats. A card is never looked up by its number. | Types and nulls differ from the docs, and `number` is not unique in old Japanese expansions. |
 | A8 | Section 3, "How a partial translation lines up" | Rules for null lists, a blank damage, HTML entities, and English values with two spellings. | Each occurs. |
@@ -131,6 +131,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 | A10 | Section 6, last paragraph | Corrects a fact: Scrydex does send marketplaces, with a purchase link. The decision to drop buy links stands. | `marketplaces` on a variant. `mid`, `high` and `source_currency` on a raw row are not read either. |
 | A11 | "To verify with a live Scrydex key" | Says which items are answered. | |
 | A12 | Goals | Pokémon TCG Pocket cards are part of Scrydex's Pokémon data. What the app does with them is open (Q3). | About 4,450 English cards in 26 expansions, marked `is_online_only`. |
+| A13 | Section 3, "Canonical and native values" | Names are trimmed and compared ignoring case. A known limit: two prints of one card can have different English names. | `translation.en.name` is sometimes a literal translation. ニュートラルセンター is "Neutral Center" on one card and "Neutralization Zone" on another. |
 
 **Open, for the maintainer.** The text below states what is true today and does not assume an answer.
 
@@ -138,16 +139,16 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 
 | Option | Effect | To build |
 |---|---|---|
-| **Recommended: the card's own market.** JPY for a Japanese card, USD for an English one; if it has no near-mint price there, the other | Every priced Japanese variant in the sample has a JPY price, so a deck has one subtotal per language. 126 of the 300 JPY prices are exactly ¥50, for cards whose USD price is $0.06 to $0.76 (half of them $0.18 or less), so a total of cheap cards is higher than in USD | Small: one rule in `nearMint()`, and rows by currency on the price card |
-| USD for every card, else JPY | One subtotal for most decks. 52 of the 300 have no USD price, so many Japanese decks still get two | The same |
+| **Recommended: the card's own market.** JPY for a Japanese card, USD for an English one; if it has no near-mint price there, the other | One subtotal for all Japanese cards and one for all English ones: every priced Japanese variant in the sample has a JPY price. A Japanese search sorted by price stays in one currency. But 126 of the 300 JPY prices are exactly ¥50, for cards whose USD price is $0.06 to $0.76 (half of them $0.18 or less), so cheap decks look dearer than in USD | Small: one function and its callers (design 0004, Appendix A), and rows by currency on the price card |
+| USD for every card, else JPY | 52 of the 300 have no USD price, so a deck of Japanese cards alone splits into two partial subtotals, and a price sort would compare ¥50 with $0.50 | The same |
 
-In both, the currency is chosen for the card first and then the cheapest variant in it, so one card never counts twice. Deck and booster pack value, the headline price and the backend's price sort use the same rule, and later so does collection value. Subtotals in two currencies are never added together, and card detail shows both prices (design 0004, amendment 5).
+In both, the currency is chosen for the card first and then the cheapest variant in it, so one card never counts twice. Deck and booster pack value, the headline price and the backend's price sort use it, and later collection value. Subtotals in two currencies are never added together, and card detail shows both prices.
 
 <a id="amendment-7-q2"></a>**Q2. Format legality (#565).**
 
 | Option | Effect | To build |
 |---|---|---|
-| **Recommended: no legality rule for now.** `hasLegalityData` stays false | As today: no format tag, and the check sheet says "Construction rules only. Not a legality check." | Nothing in the app. The mapper stores the map |
+| **Recommended: no legality rule for now.** `hasLegalityData` stays false | As today: no format tag, and the check sheet says "Construction rules only. Not a legality check." #565 is closed: it asks for cards to be listed as not checked until there is a rule, and this note replaces that. The deck list stops offering the sort "Legality", which sorts nothing without tags | Small: the sort. The mapper still stores the map, and nothing reads it |
 | Use Scrydex's statuses, with basic Energy always legal and a note that bans may be missing | Format tags return, and some are wrong: see the table in section 9 | Medium: the rule, the note, and a decision on Japanese prints |
 | Bundle the legal regulation marks and a ban list | Right as long as it is kept up to date | Medium, and an app release for every rotation and ban |
 
@@ -155,7 +156,7 @@ In both, the currency is chosen for the card first and then the cheapest variant
 
 | Option | Effect | To build |
 |---|---|---|
-| **Recommended: hide them everywhere** | No Pocket expansions, search results or filter options | Small: the server does not store them, direct mode drops the expansions from its list and adds a clause to each search. That clause is untested (design 0002, Appendix C) |
+| **Recommended: hide them everywhere** | No Pocket expansions, search results or filter options | Small: the server does not store them and answers `404` for their ids, and direct mode drops the expansions from its list and adds `-expansion.is_online_only:true` to each search. That clause works and costs nothing extra: it left exactly the 21,580 of 26,027 English cards that are not Pocket. Hiding also ends the clash of the code `B2`. As far as is known no released build has this catalog, so no user's deck has such a card |
 | Show them, but not in deck building | Collectors can browse them | Medium: the flag has to reach cards, snapshots and the picker |
 | Change nothing | They form an expansion group of their own, "Pokémon TCG Pocket", and can be added to decks | Nothing |
 
@@ -410,8 +411,20 @@ Scrydex returns Japanese Pokémon cards with `name`, `supertype`, `subtypes` and
 1. Design 0002's shared Scrydex mapper produces the canonical values before the app sees the card. It first uses `translation.en`.
 2. For the closed vocabularies (supertype, energy types, the common subtypes), it falls back to a small Japanese-to-English table. The table lives with the mapper in `:backend:scrydex`, because the backend's search runs over canonical values and desktop direct mode uses the same mapper.
 3. If a canonical value is still unknown, it is left null and the card is marked `canonicalIncomplete`. In a list, the unknown entry is a null element at its position, so a retreat cost of two with one unknown energy is still two long, and `native` holds the printed value at the same position *(amendment 2, A4)*. An unknown rarity or evolves from is also left null but does **not** mark the card, because no deck rule reads them: the card is missing from that filter or stands alone in grouping *(amendment 2, A3)*. Deck validation reports such a card as "could not be checked" instead of passing or failing it. It still displays, counts and prices normally.
-   *(Amendment 7, A5.)* A Japanese Energy with no subtypes whose printed name starts with 基本 gets the subtype `Basic`. Any other Pokémon or Energy with no subtypes is marked too, because a deck rule cannot tell what it is.
 4. A missing `nameEn` is such a value: the card is marked `canonicalIncomplete` and reported "could not be checked". The duplicate rule never groups by the native name, because that would count an English and a Japanese print of one card separately and let a deck over the copy limit pass *(amendment 1, A1)*.
+5. *(Amendment 7, A5.)* **A subtype that a deck rule needs can be missing,** in the printed list as well as in the translation. The mapper adds it, before step 3:
+
+   | Subtype | Added to | Seen |
+   |---|---|---|
+   | `Basic` | An Energy with no subtypes whose printed name starts with "Basic " or 基本 | 28 Japanese (`swshp_ja-83`) and 2 English cards (`clv-33`) |
+   | `ACE SPEC` | A Japanese card with the rarity `ACE SPEC`, or with the English rule "You can't have more than 1 ACE SPEC card in your deck." | The rarity on 32 of 32 (`sv5a_ja-53`), the rule on 31. All are from Scarlet & Violet; older ones were not seen, so both signs count |
+   | `Radiant` | A Japanese Pokémon whose printed name starts with かがやく | 2 of 2 (`swsh12a_ja-15`) |
+
+   - Any other Pokémon or Energy with no subtypes is marked, because a rule cannot tell what it is. That is 27 old promo Pokémon, and `clv-32`, `miscp_ja-244` among the Energies.
+   - Trainers with no subtypes are not marked. Old ones have none in either language, and no rule needs them, except for an ACE SPEC Trainer with neither sign, which would pass.
+   - **Gap:** no Japanese Prism Star card was seen. All 27 English ones have both the subtype and "◇" in the name, and `PrismStarRule` accepts either.
+   - **Direct-mode search does not benefit.** Scrydex matches its own values, so a filter on `ACE SPEC` or `Radiant` finds no Japanese card there.
+6. *(Amendment 7, A13.)* **Names.** The mapper trims a card's names and turns double spaces into one, and the duplicate rule compares `nameEn` ignoring case ("Ho-Oh" and "Ho-oh"). A translated name is sometimes not the official English one. Copies of one card under two names are then counted apart, and a deck over the limit can pass. This is a known limit: matching printed names as well would also join different cards, such as リザードンEX for both "Charizard-EX" and "M Charizard-EX". A follow-up issue collects such pairs.
 
 **Search scope.** A search runs in one language. The query's language becomes the language segment of the backend route (or Scrydex's language-scoped path in direct mode), and it is part of the cached query's key. **The default is English.** Japanese is switched on per game in settings, after which the search screen can switch scope. Mixed-language result lists are not offered in the first release, because sort order differs by language. On the backend, filters run over canonical English values, so an English filter value matches Japanese cards. In direct mode it does too, and so does an English name *(amendment 7, A2)*.
 
@@ -663,7 +676,7 @@ Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Featu
   | Pokémon formats and values | `Standard`, `Expanded`, `Unlimited`, `Gym Leader Challenge`; `Legal` and `Not Legal` |
   | Basic Energy | `Not Legal` in Standard for `sve-1` to `sve-8`, which may always be used. Nearly every deck would fail |
   | Bans | None seen. Four cards believed to be banned in Expanded are `Legal`. That belief is from memory and was not checked against the official list |
-  | Japanese prints | Regulation mark G is `Not Legal` in Standard on all 101 English cards with it and `Legal` on all 100 Japanese ones. Old Japanese promos are `Legal` in Standard and `Not Legal` in Expanded |
+  | Japanese prints | Regulation mark G is `Not Legal` in Standard on the 101 English cards seen with it, all of `sv3`, and `Legal` on the 100 Japanese ones, all of `sv3_ja`. Old Japanese promos are `Legal` in Standard and `Not Legal` in Expanded |
   | Search | Not searchable |
 
 - **Where legality data is missing**, the app validates construction rules only (deck size, copy limits, required card types) and says so in the UI. This is the maintainer's decision for Magic. `GameCapabilities.hasLegalityData` drives the note.

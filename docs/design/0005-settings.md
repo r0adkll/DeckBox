@@ -121,11 +121,21 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 | A2 | Section 4, "The daily limit" | The count follows the cost that Scrydex states in each answer. **Failed requests count.** | A `400`, a `404` and a `500` cost 1 credit each. |
 | A3 | Appendix E, cost table | "Check this key: Free", a row for requests that fail, and a footer without "published rates". The *Check again* button names no cost. | Measured. The other figures were right. |
 | A4 | Section 5, "Checking a key"; Appendix E, "Not accepted" | "Scrydex did not accept this key and team ID." Neither is named as the wrong one. | A wrong key and a wrong team id both give a `401`. |
-| A5 | Section 5; Appendix E, "Valid" | The sentence about a delay of 20 to 30 minutes goes. | The figure was current within a second. That was seen once, so the pane promises nothing either way. |
+| A5 | Section 5; Appendix E, "Valid" | The sentence about a delay of 20 to 30 minutes goes. | The figure agreed with the response headers in all four comparisons. That is a small sample, so the pane promises nothing either way. |
 | A6 | Section 5; Appendix B | `used` is `total_credits_consumed` and `total` is `allocated_credits`. | The field names are known. |
 | A7 | Appendix J, item 6 | Says what is answered. | |
+| A8 | Section 4; Appendix E, "Retry" | In direct mode **every Retry that sends a request names its cost**. Changes accepted text (Q5). | A failed request costs as much as one that works. |
+| A9 | Section 4; Appendix E, "Requests that are not sent" | A failure that was charged is shown again, not sent again, until the user presses Retry. After a `400` there is no Retry. A query that the app knows it cannot ask is refused for free. Changes accepted text (Q5). | Design 0002, amendment 7, A3. |
 
-**What does not change.** Buttons such as "Search" or "Retry · 1 credit" stay right: a request that fails costs the same 1 credit as one that works, and Retry names its cost again. No request is repeated by itself (design 0002, amendment 7, A3).
+<a id="amendment-5-q5"></a>**Q5, for the maintainer. Failures that cost credits.** The rule is that nothing spends the user's credits without an action that has shown its cost. Now that failures are charged, two accepted behaviours get around it: most Retry buttons name no cost (design 0006, amendment 4, A28), and opening a screen again sends the failed request again.
+
+| Option | Effect | To build |
+|---|---|---|
+| **Recommended: A8 and A9 below** | Every Retry that can cost something says so, and a failure that was paid for is sent again only by Retry | Small to medium: `CatalogError` already takes the text; the memory of failures is new, in the direct client |
+| Name the cost only | A screen that keeps failing still costs 1 credit for each visit | Small |
+| Leave both | The expansion list's plain "Retry" costs 3 credits | Nothing |
+
+This one is written into the text below as recommended, because the direct client (#431) cannot be built without it.
 
 ## Changes in this revision
 
@@ -341,6 +351,8 @@ interface DirectModeUsage {
 - The count is kept locally, per calendar day in the device's time zone. It is an estimate of Scrydex's own figure, and the pane says so.
 - When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane if Settings lists it *(amendment 4, A1)*, and refresh buttons are disabled. Everything already downloaded stays usable. So a refresh of a list keeps its old pages until each is replaced, or its button states the cost of all of them *(amendment 4, A15)*. Built in [#638](https://github.com/r0adkll/DeckBox/pull/638).
 - Checking a key is free, so it is not counted and still works at the limit *(amendment 5, A1)*.
+- A call that needs more credits than are left fails as at the limit, with the same notice, although the count is still below it. An example is the expansion list with 2 credits left *(amendment 5, A2)*.
+- **Failures** *(amendment 5, A8 and A9)*. Retry names its cost. A failed request that was charged is not sent again by opening its screen: the screen shows the failure and Retry. How long that lasts, and what counts while a request is running, is in design 0002, "Direct mode".
 
 **What the pane says.** Design 0002 requires two things in plain words.
 
@@ -827,7 +839,7 @@ Measured on 2027-01-02 *(amendment 5)*. The expansion list is 3 pages for each P
 | Stored key unreadable, trying again may help *(amendment 3, A5)* | DeckBox could not read your key from {store}. Try again and allow access if your computer asks. You can also replace or remove the key. *Try again* |
 | Key removed, item not deleted *(amendment 3, A5)* | DeckBox no longer uses your key, but could not delete it from {store}. You can delete it there yourself. |
 
-{store} is "the macOS Keychain", "your keyring", or on Windows "the file {path}" *(amendment 3)*. Figure 3, panel B still shows the earlier this-run-only text.
+{store} is "the macOS Keychain", "your keyring", or on Windows "the file {path}" *(amendment 3)*. Figure 3 still shows the earlier this-run-only text in panel B, and the delay of 20 to 30 minutes that amendment 5, A5 removes.
 
 **Catalog states (desktop)**
 
@@ -841,6 +853,23 @@ Measured on 2027-01-02 *(amendment 5)*. The expansion list is 3 pages for each P
 | No catalog in this build *(amendment 4, A3)* | **The card catalog is not available in this build.** Your decks and collection work without it. |
 
 *Open settings*, and the sentence about Settings, are left out where Settings does not list the Scrydex page *(amendment 4, A1)*.
+
+**Retry, in direct mode** *(amendment 5, A8)*. In backend mode, and where nothing is sent, such as for the user's own decks, it stays "Retry".
+
+| What failed | Text |
+|---|---|
+| A page of an expansion or a search, the first or a later one | Retry · 1 credit |
+| The expansion list, or an expansion that needs it | Retry · about {n} credits; without a stored list, Retry · at least 1 credit |
+| Prices, a deck's value, an import | As before |
+
+{n} is the cost of the whole list, 3 for each Pokémon language today. It can be less, because pages that arrived are kept.
+
+**Requests that are not sent** *(amendment 5, A9)*. Free, and without Retry. They take the place of the results.
+
+| When | Text |
+|---|---|
+| The text has a character that cannot be searched for | DeckBox cannot search for the characters " * \ here. Leave them out. |
+| Scrydex rejected this search (`400`), or direct mode cannot ask it | DeckBox cannot make this search. Change the text or the filters. |
 
 **The same states in place of a price card or a deck's value** *(amendment 4, A14; built in [#639](https://github.com/r0adkll/DeckBox/pull/639))*
 
