@@ -136,7 +136,7 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 
 **Decided by the implementation, not yet seen by the maintainer** ([#639](https://github.com/r0adkll/DeckBox/pull/639)). When the expansion list has to be fetched and none is stored, its length is not known, and a list of more than 100 expansions takes more than one request. The buttons then say "Import deck · at least 2 credits" and "Retry · at least 2 credits", with the cost of one page of the list and of the cards, if every line names a card that exists. With a stored list, however old, its length is used and they say "about".
 
-<a id="amendment-4-a6"></a>**A6. Filter chips under the search bar.** Decided: a follow-up, not blocking, for a row of removable chips, one per selected filter, with wording for ranges and text.
+<a id="amendment-4-a6"></a>**A6. Filter chips under the search bar.** Decided: a follow-up, not blocking, for a row of removable chips, one per selected filter, with wording for ranges and text. Amendment 5 proposes them.
 
 <a id="amendment-4-a7"></a>**A7. From a card to its expansion.** Decided: a follow-up, not blocking, that makes the "Expansion" entry on card detail open `ExpansionDetailScreen`, for cards of every language. In direct mode an expansion that is not stored then costs 1 credit per 100 cards.
 
@@ -147,6 +147,35 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 <a id="amendment-4-a34"></a>**A34. Prices while swiping.** Decided: in direct mode only the card that the user opened fetches by itself. A card reached by swiping shows "Prices not loaded." and a button with the cost.
 
 <a id="amendment-4-a35"></a>**A35. Failures without Retry.** Decided: a follow-up, not about credits and not blocking, that gives each of these lists the error view of A28 with a text of its own.
+
+## Amendment 5 (2027-01-01): applied filters under the search bar
+
+**Proposed, not accepted.** Figure 07 draws a removable chip, "Fire ×", under the search bar on Browse. The switch-over did not build it, because no text specified it (amendment 4, A6). [#632](https://github.com/r0adkll/DeckBox/issues/632) asks to specify the wording, then build. This amendment is the first half. Building starts once it is accepted, and #632 stays open until the chips are built.
+
+The rules are in section 4, ["Applied filters"](#applied-filters), with figure 11. The strings are in Appendix F.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 4 | Every filter that the user applied in the sheet gets a chip. The search text, the language and a locked chip do not. | Each of those already has its own control or chip on the screen. |
+| A2 | Section 4 | A chip reads "label: value", such as "Type: Fire". One chip per selected value. **Departs from figure 07,** which says "Fire". | Pokémon has "Fire" under Type, Weakness and Resistance. The label also makes the rule work for any game's fields without new data. |
+| A3 | Section 4 | The chips have a row of their own, in the order of the sheet, which scrolls sideways. It ends with *Clear all* from two chips up. **Departs from figure 07,** which draws the chip beside the language switch. | On a phone the switch leaves room for about one chip. |
+| A4 | Section 4 | Removing a chip counts as typing: the search runs half a second after the last change. In direct mode it costs what any search costs, and the chip does not say so. | The same as *Show results*, typing and a change of language (amendment 4, A12). |
+| A5 | Section 4; section 8 | The whole chip is one button, named "Remove filter: Type: Fire". Keyboard and focus are specified. "Filter chips wrap" in section 8 now means those in the sheet. | The search bar and its rows stay on screen while the cards scroll. Wrapped chips could fill a small screen. |
+
+**For the implementation issue**
+
+- **`:ui:filter`:** turns the applied filter and the field list into an ordered list of chips, and draws the row. `FilterUiEvent` gains an event that removes one value, or a whole range or text. It works on the latest selection, so that two quick removals both count. The wording of a range (`summary()` in `FilterControls.kt`) is shared with the sheet.
+- **`:ui:browse`:** draws the row, joins removals to the pause of the search text, and reads stored expansions for their names. The card picker is the same screen.
+- **`:common:compose`:** `stringResourceOfName` takes one argument. The chip needs the label as a second, and the name must keep its language.
+- **No change** to `:games:api`, `:games:pokemon:*`, the query, the schema or a database.
+- **Tests:**
+  - wording of every kind of selection, including a reversed range, an unknown option, an expansion that is not stored and a field without a label;
+  - order; no chip for a selection that gives no clause; the chips do not change while the sheet is open;
+  - removing one value of several, the last value, a range and a text; *Clear all* keeps the search text, the language and the locked chip;
+  - requests, in direct mode (`BrowseRequestsTest`): three quick removals make one request, text typed just before joins them, a stored search makes none, and a language change or *Show results* during the pause makes one search with everything in it;
+  - a restored screen with an expansion filter fetches no expansion list;
+  - accessible names, touch targets, Delete and Backspace, and where focus goes.
+- **By hand:** where TalkBack and VoiceOver go after a removal, and scrolling the row with a mouse.
 
 ## Changes in this revision
 
@@ -263,6 +292,8 @@ All of this is Phase 4. In Phase 3 the game is the constant `Game.Pokemon` and n
 Decided already: English is the default, Japanese is switched on per game, a search runs in one language, and decks may mix languages (design 0001).
 
 ![Language scope and Japanese card text](assets/0006/07-language-scope.svg)
+
+For the "Fire ×" chip, figure 11 in section 4 replaces this figure *(amendment 5, A2 and A3)*.
 
 ![Expansions with a second language, and a card with no translation](assets/0006/10-expansions-language.svg)
 
@@ -456,6 +487,77 @@ The maintainer decided the generic filter sheet is built for the switch-over. To
 
 **Sequencing.** It depends only on the contract (#426) and `:games:api` (#433), so it can be built and tested as an unused module ahead of #440 and swapped in there. Size and risk are in the scope document.
 
+#### Applied filters
+
+*(Amendment 5.)* Under the search bar, Browse and the card picker show what the user filters by, and let them remove it without opening the sheet.
+
+![Applied filters under the search bar](assets/0006/11-applied-filters.svg)
+
+**What gets a chip** *(A1)*. Every selection in `FilterUiState.applied` that gives a clause. These do not:
+
+| Not a chip | Because |
+|---|---|
+| The search text | It is in the search field, which has its own clear button |
+| The language | It has the scope switch |
+| What the card picker fixes | It keeps its locked chip beside the switch (amendment 4, A20). It cannot be removed |
+| Sort order, grid size | They are not filters. Browse has no sort order |
+
+**Wording** *(A2)*. A chip reads "label: value". The label is the field's label in the sheet. One chip per selected value, and one for a range or a text.
+
+| Selection | Pokémon fields | Chip |
+|---|---|---|
+| One value | Card type, Type, Subtype, Rarity, Weakness, Resistance | "Type: Fire", "Card type: Trainer", "Subtype: Stage 1", "Weakness: Water" |
+| Several values of one field | The same, and Expansion | One chip each: "Type: Fire", "Type: Water" |
+| Range with both ends | HP, Attack cost, Attack damage, Retreat cost | "HP: 60 to 120" |
+| Range with no upper end | The same | "HP: 100 or more" |
+| Range with no lower end | The same | "Retreat cost: 1 or less" |
+| Range of one number | The same | "Attack cost: 2" |
+| Text | Evolves from | "Evolves from: “char”" |
+| Expansion | Expansion | "Expansion: Obsidian Flames", "Expansion: 黒炎の支配者" |
+
+- **Values** are the schema's English values, as in the sheet.
+- **Ranges** use the words that the sheet shows beside the slider. A range typed the wrong way round shows as typed, "HP: 200 to 100".
+- **Text** is trimmed and in quotation marks, which show that it is what the user typed and may be part of a name.
+- **An expansion** shows its printed name, tagged with its language (section 8). The name comes from the stored expansion list and is never fetched for a chip. If it is not stored, the chip shows the id, "Expansion: sv3".
+- **Long text.** A chip is one line. It is never wider than the row, nor than 280 dp at the default text size, a limit that grows with the text. The end is cut with "…", so the label stays. Screen readers get all of it.
+- **Yes or no.** The schema has no such kind. A game would declare a choice with the values Yes and No, and the label makes "Foil: Yes" readable.
+- **Other games** need nothing new. The chip uses the label that `FilterPresentation` already gives each field, such as "Cost: 3 or less". A field the game does not present shows its id, as under "More".
+
+*One chip per value, not "Rarity: 3 selected":* a count hides what is selected, and removing it would drop all three. Values of one field are alternatives, so removing one of several finds fewer cards, and removing the last finds more.
+
+**The row** *(A3)*.
+
+- **Place.** Its own row, under the language switch and the locked chip if they are there.
+- **Order.** As in the sheet: by field, then in the order of the field's options, whatever the user selected first. Expansions are in the order of the list. A value that the list does not have comes last in its field.
+- **Overflow.** One row that scrolls sideways, at every width and text size. A chip cut off at the edge shows that there is more. On desktop the mouse wheel scrolls the row while the pointer is over it.
+- **Clear all** is the last thing in the row, from two chips up. It does what it does in the sheet, and keeps the search text, the language and the locked chip.
+- **No filters, no row.** No space is kept for it. The cards move down by its height when the first filter is applied, and back up when the last is removed.
+- While the sheet is open the chips do not change. The filter button stays as it is.
+
+**Removing** *(A4)*.
+
+- The chip goes at once. The search runs when nothing was removed or typed for 500 ms, which is the pause that typing has now. So removing three chips quickly is one search, and so is removing one just after typing. *Clear all* is one removal.
+- *Show results* and a change of language do not wait. They run one search that includes the removals.
+- **In direct mode** a search that is stored shows at once and is free, however old it is. One that is not stored costs 1 credit for its first page. Nothing asks first and the chip names no cost. That is the rule for every search: design 0002 spends a credit when the user opens something that is not stored, and asks for the cost to be seen first only for a refresh. *Show results*, typing and a change of language work this way, and Settings lists the price of a search (design 0005, Appendix E).
+- In direct mode removing a chip never refreshes what is stored. A result past its window shows the usual offer, such as "Refresh · 1 credit".
+- Applying the same filter again brings back the stored search, so a mistake costs at most that one search.
+- With no key, or at the daily limit, a chip can still be removed. Nothing is sent, and the screen shows the stored result or the usual notice (design 0005, section 8).
+
+**Accessibility** *(A5)*.
+
+- **One button.** The whole chip removes the filter, and the "×" is only a picture. Its accessible name is "Remove filter: Type: Fire", with the role of a button and no selected state. The row is a group named "Applied filters".
+- **Touch target.** At least 48 by 48 dp, also for *Clear all*. The chip is drawn 32 dp high, more with large text.
+- **Keyboard.** Focus goes from the search bar and the language switch to the chips, *Clear all*, and then the cards. Each chip is one stop, and the row scrolls to it. Enter, Space, Delete and Backspace remove it. In the search field these keys only edit text.
+- **Focus after a removal.** If the chip had focus, focus goes to the chip that takes its place, or else to the one before it. When none is left, also after *Clear all*, it goes to the filter button, and not to the search field, which would open the keyboard on a phone. Removing by touch or mouse moves no focus.
+
+**Alternatives.**
+
+- *Wording:* the value alone, with a label only on fields that a game marks as unclear. It is shorter and matches figure 07, but every game would have to choose, and Pokémon's subtype "V" or "Star" says little by itself.
+- *Overflow:* chips that wrap. All of them show at once, but ten rarities would take several rows that do not scroll away.
+- *Cost:* "1 credit" in the row in direct mode. No other search says so, and it is often wrong, because stored searches are free.
+
+**Out of scope:** the cards of one expansion, which have a filter sheet but no search bar; editing a filter by tapping its chip; game symbols on chips; saved filters; translated option values; undo.
+
 ### 5. Theming, art and attribution
 
 These are maintainer decisions and facts about the code. This document draws no legal conclusions.
@@ -496,8 +598,9 @@ Decided: the app keeps the name DeckBox, with a game-neutral subtitle. The roadm
 - **The scope switch and the text switch** are single-choice groups: each segment has the selected state and a text label, and the group has a name ("Card language", "Card text").
 - **The accent is never the only signal.** The selected switcher row also has a selection mark; a selected segment also has weight. The accent's contrast against its background is checked by a test for each game in light, dark and a set of dynamic-colour schemes, with a neutral fallback where it fails.
 - **Unchecked cards** are marked with an outline and words, not colour.
-- **Large text.** On compact width the switcher shows the glyph alone above a font scale of about 1.3, keeping its description. Two-segment switches grow to full width and then stack. Filter chips wrap.
+- **Large text.** On compact width the switcher shows the glyph alone above a font scale of about 1.3, keeping its description. Two-segment switches grow to full width and then stack. Filter chips in the sheet wrap; the row of applied filters scrolls *(amendment 5, A5)*.
 - **The filter sheet** is fully operable by keyboard on desktop; a range is also two number fields.
+- **The chips of applied filters:** section 4, "Applied filters" *(amendment 5, A5)*.
 
 ### What the switch-over needs
 
@@ -677,7 +780,7 @@ Screen keys live in feature `api` modules once Phase 1 moves them.
 | Booster packs, builder | `BoosterPackScreen(game)` | As decks, one board. |
 | Expansions | `ExpansionsScreen(game)` | `languageScope: LanguageScope?`, `ChangeLanguage`. Groups from the game. |
 | Expansion detail | `ExpansionDetailScreen(key: ExpansionKey)` | No Favorites handling. |
-| Browse | `BrowseScreen(game, deckId, packId, board, pickerId)` | `languageScope`, `ChangeLanguage`, the locked picker chip. |
+| Browse | `BrowseScreen(game, deckId, packId, board, pickerId)` | `languageScope`, `ChangeLanguage`, the locked picker chip, the applied filters *(amendment 5)*. |
 | Filter | embedded | Section 4. |
 | Card detail, pager | `CardDetailScreen(key: CardKey, deckId, packId)`, with the card's name and image. The source is in `CardDetailPagerScreen` *(amendment 4, A3)* | `textMode`, `canSwitchText`, `SwitchText`. "Evolves into" goes. Related rows from the game. |
 | Collection editor | `CardCollectionEditorScreen(key: CardKey)` | Variants from the card (design 0004). |
@@ -788,5 +891,16 @@ How each game might use the extension points (symbols, sections, boards, groupin
 **Text** *(amendment 2, A2)*. The text is trimmed. If nothing is left, the field has no selection and produces no clause, so the sheet never sends the blank value that design 0002 rejects. Matching ignores letter case. The locked "evolves from this card" clauses of a picker use `Equals`, not `Contains`.
 
 **State.** `SearchFilter` is a map from field id to a selection (values, a range or text). One function turns it into design 0002's query clauses using the schema; a second evaluates the same selection against a card, for filtering inside a deck, with the backend's semantics (design 0002, "Search") *(amendment 2, A2)*. `FilterUiState` carries the built field list, not per-concept members.
+
+**Strings of the applied filters** *(amendment 5)*. In `:ui:filter`. None of them counts anything, so none is a plural.
+
+| Key | English | For translators |
+|---|---|---|
+| `applied_filter` | `%1$s: %2$s` | A filter on a small button. 1 is the name of the field, such as "Type". 2 is the value, such as "Fire", "100 or more" or an expansion's name |
+| `applied_filter_text` | `“%1$s”` | Text that the user typed, as 2 in `applied_filter`. Use the quotation marks of the language |
+| `applied_filter_remove` | `Remove filter: %1$s` | Read out for that button. 1 is its whole text, such as "Type: Fire" |
+| `applied_filters` | `Applied filters` | Read out for the row of these buttons |
+
+Reused as they are: `sheet_range_between` ("%1$s to %2$s"), `sheet_range_at_least` ("%1$s or more"), `sheet_range_at_most` ("%1$s or less") and `sheet_clear_all` ("Clear all"). The names of fields are the game's own labels.
 
 **Tests.** Every schema field has presentation and a label. Every control kind renders and round-trips its selection. The clause builder is tested against the same fixtures as design 0002's query translation, so the sheet cannot produce a query the backend rejects.
