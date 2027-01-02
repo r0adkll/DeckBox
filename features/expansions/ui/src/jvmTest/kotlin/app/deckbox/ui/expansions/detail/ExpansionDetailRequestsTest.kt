@@ -67,7 +67,7 @@ class ExpansionDetailRequestsTest {
     settle()
     assertThat(api.calls.size).isEqualTo(0)
 
-    onNodeWithText("Retry").performClick()
+    onNodeWithText("Retry · 1 credit").performClick()
     waitUntilExactlyOneExists(hasContentDescription("Charizard"))
     assertThat(api.calls.size).isEqualTo(1)
   }

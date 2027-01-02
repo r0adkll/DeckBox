@@ -58,4 +58,21 @@
     <item quantity="one">Refresh · %1$d credit</item>
     <item quantity="other">Refresh · %1$d credits</item>
   </plurals>
+  <!-- Design 0005, Appendix E, "Retry, in direct mode" -->
+  <plurals name="catalog_retry">
+    <item quantity="one">Retry · %1$d credit</item>
+    <item quantity="other">Retry · %1$d credits</item>
+  </plurals>
+  <plurals name="catalog_retry_about">
+    <item quantity="one">Retry · about %1$d credit</item>
+    <item quantity="other">Retry · about %1$d credits</item>
+  </plurals>
+  <!-- Where the list of expansions has to be fetched and its length is not known -->
+  <plurals name="catalog_retry_minimum">
+    <item quantity="one">Retry · at least %1$d credit</item>
+    <item quantity="other">Retry · at least %1$d credits</item>
+  </plurals>
+  <!-- Design 0005, Appendix E, "Requests that are not sent" -->
+  <string name="catalog_search_characters">DeckBox cannot search for the characters " * \\ here. Leave them out.</string>
+  <string name="catalog_search_refused">DeckBox cannot make this search. Change the text or the filters.</string>
 </resources>

@@ -3,6 +3,7 @@ package app.deckbox.ui.expansions.list
 import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.LanguageScope
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
@@ -27,6 +28,8 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoScrydexKeyException
+import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.ui.expansions.blockedNotices
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
@@ -202,6 +205,48 @@ class ExpansionsPresenterTest {
         .containsExactly("expansion_series(Base)" to listOf(base))
       assertThat(expansionRepository.observedLists).containsExactly(Game.Pokemon to "en", Game.Pokemon to "en")
       cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun inDirectModeTryingAgainCostsTheList() {
+    for ((mode, failure, retry) in listOf(
+      Triple(CatalogMode.Backend, IllegalStateException("offline"), RetryOption.Free),
+      // None is stored, so how long it is is not known
+      Triple(
+        CatalogMode.Direct,
+        IllegalStateException("offline"),
+        RetryOption.Costs(1, RetryOption.Precision.AtLeast),
+      ),
+      Triple(CatalogMode.Direct, RequestRejectedException(), RetryOption.None),
+    )) runTest {
+      expansionRepository.expansions.value = Result.failure(failure)
+
+      presenter(mode).test {
+        assertThat(awaitSettledItem(this@runTest).retry).isEqualTo(retry)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+  }
+
+  /** Only a request that the block itself stopped cost nothing. */
+  @Test
+  fun inDirectModeAFailureThatWasChargedIsNotRepeatedAfterABlock() {
+    for ((failure, attempts) in mapOf(
+      IllegalStateException("500") to 1,
+      NoScrydexKeyException() to 2,
+    )) runTest {
+      expansionRepository.observedLists.clear()
+      connection.access = CatalogAccess.NoKey
+      expansionRepository.expansions.value = Result.failure(failure)
+
+      presenter(CatalogMode.Direct).test {
+        awaitSettledItem(this@runTest)
+        connection.access = CatalogAccess.Allowed
+        awaitSettledItem(this@runTest)
+        assertThat(expansionRepository.observedLists.size).isEqualTo(attempts)
+        cancelAndIgnoreRemainingEvents()
+      }
     }
   }
 

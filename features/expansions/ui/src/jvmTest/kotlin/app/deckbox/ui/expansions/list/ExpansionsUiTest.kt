@@ -6,8 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.LanguageScope
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.ExpansionCardStyle
@@ -34,6 +37,7 @@ import app.deckbox.ui.expansions.setScene
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import kotlin.test.Test
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -72,6 +76,27 @@ class ExpansionsUiTest {
     onNodeWithText("Retry").performClick()
 
     assertThat(events).containsExactly(ExpansionsUiEvent.Retry)
+  }
+
+  @Test
+  fun `trying again names what the list costs`() {
+    val buttons = mapOf(
+      RetryOption.Free to "Retry",
+      RetryOption.Costs(3, RetryOption.Precision.About) to "Retry · about 3 credits",
+      RetryOption.Costs(1, RetryOption.Precision.AtLeast) to "Retry · at least 1 credit",
+      RetryOption.None to null,
+    )
+    for ((retry, button) in buttons) {
+      events.clear()
+      runComposeUiTest {
+        setScreen(groups = LoadState.Error, retry = retry)
+        onNodeWithText("Uh-oh! Looks like the expansions failed to load.").assertExists()
+        onAllNodesWithText("Retry", substring = true).assertCountEquals(if (button == null) 0 else 1)
+        render("expansions-retry-${button ?: "none"}")
+        if (button != null) onNode(hasText(button) and hasClickAction()).performClick()
+      }
+      assertThat(events).isEqualTo(listOfNotNull(ExpansionsUiEvent.Retry.takeIf { button != null }))
+    }
   }
 
   @Test
@@ -219,7 +244,8 @@ class ExpansionsUiTest {
     hasFavorites: Boolean = true,
     languageScope: LanguageScope? = null,
     catalog: CatalogStatus = CatalogStatus(),
-  ) = setScene(isDark) { Expansions(state(groups, style, hasFavorites, languageScope, catalog)) }
+    retry: RetryOption = RetryOption.Free,
+  ) = setScene(isDark) { Expansions(state(groups, style, hasFavorites, languageScope, catalog).copy(retry = retry)) }
 
   private fun state(
     groups: LoadState<out List<ExpansionGroup>>,
