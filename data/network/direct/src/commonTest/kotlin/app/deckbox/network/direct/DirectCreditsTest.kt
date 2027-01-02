@@ -258,13 +258,14 @@ class DirectCreditsTest {
     assertThat(scrydex.sent.size).isEqualTo(2)
   }
 
+  /** Its total is as wrong as the rest of it, so the pages from before stay. */
   @Test
   fun anEmptyPageThatWasFreeIsAskedForAgain() = test { api ->
     scrydex.answer = {
       if (it.endsWith("1")) {
         expansionPage(it)
       } else {
-        answerOf(pageOf<Any>(page = 2, totalCount = 201), cost = 0)
+        answerOf(pageOf<Any>(page = 2, totalCount = 301), cost = 0)
       }
     }
 
