@@ -43,6 +43,15 @@ class PrismStarRuleTest {
   }
 
   @Test
+  fun `prism star names that differ only in case are one name`() {
+    val first = pokemon("Ho-Oh ◇", "sm8-1")
+    val second = pokemon("Ho-oh ◇", "smp-2")
+
+    assertThat(PrismStarRule.check(deckOf(first.stack(1), second.stack(1))))
+      .isEqualTo(tooMany("Ho-Oh ◇", 2, first, second))
+  }
+
+  @Test
   fun `a japanese prism star counts with its english print`() {
     val japanese = japanesePokemon("メタモン◇", nameEn = "Ditto ◇", id = "sm8_ja-1")
 

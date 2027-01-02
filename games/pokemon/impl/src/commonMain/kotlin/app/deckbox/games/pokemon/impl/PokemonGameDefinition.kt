@@ -34,7 +34,8 @@ import dev.zacsweers.metro.ContributesIntoMap
 object PokemonGameDefinition : GameDefinition {
   override val game: Game = Game.Pokemon
 
-  // GAP: Scrydex documents no legalities for Pokémon. This waits for a live key (design 0001, "To verify", item 1).
+  // Scrydex sends a list of format and status for a Pokémon card, and the mapper turns it into Card.legalities. No
+  // rule reads it yet, so there is no legality data until #565 builds the format rule (design 0001, section 9).
   override val capabilities = GameCapabilities(
     languages = listOf("en", "ja"),
     hasLegalityData = false,
@@ -80,5 +81,5 @@ object PokemonGameDefinition : GameDefinition {
 /** The one board of a Pokémon deck: exactly 60 cards. */
 internal val MainBoard = DeckBoard(id = "main", kind = DeckBoard.Kind.Main, min = 60, max = 60)
 
-// GAP: "legal" is pokemontcg.io's value. Which values Scrydex sends waits for a live key.
+// Scrydex's statuses are "Legal" and "Not Legal", and DeckFormat compares them ignoring case.
 private fun pokemonFormat(id: String, labelKey: String) = DeckFormat(id, labelKey, legalValues = setOf("legal"))

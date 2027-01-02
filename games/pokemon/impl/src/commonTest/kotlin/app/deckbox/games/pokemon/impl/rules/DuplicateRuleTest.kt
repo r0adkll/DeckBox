@@ -51,6 +51,15 @@ class DuplicateRuleTest {
   }
 
   @Test
+  fun `names that differ only in case are one name`() {
+    val older = pokemon("Ho-Oh", "neo3-7")
+    val newer = pokemon("Ho-oh", "sv1-2")
+
+    assertThat(DuplicateRule.check(deckOf(older.stack(3), newer.stack(2))))
+      .isEqualTo(tooMany("Ho-Oh", 5, older, newer))
+  }
+
+  @Test
   fun `every name over the limit is reported`() {
     val ultraBall = trainer("Ultra Ball", "sv1-196")
     val nestBall = trainer("Nest Ball", "sv1-181")
