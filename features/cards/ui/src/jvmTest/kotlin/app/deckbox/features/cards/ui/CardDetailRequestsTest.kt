@@ -28,6 +28,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.dp
 import app.deckbox.backend.contract.CardAttributesDto
 import app.deckbox.backend.contract.CardBatchDto
@@ -264,7 +265,7 @@ class CardDetailRequestsTest {
     load()
     assertThat(searches()).isEqualTo(1)
     assertOffers(1)
-    onNodeWithContentDescription("Card 90").assertExists()
+    awaitFoundCard()
 
     load()
     assertThat(searches()).isEqualTo(2)
@@ -278,7 +279,7 @@ class CardDetailRequestsTest {
 
     load()
 
-    onNodeWithText("No cards found").assertExists()
+    waitUntilExactlyOneExists(hasText("No cards found"), ROW_TIMEOUT)
     assertOffers(1)
   }
 
@@ -315,7 +316,7 @@ class CardDetailRequestsTest {
     gate.complete(Unit)
     waitForIdle()
 
-    onNodeWithContentDescription("Card 90").assertExists()
+    awaitFoundCard()
     assertThat(searches()).isEqualTo(1)
   }
 
@@ -358,7 +359,7 @@ class CardDetailRequestsTest {
     gate.complete(Unit)
     waitForIdle()
 
-    onNodeWithContentDescription("Card 90").assertExists()
+    awaitFoundCard()
     assertOffers(0)
   }
 
@@ -437,6 +438,7 @@ class CardDetailRequestsTest {
   fun inBackendModeTheRowsLoadByThemselves() = requestsTest(CatalogMode.Backend) {
     open(tapped)
 
+    awaitFoundCard(rows = 2)
     assertThat(searches()).isEqualTo(2)
     assertOffers(0)
   }
@@ -453,6 +455,8 @@ class CardDetailRequestsTest {
       api.onGetPrices = { call -> Result.success(PricesDto(emptyMap(), missing = call.ids)) }
       open(tapped)
       onNodeWithText("This card was not found on Scrydex.").assertExists()
+      // The searches of the related rows are not to be counted below
+      if (mode == CatalogMode.Backend) awaitFoundCard(rows = 2)
       api.calls.clear()
       val gate = CompletableDeferred<Unit>()
       api.onGetCards = { call ->
@@ -520,6 +524,13 @@ class CardDetailRequestsTest {
     onAllNodes(offers()).onFirst().performScrollTo().performClick()
     waitForIdle()
   }
+
+  /**
+   * Waits until [rows] related rows show the card that every search finds. A row's pages are cached on
+   * `Dispatchers.Default` (see `rememberRetainedPagingItems`), which [waitForIdle] does not wait for.
+   */
+  private fun ComposeUiTest.awaitFoundCard(rows: Int = 1) =
+    waitUntilNodeCount(hasContentDescription("Card 90"), rows, ROW_TIMEOUT)
 
   /** The deck is in the order of these. */
   private fun nameOf(id: String) = "Card ${id.removePrefix("base1-").padStart(2, '0')}"
@@ -643,6 +654,9 @@ class CardDetailRequestsTest {
   }
 
   private companion object {
+    /** In milliseconds. Long, because a CI runner can be busy. */
+    const val ROW_TIMEOUT = 10_000L
+
     val NearMint = RawPriceDto("NM", low = null, market = 1.5, currency = "USD")
   }
 }

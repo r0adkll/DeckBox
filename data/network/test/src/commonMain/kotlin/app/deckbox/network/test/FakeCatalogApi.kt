@@ -9,6 +9,8 @@ import app.deckbox.backend.contract.PricesDto
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Answers each call with its `on...` handler, which can suspend to keep the call loading, and records it in [calls]
@@ -18,7 +20,7 @@ import app.deckbox.network.catalog.CatalogApi
 class FakeCatalogApi : CatalogApi {
 
   /** Every call in the order made, including those that fail or have no handler. */
-  val calls = mutableListOf<Call>()
+  val calls = Calls()
 
   var onGetConfig: suspend (Call.GetConfig) -> Result<ConfigDto> = ::notScripted
   override suspend fun getConfig(): Result<ConfigDto> = onGetConfig(record(Call.GetConfig))
@@ -59,9 +61,25 @@ class FakeCatalogApi : CatalogApi {
   override suspend fun getPrices(game: Game, language: String, ids: List<String>): Result<PricesDto> =
     onGetPrices(record(Call.GetPrices(game, language, ids)))
 
-  private fun <C : Call> record(call: C): C = call.also { calls += it }
+  private fun <C : Call> record(call: C): C = call.also(calls::record)
 
   private fun notScripted(call: Call): Nothing = error("FakeCatalogApi has no handler for $call")
+
+  /** Safe to use from any thread, because a screen's lists make their calls on other threads than the test. */
+  class Calls : AbstractList<Call>() {
+
+    private val recorded = MutableStateFlow(emptyList<Call>())
+
+    override val size: Int get() = recorded.value.size
+    override fun get(index: Int): Call = recorded.value[index]
+    override fun iterator(): Iterator<Call> = recorded.value.iterator()
+
+    fun clear() {
+      recorded.value = emptyList()
+    }
+
+    internal fun record(call: Call) = recorded.update { it + call }
+  }
 
   /** A call to [CatalogApi] with its arguments. */
   sealed interface Call {
