@@ -23,6 +23,7 @@ import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.network.catalog.GatedCatalogApi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.ui.expansions.catalogExpansion
@@ -100,7 +101,7 @@ class ExpansionDetailRequestsTest {
         collectionRepository = FakeUserCollectionRepository(),
         filterPresenter = FilterPresenter(),
         settings = FakeDisplaySettings(),
-        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time),
+        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, NoChargedFailures),
         games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       )
       connection.access = CatalogAccess.LimitReached

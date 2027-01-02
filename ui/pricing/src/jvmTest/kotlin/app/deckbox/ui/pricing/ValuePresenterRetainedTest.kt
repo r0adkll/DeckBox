@@ -11,6 +11,7 @@ import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Valuation
+import app.deckbox.network.catalog.NoChargedFailures
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.slack.circuit.retained.rememberRetainedStateHolder
@@ -26,7 +27,8 @@ class ValuePresenterRetainedTest {
   @Test
   fun aFailedRefreshIsNotRepeatedAfterAnotherScreen() = runComposeUiTest {
     val cards = OfflineCards()
-    val catalog = CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime())
+    val catalog =
+      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime(), NoChargedFailures)
     val presenter = ValuePresenter(catalog)
     var isOpen by mutableStateOf(true)
     var state: ValueState? = null
@@ -51,7 +53,9 @@ class ValuePresenterRetainedTest {
   fun aRefreshThatFailedWhileAnotherScreenWasShownIsNotRepeated() = runComposeUiTest {
     val cards = OfflineCards(PriceRefresh.OnRequest(credits = 1))
     val presenter =
-      ValuePresenter(CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Direct, FakeFatherTime()))
+      ValuePresenter(
+        CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Direct, FakeFatherTime(), NoChargedFailures),
+      )
     var isOpen by mutableStateOf(true)
     var value: PresentedValue? = null
     setContent {

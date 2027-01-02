@@ -12,6 +12,7 @@ import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation
+import app.deckbox.network.catalog.NoChargedFailures
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
@@ -358,7 +359,7 @@ class ValuePresenterTest {
     mode: CatalogMode,
     assertions: suspend ReceiveTurbine<PresentedValue>.(TestScope) -> Unit,
   ) = runTest {
-    val presenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime()))
+    val presenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures))
     presenterTestOf({ presenter.present(cards) }) {
       assertions(this@runTest)
       cancelAndIgnoreRemainingEvents()

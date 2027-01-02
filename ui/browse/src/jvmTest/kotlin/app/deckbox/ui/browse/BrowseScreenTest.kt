@@ -46,6 +46,7 @@ import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import app.deckbox.network.catalog.GatedCatalogApi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
@@ -205,7 +206,7 @@ abstract class BrowseScreenTest {
         filterPresenter = FilterPresenter(),
         displaySettings = FakeDisplaySettings(),
         gameSettings = gameSettings,
-        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time),
+        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, NoChargedFailures),
         games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       )
       runComposeUiTest(block = { block() })

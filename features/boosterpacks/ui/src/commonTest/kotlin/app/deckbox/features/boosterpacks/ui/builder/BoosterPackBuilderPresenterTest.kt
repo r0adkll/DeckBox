@@ -33,6 +33,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.DeckItem
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -259,7 +260,7 @@ class BoosterPackBuilderPresenterTest {
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
     dispatcherProvider = asTestDispatcherProvider(),
     valuePresenter = ValuePresenter(
-      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+      CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime(), NoChargedFailures),
     ),
   )
 

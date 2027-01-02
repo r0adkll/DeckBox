@@ -29,6 +29,7 @@ import app.deckbox.features.cards.impl.catalog.StoreCatalogCardRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
@@ -187,7 +188,7 @@ class BoosterPackBuilderPricesTest {
     private val repository =
       DatabaseUserBoosterPackRepository(databases.userReader, databases.userWriter, catalog, time)
     private val screen = BoosterPackBuilderScreen(repository.createDraft(Game.Pokemon))
-    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time))
+    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time, NoChargedFailures))
 
     suspend fun addCards() {
       val cards = listOf(cheap.toCard().stack(2), dear.toCard().stack(1), japanese.toCard().stack(1))

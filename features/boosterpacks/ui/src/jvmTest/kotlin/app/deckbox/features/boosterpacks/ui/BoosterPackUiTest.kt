@@ -65,6 +65,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
 import assertk.assertions.contains
@@ -324,7 +325,7 @@ class BoosterPackUiTest {
       deckRepository = FakeUserDeckRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = DispatcherProvider(main, main, main, main, main),
-      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime())),
+      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures)),
     )
     setContent { Themed { BoosterPackBuilder(presenter.present()) } }
   }

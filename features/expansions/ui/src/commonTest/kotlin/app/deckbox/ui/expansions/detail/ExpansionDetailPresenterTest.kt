@@ -33,6 +33,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.direct.CreditCosts
 import app.deckbox.network.direct.DailyCreditLimitReachedException
@@ -85,7 +86,7 @@ class ExpansionDetailPresenterTest {
     collectionRepository = collectionRepository,
     filterPresenter = FilterPresenter(),
     settings = settings,
-    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 

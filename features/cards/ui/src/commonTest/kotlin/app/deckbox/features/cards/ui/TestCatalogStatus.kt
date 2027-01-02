@@ -5,6 +5,7 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.time.FatherTime
 import app.deckbox.network.catalog.CatalogSource
 import app.deckbox.network.catalog.DefaultCatalogConnection
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
 import kotlinx.coroutines.CoroutineScope
@@ -22,4 +23,5 @@ fun catalogStatusPresenter(
   DefaultCatalogConnection(source, credentials, usage, isInSettings, CoroutineScope(Dispatchers.Unconfined)),
   mode,
   time,
+  NoChargedFailures,
 )

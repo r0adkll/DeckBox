@@ -28,6 +28,8 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
+import app.deckbox.network.catalog.ChargedFailures
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.catalog.UnsearchableTextException
 import app.deckbox.network.catalog.UnsupportedSearchException
 import app.deckbox.network.direct.CreditCosts
@@ -49,6 +51,8 @@ import org.jetbrains.compose.resources.stringResource
  * @property userUnblocks in direct mode, how many times the user has ended a block: see [CatalogAccessState]. Null in
  * backend mode, where it does not matter why one ended. For [OnCatalogUnblocked]
  * @property totalCount how many items what the screen shows has in the catalog, or null if that is not stored
+ * @property forget as [ChargedFailures.forget]: to be called when the user taps *Retry*, with the failure that is shown,
+ * before the request is made again
  */
 @Immutable
 data class CatalogStatus(
@@ -57,6 +61,7 @@ data class CatalogStatus(
   val canOpenSettings: Boolean = false,
   val userUnblocks: Int? = null,
   val totalCount: Int? = null,
+  val forget: (Throwable) -> Unit = NoChargedFailures::forget,
 ) {
 
   /** Whether each request costs the user, as in direct mode. It has to name its cost then, and wait for a tap. */
@@ -69,6 +74,7 @@ class CatalogStatusPresenter(
   private val connection: CatalogConnection,
   private val mode: CatalogMode,
   private val fatherTime: FatherTime,
+  private val chargedFailures: ChargedFailures,
 ) {
 
   /**
@@ -91,6 +97,7 @@ class CatalogStatusPresenter(
         canOpenSettings = connection.isInSettings,
         userUnblocks = state.userUnblocks.takeIf { mode == CatalogMode.Direct },
         totalCount = totalCount,
+        forget = chargedFailures::forget,
       )
     }
   }

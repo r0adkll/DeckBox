@@ -44,6 +44,7 @@ import app.deckbox.games.api.Validation
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.decks.deckSummary
 import app.deckbox.ui.pricing.ValuePresenter
 import assertk.assertThat
@@ -312,7 +313,7 @@ class DeckValueUiTest {
       userCardRepository = FakeUserCardRepository(),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       dispatcherProvider = testDispatcherProvider(UnconfinedTestDispatcher()),
-      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime())),
+      valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures)),
     )
     setContent {
       CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {

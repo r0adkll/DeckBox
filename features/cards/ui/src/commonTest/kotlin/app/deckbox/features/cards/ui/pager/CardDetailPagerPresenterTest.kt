@@ -34,6 +34,7 @@ import app.deckbox.features.decks.api.user.UserDeckRepository.Companion.MAIN_BOA
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -385,7 +386,12 @@ class CardDetailPagerPresenterTest {
     deckRepository = decks,
     boosterPackRepository = boosterPacks,
     gameDefinitions = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
-    catalogStatusPresenter = CatalogStatusPresenter(connection, CatalogMode.Direct, FakeFatherTime()),
+    catalogStatusPresenter = CatalogStatusPresenter(
+      connection,
+      CatalogMode.Direct,
+      FakeFatherTime(),
+      NoChargedFailures,
+    ),
   )
 
   private fun brokenPresenter(source: PagedCards) = presenter(

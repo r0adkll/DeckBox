@@ -41,6 +41,7 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.filter.sheet.AppliedFilter
 import app.deckbox.ui.filter.sheet.FieldSelection
 import app.deckbox.ui.filter.sheet.FilterControl
@@ -96,7 +97,7 @@ class BrowsePresenterTest {
     filterPresenter = FilterPresenter(),
     displaySettings = displaySettings,
     gameSettings = gameSettings,
-    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 
