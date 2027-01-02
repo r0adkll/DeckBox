@@ -1,12 +1,12 @@
 package app.deckbox.network.direct
 
 /**
- * What each kind of request costs in direct mode, in the user's Scrydex credits. Today's count, the cost table in
- * settings and the refresh buttons take their numbers from here, so that they agree. Design 0002, "Direct mode", and
- * design 0005, Appendix E.
+ * What each kind of request costs in direct mode, in the user's Scrydex credits. The cost table in settings, the refresh
+ * buttons and what is reserved of the daily limit take their numbers from here, so that they agree. Today's count
+ * follows the cost that Scrydex states in each answer. Design 0002, "Direct mode", and design 0005, Appendix E.
  *
- * **Provisional.** These are estimates from Scrydex's published rates. The verification spike (#425) replaces them
- * with measured ones.
+ * Measured on 2027-01-02 (#425), prices included. A request that fails costs as much as one that works, except for a
+ * `401`, which is free.
  *
  * Whatever is not listed is free: stored cards and prices, one expansion (it comes from the list), and decks.
  */
@@ -26,10 +26,7 @@ object CreditCosts {
   /** One card with its prices, whether it is loaded for the first time or refreshed. */
   const val CARD: Int = 1
 
-  /**
-   * A batch of cards or of prices, for one game and language. Assumes that Scrydex can search by several ids, which
-   * is unverified; the fallback can cost more.
-   */
+  /** A batch of cards or of prices, for one game and language. */
   const val CARD_BATCH: Int = 1
 
   /** One request to the usage endpoint, which is free. Measured on 2027-01-02 (#425). */
@@ -41,7 +38,7 @@ object CreditCosts {
   /** An expansion with [cardCount] cards, loaded or refreshed as a whole. */
   fun expansionCards(cardCount: Int): Int = pages(cardCount) * EXPANSION_CARDS_PAGE
 
-  /** The list of a game's expansions in one language, as a whole. Assumes pages of the same size as those of cards. */
+  /** The list of a game's expansions in one language, as a whole. Its pages are as large as those of cards. */
   fun expansionList(expansionCount: Int): Int = pages(expansionCount).coerceAtLeast(1) * EXPANSION_LIST_PAGE
 
   /** A search of which [pageCount] pages are stored, refreshed as a whole. */

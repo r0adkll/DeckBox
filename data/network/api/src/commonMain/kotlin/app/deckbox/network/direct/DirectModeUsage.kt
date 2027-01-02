@@ -5,15 +5,19 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The credits direct mode spends in a day, and the limit the user puts on them. Design 0005, section 4.
  *
- * This is the app's own count, by the costs in [CreditCosts], and an estimate of what Scrydex charges. A day is a
- * calendar day in the device's time zone. At the limit a request is not sent, and fails with
- * [DailyCreditLimitReachedException].
+ * This is the app's own count, and an estimate of Scrydex's. A request counts what its answer says it cost, also when it
+ * fails, or what [CreditCosts] says if there is none. Checking a key is free: it is neither counted nor refused. A day is
+ * a calendar day in the device's time zone.
+ *
+ * A call is not sent if its cost by [CreditCosts] would pass the limit, and fails with
+ * [DailyCreditLimitReachedException]. That can be before the limit is reached, for a call of several requests.
  */
 interface DirectModeUsage {
 
   /** The most credits to spend in a day, [DEFAULT_DAILY_CREDIT_LIMIT] unless the user changes it. Null is no limit. */
   var dailyCreditLimit: Int?
 
+  /** Without the cost of requests that are still running. */
   fun observe(): StateFlow<DirectUsage>
 
   /** Puts the limit back to its default. Today's count is kept. */
@@ -32,5 +36,5 @@ data class DirectUsage(val spentToday: Int, val limit: Int?) {
   val isLimitReached: Boolean get() = limit != null && spentToday >= limit
 }
 
-/** Today's credit limit is reached, so the request was not sent. */
+/** Today's credit limit is reached, or the call needs more than what is left, so it was not sent. */
 class DailyCreditLimitReachedException : Exception("Today's credit limit is reached")

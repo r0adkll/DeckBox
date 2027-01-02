@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- [Desktop] The daily credit limit in Settings is kept. It is 150 unless you change it. The credits of each day are counted against it, across restarts, once the app reads the catalog with your own key.
 - [Desktop] With your own Scrydex key, the filters offer no attack damage range, which Scrydex cannot answer rightly
 - [Desktop] The card catalog can be read straight from Scrydex with your own key. It counts the credits of each request before it is sent, and does not repeat one that failed and was charged. Nothing uses it yet.
 - A deck list that is imported no longer takes the wrong card where several expansions share a set code, such as CEL: the name has to match too, and a line that matches none says so. Exported lines of the few cards whose printed number is not in their id now lead back to them.
