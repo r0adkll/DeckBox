@@ -8,12 +8,15 @@ import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -128,13 +131,24 @@ class FakeScrydexCredentialStoreTest {
     store.onCheck = { answer.await() }
 
     val save = launch { store.save(credentials) }
-    val remove = launch { store.remove() }
+    val read = async { store.credentials() }
     runCurrent()
-    assertThat(store.observe().value).isEqualTo(saved(KeyCheck.Checking))
+    assertThat(read.isCompleted).isFalse()
 
     answer.complete(KeyCheck.NotAccepted)
     save.join()
-    remove.join()
+    assertThat(read.await()).isSameInstanceAs(credentials)
+  }
+
+  @Test
+  fun removingDoesNotWaitForACheck() = runTest {
+    store.onCheck = { awaitCancellation() }
+
+    val save = launch { store.save(credentials) }
+    runCurrent()
+    store.remove()
+    save.join()
+
     assertThat(store.observe().value).isEqualTo(ScrydexKeyState.NoKey)
   }
 

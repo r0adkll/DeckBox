@@ -81,6 +81,16 @@ class ScrydexPaneTest {
   }
 
   @Test
+  fun aKeyWithoutAHintIsNotGivenOne() {
+    for (check in listOf(KeyCheck.Checking, valid(), KeyCheck.NotAccepted, KeyCheck.NotChecked)) {
+      test(saved(check).copy(keyHint = "")) {
+        onNodeWithText("Key ending in", substring = true).assertDoesNotExist()
+        if (check is KeyCheck.Valid) status("Your key works.")
+      }
+    }
+  }
+
+  @Test
   fun aKeyPastItsPlanSaysSo() = test(saved(valid(used = 5_001))) {
     status("Key ending in 4f2a works.")
     onNodeWithText("You are past your plan's credits. Scrydex bills the extra.").assertExists()

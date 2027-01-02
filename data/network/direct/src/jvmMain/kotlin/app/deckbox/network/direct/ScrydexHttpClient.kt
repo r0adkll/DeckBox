@@ -11,6 +11,7 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal const val SCRYDEX_URL = "https://api.scrydex.com"
@@ -25,13 +26,14 @@ private const val TEAM_ID_HEADER = "X-Team-ID"
 internal fun scrydexHttpClient(
   engine: HttpClientEngine = OkHttp.create(),
   logLevel: LogLevel = LogLevel.INFO,
+  requestTimeout: Duration = 30.seconds,
 ): HttpClient = HttpClient(engine) {
   // A redirect would send the key to another address
   followRedirects = false
 
   install(HttpTimeout) {
     connectTimeoutMillis = 10.seconds.inWholeMilliseconds
-    requestTimeoutMillis = 30.seconds.inWholeMilliseconds
+    requestTimeoutMillis = requestTimeout.inWholeMilliseconds
   }
 
   install(Logging) {

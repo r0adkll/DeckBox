@@ -6,6 +6,7 @@ import assertk.assertThat
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isSameInstanceAs
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class SecretStoreSelectionTest {
 
@@ -18,9 +19,14 @@ class SecretStoreSelectionTest {
   }
 
   @Test
-  fun everyOtherSettingKeepsSecretsForThisRunOnly() {
-    for (name in listOf(null, "", "true", "WindowsProtectedFile", "ThisRunOnly")) {
-      assertThat(secretStoreFor(EnabledSecretStore.named(name), stores), name).isInstanceOf<InMemorySecretStore>()
+  fun withoutTheSettingSecretsAreKeptForThisRunOnly() {
+    assertThat(secretStoreFor(EnabledSecretStore.named(null), stores)).isInstanceOf<InMemorySecretStore>()
+  }
+
+  @Test
+  fun aStoreThatDoesNotExistIsRefused() {
+    for (name in listOf("", "true", "macKeychain", "WindowsProtectedFile", "ThisRunOnly")) {
+      assertFailsWith<IllegalArgumentException>(name) { secretStoreFor(EnabledSecretStore.named(name), stores) }
     }
   }
 }

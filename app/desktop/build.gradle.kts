@@ -33,7 +33,15 @@ compose.desktop {
 
     // The operating system's own store for the Scrydex key, by the name of its SecretStorageKind. A store is switched
     // on here only once it has been checked by hand on its system (#498, #499). Only a packaged app reads it.
+    val systemSecretStores = emptyList<String>() // Those in SecretStoreComponent.kt. #497 and #499 add theirs
     providers.gradleProperty("deckbox.desktop.secretStore").orNull?.let { store ->
+      if (store !in systemSecretStores) {
+        val choices = systemSecretStores.joinToString().ifEmpty { "none exists yet" }
+        throw GradleException(
+          "deckbox.desktop.secretStore is \"$store\", which is not a store this build has ($choices). " +
+            "Leave the property out to keep the key only until the app quits.",
+        )
+      }
       jvmArgs("-Ddeckbox.secretStore=$store")
     }
 

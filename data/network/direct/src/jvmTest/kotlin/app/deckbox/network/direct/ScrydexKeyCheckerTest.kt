@@ -11,6 +11,7 @@ import assertk.assertions.isEqualTo
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -19,7 +20,13 @@ import io.ktor.http.headersOf
 import java.io.IOException
 import java.net.UnknownHostException
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ScrydexKeyCheckerTest {
 
@@ -92,6 +99,29 @@ class ScrydexKeyCheckerTest {
       assertThat(checker(MockEngine { throw error }).check(credentials))
         .isEqualTo(KeyCheck.Failed(FailureReason.Network))
     }
+  }
+
+  @Test
+  fun aConnectionAndARequestHaveATimeLimit() = runTest {
+    val engine = MockEngine { respond(usage()) }
+
+    checker(engine).check(credentials)
+
+    val limits = engine.requestHistory.single().getCapabilityOrNull(HttpTimeoutCapability)
+    assertThat(limits?.connectTimeoutMillis).isEqualTo(10_000)
+    assertThat(limits?.requestTimeoutMillis).isEqualTo(30_000)
+  }
+
+  @Test
+  fun aRequestThatIsNeverAnsweredEnds() = runTest {
+    val client = scrydexHttpClient(MockEngine { awaitCancellation() }, requestTimeout = 50.milliseconds)
+
+    // The engine does not run on the test's clock
+    val check = withContext(Dispatchers.Default) {
+      withTimeoutOrNull(5.seconds) { UsageKeyChecker(fatherTime) { client }.check(credentials) }
+    }
+
+    assertThat(check).isEqualTo(KeyCheck.Failed(FailureReason.Network))
   }
 
   @Test

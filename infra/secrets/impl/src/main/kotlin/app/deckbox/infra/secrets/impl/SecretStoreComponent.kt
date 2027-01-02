@@ -15,8 +15,8 @@ import dev.zacsweers.metro.SingleIn
 class EnabledSecretStore(val kind: SecretStorageKind?) {
 
   companion object {
-    /** From the name of a [SecretStorageKind]. Anything else switches no store on. */
-    fun named(name: String?) = EnabledSecretStore(SecretStorageKind.entries.find { it.name == name })
+    /** From the name of a [SecretStorageKind], or null for none. The desktop app's build file refuses other names. */
+    fun named(name: String?) = EnabledSecretStore(name?.let(SecretStorageKind::valueOf))
   }
 }
 
@@ -28,11 +28,18 @@ interface SecretStoreComponent {
   fun provideSecretStore(enabled: EnabledSecretStore): SecretStore = secretStoreFor(enabled, SystemSecretStores)
 }
 
-/** None yet: macOS is #497, Windows and Linux are #499. */
+/**
+ * None yet: macOS is #497, Windows and Linux are #499. The names of those that are here are also in the desktop app's
+ * build file, which refuses any other.
+ */
 private val SystemSecretStores: Map<SecretStorageKind, () -> SecretStore> = emptyMap()
 
-/** The [enabled] one of [systemStores], or a store for this run only. */
+/** The [enabled] one of [systemStores], or a store for this run only if none is enabled. */
 internal fun secretStoreFor(
   enabled: EnabledSecretStore,
   systemStores: Map<SecretStorageKind, () -> SecretStore>,
-): SecretStore = systemStores[enabled.kind]?.invoke() ?: InMemorySecretStore()
+): SecretStore {
+  val kind = enabled.kind ?: return InMemorySecretStore()
+  val create = requireNotNull(systemStores[kind]) { "This build has no $kind store" }
+  return create()
+}

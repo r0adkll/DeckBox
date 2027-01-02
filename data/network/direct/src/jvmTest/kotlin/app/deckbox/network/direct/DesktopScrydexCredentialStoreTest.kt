@@ -18,9 +18,12 @@ import com.russhwolf.settings.Settings
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -411,7 +414,133 @@ class DesktopScrydexCredentialStoreTest {
     assertThat(keychain.calls).containsExactly("put", "put", "remove")
   }
 
+  @Test
+  fun aShortKeyIsNotWrittenToThePreferences() = runTest {
+    val store = startApp()
+
+    store.save(ScrydexCredentials(teamId = "fake-team-id", apiKey = "4f2a"))
+
+    assertThat(store.observe().value).isEqualTo(saved(valid, hint = ""))
+    assertThat(recorded()[KEY_HINT]).isEqualTo("")
+    assertThat(startApp().credentials()?.apiKey, "after a restart").isEqualTo("4f2a")
+  }
+
   // Order and cancellation
+
+  @Test
+  fun removingEndsACheck() = runTest {
+    val store = startApp()
+    val checks = listOf<suspend () -> ScrydexKeyState>({ store.save(first) }, { store.check() })
+    for (check in checks) {
+      onCheck = { valid }
+      store.save(first)
+      onCheck = { awaitCancellation() }
+      val running = async { check() }
+      runCurrent()
+      assertThat(store.observe().value).isEqualTo(saved(KeyCheck.Checking))
+
+      launch { store.remove() }
+      runCurrent()
+
+      assertThat(store.observe().value).isEqualTo(ScrydexKeyState.NoKey)
+      assertThat(running.isCompleted).isTrue()
+      assertThat(store.credentials()).isNull()
+      assertThat(keychain.names).isEmpty()
+      assertThat(preferences.keys).isEmpty()
+    }
+  }
+
+  @Test
+  fun savingEndsTheCheckOfTheKeyBefore() = runTest {
+    val store = startApp()
+    onCheck = { awaitCancellation() }
+    val before = async { store.save(first) }
+    runCurrent()
+
+    onCheck = { KeyCheck.CreditCapReached }
+    val save = async { store.save(second) }
+    runCurrent()
+
+    assertThat(before.await()).isEqualTo(saved(KeyCheck.NotChecked))
+    assertThat(save.await()).isEqualTo(saved(KeyCheck.CreditCapReached, hint = "9b1c"))
+    assertThat(store.observe().value).isEqualTo(save.await())
+    assertThat(startApp().credentials()?.apiKey).isEqualTo(second.apiKey)
+  }
+
+  @Test
+  fun aKeyThatIsAboutToBeRemovedIsNotChecked() = runTest {
+    val write = CompletableDeferred<Unit>()
+    keychain.onCall = { if (it == "put") write.await() }
+    val store = startApp()
+
+    val save = launch { store.save(first) }
+    runCurrent()
+    val remove = launch { store.remove() }
+    runCurrent()
+    write.complete(Unit)
+    save.join()
+    remove.join()
+
+    assertThat(checked).isEmpty()
+    assertThat(store.observe().value).isEqualTo(ScrydexKeyState.NoKey)
+    assertThat(keychain.names).isEmpty()
+  }
+
+  /** Only a change ends a check. */
+  @Test
+  fun everyOtherCallWaitsForACheck() = runTest {
+    val store = startApp()
+    val answer = CompletableDeferred<KeyCheck>()
+    onCheck = { answer.await() }
+    launch { store.save(first) }
+    runCurrent()
+
+    val others = listOf(async { store.credentials() }, async { store.check() }, async { store.retryRead() })
+    runCurrent()
+    assertThat(others.none { it.isCompleted }).isTrue()
+
+    answer.complete(valid)
+    others.awaitAll()
+    assertThat(checked.size).isEqualTo(2)
+  }
+
+  @Test
+  fun aCancelledCallerCancelsNeitherTheSaveNorTheCheck() = runTest {
+    val store = startApp()
+    val calls = listOf<suspend () -> ScrydexKeyState>({ store.save(first) }, { store.check() })
+    for (call in calls) {
+      val answer = CompletableDeferred<KeyCheck>()
+      onCheck = { answer.await() }
+      val caller = async { call() }
+      runCurrent()
+      caller.cancel()
+      runCurrent()
+      assertThat(store.observe().value).isEqualTo(saved(KeyCheck.Checking))
+
+      answer.complete(KeyCheck.CreditCapReached)
+      runCurrent()
+      assertThat(store.observe().value).isEqualTo(saved(KeyCheck.CreditCapReached))
+    }
+    assertThat(startApp().credentials()?.apiKey).isEqualTo(first.apiKey)
+  }
+
+  @Test
+  fun aCheckThatThrowsDoesNotStayRunning() = runTest {
+    for (error in listOf(NoClassDefFoundError("okhttp"), CancellationException("not ours"))) {
+      val store = startApp()
+      onCheck = { throw error }
+      assertThat(runCatching { store.save(first) }.exceptionOrNull()?.let { it::class }).isEqualTo(error::class)
+      assertThat(store.observe().value).isEqualTo(saved(KeyCheck.NotChecked))
+
+      onCheck = { valid }
+      assertThat(store.check()).isEqualTo(saved(valid))
+
+      onCheck = { throw error }
+      assertThat(runCatching { store.check() }.exceptionOrNull()?.let { it::class }).isEqualTo(error::class)
+      assertThat(store.observe().value).isEqualTo(saved(valid))
+      assertThat(store.credentials()?.apiKey).isEqualTo(first.apiKey)
+    }
+  }
 
   @Test
   fun aCancelledCallerDoesNotCancelTheRead() = runTest {

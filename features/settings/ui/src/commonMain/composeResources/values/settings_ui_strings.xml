@@ -34,6 +34,7 @@
   <string name="scrydex_no_key">Enter your Scrydex team ID and API key to browse cards and prices.</string>
   <string name="scrydex_checking">Checking your key...</string>
   <string name="scrydex_valid">Key ending in %1$s works.</string>
+  <string name="scrydex_valid_no_hint">Your key works.</string>
   <string name="scrydex_checked_today">Checked today at %1$s.</string>
   <!-- A date and a time -->
   <string name="scrydex_checked_on">Checked %1$s at %2$s.</string>

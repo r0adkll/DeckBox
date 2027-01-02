@@ -53,6 +53,7 @@ import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_messa
 import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_retry
 import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_retry_message
 import deckbox.features.settings.ui.generated.resources.scrydex_valid
+import deckbox.features.settings.ui.generated.resources.scrydex_valid_no_hint
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
@@ -127,13 +128,18 @@ private fun statusOf(info: ScrydexSettingsInfo): Status {
 
 @Composable
 private fun statusOf(key: ScrydexKeyState.Saved): Status {
-  val hint = stringResource(Res.string.scrydex_key_hint, key.keyHint)
+  // A short key has no hint
+  val hint = if (key.keyHint.isEmpty()) null else stringResource(Res.string.scrydex_key_hint, key.keyHint)
   val storedIn = storedIn(key.storage)
   return when (val check = key.check) {
-    KeyCheck.Checking -> Status(Icons.Rounded.Sync, stringResource(Res.string.scrydex_checking), listOf(hint))
+    KeyCheck.Checking -> Status(Icons.Rounded.Sync, stringResource(Res.string.scrydex_checking), listOfNotNull(hint))
     is KeyCheck.Valid -> Status(
       icon = Icons.Rounded.Check,
-      title = stringResource(Res.string.scrydex_valid, key.keyHint),
+      title = if (hint == null) {
+        stringResource(Res.string.scrydex_valid_no_hint)
+      } else {
+        stringResource(Res.string.scrydex_valid, key.keyHint)
+      },
       details = listOfNotNull(checkedAt(check.checkedAt), storedIn),
     )
     KeyCheck.NotAccepted -> Status(

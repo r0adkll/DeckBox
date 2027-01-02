@@ -11,6 +11,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,7 +33,7 @@ import kotlinx.serialization.json.put
  * Appendix C.
  *
  * The secret is read on first use and then held in memory. Calls run one at a time in [scope], in the order they were
- * made, so they finish even if the caller goes away. While a check runs, the other calls wait for it.
+ * made, so they finish even if the caller goes away. Only [save] and [remove] do not wait for a check: they end it.
  *
  * With a store that is for this run only, what [records] says is about the key of another build, so it is neither
  * read nor changed.
@@ -49,6 +55,9 @@ internal class DesktopScrydexCredentialStore(
   private val mutex = Mutex()
   private val state = MutableStateFlow(firstState())
 
+  /** The calls to [save] and [remove] that wait for the mutex. While there are any, no check runs. */
+  private val waitingChanges = MutableStateFlow(0)
+
   // Both are used only while the mutex is held
   private var isRead = state.value == ScrydexKeyState.NoKey
   private var held: ScrydexCredentials? = null
@@ -57,17 +66,17 @@ internal class DesktopScrydexCredentialStore(
 
   override suspend fun credentials(): ScrydexCredentials? = inOrder { readOnce() }
 
-  override suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState = inOrder {
+  override suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState = inOrder(isChange = true) {
     val storage = store(credentials)
     held = credentials
     isRead = true
-    check(credentials, storage)
+    check(credentials, ScrydexKeyState.Saved(credentials.keyHint, KeyCheck.NotChecked, storage))
   }
 
   override suspend fun check(): ScrydexKeyState = inOrder {
     val credentials = readOnce()
     val saved = state.value as? ScrydexKeyState.Saved
-    if (credentials != null && saved != null) check(credentials, saved.storage) else state.value
+    if (credentials != null && saved != null) check(credentials, saved) else state.value
   }
 
   override suspend fun retryRead(): ScrydexKeyState = inOrder {
@@ -75,7 +84,7 @@ internal class DesktopScrydexCredentialStore(
     state.value
   }
 
-  override suspend fun remove() = inOrder {
+  override suspend fun remove() = inOrder(isChange = true) {
     held = null
     isRead = true
     state.value = ScrydexKeyState.NoKey
@@ -126,7 +135,7 @@ internal class DesktopScrydexCredentialStore(
     state.value = if (credentials == null) {
       ScrydexKeyState.Unreadable(secretStore.kind, canRetry = false)
     } else {
-      ScrydexKeyState.Saved(credentials.hint, records.lastCheck, secretStore.kind)
+      ScrydexKeyState.Saved(credentials.keyHint, records.lastCheck, secretStore.kind)
     }
   }
 
@@ -143,7 +152,7 @@ internal class DesktopScrydexCredentialStore(
     val isUntouched = if (isMarked) {
       try {
         secretStore.put(SECRET_NAME, encode(credentials))
-        records.keyIsStored(credentials.hint)
+        records.keyIsStored(credentials.keyHint)
         return secretStore.kind
       } catch (e: SecretStoreException) {
         e.reason == SecretStoreException.Reason.Unavailable
@@ -163,21 +172,47 @@ internal class DesktopScrydexCredentialStore(
     false
   }
 
-  private suspend fun check(credentials: ScrydexCredentials, storage: SecretStorageKind): ScrydexKeyState {
-    val checking = ScrydexKeyState.Saved(credentials.hint, KeyCheck.Checking, storage)
-    state.value = checking
-    val result = checker.check(credentials)
-    if (storage != SecretStorageKind.ThisRunOnly) records.lastCheck = result
-    return checking.copy(check = result).also { state.value = it }
+  /** @param before what the state goes back to if the check ends without a result, for whatever reason */
+  private suspend fun check(credentials: ScrydexCredentials, before: ScrydexKeyState.Saved): ScrydexKeyState {
+    var after = before
+    state.value = before.copy(check = KeyCheck.Checking)
+    try {
+      val result = checkUnlessChanged(credentials)
+      if (result != null) {
+        after = before.copy(check = result)
+        if (before.storage != SecretStorageKind.ThisRunOnly) records.lastCheck = result
+      }
+    } finally {
+      state.value = after
+    }
+    return after
+  }
+
+  /** Null as soon as the key is about to be replaced or removed. The request is then cancelled. */
+  private suspend fun checkUnlessChanged(credentials: ScrydexCredentials): KeyCheck? {
+    if (waitingChanges.value > 0) return null
+    return merge(
+      // As a value, because `merge` would wait forever after a CancellationException that is not its own
+      flow<Result<KeyCheck>?> { emit(runCatching { checker.check(credentials) }) },
+      waitingChanges.filter { it > 0 }.map { null },
+    ).first()?.getOrThrow()
   }
 
   /**
    * Undispatched, so that the calls wait for the mutex in the order they were made. The result travels as a value,
    * because a failed `async` would cancel a [scope] that has no supervisor.
    */
-  private suspend fun <T> inOrder(call: suspend () -> T): T = scope.async(start = CoroutineStart.UNDISPATCHED) {
-    runCatching { mutex.withLock { withContext(dispatchers.io) { call() } } }
-  }.await().getOrThrow()
+  private suspend fun <T> inOrder(isChange: Boolean = false, call: suspend () -> T): T {
+    if (isChange) waitingChanges.update { it + 1 }
+    return scope.async(start = CoroutineStart.UNDISPATCHED) {
+      runCatching {
+        mutex.withLock {
+          if (isChange) waitingChanges.update { it - 1 }
+          withContext(dispatchers.io) { call() }
+        }
+      }
+    }.await().getOrThrow()
+  }
 }
 
 /** The desktop app's store, which checks a key with a request to Scrydex. */
@@ -200,8 +235,6 @@ internal const val SECRET_NAME = "scrydex"
 
 private const val TEAM_ID = "teamId"
 private const val API_KEY = "apiKey"
-
-private val ScrydexCredentials.hint: String get() = apiKey.takeLast(4)
 
 private fun encode(credentials: ScrydexCredentials): String = buildJsonObject {
   put(TEAM_ID, credentials.teamId)

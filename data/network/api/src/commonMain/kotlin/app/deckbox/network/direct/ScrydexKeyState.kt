@@ -8,7 +8,7 @@ sealed interface ScrydexKeyState {
   data object NoKey : ScrydexKeyState
 
   /**
-   * @property keyHint the last four characters of the key, the only part that may be shown
+   * @property keyHint [ScrydexCredentials.keyHint], which is empty for a short key
    * @property storage where the key is kept
    */
   data class Saved(
