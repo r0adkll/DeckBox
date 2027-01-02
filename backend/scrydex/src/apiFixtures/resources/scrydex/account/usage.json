@@ -1,0 +1,29 @@
+{
+  "data": {
+    "total_credits_consumed": 1200,
+    "overage_credits_consumed": 0,
+    "credits_remaining": 3800,
+    "allocated_credits": 5000,
+    "granted_credits": 0,
+    "credit_cap": 5000,
+    "overage_cost": 0.006,
+    "vision_credit_cost": 5,
+    "subscription_status": "REDACTED",
+    "unlimited": false,
+    "beta_features": [],
+    "plan": {
+      "name": "REDACTED",
+      "api_credits": 5000,
+      "overage_cost_per_request": 0.006,
+      "unlimited": false
+    },
+    "period_start": "REDACTED",
+    "period_end": "REDACTED",
+    "daily_usage": [
+      {
+        "date": "REDACTED",
+        "credits_consumed": 40
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"id": "wb1", "name": "Poké Card Creator Pack", "series": "Other", "code": null, "total": 5, "printed_total": 5, "language": "English", "language_code": "EN", "release_date": "2004/07/01", "is_online_only": false, "logo": "https://images.scrydex.com/pokemon/wb1-logo/logo", "symbol": "https://images.scrydex.com/pokemon/wb1-symbol/symbol"},
+    {"id": "base1", "name": "Base", "series": "Base", "code": "BS", "total": 102, "printed_total": 102, "language": "English", "language_code": "EN", "release_date": "1999/01/09", "is_online_only": false, "logo": "https://images.scrydex.com/pokemon/base1-logo/logo", "symbol": "https://images.scrydex.com/pokemon/base1-symbol/symbol"}
+  ],
+  "page": 3,
+  "page_size": 100,
+  "count": 29,
+  "total_count": 229
+}

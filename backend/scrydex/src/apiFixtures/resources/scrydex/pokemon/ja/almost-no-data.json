@@ -1,0 +1,9 @@
+{
+  "data": [
+    {"id": "miscp_ja-159", "name": "No.3 トレーナー", "supertype": "トレーナー", "subtypes": [], "types": [], "hp": null, "evolves_from": [], "abilities": [], "attacks": [], "weaknesses": [], "resistances": [], "retreat_cost": [], "converted_retreat_cost": null, "rules": [], "number": null, "printed_number": null, "additional_numbers": [], "rarity": "プロモ", "rarity_code": null, "artist": null, "national_pokedex_numbers": [], "regulation_mark": null, "legalities": [{"format": "Standard", "status": "Legal"}, {"format": "Unlimited", "status": "Legal"}, {"format": "Expanded", "status": "Not Legal"}, {"format": "Gym Leader Challenge", "status": "Not Legal"}], "flavor_text": null, "images": [{"type": "front", "small": "https://images.scrydex.com/pokemon/miscp_ja-159/small", "medium": "https://images.scrydex.com/pokemon/miscp_ja-159/medium", "large": "https://images.scrydex.com/pokemon/miscp_ja-159/large"}], "expansion": {"id": "miscp_ja", "name": "Unnumbered Promos", "series": "Other", "code": null, "total": 299, "printed_total": null, "language": "Japanese", "language_code": "JA", "release_date": "1996/01/01", "is_online_only": false, "logo": "https://images.scrydex.com/pokemon/miscp_ja-logo/logo", "symbol": "https://images.scrydex.com/pokemon/miscp_ja-symbol/symbol", "translation": {"en": {"name": "Unnumbered Promos"}}}, "language": "Japanese", "language_code": "JA", "expansion_sort_order": 159, "translation": {"en": {"name": "No.3 Trainer", "supertype": "Trainer", "subtypes": null, "types": null, "rules": null, "abilities": [], "attacks": [], "weaknesses": [], "resistances": [], "retreat_cost": null, "evolves_from": null, "flavor_text": null, "rarity": "Promo", "expansion": {"name": "Unnumbered Promos"}}}, "variants": [{"name": "normal", "images": [], "marketplaces": [], "prices": []}, {"name": "holofoil", "images": [], "marketplaces": [], "prices": []}]}
+  ],
+  "page": 225,
+  "page_size": 100,
+  "count": 100,
+  "total_count": 22541
+}

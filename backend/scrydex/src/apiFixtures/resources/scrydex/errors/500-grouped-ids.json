@@ -1,0 +1,8 @@
+{
+  "error": "internal_error",
+  "_cache_metadata": {
+    "source": "api",
+    "timestamp": "2027-01-02T02:21:19Z",
+    "key": "/pokemon/v1/cards?include=prices&page_size=100&q=id%3A%28sve-1+OR+sve-2+OR+sve-3+OR+sve-4+OR+sve-5+OR+sve-6+OR+sve-7+OR+sve-8%29"
+  }
+}

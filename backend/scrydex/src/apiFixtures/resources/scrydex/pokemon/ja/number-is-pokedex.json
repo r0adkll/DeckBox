@@ -1,0 +1,9 @@
+{
+  "data": [
+    {"id": "base1_ja-21", "name": "リザードン", "supertype": "ポケモン", "subtypes": ["2進化"], "types": ["炎"], "hp": "120", "evolves_from": ["リザード"], "number": "6", "rarity": "レアホロ", "expansion": {"id": "base1_ja", "name": "拡張パック", "series": "Original", "code": null, "total": 102, "printed_total": 102, "language": "Japanese", "language_code": "JA", "release_date": "1996/10/20", "is_online_only": false, "logo": "https://images.scrydex.com/pokemon/base1_ja-logo/logo", "symbol": "https://images.scrydex.com/pokemon/base1_ja-symbol/symbol", "translation": {"en": {"name": "Expansion Pack"}}}, "expansion_sort_order": 21, "translation": {"en": {"name": "Charizard", "supertype": "Pokémon", "subtypes": ["Stage 2"], "types": ["Fire"], "rules": null, "abilities": [{"type": "Pokémon Power", "name": "Energy Burn", "text": "As often as you like during your turn (before your attack), you may turn all Energy attached to Charizard into Fire Energy for the rest of the turn. This power can't be used if Charizard is Asleep, Confused, or Paralyzed."}], "attacks": [{"cost": ["Fire", "Fire", "Fire", "Fire"], "converted_energy_cost": 4, "name": "Fire Spin", "text": "Discard 2 Energy cards attached to Charizard in order to use this attack.", "damage": "100"}], "weaknesses": [{"type": "Water", "value": "×2"}], "resistances": [{"type": "Fighting", "value": "-30"}], "retreat_cost": ["Colorless"], "evolves_from": ["Charmeleon"], "flavor_text": null, "rarity": "Rare Holo", "expansion": {"name": "Expansion Pack"}}}}
+  ],
+  "page": 1,
+  "page_size": 100,
+  "count": 98,
+  "total_count": 98
+}

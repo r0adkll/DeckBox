@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"id": "tcgp-C1-18", "name": "Charizard", "supertype": "Pokémon", "subtypes": ["Stage 2"], "types": ["Fire"], "hp": "150", "evolves_from": ["Charmeleon"], "number": null, "rarity": "3 Diamond", "expansion": {"id": "tcgp-C1", "name": "Dual Fusion", "series": "Pokémon TCG Pocket", "code": "C1", "total": 217, "printed_total": null, "language": "English", "language_code": "EN", "release_date": "2026/10/29", "is_online_only": true, "logo": "https://images.scrydex.com/pokemon/tcgp-C1-logo/logo", "symbol": "https://images.scrydex.com/pokemon/tcgp-C1-symbol/symbol"}, "expansion_sort_order": 18},
+    {"id": "tcgp-B4b-31", "name": "Mega Charizard X ex", "supertype": "Pokémon", "subtypes": ["Stage 2", "MEGA", "ex"], "types": ["Fire"], "hp": "220", "evolves_from": "Charmeleon", "number": "31", "rarity": "4 Diamond", "expansion": {"id": "tcgp-B4b", "name": "Deluxe Pack: Mega", "series": "Pokémon TCG Pocket", "code": "B4b", "total": 429, "printed_total": null, "language": "English", "language_code": "EN", "release_date": "2026/09/29", "is_online_only": true, "logo": "https://images.scrydex.com/pokemon/tcgp-B4b-logo/logo", "symbol": "https://images.scrydex.com/pokemon/tcgp-B4b-symbol/symbol"}, "expansion_sort_order": 31}
+  ],
+  "page": 1,
+  "page_size": 100,
+  "count": 100,
+  "total_count": 141
+}
