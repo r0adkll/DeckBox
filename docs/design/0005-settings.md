@@ -145,7 +145,7 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 <a id="amendment-6"></a>
 ## Amendment 6 (2027-01-02): a short key has no hint
 
-**Accepted by the maintainer on 2027-01-02** (PR #PRNUM, round 21). An erratum from building the key store (#496, PR #656). It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 7 of design 0006.
+**Accepted by the maintainer on 2027-01-02** (PR #668, round 21). An erratum from building the key store (#496, PR #656). It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 7 of design 0006.
 
 | # | Where | This document | Built | Why | Status |
 |---|---|---|---|---|---|

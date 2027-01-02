@@ -225,7 +225,7 @@ The rules are in section 4, ["Applied filters"](#applied-filters), with figure 1
 <a id="amendment-7"></a>
 ## Amendment 7 (2027-01-02): the importer's errata, and two buttons
 
-**Accepted by the maintainer on 2027-01-02** (PR #PRNUM, round 21). A1 and A2 are errata from building amendment 6, A4 (#651, PR #662). A3 is a decision that follows PR #663, which removed Retry after a failure that cannot succeed. It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 6 of design 0005.
+**Accepted by the maintainer on 2027-01-02** (PR #668, round 21). A1 and A2 are errata from building amendment 6, A4 (#651, PR #662). A3 is a decision that follows PR #663, which removed Retry after a failure that cannot succeed. It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 6 of design 0005.
 
 | # | Where | This document | Built | Why | Status |
 |---|---|---|---|---|---|

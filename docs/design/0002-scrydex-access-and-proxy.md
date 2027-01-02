@@ -145,7 +145,7 @@ Sorting by price does not work either. It is already "not offered unless Scrydex
 <a id="amendment-8"></a>
 ## Amendment 8 (2027-01-02): remembered failures
 
-**Accepted by the maintainer on 2027-01-02** (PR #PRNUM, round 21). Amendment 7, A3 says that a failure that was paid for is not repeated by itself. This amendment settles which failures are remembered, and what makes the app forget one. The evidence is the independent review of the direct-mode client (#431, PR #664), which confirmed the cases with throwaway tests. No request went to Scrydex. It goes with amendment 6 of design 0005 and amendment 7 of design 0006. No route and no wire type changes. None of it was on `modern` when it was accepted.
+**Accepted by the maintainer on 2027-01-02** (PR #668, round 21). Amendment 7, A3 says that a failure that was paid for is not repeated by itself. This amendment settles which failures are remembered, and what makes the app forget one. The evidence is the independent review of the direct-mode client (#431, PR #664), which confirmed the cases with throwaway tests. No request went to Scrydex. It goes with amendment 6 of design 0005 and amendment 7 of design 0006. No route and no wire type changes. None of it was on `modern` when it was accepted.
 
 | # | Where | Change | Why |
 |---|---|---|---|
