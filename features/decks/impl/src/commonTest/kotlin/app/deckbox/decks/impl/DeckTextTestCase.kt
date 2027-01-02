@@ -21,6 +21,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.network.demo.DemoCatalogApi
 import app.deckbox.network.test.FakeCatalogApi
+import app.deckbox.network.test.FakeCatalogApi.Call
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 
@@ -33,6 +34,47 @@ abstract class DeckTextTestCase {
     onGetExpansions = { demo.getExpansions(it.game, it.language) }
     onGetCards = { demo.getCards(it.game, it.language, it.ids) }
   }
+
+  /** An expansion that the demo catalog does not have. */
+  protected class ExtraExpansion(val id: String, val code: String?, val cards: List<ExtraCard>)
+
+  /** @property number what is printed, which is not always the last part of [id] */
+  protected class ExtraCard(val id: String, val name: String, val number: String, val nameEn: String? = name)
+
+  /** Adds [expansions] to the English or, by its id, Japanese catalog. */
+  protected fun addToCatalog(vararg expansions: ExtraExpansion) {
+    val answerExpansions = api.onGetExpansions
+    val answerCards = api.onGetCards
+    api.onGetExpansions = { call ->
+      answerExpansions(call).map { list ->
+        list + expansions.filter { languageOf(it.id) == call.language }
+          .map { list.first().copy(id = it.id, code = it.code, name = it.id, nameEn = it.id) }
+      }
+    }
+    api.onGetCards = { call ->
+      val extra = expansions.flatMap { expansion -> expansion.cards.map { it to expansion } }
+        .filter { (card, _) -> card.id in call.ids }
+      val others = call.ids - extra.map { (card, _) -> card.id }.toSet()
+      // One card of the demo catalog is the model for the others
+      val template = demo.getCards(call.game, "en", listOf("sv3-26")).getOrThrow().items.single()
+      answerCards(Call.GetCards(call.game, call.language, others)).map { batch ->
+        batch.copy(
+          items = batch.items + extra.map { (card, expansion) ->
+            template.copy(
+              id = card.id,
+              language = call.language,
+              name = card.name,
+              nameEn = card.nameEn,
+              number = card.number,
+              expansion = template.expansion.copy(id = expansion.id, code = expansion.code),
+            )
+          },
+        )
+      }
+    }
+  }
+
+  private fun languageOf(id: String) = if (id.substringBefore('-').endsWith("_ja")) "ja" else "en"
 
   protected fun deckTextTest(
     mode: CatalogMode = CatalogMode.Backend,
@@ -82,6 +124,5 @@ abstract class DeckTextTestCase {
       decks.observeContents(deckId).first()!!.cards.getValue("main").associate { it.card.key to it.count }
   }
 
-  protected fun keyOf(id: String): CardKey =
-    CardKey.of(Game.Pokemon, if (id.substringBefore('-').endsWith("_ja")) "ja" else "en", id)
+  protected fun keyOf(id: String): CardKey = CardKey.of(Game.Pokemon, languageOf(id), id)
 }

@@ -7,19 +7,23 @@ import app.deckbox.core.games.Game
 import app.deckbox.features.settings.api.GameSettings.Companion.ENGLISH
 
 /**
- * PROVISIONAL: how the expansion and number in a line of deck text become a card's id. Export and import both use it,
- * and nothing else may assume anything about how Scrydex forms an id.
+ * How a line of deck text stands for a card's id: the expansion, and what follows the expansion's id and a hyphen in the
+ * card's id. Export and import both use it, and nothing else may assume anything about how Scrydex forms an id.
  *
- * It follows the examples in Scrydex's documentation: a card's id is `<expansion id>-<number>`, and the id of a
- * Japanese expansion ends in `_ja`. Neither was checked against the real API. The spike (#425) has to confirm both.
+ * The form was checked against the real API: a card's id is `<expansion id>-<end>`, and the id of a Japanese expansion
+ * ends in `_ja`. The end is the card's number on nearly all cards, but not on all: it is `4_A` for a card with the
+ * number 4 in Celebrations' Classic Collection. See `docs/research/scrydex-live-verification.md`.
  */
 internal object DecklistIds {
 
   private const val JAPANESE = "ja"
   private const val JAPANESE_SUFFIX = "_$JAPANESE"
 
-  fun cardKey(expansion: ExpansionKey, number: String): CardKey =
-    CardKey.of(expansion.game, expansion.language, "${expansion.id}-$number")
+  fun cardKey(expansion: ExpansionKey, idEnd: String): CardKey =
+    CardKey.of(expansion.game, expansion.language, "${expansion.id}-$idEnd")
+
+  /** The last part of the line for [card], from which [cardKey] makes its id again. */
+  fun idEnd(card: Card): String = card.key.id.substringAfter("${card.expansion.key.id}-", card.number)
 
   /**
    * The Japanese expansion that [text] is the id of, or null if it cannot be one. An id is enough to ask for its cards,

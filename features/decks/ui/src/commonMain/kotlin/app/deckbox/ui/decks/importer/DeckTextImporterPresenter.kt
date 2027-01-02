@@ -35,6 +35,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -75,6 +76,15 @@ class DeckTextImporterPresenter(
     val isImportEnabled = (deckSpec.canImport || canLookUp) && isSettled
     val isLookUpFailed = (deckSpec.isLookUpFailed || deckSpec.canLookUp && !canLookUp) && isSettled
 
+    // The underline in the text does not say what is wrong with these
+    val unmatchedLines = (deckSpec.content as? DeckSpec.Content.Parsed)
+      ?.takeUnless { isLoading }
+      ?.cards
+      ?.filter { it.validation is CardSpec.Validation.Failure.InvalidNameAndNumber }
+      ?.map { it.line.trim() }
+      .orEmpty()
+      .toImmutableList()
+
     suspend fun lookUp() {
       val lookedUp = deckTextParser.lookUp(screen.game, deckSpec.originalText)
       // A text that changed meanwhile is not the one the user wanted to import
@@ -88,6 +98,7 @@ class DeckTextImporterPresenter(
       lookUpCost = deckSpec.lookUpCost,
       isLookUpFailed = isLookUpFailed,
       catalog = catalog,
+      unmatchedLines = unmatchedLines,
     ) { event ->
       when (event) {
         DeckTextImporterUiEvent.NavigateBack -> navigator.pop()
@@ -162,11 +173,19 @@ class DeckTextImporterPresenter(
                     countStyle = DisabledSpanStyle,
                     nameStyle = DisabledSpanStyle,
                     expansionStyle = DisabledSpanStyle,
-                    numberStyle = SpanStyle(
-                      color = MaterialTheme.colorScheme.error,
-                      fontWeight = FontWeight.Bold,
-                      textDecoration = TextDecoration.Underline,
-                    ),
+                    numberStyle = ErrorSpanStyle,
+                  )
+                }
+
+                // The card that was meant may have another name or number, so both are marked
+                is CardSpec.Validation.Failure.InvalidNameAndNumber -> {
+                  addStyleCardSpec(
+                    lineOffset = lineOffset,
+                    line = spec.line,
+                    countStyle = DisabledSpanStyle,
+                    nameStyle = ErrorSpanStyle,
+                    expansionStyle = DisabledSpanStyle,
+                    numberStyle = ErrorSpanStyle,
                   )
                 }
 
@@ -177,11 +196,7 @@ class DeckTextImporterPresenter(
                     countStyle = DisabledSpanStyle,
                     nameStyle = DisabledSpanStyle,
                     numberStyle = DisabledSpanStyle,
-                    expansionStyle = SpanStyle(
-                      color = MaterialTheme.colorScheme.error,
-                      fontWeight = FontWeight.Bold,
-                      textDecoration = TextDecoration.Underline,
-                    ),
+                    expansionStyle = ErrorSpanStyle,
                   )
                 }
 
@@ -233,6 +248,13 @@ class DeckTextImporterPresenter(
  * typing one are not.
  */
 internal val ParseDelay = 500.milliseconds
+
+private val ErrorSpanStyle
+  @Composable get() = SpanStyle(
+    color = MaterialTheme.colorScheme.error,
+    fontWeight = FontWeight.Bold,
+    textDecoration = TextDecoration.Underline,
+  )
 
 private val DisabledSpanStyle
   @Composable get() = SpanStyle(

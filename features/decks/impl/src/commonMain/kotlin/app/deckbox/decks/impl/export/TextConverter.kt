@@ -8,7 +8,8 @@ import dev.zacsweers.metro.Inject
 
 /**
  * Writes a deck as text, in the shape that other tools and [the importer][app.deckbox.features.decks.api.import] read:
- * a line is `<count> <name> <expansion> <number>`. Design 0006, section 2 ("Deck text export and import").
+ * a line is `<count> <name> <expansion> <number>`. Design 0006, section 2 ("Deck text export and import"). For what the
+ * number is on the few cards where it is not the printed one, see [DecklistIds].
  */
 @Inject
 class TextConverter(private val sections: ExportSections) {
@@ -35,6 +36,6 @@ class TextConverter(private val sections: ExportSections) {
 
   private fun StringBuilder.appendCard(stack: Stacked<Card>) {
     val card = stack.card
-    appendLine("${stack.count} ${card.name} ${DecklistIds.expansionText(card)} ${card.number}")
+    appendLine("${stack.count} ${card.name} ${DecklistIds.expansionText(card)} ${DecklistIds.idEnd(card)}")
   }
 }

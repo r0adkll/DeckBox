@@ -103,6 +103,18 @@ class TextConverterTest : DeckTextTestCase() {
   }
 
   @Test
+  fun `a line ends with what follows the expansion's id in the card's id and not with the number`() =
+    deckTextTest { text ->
+      val classic = testPokemonCard("cel25c-4_A", name = "Charizard").copy(number = "4")
+      val old = testPokemonCard("base1_ja-21", name = "リザードン", language = "ja").copy(number = "6")
+
+      val exported = text.export(text.deckOf(listOf(classic to 1, old to 1)))
+
+      assertThat(exported).contains("\n1 Charizard cel25c 4_A\n")
+      assertThat(exported).contains("\n1 リザードン base1_ja 21\n")
+    }
+
+  @Test
   fun `a card of no known kind is listed last under Other`() = deckTextTest { text ->
     val known = testPokemonCard("sv3-26", name = "Charmander")
     val unknown = testPokemonCard("sv3-999", name = "Mystery").let {

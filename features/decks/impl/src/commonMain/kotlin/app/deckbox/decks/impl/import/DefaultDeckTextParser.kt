@@ -93,6 +93,7 @@ class DefaultDeckTextParser(
       when {
         line in open -> Validation.None
         candidate.keys.isEmpty() -> Validation.Failure.InvalidSetCode(line.setCode)
+        card == null && candidate.isShared -> Validation.Failure.InvalidNameAndNumber(line.setCode, line.setNumber)
         // A deck cannot store a card that this build cannot read
         card == null || card.attributes == CardAttributes.Unreadable ->
           Validation.Failure.InvalidNumber(line.setCode, line.setNumber)
@@ -204,18 +205,32 @@ class DefaultDeckTextParser(
   private suspend fun storedCards(keys: List<CardKey>): Map<CardKey, Card> =
     if (keys.isEmpty()) emptyMap() else cardRepository.observeCards(keys).first().associate { it.card.key to it.card }
 
-  /** The cards that a line can mean: one for each expansion with its code. */
-  private class Candidates(private val name: String?, val keys: List<CardKey>) {
+  /**
+   * The cards that a line can mean: one for each expansion with its code. When there are several, the line means the one
+   * with its name, or, without a name, the only one that exists. Otherwise it means none, because a card that is not
+   * found is better than the wrong card in the deck. With one expansion the name is not checked.
+   */
+  private class Candidates(name: String?, val keys: List<CardKey>) {
 
-    /** The candidates that are not in [cards]. None if the card with the line's name is, because that is the one. */
-    fun missingFrom(cards: Map<CardKey, Card>): List<CardKey> =
-      if (named(cards) != null) emptyList() else keys.filterNot { it in cards }
+    private val name = name?.let(::looseName)
 
-    fun bestOf(cards: Map<CardKey, Card>): Card? = named(cards) ?: keys.firstNotNullOfOrNull { cards[it] }
+    val isShared: Boolean get() = keys.size > 1
+
+    /** The candidates that are not in [cards] and can still change which card the line means. */
+    fun missingFrom(cards: Map<CardKey, Card>): List<CardKey> {
+      val isSettled = if (name == null) keys.count { it in cards } > 1 else named(cards) != null
+      return if (isSettled) emptyList() else keys.filterNot { it in cards }
+    }
+
+    fun bestOf(cards: Map<CardKey, Card>): Card? = when {
+      !isShared -> keys.firstNotNullOfOrNull { cards[it] }
+      name == null -> keys.mapNotNull { cards[it] }.singleOrNull()
+      else -> named(cards)
+    }
 
     private fun named(cards: Map<CardKey, Card>): Card? = name?.let {
       keys.mapNotNull { cards[it] }
-        .find { it.name.equals(name, ignoreCase = true) || it.nameEn.equals(name, ignoreCase = true) }
+        .find { card -> looseName(card.name) == name || card.nameEn?.let(::looseName) == name }
     }
   }
 
