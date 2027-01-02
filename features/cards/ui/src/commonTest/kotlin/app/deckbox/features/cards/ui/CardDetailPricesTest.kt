@@ -194,6 +194,54 @@ class CardDetailPricesTest {
   }
 
   @Test
+  fun aJapaneseCardShowsBothNearMintPricesWithItsOwnCurrencyFirst() {
+    val yen = raw("NM", 50.0, low = 50.0, currency = "JPY")
+    val dollars = raw("NM", 0.5, low = 0.4)
+    val played = raw("LP", 0.3)
+
+    listOf(listOf(yen, dollars, played), listOf(played, dollars, yen)).forEach { rows ->
+      testPrices(japanese.priced("normal" to rows)) { prices ->
+        assertThat(prices.loaded().nearMint).isEqualTo(Money(50, "JPY"))
+        assertThat(prices.loaded().rows.filter { it.condition == "NM" }).containsExactly(
+          RawRow("NM", Money(50, "JPY"), Money(50, "JPY")),
+          RawRow("NM", Money(50, "USD"), Money(40, "USD")),
+        )
+        assertThat(prices.loaded().rows.filter { it.condition == "LP" })
+          .containsExactly(RawRow("LP", Money(30, "USD"), null))
+      }
+    }
+  }
+
+  @Test
+  fun anEnglishCardShowsDollarsFirst() {
+    val rows = listOf(raw("NM", 50.0, currency = "JPY"), raw("NM", 0.5))
+
+    testPrices(charizard.priced("unlimited" to rows, "holofoil" to emptyList())) { prices ->
+      assertThat(prices.loaded().nearMint).isEqualTo(Money(50, "USD"))
+      assertThat(prices.loaded().rows.map { it.market }).containsExactly(Money(50, "USD"), Money(50, "JPY"))
+    }
+  }
+
+  /** The currency is chosen for the card, and then the variant. */
+  @Test
+  fun selectsTheFirstVariantWithAPriceInTheCurrencyOfTheCard() = runTest {
+    val card = testPokemonCard("sv3_ja-66", "リザードンex", language = "ja", variants = listOf("normal", "holofoil"))
+      .priced("normal" to listOf(raw("NM", 0.5)), "holofoil" to listOf(raw("NM", 900.0, currency = "JPY")))
+    catalog.storedCards.value = listOf(card.stored())
+
+    presenter(key = card).test {
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.prices.selectedVariant).isEqualTo("holofoil")
+      assertThat(state.prices.loaded().nearMint).isEqualTo(Money(900, "JPY"))
+
+      // It has a near-mint price, so there is no dash above it
+      state.eventSink(CardDetailUiEvent.SelectVariant("normal"))
+      assertThat(awaitSettledItem(this@runTest).prices.loaded().nearMint).isEqualTo(Money(50, "USD"))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun aCardWithoutPricesCanBeAddedToTheCollection() = runTest {
     val card = charizard.priced("unlimited" to emptyList(), "holofoil" to emptyList())
     catalog.storedCards.value = listOf(card.stored())

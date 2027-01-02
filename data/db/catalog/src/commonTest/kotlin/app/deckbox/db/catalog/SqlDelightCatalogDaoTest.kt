@@ -377,6 +377,22 @@ class SqlDelightCatalogDaoTest {
   }
 
   @Test
+  fun theHeadlinePriceIsInTheCurrencyOfTheCardsMarket() = testCatalog {
+    val yen = Price.Raw("NM", market = 50.0, low = null, currency = "JPY")
+    val dollars = yen.copy(market = 0.5, currency = "USD")
+    val keys = listOf("en", "ja").map { CardKey("pokemon:$it:both") }
+    dao.saveCards(
+      keys.map { catalogCard.copy(card = cardRow.copy(key = it), variants = listOf(variantRow(it, "holofoil", 0))) },
+    )
+    for (rows in listOf(listOf(yen, dollars), listOf(dollars, yen))) {
+      dao.savePrices(keys.map { newPrices.copy(card = it, rawPrices = rows) })
+
+      assertThat(dao.observeCards(keys).first().map { it.card.headline_price to it.card.headline_currency })
+        .containsExactly(0.5 to "USD", 50.0 to "JPY")
+    }
+  }
+
+  @Test
   fun pricesOfWhatIsNotStoredAreDropped() = testCatalog {
     val keys = listOf(cardRow.key, CardKey("pokemon:en:other"))
     dao.saveCards(listOf(catalogCard))

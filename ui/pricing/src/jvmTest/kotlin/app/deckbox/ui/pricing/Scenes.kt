@@ -65,6 +65,16 @@ internal val YenPrices = AllConditions.copy(
   rows = persistentListOf(RawRow("NM", jpy(12_800), jpy(11_000)), RawRow("LP", jpy(9_900), low = null)),
 )
 
+/** A Japanese card: near mint in two currencies, and its other conditions in dollars. Made up, like all prices here. */
+internal val TwoCurrencyPrices = AllConditions.copy(
+  nearMint = jpy(12_800),
+  rows = persistentListOf(
+    RawRow("LP", usd(6_100), usd(5_500)),
+    RawRow("NM", jpy(12_800), jpy(11_000)),
+    RawRow("NM", usd(8_250), low = null),
+  ),
+)
+
 /** Its amounts are too wide for a table's columns in the locales that write "US$". */
 internal val HighPrices = AllConditions.copy(
   nearMint = usd(123_456_789),
@@ -103,6 +113,7 @@ internal val PriceCardStates: Map<String, PriceCardState> = mapOf(
   "a-loaded" to loaded(),
   "a-variants" to loaded(variants = ThreeVariants),
   "a-yen" to loaded(YenPrices),
+  "a-two-currencies" to loaded(TwoCurrencyPrices),
   "a-no-near-mint" to loaded(NoNearMint),
   "b-stale" to loaded(StalePrices),
   "c-loading" to notStored(LoadState.Loading),

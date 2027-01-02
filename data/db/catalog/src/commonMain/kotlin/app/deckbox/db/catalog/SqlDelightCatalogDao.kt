@@ -7,7 +7,7 @@ import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
-import app.deckbox.core.pricing.nearMint
+import app.deckbox.core.pricing.headlinePrice
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -187,8 +187,8 @@ class SqlDelightCatalogDao(
 
   /** From the stored variants, because a response may lack some of them or have older prices than they do. */
   private fun updateHeadlinePrice(card: CardKey) {
-    val headline = database.cardVariantsQueries.selectByCards(listOf(card)).decodeAsList()
-      .firstNotNullOfOrNull { it.raw_prices?.nearMint() }
+    val variants = database.cardVariantsQueries.selectByCards(listOf(card)).decodeAsList()
+    val headline = headlinePrice(card.language, variants.map { it.raw_prices.orEmpty() })
     database.cardsQueries.updateHeadlinePrice(headline?.market, headline?.currency, card)
   }
 

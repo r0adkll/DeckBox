@@ -97,6 +97,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Fixed
 
+- A Japanese card with prices in yen and in dollars counts once in the value of a deck or booster pack, in yen. An English card counts in dollars. Card detail shows both prices, with the card's own currency first.
 - A deck whose only Basic Pokémon are babies no longer counts as having none, and a Pokémon with no subtypes is reported as not checked. Names that differ only in case, such as "Ho-Oh" and "Ho-oh", count together towards the copy limit.
 - The booster pack list and picker, the collection editor, the deck picker and the deck and booster pack builders say when something could not be read, and offer to try again. The deck picker no longer looks as if there were no decks.
 - [Desktop] Credits are no longer spent without being asked: when the day's credit count starts again, screens that waited for it now wait for a tap, and swiping through the cards of a deck, a booster pack or your favorites shows "Prices not loaded." with the cost instead of fetching the prices of every card. The card that you open still loads its prices.
