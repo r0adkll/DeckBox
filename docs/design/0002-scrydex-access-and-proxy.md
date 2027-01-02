@@ -122,7 +122,7 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 | A10 | Appendix F | How Scrydex's errors, lists and numbers are read. Our wire types do not change. | `error` is a text or an object. |
 | A11 | "Rules" under "App-facing API" | One Piece needs no override. The mechanism stays. | Design 0001, amendment 7, A9. |
 | A12 | "Scrydex's terms" | Questions 7 and 8 are marked as answered by measurement. | |
-| A13 | Appendix C | Says what is answered and which two tests are left. | |
+| A13 | Appendix C | Says what is answered and which three tests are left. | |
 
 **Open, for the maintainer.** Q1 to Q3 are in [design 0001, amendment 7](0001-multi-game-card-model.md#amendment-7).
 
@@ -841,7 +841,7 @@ The assumed figure was 60.
 | Cycle, 32 recent pages a day | 487 ÷ 112 = 4.3 days | 710 ÷ 112 = 6.3 days |
 | Every page daily, a month | 487 × 30 = 14,610. Over Starter | 742 × 30 = 22,260 |
 
-The sequence by language also passes the recent cards, so all 487 pages count. If Pocket is hidden ([Q3](0001-multi-game-card-model.md#amendment-7-q3)), `-expansion.is_online_only:true` leaves 216 English pages, and 442 pages at 134 a day take 3.3 days. That clause together with `orderBy` is test 2.
+The sequence by language also passes the recent cards, so all 487 pages count. If Pocket is hidden ([Q3](0001-multi-game-card-model.md#amendment-7-q3)), `-expansion.is_online_only:true` leaves 216 English pages, and 442 pages at 134 a day take 3.3 days. That clause together with `orderBy` is test 2. Until it passes, the sequence fetches all 487 pages and does not store the Pocket cards.
 
 **English only, for comparison.** 150 − 3 = 147 a day. Backfill 261 ÷ 147 = 1.8 days; cycle 261 ÷ 136 = 1.9 days.
 
@@ -896,6 +896,9 @@ Desktop, Android debug                                                         �
 |---|---|---|---|
 | 1 | `!rarity:"Rare" OR !rarity:"Common"` | Whether several choices can be exact too | #429 |
 | 2 | `/pokemon/v1/en/cards?q=-expansion.is_online_only:true&orderBy=expansion.release_date,expansion_sort_order,id` | Whether the clause and a third key work in the sequence by language | #447 |
+| 3 | `name:"*Capone*Gang*"` on `/onepiece/v1/cards` | Whether a wildcard in the middle of a value can stand for a `"`. If so, the renderer writes `*` for each `"`, `*` and `\` instead of refusing the text | #429 |
+
+The design is safe without them: until each is run, the app uses only forms that were seen to work.
 
 First, because the design's numbers rest on them:
 

@@ -420,6 +420,7 @@ Scrydex returns Japanese Pokémon cards with `name`, `supertype`, `subtypes` and
    | `ACE SPEC` | A Japanese card with the rarity `ACE SPEC`, or with the English rule "You can't have more than 1 ACE SPEC card in your deck." | The rarity on 32 of 32 (`sv5a_ja-53`), the rule on 31. All are from Scarlet & Violet; older ones were not seen, so both signs count |
    | `Radiant` | A Japanese Pokémon whose printed name starts with かがやく | 2 of 2 (`swsh12a_ja-15`) |
 
+   - Of these cards only `swshp_ja-83` is among the fixtures of PR #646. #428 adds `sv5a_ja-53`, `swsh12a_ja-15` and `clv-33` from the spike's recorded responses.
    - Any other Pokémon or Energy with no subtypes is marked, because a rule cannot tell what it is. That is 27 old promo Pokémon, and `clv-32`, `miscp_ja-244` among the Energies.
    - Trainers with no subtypes are not marked. Old ones have none in either language, and no rule needs them, except for an ACE SPEC Trainer with neither sign, which would pass.
    - **Gap:** no Japanese Prism Star card was seen. All 27 English ones have both the subtype and "◇" in the name, and `PrismStarRule` accepts either.
