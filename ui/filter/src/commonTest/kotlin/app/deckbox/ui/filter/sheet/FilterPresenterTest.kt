@@ -11,11 +11,15 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.ui.filter.sheet.FieldSelection.Range
 import app.deckbox.ui.filter.sheet.FieldSelection.Text
 import app.deckbox.ui.filter.sheet.FieldSelection.Values
 import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.containsExactly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -273,6 +277,61 @@ class FilterPresenterTest {
 
   // endregion
 
+  // region Direct mode
+
+  @Test
+  fun inDirectModeThereIsNoAttackDamage() {
+    mode = CatalogMode.Direct
+    testPresenter {
+      val fields = settled().fieldIds()
+      assertThat(fields).doesNotContain(PokemonFieldIds.ATTACK_DAMAGE)
+      assertThat(fields.size).isEqualTo(PokemonSearchSchema.fields.size - 1)
+    }
+  }
+
+  @Test
+  fun inBackendModeThereIsAttackDamage() = testPresenter {
+    assertThat(settled().fieldIds()).contains(PokemonFieldIds.ATTACK_DAMAGE)
+  }
+
+  @Test
+  fun inDirectModeAnAppliedAttackDamageFilterIsDropped() = testPresenter {
+    val applied = selected(mapOf(damage, hp))
+    assertThat(applied.applied).isEqualTo(filterOf(damage, hp))
+
+    mode = CatalogMode.Direct
+    val direct = settled()
+    assertThat(direct.filter).isEqualTo(filterOf(hp))
+    assertThat(direct.applied).isEqualTo(filterOf(hp))
+    assertThat(direct.appliedFilters.map { it.fieldId }).containsExactly(PokemonFieldIds.HP)
+
+    // Dropped, and not only hidden
+    mode = CatalogMode.Backend
+    assertThat(settled().applied).isEqualTo(filterOf(hp))
+  }
+
+  @Test
+  fun inDirectModeNeitherAnOpenSheetNorUndoBringsAttackDamageBack() = testPresenter {
+    selected(mapOf(damage)).eventSink(FilterUiEvent.ClearApplied)
+    settled().eventSink(FilterUiEvent.Open)
+    settled()
+
+    mode = CatalogMode.Direct
+    val direct = settled()
+    assertThat(direct.applied).isEqualTo(SearchFilter())
+
+    direct.eventSink(FilterUiEvent.UndoClear)
+    direct.eventSink(FilterUiEvent.Close)
+    assertThat(settled().applied).isEqualTo(SearchFilter())
+  }
+
+  // endregion
+
+  private val damage = PokemonFieldIds.ATTACK_DAMAGE to Range(min = 100.0)
+  private val hp = PokemonFieldIds.HP to Range(min = 60.0)
+
+  private fun FilterUiState.fieldIds() = groups.flatMap { it.fields }.map { it.id }
+
   private suspend fun Settling.selected(selections: Map<String, FieldSelection>): FilterUiState {
     val state = settled()
     selections.forEach { (field, selection) -> state.eventSink(FilterUiEvent.Select(field, selection)) }
@@ -280,6 +339,8 @@ class FilterPresenterTest {
   }
 
   private var saved: Map<String, List<Any?>>? = null
+
+  private var mode by mutableStateOf(CatalogMode.Backend)
 
   private fun switchToJapanese() {
     scope = LanguageScope("ja", japanese)
@@ -315,7 +376,7 @@ class FilterPresenterTest {
     LocalSaveableStateRegistry provides registry,
   ) {
     State(
-      FilterPresenter().present(
+      FilterPresenter(mode).present(
         schema = PokemonSearchSchema,
         presentation = PokemonGameDefinition.filterPresentation,
         language = scope.language,

@@ -61,6 +61,7 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.LocalGameUis
@@ -84,6 +85,7 @@ class AppliedFiltersTest {
 
   private var expansions: List<Expansion>? = listOf(english, japanese)
   private var language by mutableStateOf("en")
+  private var mode by mutableStateOf(CatalogMode.Backend)
   private lateinit var state: FilterUiState
 
   // region Wording
@@ -112,6 +114,26 @@ class AppliedFiltersTest {
       assertThat(shown).isEqualTo(AnnotatedString(text))
       assertThat(spoken).isEqualTo(AnnotatedString(text))
     }
+  }
+
+  @Test
+  fun `in backend mode attack damage has a chip`() = runComposeUiTest {
+    setRow(damageAndHp)
+
+    onNodeWithContentDescription("Remove filter: Attack damage: 100 or more").assertExists()
+    onNodeWithContentDescription("Remove filter: HP: 60 or more").assertExists()
+  }
+
+  @Test
+  fun `in direct mode an applied attack damage filter has no chip`() = runComposeUiTest {
+    setRow(damageAndHp)
+
+    mode = CatalogMode.Direct
+    waitForIdle()
+
+    onNodeWithContentDescription("Remove filter: Attack damage: 100 or more").assertDoesNotExist()
+    onNodeWithContentDescription("Remove filter: HP: 60 or more").assertExists()
+    assertThat(state.applied.selections.keys).isEqualTo(setOf(PokemonFieldIds.HP))
   }
 
   @Test
@@ -401,6 +423,11 @@ class AppliedFiltersTest {
   private val removed = hasContentDescription("Filter removed") and
     SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
+  private val damageAndHp = mapOf(
+    PokemonFieldIds.ATTACK_DAMAGE to Range(min = 100.0),
+    PokemonFieldIds.HP to Range(min = 60.0),
+  )
+
   private fun rarities(count: Int) = mapOf(PokemonFieldIds.RARITY to Values(Rarities.take(count).toSet()))
 
   private fun ComposeUiTest.chip(index: Int) =
@@ -452,7 +479,7 @@ class AppliedFiltersTest {
 
   @Composable
   private fun Row() {
-    val current = FilterPresenter().present(
+    val current = FilterPresenter(mode).present(
       schema = PokemonSearchSchema,
       presentation = PokemonGameDefinition.filterPresentation,
       language = language,

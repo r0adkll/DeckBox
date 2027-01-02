@@ -206,7 +206,7 @@ abstract class BrowseScreenTest {
         expansionRepository = expansions,
         deckRepository = FakeUserDeckRepository(),
         boosterPackRepository = FakeUserBoosterPackRepository(),
-        filterPresenter = FilterPresenter(),
+        filterPresenter = FilterPresenter(mode),
         displaySettings = FakeDisplaySettings(),
         gameSettings = gameSettings,
         catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, api),

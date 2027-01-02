@@ -84,7 +84,7 @@ class ExpansionDetailPresenterTest {
     expansionRepository = expansionRepository,
     cardRepository = cardRepository,
     collectionRepository = collectionRepository,
-    filterPresenter = FilterPresenter(),
+    filterPresenter = FilterPresenter(mode),
     settings = settings,
     catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
@@ -96,6 +96,24 @@ class ExpansionDetailPresenterTest {
   private val inExpansion = Clause.AnyOf(PokemonFieldIds.EXPANSION, listOf("base1"))
   private val common = Clause.AnyOf(PokemonFieldIds.RARITY, listOf("Common"))
   private val selectCommon = FilterUiEvent.Select(PokemonFieldIds.RARITY, FieldSelection.Values(setOf("Common")))
+
+  // region Filter
+
+  @Test
+  fun inDirectModeTheExpansionHasNoAttackDamageFilter() = attackDamageIsOffered(CatalogMode.Direct, false)
+
+  @Test
+  fun inBackendModeTheExpansionHasAnAttackDamageFilter() = attackDamageIsOffered(CatalogMode.Backend, true)
+
+  private fun attackDamageIsOffered(mode: CatalogMode, isOffered: Boolean) = runTest {
+    presenter(mode = mode).test {
+      val fields = awaitSettledItem(this@runTest).filterUiState().groups.flatMap { it.fields }.map { it.id }
+      assertThat(PokemonFieldIds.ATTACK_DAMAGE in fields).isEqualTo(isOffered)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  // endregion
 
   // region The expansion
 

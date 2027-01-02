@@ -94,7 +94,7 @@ class BrowsePresenterTest {
     expansionRepository = expansionRepository,
     deckRepository = deckRepository,
     boosterPackRepository = boosterPackRepository,
-    filterPresenter = FilterPresenter(),
+    filterPresenter = FilterPresenter(mode),
     displaySettings = displaySettings,
     gameSettings = gameSettings,
     catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures),
@@ -187,6 +187,26 @@ class BrowsePresenterTest {
       cancelAndIgnoreRemainingEvents()
     }
     assertThat(cardRepository.refreshes).isEmpty()
+  }
+
+  // endregion
+
+  // region Filter
+
+  @Test
+  fun inDirectModeThereIsNoAttackDamageFilterAlsoWhenPickingCards() = attackDamageIsOffered(CatalogMode.Direct, false)
+
+  @Test
+  fun inBackendModeThereIsAnAttackDamageFilterAlsoWhenPickingCards() = attackDamageIsOffered(CatalogMode.Backend, true)
+
+  private fun attackDamageIsOffered(mode: CatalogMode, isOffered: Boolean) = runTest {
+    for (screen in listOf(BrowseScreen(Game.Pokemon), BrowseScreen(Game.Pokemon, deckId = "deck"))) {
+      presenter(screen, mode).test {
+        val fields = awaitSettledItem(this@runTest).filterUiState.groups.flatMap { it.fields }.map { it.id }
+        assertThat(PokemonFieldIds.ATTACK_DAMAGE in fields).isEqualTo(isOffered)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
   }
 
   // endregion

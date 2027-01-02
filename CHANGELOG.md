@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- [Desktop] With your own Scrydex key, the filters offer no attack damage range, which Scrydex cannot answer rightly
 - [Desktop] The card catalog can be read straight from Scrydex with your own key. It counts the credits of each request before it is sent, and does not repeat one that failed and was charged, except when you press Retry or Refresh. Nothing uses it yet.
 - A deck list that is imported no longer takes the wrong card where several expansions share a set code, such as CEL: the name has to match too, and a line that matches none says so. Exported lines of the few cards whose printed number is not in their id now lead back to them.
 - A client for the Scrydex API (`:backend:scrydex`), for the server and for your own key on desktop. Nothing uses it yet.

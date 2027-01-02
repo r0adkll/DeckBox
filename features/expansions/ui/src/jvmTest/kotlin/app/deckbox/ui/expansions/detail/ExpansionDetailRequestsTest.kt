@@ -164,7 +164,7 @@ class ExpansionDetailRequestsTest {
         CoroutineScope(Dispatchers.Unconfined),
       ),
       collectionRepository = FakeUserCollectionRepository(),
-      filterPresenter = FilterPresenter(),
+      filterPresenter = FilterPresenter(mode),
       settings = FakeDisplaySettings(),
       catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, api),
       games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
