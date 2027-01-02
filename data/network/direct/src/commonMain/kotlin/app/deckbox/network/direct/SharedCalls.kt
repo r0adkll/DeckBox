@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 /**
  * Lets callers that want the same thing at the same time share one call, so that it is paid for once.
  *
- * A call goes on while any caller waits for it, and is cancelled when the last one goes away. Once it has ended, the
- * next caller starts a new one.
+ * A call goes on while any caller waits for it, and is cancelled when the last one goes away. After that, the next
+ * caller starts a new one.
  *
  * @param scope lives as long as the app
  * @param context what calls run in
@@ -36,9 +36,7 @@ internal class SharedCalls(
       val call = running.getOrPut(key) {
         Call().also { new ->
           // What is thrown travels as a value, because a failed `async` would cancel a scope without a supervisor
-          new.outcome = scope.async(context) {
-            runCatching { block() }.also { locked { remove(key, new) } }
-          }
+          new.outcome = scope.async(context) { runCatching { block() } }
         }
       }
       call.also { it.callers++ }
@@ -49,15 +47,11 @@ internal class SharedCalls(
     } finally {
       val isAbandoned = locked {
         call.callers--
-        (call.callers == 0).also { if (it) remove(key, call) }
+        (call.callers == 0).also { if (it) running.remove(key) }
       }
       // Until it has ended, so that its credits are settled
       if (isAbandoned) withContext(NonCancellable) { call.outcome.cancelAndJoin() }
     }
-  }
-
-  private fun remove(key: Any, call: Call) {
-    if (running[key] === call) running.remove(key)
   }
 
   private inline fun <T> locked(block: () -> T): T = synchronized(running, block)
