@@ -19,17 +19,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import deckbox.common.compose.generated.resources.Res
-import deckbox.common.compose.generated.resources.retry
-import org.jetbrains.compose.resources.stringResource
 
-/** Something failed to load, and there is nothing stored to show in its place. */
+/**
+ * Something failed to load, and there is nothing stored to show in its place.
+ *
+ * @param retry whether there is a button to try again, and what that costs
+ */
 @Composable
 fun ErrorView(
   message: String,
   onRetry: () -> Unit,
   modifier: Modifier = Modifier,
-  retryText: String? = null,
+  retry: RetryOption = RetryOption.Free,
 ) {
   Column(
     modifier = modifier
@@ -45,9 +46,9 @@ fun ErrorView(
       textAlign = TextAlign.Center,
       modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
-    Spacer(Modifier.height(24.dp))
-    Button(onClick = onRetry) {
-      Text(retryText ?: stringResource(Res.string.retry))
+    retry.text()?.let { text ->
+      Spacer(Modifier.height(24.dp))
+      Button(onClick = onRetry) { Text(text) }
     }
   }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.compose.widgets.OnCatalogUnblocked
+import app.deckbox.common.compose.widgets.repeatsOnceUnblocked
 import app.deckbox.core.cards.Expansion
 import app.deckbox.core.catalog.Stored
 import app.deckbox.core.coroutines.LoadState
@@ -28,6 +29,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.ExpansionGroup
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.network.direct.CreditCosts
+import app.deckbox.ui.expansions.listRetryAfter
 import app.deckbox.ui.expansions.rememberRetriedLoad
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
@@ -67,7 +69,9 @@ class ExpansionsPresenter(
       freshness = stored?.freshness,
       credits = CreditCosts.expansionList(stored?.value?.size ?: 0),
     )
-    OnCatalogUnblocked(catalog) { if (expansions.state == LoadState.Error) expansions.retry() }
+    OnCatalogUnblocked(catalog) {
+      if (expansions.state == LoadState.Error && catalog.repeatsOnceUnblocked(expansions.failure)) expansions.retry()
+    }
     var isRefreshing by remember(language) { mutableStateOf(false) }
     var hasRefreshFailed by remember(language) { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -89,6 +93,7 @@ class ExpansionsPresenter(
       game = screen.game,
       languageScope = LanguageScope.of(languages, selected = language),
       groups = groups,
+      retry = expansionRepository.listRetryAfter(expansions.failure, catalog, screen.game, language),
       catalog = catalog.copy(offer = catalog.offer?.copy(isRefreshing = isRefreshing, hasFailed = hasRefreshFailed)),
       collectedCards = collectedCards,
       expansionCardStyle = expansionCardStyle,

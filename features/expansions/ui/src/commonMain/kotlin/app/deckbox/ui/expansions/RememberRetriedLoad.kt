@@ -13,8 +13,11 @@ import com.slack.circuit.retained.rememberRetained
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 
-/** @property retry loads again, and shows that it is loading */
-internal class RetriedLoad<T>(val state: LoadState<out T>, val retry: () -> Unit)
+/**
+ * @property failure why, if [state] is an error
+ * @property retry loads again, and shows that it is loading
+ */
+internal class RetriedLoad<T>(val state: LoadState<out T>, val failure: Throwable?, val retry: () -> Unit)
 
 /**
  * Collects what [load] gives, and keeps the last value while the screen is on the back stack.
@@ -25,13 +28,15 @@ internal class RetriedLoad<T>(val state: LoadState<out T>, val retry: () -> Unit
 internal fun <T> rememberRetriedLoad(input: Any, load: () -> Flow<T>): RetriedLoad<T> {
   var attempt by rememberRetained { mutableIntStateOf(0) }
   var state by rememberRetained(input, attempt) { mutableStateOf<LoadState<out T>>(LoadState.Loading) }
+  var failure by rememberRetained(input, attempt) { mutableStateOf<Throwable?>(null) }
   LaunchedEffect(input, attempt) {
     load()
       .catch { e ->
         bark(LogPriority.WARN, throwable = e) { "Nothing to show for $input" }
+        failure = e
         state = LoadState.Error
       }
       .collect { state = LoadState.Loaded(it) }
   }
-  return RetriedLoad(state, retry = { attempt++ })
+  return RetriedLoad(state, failure, retry = { attempt++ })
 }
