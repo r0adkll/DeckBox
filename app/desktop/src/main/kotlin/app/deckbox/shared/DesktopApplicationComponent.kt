@@ -7,27 +7,34 @@ import androidx.compose.ui.unit.Density
 import app.deckbox.common.compose.imageloading.ImageCacheDirectory
 import app.deckbox.core.app.ApplicationInfo
 import app.deckbox.core.app.Flavor
+import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
+import app.deckbox.core.time.FatherTime
 import app.deckbox.db.catalog.DesktopCatalogDirectory
 import app.deckbox.db.user.DesktopUserDatabaseDirectory
 import app.deckbox.features.settings.api.DataSource
 import app.deckbox.features.settings.api.SettingsCapabilities
+import app.deckbox.features.settings.impl.SettingsFlusher
 import app.deckbox.infra.secrets.SecretStore
+import app.deckbox.infra.secrets.impl.EnabledSecretStore
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.NoDirectModeUsage
-import app.deckbox.network.direct.NoScrydexCredentials
 import app.deckbox.network.direct.ScrydexCredentialStore
+import app.deckbox.network.direct.desktopScrydexCredentialStore
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
+import com.russhwolf.settings.ObservableSettings
 import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.ForScope
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import java.util.prefs.Preferences
+import kotlinx.coroutines.CoroutineScope
 
 @DependencyGraph(AppScope::class)
 interface DesktopApplicationComponent : SharedAppComponent {
 
-  /** Where the Scrydex key will be kept. Nothing uses it until #496. */
+  /** Where the Scrydex key is kept. */
   val secretStore: SecretStore
 
   @SingleIn(AppScope::class)
@@ -48,10 +55,30 @@ interface DesktopApplicationComponent : SharedAppComponent {
     shareExport = false,
   )
 
-  /** Until direct mode is linked (#431, #496, #500). */
+  /** Run from Gradle or an IDE, the program is the JDK's, and a secret it stored would belong to every Java program. */
   @Provides
-  fun provideScrydexCredentialStore(): ScrydexCredentialStore = NoScrydexCredentials
+  fun provideEnabledSecretStore(): EnabledSecretStore =
+    EnabledSecretStore.named(if (isPackagedApp()) System.getProperty("deckbox.secretStore") else null)
 
+  @SingleIn(AppScope::class)
+  @Provides
+  fun provideScrydexCredentialStore(
+    secretStore: SecretStore,
+    @ForScope(AppScope::class) settings: ObservableSettings,
+    settingsFlusher: SettingsFlusher,
+    fatherTime: FatherTime,
+    @ForScope(AppScope::class) scope: CoroutineScope,
+    dispatchers: DispatcherProvider,
+  ): ScrydexCredentialStore = desktopScrydexCredentialStore(
+    secretStore = secretStore,
+    settings = settings,
+    flushSettings = settingsFlusher::flush,
+    fatherTime = fatherTime,
+    scope = scope,
+    dispatchers = dispatchers,
+  )
+
+  /** Until direct mode spends credits (#431, #500). */
   @Provides
   fun provideDirectModeUsage(): DirectModeUsage = NoDirectModeUsage
 

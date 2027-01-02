@@ -35,7 +35,7 @@ interface CoreComponent : CatalogApiComponent {
   /** What each of them draws and words, for `LocalGameUis`. */
   val gameUis: Map<Game, GameUi>
 
-  /** The user's Scrydex key and the credits it spends. Settings shows them once the store accepts keys (#496). */
+  /** The user's Scrydex key and the credits it spends. Settings shows them where the store accepts keys. */
   val scrydexCredentialStore: ScrydexCredentialStore
   val directModeUsage: DirectModeUsage
 

@@ -10,11 +10,18 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * In-memory [ScrydexCredentialStore] that handles its calls one at a time, as production does.
+ * In-memory [ScrydexCredentialStore] that handles its calls one at a time, and ends a check for a [save] or a
+ * [remove], as production does.
  *
  * @param storage the kind of store it says it is
  */
@@ -25,6 +32,7 @@ class FakeScrydexCredentialStore(
   override val acceptsKeys: Boolean = true
 
   private val mutex = Mutex()
+  private val waitingChanges = MutableStateFlow(0)
   private val state = MutableStateFlow<ScrydexKeyState>(ScrydexKeyState.NoKey)
   private var stored: ScrydexCredentials? = null
   private var lastCheck: KeyCheck = KeyCheck.NotChecked
@@ -37,7 +45,7 @@ class FakeScrydexCredentialStore(
    * and finds the last key that was saved.
    */
   var onRetryRead: suspend () -> ScrydexKeyState = {
-    stored?.let { ScrydexKeyState.Saved(it.hint, lastCheck, storage) } ?: ScrydexKeyState.NoKey
+    stored?.let { ScrydexKeyState.Saved(it.keyHint, lastCheck, storage) } ?: ScrydexKeyState.NoKey
   }
 
   /** Whether the system refuses to delete the key, which makes [remove] throw after it has forgotten it. */
@@ -71,8 +79,9 @@ class FakeScrydexCredentialStore(
 
   override suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState {
     saveCount++
-    return mutex.withLock {
+    return change {
       stored = credentials
+      lastCheck = KeyCheck.NotChecked
       runCheck(credentials)
     }
   }
@@ -92,7 +101,7 @@ class FakeScrydexCredentialStore(
 
   override suspend fun remove() {
     removeCount++
-    mutex.withLock {
+    change {
       stored = null
       state.value = ScrydexKeyState.NoKey
       if (refusesToDelete) throw ScrydexKeyNotDeletedException(storage)
@@ -102,13 +111,22 @@ class FakeScrydexCredentialStore(
   private fun readable(): ScrydexCredentials? = stored.takeIf { state.value !is ScrydexKeyState.Unreadable }
 
   private suspend fun runCheck(credentials: ScrydexCredentials): ScrydexKeyState {
-    val checking = ScrydexKeyState.Saved(credentials.hint, KeyCheck.Checking, storage)
+    val checking = ScrydexKeyState.Saved(credentials.keyHint, KeyCheck.Checking, storage)
     state.value = checking
-    lastCheck = onCheck(credentials)
+    val answer = flow<KeyCheck?> { emit(onCheck(credentials)) }
+    val change = waitingChanges.filter { it > 0 }.map { null }
+    val result = merge(answer, change).first()
+    if (result != null) lastCheck = result
     return checking.copy(check = lastCheck).also { state.value = it }
   }
 
-  private val ScrydexCredentials.hint: String get() = apiKey.takeLast(4)
+  private suspend fun <T> change(call: suspend () -> T): T {
+    waitingChanges.update { it + 1 }
+    return mutex.withLock {
+      waitingChanges.update { it - 1 }
+      call()
+    }
+  }
 
   companion object {
     /** When the default [onCheck] says it checked. */

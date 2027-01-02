@@ -86,11 +86,11 @@ A4 to A8 were decided in round 18 (PR #604).
 
 A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629), and A14 from [#636](https://github.com/r0adkll/DeckBox/issues/636). All four are built ([#637](https://github.com/r0adkll/DeckBox/pull/637), [#638](https://github.com/r0adkll/DeckBox/pull/638), [#639](https://github.com/r0adkll/DeckBox/pull/639)). As first built, the items of #629 could spend Scrydex credits in a way the designs do not allow or do not say, or hide that a request failed. None of them could happen, because no build links a direct client yet. #629 blocks the one that will (#431). The table describes them as built, and the notes say what was decided.
 
-<a id="amendment-4-a1"></a>**A1. Notices without a button.** This applies only until #496 lets Settings list the page.
+<a id="amendment-4-a1"></a>**A1. Notices without a button.** This applied until #496 let Settings list the page on desktop.
 
 <a id="amendment-4-a2"></a>**A2. The tip while the catalog is blocked.** Design 0006, section 2 says so now.
 
-<a id="amendment-4-a4"></a>**A4. The Scrydex page on desktop.** Hidden until #496, when the build can keep a key.
+<a id="amendment-4-a4"></a>**A4. The Scrydex page on desktop.** Hidden until #496, which binds a store that keeps a key on desktop.
 
 <a id="amendment-4-a11"></a>**A11. Trying again when a block ends.** Decided: in backend mode, as built. In direct mode a screen tries again by itself only after the user has saved a key or raised the limit, never when the day's count starts again, and it never repeats a refresh. Otherwise it waits for a tap. No usage counter exists yet, so the midnight case follows from the interface and has not been observed.
 
@@ -375,6 +375,7 @@ interface DirectModeUsage {
 ```kotlin
 // :data:network:api, bound in AppScope
 interface ScrydexCredentialStore {
+  val acceptsKeys: Boolean                                     // amendment 4, A4: Settings lists the page only if true
   fun observe(): StateFlow<ScrydexKeyState>                    // NoKey | Saved(keyHint, check, storage) | Unreadable(storage, canRetry)
   suspend fun credentials(): ScrydexCredentials?               // read by DirectCatalogApi for each request; null for NoKey and Unreadable
   suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState   // stores, then checks

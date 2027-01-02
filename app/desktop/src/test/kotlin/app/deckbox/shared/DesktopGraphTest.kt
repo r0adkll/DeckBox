@@ -26,7 +26,7 @@ import app.deckbox.features.settings.ui.SettingsUiState
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
 import app.deckbox.network.direct.NoDirectModeUsage
-import app.deckbox.network.direct.NoScrydexCredentials
+import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -164,23 +164,25 @@ class DesktopGraphTest {
     assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(directory).all.map { it.game }.toSet())
   }
 
+  /** There is no daily limit until #500. */
   @Test
-  fun directModeIsAbsentUntilItIsLinked() {
+  fun aScrydexKeyCanBeKeptAndNoCreditsAreCounted() {
     val graph = createDesktopGraph(directory)
 
-    assertThat(graph.scrydexCredentialStore).isSameInstanceAs(NoScrydexCredentials)
+    assertThat(graph.scrydexCredentialStore.acceptsKeys).isTrue()
+    assertThat(graph.scrydexCredentialStore).isSameInstanceAs(graph.scrydexCredentialStore)
+    assertThat(graph.scrydexCredentialStore.observe().value).isEqualTo(ScrydexKeyState.NoKey)
     assertThat(graph.directModeUsage).isSameInstanceAs(NoDirectModeUsage)
   }
 
-  /** #496 binds a store that accepts keys. Then the pane is listed, and this test expects it. */
   @Test
-  fun theScrydexPaneIsNotListedUntilAKeyCanBeKept() = runTest {
+  fun theScrydexPaneIsListed() = runTest {
     val circuit = createDesktopCircuit(directory)
     val presenter = checkNotNull(circuit.presenter(SettingsScreen(), Navigator.NoOp))
 
     presenterTestOf({ presenter.present() as SettingsUiState }) {
       assertThat(awaitItem().panes.map { it.page })
-        .containsExactly(SettingsScreen.Page.Games, SettingsScreen.Page.Appearance)
+        .containsExactly(SettingsScreen.Page.Games, SettingsScreen.Page.Appearance, SettingsScreen.Page.Scrydex)
       cancelAndIgnoreRemainingEvents()
     }
   }

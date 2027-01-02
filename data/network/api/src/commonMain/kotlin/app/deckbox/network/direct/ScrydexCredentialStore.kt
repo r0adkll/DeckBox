@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Holds the user's Scrydex team id and key. Design 0005, section 5 and Appendix C.
  *
- * Calls are handled one at a time, so a [remove] that finishes late cannot remove a key saved after it.
+ * Calls are handled one at a time, so a [remove] that finishes late cannot remove a key saved after it. [save] and
+ * [remove] do not wait for a check: one that is running ends without a result.
  */
 interface ScrydexCredentialStore {
 

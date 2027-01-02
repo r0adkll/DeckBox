@@ -36,7 +36,6 @@ import deckbox.features.settings.ui.generated.resources.scrydex_checked_today
 import deckbox.features.settings.ui.generated.resources.scrydex_checking
 import deckbox.features.settings.ui.generated.resources.scrydex_failed
 import deckbox.features.settings.ui.generated.resources.scrydex_key_hint
-import deckbox.features.settings.ui.generated.resources.scrydex_limit_reached
 import deckbox.features.settings.ui.generated.resources.scrydex_no_key
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted_message
@@ -54,14 +53,11 @@ import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_messa
 import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_retry
 import deckbox.features.settings.ui.generated.resources.scrydex_unreadable_retry_message
 import deckbox.features.settings.ui.generated.resources.scrydex_valid
+import deckbox.features.settings.ui.generated.resources.scrydex_valid_no_hint
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * What is known about the key, as one node that is read out when it changes. Design 0005, Appendix E.
- *
- * **Provisional.** The results of a check may change after the verification spike (#425).
- */
+/** What is known about the key, as one node that is read out when it changes. Design 0005, Appendix E. */
 @Composable
 internal fun KeyStatus(info: ScrydexSettingsInfo, modifier: Modifier = Modifier) {
   val key = info.key
@@ -132,13 +128,18 @@ private fun statusOf(info: ScrydexSettingsInfo): Status {
 
 @Composable
 private fun statusOf(key: ScrydexKeyState.Saved): Status {
-  val hint = stringResource(Res.string.scrydex_key_hint, key.keyHint)
+  // A short key has no hint
+  val hint = if (key.keyHint.isEmpty()) null else stringResource(Res.string.scrydex_key_hint, key.keyHint)
   val storedIn = storedIn(key.storage)
   return when (val check = key.check) {
-    KeyCheck.Checking -> Status(Icons.Rounded.Sync, stringResource(Res.string.scrydex_checking), listOf(hint))
+    KeyCheck.Checking -> Status(Icons.Rounded.Sync, stringResource(Res.string.scrydex_checking), listOfNotNull(hint))
     is KeyCheck.Valid -> Status(
       icon = Icons.Rounded.Check,
-      title = stringResource(Res.string.scrydex_valid, key.keyHint),
+      title = if (hint == null) {
+        stringResource(Res.string.scrydex_valid_no_hint)
+      } else {
+        stringResource(Res.string.scrydex_valid, key.keyHint)
+      },
       details = listOfNotNull(checkedAt(check.checkedAt), storedIn),
     )
     KeyCheck.NotAccepted -> Status(
@@ -151,7 +152,7 @@ private fun statusOf(key: ScrydexKeyState.Saved): Status {
       title = stringResource(Res.string.scrydex_cap_reached),
       details = listOfNotNull(stringResource(Res.string.scrydex_cap_reached_message), hint, storedIn),
     )
-    // Design 0005 has no text for this one or for the daily limit. Both use sentences of its other texts.
+    // Design 0005 has no row for this one. Amendment 4, A7 accepts the sentence.
     KeyCheck.NotChecked -> Status(
       icon = Icons.Rounded.Info,
       title = stringResource(Res.string.scrydex_not_checked),
@@ -159,12 +160,7 @@ private fun statusOf(key: ScrydexKeyState.Saved): Status {
     )
     is KeyCheck.Failed -> Status(
       icon = Icons.Rounded.Warning,
-      title = stringResource(
-        when (check.reason) {
-          KeyCheck.FailureReason.Network, KeyCheck.FailureReason.Server -> Res.string.scrydex_failed
-          KeyCheck.FailureReason.DailyLimit -> Res.string.scrydex_limit_reached
-        },
-      ),
+      title = stringResource(Res.string.scrydex_failed),
       details = listOfNotNull(stringResource(Res.string.scrydex_not_checked), hint, storedIn),
     )
   }

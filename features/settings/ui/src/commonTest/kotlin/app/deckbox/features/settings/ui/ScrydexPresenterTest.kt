@@ -235,7 +235,7 @@ class ScrydexPresenterTest {
     }
   }
 
-  /** Part of the no-leak test of #496, which adds the real store, its requests and its log. */
+  /** The no-leak test of the store, its requests and its log is in `:data:network:direct`. */
   @Test
   fun noStateAndNoEventHoldsTheKeyInItsTextForm() = runTest {
     store.refusesToDelete = true

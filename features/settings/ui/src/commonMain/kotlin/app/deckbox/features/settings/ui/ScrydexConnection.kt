@@ -35,7 +35,7 @@ internal class ScrydexConnection(
 
   private var retryFailed by mutableStateOf(false)
 
-  /** A check costs a credit and a read can make the system prompt, so a second click must not repeat one. */
+  /** A check is a request and a read can make the system prompt, so a second click must not repeat one. */
   private var question: Job? = null
 
   @Composable

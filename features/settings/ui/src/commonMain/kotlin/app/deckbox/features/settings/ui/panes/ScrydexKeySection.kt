@@ -34,7 +34,6 @@ import app.deckbox.features.settings.ui.CredentialField
 import app.deckbox.features.settings.ui.ScrydexSettingsInfo
 import app.deckbox.features.settings.ui.SettingsUiEvent.ScrydexEvent
 import app.deckbox.features.settings.ui.composables.SecretFieldSetting
-import app.deckbox.network.direct.CreditCosts
 import app.deckbox.network.direct.KeyCheck
 import app.deckbox.network.direct.ScrydexCredentials
 import app.deckbox.network.direct.ScrydexKeyState
@@ -52,7 +51,6 @@ import deckbox.features.settings.ui.generated.resources.scrydex_save
 import deckbox.features.settings.ui.generated.resources.scrydex_team_id
 import deckbox.features.settings.ui.generated.resources.scrydex_team_id_missing
 import deckbox.features.settings.ui.generated.resources.scrydex_try_again
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -187,8 +185,7 @@ private fun KeyActions(actions: List<KeyAction>, onAction: (KeyAction) -> Unit, 
               KeyAction.TryAgain -> stringResource(Res.string.scrydex_try_again)
               KeyAction.Replace -> stringResource(Res.string.scrydex_replace_key)
               KeyAction.Remove -> stringResource(Res.string.scrydex_remove_key)
-              KeyAction.CheckAgain ->
-                pluralStringResource(Res.plurals.scrydex_check_again, CreditCosts.KEY_CHECK, CreditCosts.KEY_CHECK)
+              KeyAction.CheckAgain -> stringResource(Res.string.scrydex_check_again)
             },
           )
         }

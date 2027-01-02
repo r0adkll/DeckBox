@@ -63,6 +63,7 @@ import deckbox.features.settings.ui.generated.resources.Res
 import deckbox.features.settings.ui.generated.resources.scrydex_action_check
 import deckbox.features.settings.ui.generated.resources.scrydex_action_deck
 import deckbox.features.settings.ui.generated.resources.scrydex_action_expansion_list
+import deckbox.features.settings.ui.generated.resources.scrydex_action_failed
 import deckbox.features.settings.ui.generated.resources.scrydex_action_open_card
 import deckbox.features.settings.ui.generated.resources.scrydex_action_open_expansion
 import deckbox.features.settings.ui.generated.resources.scrydex_action_refresh_card
@@ -71,6 +72,7 @@ import deckbox.features.settings.ui.generated.resources.scrydex_action_search
 import deckbox.features.settings.ui.generated.resources.scrydex_action_show_stored
 import deckbox.features.settings.ui.generated.resources.scrydex_cost_about_per_cards
 import deckbox.features.settings.ui.generated.resources.scrydex_cost_credits
+import deckbox.features.settings.ui.generated.resources.scrydex_cost_failed
 import deckbox.features.settings.ui.generated.resources.scrydex_cost_free
 import deckbox.features.settings.ui.generated.resources.scrydex_cost_free_stored
 import deckbox.features.settings.ui.generated.resources.scrydex_cost_per_cards
@@ -79,7 +81,6 @@ import deckbox.features.settings.ui.generated.resources.scrydex_cost_per_results
 import deckbox.features.settings.ui.generated.resources.scrydex_costs_notice
 import deckbox.features.settings.ui.generated.resources.scrydex_costs_title
 import deckbox.features.settings.ui.generated.resources.scrydex_cycle_usage
-import deckbox.features.settings.ui.generated.resources.scrydex_cycle_usage_lag
 import deckbox.features.settings.ui.generated.resources.scrydex_daily_limit
 import deckbox.features.settings.ui.generated.resources.scrydex_daily_limit_message
 import deckbox.features.settings.ui.generated.resources.scrydex_daily_limit_none
@@ -95,12 +96,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The user's own Scrydex key, what it costs and the daily limit. Design 0005, sections 4 and 5, and Appendix E.
- *
- * **Provisional.** The results of a check, Scrydex's usage figures and every cost may change after the verification
- * spike (#425).
- */
+/** The user's own Scrydex key, what it costs and the daily limit. Design 0005, sections 4 and 5, and Appendix E. */
 @Composable
 internal fun ScrydexPane(
   info: ScrydexSettingsInfo,
@@ -170,7 +166,6 @@ private fun CycleUsage(usage: CreditUsage) {
         Text(stringResource(Res.string.scrydex_past_plan), style = MaterialTheme.typography.bodyMedium)
       }
     }
-    QuietText(stringResource(Res.string.scrydex_cycle_usage_lag))
   }
 }
 
@@ -283,7 +278,8 @@ private fun costs(): List<Pair<StringResource, String>> = listOf(
     credits(Res.plurals.scrydex_cost_per_page, CreditCosts.EXPANSION_LIST_PAGE),
   Res.string.scrydex_action_show_stored to stringResource(Res.string.scrydex_cost_free_stored),
   Res.string.scrydex_action_deck to stringResource(Res.string.scrydex_cost_free),
-  Res.string.scrydex_action_check to credits(Res.plurals.scrydex_cost_credits, CreditCosts.KEY_CHECK),
+  Res.string.scrydex_action_check to stringResource(Res.string.scrydex_cost_free),
+  Res.string.scrydex_action_failed to stringResource(Res.string.scrydex_cost_failed),
 )
 
 /** [count] is also the first argument of [text]. */

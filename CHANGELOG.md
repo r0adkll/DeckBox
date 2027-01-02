@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- [Desktop] Settings lists the Scrydex connection. Your own Scrydex key is kept until you quit, and is checked for free when you save it. Nothing else uses it yet.
 - Browse and the card picker show the filters that are on under the search bar. A tap removes one, and *Clear all*, which can be undone, removes them all.
 - [Desktop] With your own Scrydex key, a card's related rows that are not downloaded have a button that loads them and says what it costs
 - The expansion's name on a card's page opens that expansion

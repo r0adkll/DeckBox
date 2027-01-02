@@ -8,7 +8,7 @@ sealed interface ScrydexKeyState {
   data object NoKey : ScrydexKeyState
 
   /**
-   * @property keyHint the last four characters of the key, the only part that may be shown
+   * @property keyHint [ScrydexCredentials.keyHint], which is empty for a short key
    * @property storage where the key is kept
    */
   data class Saved(
@@ -32,10 +32,8 @@ sealed interface ScrydexKeyState {
 class ScrydexKeyNotDeletedException(val storage: SecretStorageKind) : Exception("The stored key could not be deleted")
 
 /**
- * The result of the last check of the key.
- *
- * **Provisional.** How Scrydex answers a wrong key or a wrong team id is not known yet, so the cases may change after
- * the verification spike (#425).
+ * The result of the last check of the key, which is one request to Scrydex's usage endpoint. It costs no credit, so it
+ * is not counted in [DirectModeUsage] and still works at the daily limit.
  */
 sealed interface KeyCheck {
 
@@ -47,9 +45,10 @@ sealed interface KeyCheck {
   /** @property usage null when Scrydex accepted the key without giving usable figures */
   data class Valid(val usage: CreditUsage?, val checkedAt: Instant) : KeyCheck
 
+  /** A wrong key and a wrong team id get the same answer, so this cannot say which one is wrong. */
   data object NotAccepted : KeyCheck
 
-  /** The cap the user set in their Scrydex dashboard. The app's own limit is [FailureReason.DailyLimit]. */
+  /** The cap the user set in their Scrydex dashboard. The app's own limit is in [DirectModeUsage]. */
   data object CreditCapReached : KeyCheck
 
   /** The check gave no answer about the key. */
@@ -59,15 +58,11 @@ sealed interface KeyCheck {
   enum class FailureReason {
     Network,
     Server,
-
-    /** A check costs a credit too, and today's limit in this app is reached. See [DirectModeUsage]. */
-    DailyLimit,
   }
 }
 
 /**
- * Scrydex's own count for the current billing cycle, which lags by 20 to 30 minutes. For the app's count of today see
- * [DirectUsage].
+ * Scrydex's own count for the current billing cycle. For the app's count of today see [DirectUsage].
  *
  * @property used can be more than [total], because Scrydex bills what goes past the plan
  */
