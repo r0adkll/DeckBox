@@ -225,7 +225,7 @@ fun desktopScrydexCredentialStore(
   dispatchers: DispatcherProvider,
 ): ScrydexCredentialStore = DesktopScrydexCredentialStore(
   secretStore = secretStore,
-  checker = UsageKeyChecker(fatherTime),
+  checker = UsageKeyChecker(fatherTime, scrydexApi(credentialStore = null)),
   records = ScrydexKeyRecords(settings, flushSettings),
   scope = scope,
   dispatchers = dispatchers,

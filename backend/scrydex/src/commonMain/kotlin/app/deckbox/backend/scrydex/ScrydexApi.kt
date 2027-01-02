@@ -63,8 +63,12 @@ interface ScrydexApi {
 
   suspend fun card(id: String): Result<ScrydexResponse<ScrydexPokemonCard>>
 
-  /** What the account has used in this billing period. Costs no credit. */
-  suspend fun usage(): Result<ScrydexResponse<ScrydexUsage>>
+  /**
+   * What the account has used in this billing period. Costs no credit.
+   *
+   * @param key the key to check. Null for the one that every other request is sent with.
+   */
+  suspend fun usage(key: ScrydexKey? = null): Result<ScrydexResponse<ScrydexUsage>>
 
   companion object {
     /** The most that Scrydex returns in one answer. */

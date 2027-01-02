@@ -1,32 +1,42 @@
 plugins {
-  id("app.deckbox.multiplatform")
+  id("app.deckbox.android.library")
+  // No iOS targets: direct mode is never on iOS, and iOS must not link :backend:scrydex
+  id("app.deckbox.multiplatform.jvm")
 }
 
-// Only the desktop app links this module. #431 adds direct mode itself, and Android for its debug builds.
+// Only the desktop app links this module so far. Android's debug builds come with a later part of #431.
 kotlin {
   sourceSets {
-    jvmMain {
+    commonMain {
       dependencies {
         api(projects.data.network.api)
-        api(projects.infra.secrets.api)
-        api(libs.multiplatform.settings.core)
-        implementation(projects.core)
+        api(projects.core)
+        api(projects.backend.scrydex)
 
         implementation(libs.kotlinx.coroutines.core)
+      }
+    }
+
+    commonTest {
+      dependencies {
+        implementation(projects.common.test)
+        implementation(libs.bundles.test.common)
+        implementation(libs.bundles.test.impl)
+      }
+    }
+
+    jvmMain {
+      dependencies {
+        api(projects.infra.secrets.api)
+        api(libs.multiplatform.settings.core)
+
         implementation(libs.kotlinx.serialization.json)
-        implementation(libs.ktor.client.core)
-        implementation(libs.ktor.client.logging)
-        implementation(libs.ktor.client.okhttp)
       }
     }
 
     jvmTest {
       dependencies {
-        implementation(projects.common.test)
         implementation(projects.infra.secrets.test)
-        implementation(libs.bundles.test.common)
-        implementation(libs.bundles.test.impl)
-        implementation(libs.ktor.client.mock)
         implementation(libs.multiplatform.settings.test)
       }
     }

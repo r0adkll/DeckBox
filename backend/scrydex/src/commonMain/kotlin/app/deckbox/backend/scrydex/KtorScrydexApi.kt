@@ -8,6 +8,7 @@ import app.deckbox.backend.scrydex.dto.ScrydexJson
 import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
 import app.deckbox.backend.scrydex.dto.ScrydexUsage
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
@@ -38,9 +39,21 @@ class KtorScrydexApi internal constructor(
   createClient: () -> HttpClient,
 ) : ScrydexApi {
 
-  /** @param log takes one line for each request and answer, in which the key and team id are hidden */
-  constructor(keySource: ScrydexKeySource, log: (String) -> Unit = {}) :
-    this(keySource, createClient = { scrydexHttpClient(log = log) })
+  /**
+   * @param log takes one line for each request and answer, in which the key and team id are hidden
+   * @param baseUrl where the key is sent. Only a test gives another one, for a server on its own machine.
+   * @param logsEverything whether [log] gets headers and bodies too. Only for tests.
+   */
+  constructor(
+    keySource: ScrydexKeySource,
+    baseUrl: String = SCRYDEX_URL,
+    logsEverything: Boolean = false,
+    log: (String) -> Unit = {},
+  ) : this(
+    keySource = keySource,
+    baseUrl = baseUrl,
+    createClient = { scrydexHttpClient(logLevel = if (logsEverything) LogLevel.ALL else LogLevel.INFO, log = log) },
+  )
 
   private val client by lazy(createClient)
 
@@ -112,9 +125,10 @@ class KtorScrydexApi internal constructor(
     )
   }
 
-  override suspend fun usage(): Result<ScrydexResponse<ScrydexUsage>> = get(
+  override suspend fun usage(key: ScrydexKey?): Result<ScrydexResponse<ScrydexUsage>> = get(
     path = listOf("account", VERSION, "usage"),
     serializer = DataEnvelope.serializer(ScrydexUsage.serializer()),
+    otherKey = key,
     transform = { it.data },
   )
 
@@ -139,9 +153,10 @@ class KtorScrydexApi internal constructor(
     path: List<String>,
     serializer: KSerializer<E>,
     parameters: Map<String, String?> = emptyMap(),
+    otherKey: ScrydexKey? = null,
     transform: (E) -> T?,
   ): Result<ScrydexResponse<T>> {
-    val key = readKey() ?: return Result.failure(ScrydexException.NoKey())
+    val key = otherKey ?: readKey() ?: return Result.failure(ScrydexException.NoKey())
     if (!key.canBeSent) return Result.failure(ScrydexException.NotAccepted(credits = null))
 
     return try {
