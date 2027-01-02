@@ -113,6 +113,27 @@ class DesktopScrydexCredentialStoreTest {
     assertThat(save.await()).isEqualTo(saved(KeyCheck.CreditCapReached))
   }
 
+  /** Once requests have the new key, and not before. */
+  @Test
+  fun aSavedKeyCountsBeforeItIsChecked() = runTest {
+    onCheck = { awaitCancellation() }
+    val store = startApp()
+    assertThat(store.saves.value).isEqualTo(0)
+
+    val save = launch { store.save(first) }
+    runCurrent()
+    assertThat(store.saves.value).isEqualTo(1)
+
+    onCheck = { valid }
+    store.save(first)
+    assertThat(store.saves.value, "the same key").isEqualTo(2)
+    save.join()
+
+    store.check()
+    store.remove()
+    assertThat(store.saves.value).isEqualTo(2)
+  }
+
   @Test
   fun aKeyThatFailsItsCheckIsKept() = runTest {
     val store = startApp()

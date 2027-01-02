@@ -81,6 +81,19 @@ class KtorScrydexApiTest {
     )
   }
 
+  /** As when the user enters a key that is not stored yet. */
+  @Test
+  fun anotherKeyCanBeChecked() = runTest {
+    answer = { Answer(Fixtures.usage) }
+
+    key = null
+    api.usage(ScrydexKey(teamId = "other-team", apiKey = "other-key"))
+    key = ScrydexKey(teamId = "fake-team", apiKey = "fake-key")
+    api.usage()
+
+    assertThat(sentKeys).containsExactly("other-team" to "other-key", "fake-team" to "fake-key")
+  }
+
   @Test
   fun aPageWithItsCreditsAndTime() = runTest {
     answer = {

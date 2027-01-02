@@ -1,6 +1,7 @@
 package app.deckbox.backend.scrydex
 
 import app.deckbox.backend.scrydex.ScrydexApi.Companion.PAGE_SIZE
+import app.deckbox.backend.scrydex.ScrydexApi.Companion.canBeId
 import app.deckbox.backend.scrydex.dto.DataEnvelope
 import app.deckbox.backend.scrydex.dto.PageEnvelope
 import app.deckbox.backend.scrydex.dto.ScrydexExpansion
@@ -8,6 +9,7 @@ import app.deckbox.backend.scrydex.dto.ScrydexJson
 import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
 import app.deckbox.backend.scrydex.dto.ScrydexUsage
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
@@ -38,9 +40,21 @@ class KtorScrydexApi internal constructor(
   createClient: () -> HttpClient,
 ) : ScrydexApi {
 
-  /** @param log takes one line for each request and answer, in which the key and team id are hidden */
-  constructor(keySource: ScrydexKeySource, log: (String) -> Unit = {}) :
-    this(keySource, createClient = { scrydexHttpClient(log = log) })
+  /**
+   * @param log takes one line for each request and answer, in which the key and team id are hidden
+   * @param baseUrl where the key is sent. Only a test gives another one, for a server on its own machine.
+   * @param logsEverything whether [log] gets headers and bodies too. Only for tests.
+   */
+  constructor(
+    keySource: ScrydexKeySource,
+    baseUrl: String = SCRYDEX_URL,
+    logsEverything: Boolean = false,
+    log: (String) -> Unit = {},
+  ) : this(
+    keySource = keySource,
+    baseUrl = baseUrl,
+    createClient = { scrydexHttpClient(logLevel = if (logsEverything) LogLevel.ALL else LogLevel.INFO, log = log) },
+  )
 
   private val client by lazy(createClient)
 
@@ -65,7 +79,7 @@ class KtorScrydexApi internal constructor(
     expansionId: String,
     page: Int,
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
-    if (!expansionId.canBeId) return refused("not an expansion id")
+    if (!canBeId(expansionId)) return refused("not an expansion id")
     return getPage(
       path = listOf(POKEMON, VERSION, language, "expansions", expansionId, "cards"),
       language = language,
@@ -97,13 +111,13 @@ class KtorScrydexApi internal constructor(
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
     val distinct = ids.distinct()
     if (distinct.size !in 1..PAGE_SIZE) return refused("${distinct.size} card ids")
-    if (!distinct.all { it.canBeId }) return refused("not a card id")
+    if (!distinct.all(::canBeId)) return refused("not a card id")
     // `id:(a OR b)` is a 500
     return cards(language = null, q = distinct.joinToString(" OR ") { "id:${it.asQueryValue()}" })
   }
 
   override suspend fun card(id: String): Result<ScrydexResponse<ScrydexPokemonCard>> {
-    if (!id.canBeId) return refused("not a card id")
+    if (!canBeId(id)) return refused("not a card id")
     return get(
       path = listOf(POKEMON, VERSION, "cards", id),
       parameters = mapOf("include" to "prices"),
@@ -112,9 +126,10 @@ class KtorScrydexApi internal constructor(
     )
   }
 
-  override suspend fun usage(): Result<ScrydexResponse<ScrydexUsage>> = get(
+  override suspend fun usage(key: ScrydexKey?): Result<ScrydexResponse<ScrydexUsage>> = get(
     path = listOf("account", VERSION, "usage"),
     serializer = DataEnvelope.serializer(ScrydexUsage.serializer()),
+    otherKey = key,
     transform = { it.data },
   )
 
@@ -139,9 +154,10 @@ class KtorScrydexApi internal constructor(
     path: List<String>,
     serializer: KSerializer<E>,
     parameters: Map<String, String?> = emptyMap(),
+    otherKey: ScrydexKey? = null,
     transform: (E) -> T?,
   ): Result<ScrydexResponse<T>> {
-    val key = readKey() ?: return Result.failure(ScrydexException.NoKey())
+    val key = otherKey ?: readKey() ?: return Result.failure(ScrydexException.NoKey())
     if (!key.canBeSent) return Result.failure(ScrydexException.NotAccepted(credits = null))
 
     return try {
@@ -266,10 +282,6 @@ class KtorScrydexApi internal constructor(
 }
 
 private fun <T> refused(reason: String): Result<T> = Result.failure(ScrydexException.Refused(reason))
-
-/** Whether this can stand in a path and in a query, so that no credit is spent on a request that cannot work. */
-private val String.canBeId: Boolean
-  get() = any { it.isLetterOrDigit() } && none { it.isWhitespace() || it.isISOControl() || it in "\"*\\/" }
 
 /** Ids were only tried without quotes, so only one with a character that `q` could read as syntax gets them. */
 private fun String.asQueryValue(): String = if (PLAIN_ID.matches(this)) this else "\"$this\""

@@ -48,6 +48,7 @@ class FakeScrydexCredentialStoreTest {
     assertThat(store.observe().value).isEqualTo(saved(KeyCheck.CreditCapReached))
     assertThat(store.credentials()).isSameInstanceAs(credentials)
     assertThat(store.saveCount).isEqualTo(1)
+    assertThat(store.saves.value).isEqualTo(1)
   }
 
   @Test

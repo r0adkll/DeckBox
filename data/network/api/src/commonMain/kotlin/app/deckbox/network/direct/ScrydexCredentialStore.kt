@@ -17,6 +17,12 @@ interface ScrydexCredentialStore {
   fun observe(): StateFlow<ScrydexKeyState>
 
   /**
+   * How many keys were saved since the app started, also if one was the same as before. It changes as soon as
+   * [credentials] has the new key, before that is checked. What direct mode remembers of a key's requests ends with it.
+   */
+  val saves: StateFlow<Int>
+
+  /**
    * The stored credentials, or null when there are none or they cannot be read. Direct mode asks for each request, and
    * never keeps them.
    */
