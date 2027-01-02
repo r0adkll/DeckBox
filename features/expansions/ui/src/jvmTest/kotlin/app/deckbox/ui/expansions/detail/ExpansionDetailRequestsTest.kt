@@ -98,7 +98,7 @@ class ExpansionDetailRequestsTest {
         expansionRepository = expansions,
         cardRepository = StoreCatalogCardRepository(GatedCatalogApi(api, connection), dao, mode, time, scope),
         collectionRepository = FakeUserCollectionRepository(),
-        filterPresenter = FilterPresenter(),
+        filterPresenter = FilterPresenter(mode),
         settings = FakeDisplaySettings(),
         catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time),
         games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),

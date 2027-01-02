@@ -53,6 +53,7 @@ import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.LanguageScope
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
 import app.deckbox.games.api.Label
@@ -480,7 +481,7 @@ class BrowseUiTest {
     catalog: CatalogStatus = CatalogStatus(),
     query: String? = null,
   ): BrowseUiState {
-    val current = FilterPresenter()
+    val current = FilterPresenter(CatalogMode.Backend)
       .present(PokemonSearchSchema, PokemonGameDefinition.filterPresentation, language, expansions = emptyList())
     SideEffect { filter = current }
     return BrowseUiState(
