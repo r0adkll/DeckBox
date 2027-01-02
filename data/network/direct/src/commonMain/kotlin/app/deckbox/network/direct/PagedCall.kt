@@ -3,6 +3,9 @@ package app.deckbox.network.direct
 import app.deckbox.backend.scrydex.ScrydexException
 import app.deckbox.backend.scrydex.ScrydexPage
 import app.deckbox.backend.scrydex.ScrydexResponse
+import app.deckbox.core.catalog.askedByUser
+import app.deckbox.core.catalog.isAskedByUser
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,19 +40,29 @@ internal class PagedCall<T, R>(
 
   private val mutex = Mutex()
 
-  // Both are used only while the mutex is held
+  /** Used only while the mutex is held. */
   private val pages = mutableMapOf<Int, ScrydexResponse<ScrydexPage<T>>>()
 
   /** From the last answer, also of an earlier call, so that all pages of the next one can be reserved at once. */
+  @Volatile
   private var size: Size? = null
 
   /**
    * Everything again, once the last result was taken. Callers at the same time share one call.
    *
+   * If this is [askedByUser], what nobody has taken is dropped, because the user wants a new one, and so are the
+   * failures of the pages. Pages that were received before one failed are still not asked for again.
+   *
    * The caller must [take][Parcel.take] the result only when nothing can keep it from its own caller any more, which a
    * cancellation does until the last suspending call is over.
    */
-  suspend fun fetch(): Result<Parcel> = calls.share(this) { fetchOnce() }
+  suspend fun fetch(): Result<Parcel> {
+    if (isAskedByUser()) {
+      parcel.value = null
+      for (page in 1..(size?.lastPage ?: 1)) requests.forget(request(page))
+    }
+    return calls.share(this) { fetchOnce() }
+  }
 
   /** One that is cancelled can still be ending when the next one starts, which then waits for its last page. */
   private suspend fun fetchOnce(): Result<Parcel> = mutex.withLock {

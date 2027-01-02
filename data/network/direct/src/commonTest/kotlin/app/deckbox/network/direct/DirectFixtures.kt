@@ -9,7 +9,7 @@ import app.deckbox.backend.scrydex.dto.ScrydexVariant
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.time.FatherTime
-import app.deckbox.network.catalog.CatalogApi
+import app.deckbox.network.catalog.ChargedFailureException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
@@ -19,7 +19,11 @@ internal fun TestScope.directCatalogApi(
   ledger: CreditLedger,
   keySaves: StateFlow<Int> = MutableStateFlow(0),
   fatherTime: FatherTime = FakeFatherTime(),
-): CatalogApi = DirectCatalogApi(api, ledger, keySaves, fatherTime, asTestDispatcherProvider(), backgroundScope)
+): DirectCatalogApi = DirectCatalogApi(api, ledger, keySaves, fatherTime, asTestDispatcherProvider(), backgroundScope)
+
+/** Without what says that a failure was paid for. */
+internal fun Result<*>.unwrapped(): Result<*> =
+  exceptionOrNull()?.let { Result.failure<Nothing>((it as? ChargedFailureException)?.cause ?: it) } ?: this
 
 // Everything here is invented. Never copy a real answer of Scrydex: it has not said yet whether they may be published.
 

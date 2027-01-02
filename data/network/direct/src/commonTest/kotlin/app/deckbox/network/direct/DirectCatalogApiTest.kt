@@ -74,7 +74,8 @@ class DirectCatalogApiTest {
 
     assertThat(api.getExpansion(Game.Pokemon, "en", "zz2").getOrThrow().id).isEqualTo("zz2")
     assertThat(api.getExpansion(Game.Pokemon, "en", "zz1").getOrThrow().id).isEqualTo("zz1")
-    assertThat(api.getExpansion(Game.Pokemon, "en", "zz3")).failed().isInstanceOf<ScrydexException.NotFound>()
+    assertThat(api.getExpansion(Game.Pokemon, "en", "zz3").unwrapped())
+      .failed().isInstanceOf<ScrydexException.NotFound>()
     assertSent("expansions en 1", credits = 1)
   }
 
@@ -267,7 +268,8 @@ class DirectCatalogApiTest {
   fun pocketIsHidden() = test { api ->
     scrydex.answer = { answerOf(pageOf(expansion("zz1"), expansion("zp1", isOnlineOnly = true))) }
     assertThat(api.getExpansions(Game.Pokemon, "en").getOrThrow().map { it.id }).containsExactly("zz1")
-    assertThat(api.getExpansion(Game.Pokemon, "en", "zp1")).failed().isInstanceOf<ScrydexException.NotFound>()
+    assertThat(api.getExpansion(Game.Pokemon, "en", "zp1").unwrapped())
+      .failed().isInstanceOf<ScrydexException.NotFound>()
 
     scrydex.answer = { answerOf(pageOf(card("zz1-7"), card("zp1-7", isOnlineOnly = true))) }
     val batch = api.getCards(Game.Pokemon, "en", listOf("zz1-7", "zp1-7")).getOrThrow()
@@ -277,7 +279,7 @@ class DirectCatalogApiTest {
       .containsExactly("zz1-7")
 
     scrydex.answer = { answerOf(card("zp1-7", isOnlineOnly = true)) }
-    assertThat(api.getCard(Game.Pokemon, "en", "zp1-7")).failed().isInstanceOf<ScrydexException.NotFound>()
+    assertThat(api.getCard(Game.Pokemon, "en", "zp1-7").unwrapped()).failed().isInstanceOf<ScrydexException.NotFound>()
   }
 
   /** An id is looked up within its language, and the request for it has none. */
@@ -289,7 +291,8 @@ class DirectCatalogApiTest {
     assertThat(batch.missing).containsExactly("zz2_ja-3")
 
     scrydex.answer = { answerOf(card("zz2_ja-3", languageCode = "JA")) }
-    assertThat(api.getCard(Game.Pokemon, "en", "zz2_ja-3")).failed().isInstanceOf<ScrydexException.NotFound>()
+    assertThat(api.getCard(Game.Pokemon, "en", "zz2_ja-3").unwrapped())
+      .failed().isInstanceOf<ScrydexException.NotFound>()
     assertThat(api.getCard(Game.Pokemon, "ja", "zz2_ja-3").getOrThrow().language).isEqualTo("ja")
   }
 

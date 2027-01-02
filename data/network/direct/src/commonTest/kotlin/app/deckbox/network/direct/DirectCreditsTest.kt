@@ -1,16 +1,22 @@
 package app.deckbox.network.direct
 
 import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.backend.scrydex.ScrydexCredits
 import app.deckbox.backend.scrydex.ScrydexException
 import app.deckbox.backend.scrydex.ScrydexResponse
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
+import app.deckbox.network.catalog.ChargedFailureException
+import app.deckbox.network.catalog.ChargedFailures
 import app.deckbox.network.catalog.NoScrydexKeyException
 import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.catalog.UnsupportedSearchException
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -41,6 +47,7 @@ class DirectCreditsTest {
 
   private val scrydex = FakeScrydexApi()
   private val ledger = FakeCreditLedger()
+  private lateinit var failures: ChargedFailures
   private val keySaves = MutableStateFlow(0)
   private val charged = ScrydexCredits(cost = 1, remaining = 41)
 
@@ -233,12 +240,12 @@ class DirectCreditsTest {
     var total = 201
     scrydex.answer = { expansionPage(it, totalCount = total++) }
 
-    assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>()
+    assertThat(api.getExpansions().unwrapped()).failed().isInstanceOf<ScrydexException.Unreadable>()
 
     assertThat(scrydex.sent.size).isEqualTo(3)
     assertThat(ledger.reserved).isEqualTo(0)
 
-    assertCounts(0) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
+    assertCounts(0) { assertThat(api.getExpansions().unwrapped()).failed().isInstanceOf<ScrydexException.Unreadable>() }
   }
 
   /** Otherwise a wrong total would be paid for, page after page. */
@@ -248,13 +255,13 @@ class DirectCreditsTest {
       if (it.endsWith("1")) expansionPage(it, totalCount = 901) else answerOf(pageOf<Any>(page = 2, totalCount = 901))
     }
 
-    assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>()
+    assertThat(api.getExpansions().unwrapped()).failed().isInstanceOf<ScrydexException.Unreadable>()
 
     assertThat(scrydex.sent).containsExactly("expansions en 1", "expansions en 2")
     assertThat(ledger.spent).isEqualTo(2)
     assertThat(ledger.reserved).isEqualTo(0)
 
-    assertCounts(0) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
+    assertCounts(0) { assertThat(api.getExpansions().unwrapped()).failed().isInstanceOf<ScrydexException.Unreadable>() }
     assertThat(scrydex.sent.size).isEqualTo(2)
   }
 
@@ -269,7 +276,7 @@ class DirectCreditsTest {
       }
     }
 
-    repeat(2) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
+    repeat(2) { assertThat(api.getExpansions().unwrapped()).failed().isInstanceOf<ScrydexException.Unreadable>() }
 
     assertThat(scrydex.sent).containsExactly("expansions en 1", "expansions en 2", "expansions en 2")
   }
@@ -424,7 +431,7 @@ class DirectCreditsTest {
     api.getExpansionCards(Game.Pokemon, "en", "zz1", page = 3)
     scrydex.answer = { cardPage(it, totalCount = 201) }
 
-    assertThat(api.getExpansionPrices(Game.Pokemon, "en", "zz1").exceptionOrNull()).isEqualTo(error)
+    assertThat(api.getExpansionPrices(Game.Pokemon, "en", "zz1").unwrapped().exceptionOrNull()).isEqualTo(error)
 
     assertThat(scrydex.sent).containsExactly("cards of en zz1 3", "cards of en zz1 1")
     assertThat(ledger.reserved).isEqualTo(0)
@@ -438,17 +445,22 @@ class DirectCreditsTest {
       val error = ScrydexException.Unreadable(ScrydexCredits(cost = cost, remaining = null))
       scrydex.answer = { Result.failure(error) }
       assertCounts(1, "$cost") {
-        repeat(2) { assertThat(api.getCard("zz1-$cost").exceptionOrNull()).isEqualTo(error) }
+        repeat(2) { assertThat(api.getCard("zz1-$cost").unwrapped().exceptionOrNull()).isEqualTo(error) }
       }
     }
   }
 
-  /** Not yet. It can arrive in full the next time, so it is remembered only once a tap on Retry can forget it. */
+  /** It can arrive in full the next time, but that is for the user to decide. */
   @Test
-  fun anAnswerThatBrokeOffIsAskedForAgain() = test { api ->
-    scrydex.answer = { Result.failure(ScrydexException.Incomplete(charged, "EOFException")) }
+  fun anAnswerThatBrokeOffIsAskedForAgainOnlyByATap() = test { api ->
+    val error = ScrydexException.Incomplete(charged, "EOFException")
+    scrydex.answer = { Result.failure(error) }
 
-    assertCounts(2) { repeat(2) { assertThat(api.getCard().isFailure).isTrue() } }
+    assertCounts(1) { repeat(2) { assertThat(api.getCard().unwrapped().exceptionOrNull()).isEqualTo(error) } }
+
+    failures.forget(api.getCard().exceptionOrNull()!!)
+    scrydex.answer = { answerOf(card("zz1-7")) }
+    assertCounts(1) { assertThat(api.getCard().isSuccess).isTrue() }
   }
 
   @Test
@@ -459,11 +471,12 @@ class DirectCreditsTest {
         ScrydexException.Rejected(credits, status = 500, code = null),
         ScrydexException.NotFound(credits),
         ScrydexException.Unreadable(credits),
+        ScrydexException.Incomplete(credits, "EOFException"),
       )
       for ((index, error) in errors.withIndex()) {
         scrydex.sent.clear()
         scrydex.answer = { Result.failure(error) }
-        repeat(2) { assertThat(api.getCard("zz$index-$cost").exceptionOrNull()).isEqualTo(error) }
+        repeat(2) { assertThat(api.getCard("zz$index-$cost").unwrapped().exceptionOrNull()).isEqualTo(error) }
         assertThat(scrydex.sent.size, "$error for $cost").isEqualTo(requests)
       }
 
@@ -487,7 +500,6 @@ class DirectCreditsTest {
     assertThat(scrydex.sent).containsExactly("card zz1-7", "card zz1-7")
   }
 
-  /** Until the next step of #431, in which a tap on Retry forgets the failure it was made for. */
   @Test
   fun askingAgainDoesNotForgetAFailure() = test { api ->
     scrydex.answer = { Result.failure(ScrydexException.NotFound(charged)) }
@@ -495,6 +507,124 @@ class DirectCreditsTest {
     repeat(3) { assertThat(api.getCard().isFailure).isTrue() }
 
     assertThat(scrydex.sent).containsExactly("card zz1-7")
+  }
+
+  // A tap
+
+  @Test
+  fun aRetrySendsTheRequestThatFailedAndNoOther() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.Rejected(charged, status = 500, code = null)) }
+    val shown = api.getCard("zz1-7").exceptionOrNull() as ChargedFailureException
+    api.getCard("zz1-8")
+    scrydex.sent.clear()
+
+    // Another object for the same request, and wrapped on its way
+    val other = ChargedFailureException(shown.request, IllegalStateException())
+    failures.forget(IllegalStateException("made up", other))
+
+    repeat(2) { listOf("zz1-7", "zz1-8").forEach { api.getCard(it) } }
+    assertThat(scrydex.sent).containsExactly("card zz1-7")
+  }
+
+  @Test
+  fun aFailureThatIsNotRememberedForgetsNothing() = test { api ->
+    val error = ScrydexException.NotFound(charged)
+    scrydex.answer = { Result.failure(error) }
+    api.getCard()
+
+    for (other in listOf(error, ScrydexException.NoAnswer("made up"), DailyCreditLimitReachedException())) {
+      failures.forget(other)
+      api.getCard()
+    }
+
+    assertThat(scrydex.sent).containsExactly("card zz1-7")
+  }
+
+  @Test
+  fun aRetryOfAListAsksOnlyForThePagesThatAreMissing() = test { api ->
+    scrydex.answer = {
+      if (it.endsWith("2")) Result.failure(ScrydexException.NotFound(charged)) else expansionPage(it)
+    }
+    failures.forget(api.getExpansions().exceptionOrNull()!!)
+    scrydex.sent.clear()
+    scrydex.answer = { expansionPage(it) }
+
+    assertThat(api.getExpansions().isSuccess).isTrue()
+
+    assertThat(scrydex.sent).containsExactly("expansions en 2", "expansions en 3")
+  }
+
+  /** After a screen is opened again it has no failure to forget. */
+  @Test
+  fun whatTheUserAsksForIsSentAlsoAfterAFailure() = test { api ->
+    val calls = listOf<Pair<String, suspend () -> Result<*>>>(
+      "the list" to { api.getExpansions() },
+      "prices of an expansion" to { api.getExpansionPrices(Game.Pokemon, "en", "zz1") },
+      "a page" to { api.getExpansionCards(Game.Pokemon, "en", "zz2", page = 1) },
+      "a card" to { api.getCard() },
+      "cards" to { api.getCards(Game.Pokemon, "en", listOf("zz1-1", "zz1-2")) },
+      "prices" to { api.getPrices(Game.Pokemon, "en", listOf("zz1-1")) },
+      "a search" to { api.searchCards(Game.Pokemon, "en", CardQuery()) },
+    )
+    // Also one that no screen repeats
+    for (status in listOf(500, 400)) {
+      scrydex.answer = { Result.failure(ScrydexException.Rejected(charged, status, code = null)) }
+      for ((name, call) in calls) {
+        keySaves.value++
+        assertCounts(1, name) { repeat(2) { assertThat(call().isFailure).isTrue() } }
+        assertCounts(1, name) { assertThat(askedByUser { call() }.isFailure).isTrue() }
+        assertCounts(0, "$name, opened again") { assertThat(call().isFailure).isTrue() }
+      }
+    }
+  }
+
+  @Test
+  fun aListIsRefreshedAlsoIfALaterPageHadFailed() = test { api ->
+    scrydex.answer = {
+      if (it.endsWith("2")) Result.failure(ScrydexException.NotFound(charged)) else expansionPage(it)
+    }
+    api.getExpansions()
+    scrydex.sent.clear()
+    scrydex.answer = { expansionPage(it) }
+
+    assertThat(askedByUser { api.getExpansions() }.isSuccess).isTrue()
+
+    assertThat(scrydex.sent).containsExactly("expansions en 2", "expansions en 3")
+  }
+
+  /** The user has paid for a new one, and that one is for whoever needs it next. */
+  @Test
+  fun aRefreshIsNeverTheListThatOneExpansionNeeded() = test { api ->
+    scrydex.answer = { expansionPage(it) }
+    api.getExpansion(Game.Pokemon, "en", "zz1")
+    assertThat(ledger.spent).isEqualTo(3)
+
+    assertCounts(3) { assertThat(askedByUser { api.getExpansions() }.isSuccess).isTrue() }
+    assertCounts(3) { assertThat(askedByUser { api.getExpansion(Game.Pokemon, "en", "zz1") }.isSuccess).isTrue() }
+  }
+
+  @Test
+  fun aRefreshJoinsTheSameCallThatIsRunning() = test { api ->
+    scrydex.answer = {
+      delay(1)
+      expansionPage(it)
+    }
+
+    assertCounts(3) {
+      listOf(async { api.getExpansions() }, async { askedByUser { api.getExpansions() } }).awaitAll()
+    }
+  }
+
+  /** What the user typed is in the request. */
+  @Test
+  fun aFailureDoesNotSayWhatWasSearchedFor() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.Rejected(charged, status = 500, code = null)) }
+
+    val failure = api.searchCards(Game.Pokemon, "en", CardQuery(text = TextMatch("private", TextMatch.Mode.Contains)))
+      .exceptionOrNull()!!
+
+    assertThat(failure.stackTraceToString()).doesNotContain("private")
+    assertThat(failure.stackTraceToString()).contains("500")
   }
 
   @Test
@@ -508,7 +638,7 @@ class DirectCreditsTest {
       val sent = scrydex.sent.size
 
       scrydex.answer = { answerOf(card("zz1-$index")) }
-      assertThat(api.getCard("zz1-$index").exceptionOrNull(), "$error").isEqualTo(error)
+      assertThat(api.getCard("zz1-$index").unwrapped().exceptionOrNull(), "$error").isEqualTo(error)
 
       assertThat(scrydex.sent.size, "requests after $error").isEqualTo(sent)
       assertThat(ledger.spent, "credits after $error").isEqualTo(spent)
@@ -575,7 +705,7 @@ class DirectCreditsTest {
   fun aCardThatIsNotForTheAppIsNotAskedForAgain() = test { api ->
     scrydex.answer = { answerOf(card("zp1-7", isOnlineOnly = true)) }
 
-    repeat(2) { assertThat(api.getCard("zp1-7")).failed().isInstanceOf<ScrydexException.NotFound>() }
+    repeat(2) { assertThat(api.getCard("zp1-7").unwrapped()).failed().isInstanceOf<ScrydexException.NotFound>() }
 
     assertThat(scrydex.sent).containsExactly("card zp1-7")
   }
@@ -587,8 +717,8 @@ class DirectCreditsTest {
     api.getExpansions()
     scrydex.sent.clear()
 
-    assertThat(api.getExpansions().exceptionOrNull()).isEqualTo(error)
-    assertThat(api.getExpansion(Game.Pokemon, "en", "zz1").exceptionOrNull()).isEqualTo(error)
+    assertThat(api.getExpansions().unwrapped().exceptionOrNull()).isEqualTo(error)
+    assertThat(api.getExpansion(Game.Pokemon, "en", "zz1").unwrapped().exceptionOrNull()).isEqualTo(error)
 
     assertThat(scrydex.sent).isEmpty()
     assertThat(ledger.spent).isEqualTo(2)
@@ -609,7 +739,9 @@ class DirectCreditsTest {
   }
 
   private fun test(block: suspend TestScope.(CatalogApi) -> Unit) = runTest {
-    block(directCatalogApi(scrydex, ledger, keySaves))
+    val api = directCatalogApi(scrydex, ledger, keySaves)
+    failures = api
+    block(api)
   }
 
   private suspend fun CatalogApi.getCard(id: String = "zz1-7") = getCard(Game.Pokemon, "en", id)

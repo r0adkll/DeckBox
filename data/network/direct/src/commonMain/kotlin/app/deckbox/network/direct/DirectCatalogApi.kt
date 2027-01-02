@@ -21,6 +21,8 @@ import app.deckbox.backend.scrydex.mapper.toExpansionDto
 import app.deckbox.backend.scrydex.query.ScrydexQuery
 import app.deckbox.backend.scrydex.query.toScrydexQuery
 import app.deckbox.core.catalog.CatalogFreshness
+import app.deckbox.core.catalog.askedByUser
+import app.deckbox.core.catalog.isAskedByUser
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.games.Game
 import app.deckbox.core.logging.LogPriority
@@ -29,6 +31,8 @@ import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
 import app.deckbox.network.catalog.CatalogRefusedException
+import app.deckbox.network.catalog.ChargedFailureException
+import app.deckbox.network.catalog.ChargedFailures
 import app.deckbox.network.catalog.NoScrydexKeyException
 import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.catalog.UnsearchableTextException
@@ -48,13 +52,16 @@ import kotlinx.coroutines.withContext
  * stored, or when the user has seen the cost. Only these are free:
  *
  * - [getExpansion], once the list of expansions was fetched
+ * - a request that failed and was paid for, see below
  * - a list that was paid for and that no caller received, such as the one that [getExpansion] fetched for itself:
  *   [getExpansions] gives it once, and then fetches again
  * - a call that joins the same one while that is running
  *
+ * A call that is [askedByUser] is never one of the first three.
+ *
  * Failures are [DailyCreditLimitReachedException], [NoScrydexKeyException], [CatalogRefusedException] for what
- * cannot succeed, and otherwise a [ScrydexException]. One that was paid for is returned again without sending the same
- * request, until a key is saved or the app restarts.
+ * cannot succeed, and otherwise a [ScrydexException]. One that was paid for is the cause of a [ChargedFailureException].
+ * It is returned again without sending the same request, as [ChargedFailures] says.
  *
  * @param keySaves [ScrydexCredentialStore.saves] of the store that [api] has its key from
  * @param scope lives as long as the app. Requests run in it, so that callers can share them
@@ -66,7 +73,7 @@ internal class DirectCatalogApi(
   private val fatherTime: FatherTime,
   private val dispatchers: DispatcherProvider,
   scope: CoroutineScope,
-) : CatalogApi {
+) : CatalogApi, ChargedFailures {
 
   private val calls = SharedCalls(scope, dispatchers.io)
   private val requests = PaidRequests(api, ledger, calls, keySaves)
@@ -79,6 +86,11 @@ internal class DirectCatalogApi(
 
   /** Whether the user's plan has them. Not known before an answer has some. */
   private val hasGradedPrices = MutableStateFlow(false)
+
+  /** Also if something on the way to the screen has wrapped [failure]. */
+  override fun forget(failure: Throwable) = generateSequence(failure) { it.cause }
+    .filterIsInstance<ChargedFailureException>()
+    .forEach { requests.forget(it.request) }
 
   override suspend fun getConfig(): Result<ConfigDto> {
     val pokemon = GameConfigDto(Game.Pokemon.slug, Languages, hasGradedPrices = hasGradedPrices.value)
@@ -232,7 +244,7 @@ internal class DirectCatalogApi(
 
     /** The last list, or a new one if there is none since the app started. That one is left for [fetch] to give. */
     suspend fun get(): Result<List<ExpansionDto>> =
-      last?.let { Result.success(it) } ?: pages.fetch().map { it.value }
+      last?.takeUnless { isAskedByUser() }?.let { Result.success(it) } ?: pages.fetch().map { it.value }
 
     /** Without Pokémon TCG Pocket's, which cannot be in a real deck. */
     private fun ScrydexResponse<ScrydexPage<ScrydexExpansion>>.expansions(): List<ExpansionDto> {
@@ -258,7 +270,11 @@ private fun notFound(credits: ScrydexCredits = ScrydexCredits(cost = null, remai
 
 /** Scrydex or the client refuses the request itself, so sending it again changes nothing. */
 private val Throwable.cannotSucceed: Boolean
-  get() = this is ScrydexException.Refused || (this is ScrydexException.Rejected && status == 400)
+  get() = when (this) {
+    is ChargedFailureException -> cause.cannotSucceed
+    is ScrydexException.Rejected -> status == 400
+    else -> this is ScrydexException.Refused
+  }
 
 private fun ScrydexQuery.Reason.toException(): CatalogRefusedException = when (this) {
   ScrydexQuery.Reason.Character -> UnsearchableTextException()
