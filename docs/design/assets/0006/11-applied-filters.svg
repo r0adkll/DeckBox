@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Applied filters under the search bar on Browse (Pokémon)">
 <title>Applied filters under the search bar on Browse (Pokémon)</title>
-<defs><clipPath id="row"><rect x="21" y="150" width="298" height="40"/></clipPath><clipPath id="phone"><rect x="21" y="190" width="298" height="349"/></clipPath></defs>
+<defs><clipPath id="row"><rect x="21" y="150" width="225" height="40"/></clipPath><clipPath id="phone"><rect x="21" y="190" width="298" height="349"/></clipPath></defs>
 <rect width="1000" height="560" fill="#ffffff"/>
 <text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Applied filters under the search bar on Browse (Pokémon)</text>
 <rect x="20" y="40" width="300" height="500" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
@@ -74,62 +74,52 @@
 <line x1="244" y1="490" x2="306" y2="577" stroke="#dedede" stroke-width="1"/>
 <line x1="306" y1="490" x2="244" y2="577" stroke="#dedede" stroke-width="1"/>
 </g>
+<text x="308" y="172" font-size="11.5" fill="#1565c0" font-weight="normal" text-anchor="end">Clear all</text>
 <circle cx="24" cy="168" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="24" y="172" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
 <circle cx="122" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="122" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
-<circle cx="316" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
-<text x="316" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
-<text x="345" y="62" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">The row, scrolled to its end</text>
-<rect x="345" y="74" width="300" height="46" rx="8" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
-<clipPath id="end"><rect x="346" y="75" width="298" height="44"/></clipPath><g clip-path="url(#end)">
-<rect x="300" y="85" width="122" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="310" y="101" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 100 or more</text>
-<text x="410" y="101" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<rect x="430" y="85" width="104" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="440" y="101" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Rarity: Promo</text>
-<text x="522" y="101" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-</g>
-<text x="548" y="101" font-size="11.5" fill="#1565c0" font-weight="normal" text-anchor="start">Clear all</text>
-<circle cx="618" cy="97" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
-<text x="618" y="101" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
-<text x="345" y="152" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Wording, by what is selected</text>
-<text x="345" y="174" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">One value</text>
-<rect x="345" y="179" width="86" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="195" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Type: Fire</text>
-<text x="419" y="195" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="216" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Several values: one chip each</text>
-<rect x="345" y="221" width="114" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="237" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Rarity: Common</text>
-<text x="447" y="237" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="258" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, both ends</text>
-<rect x="345" y="263" width="106" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="279" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 60 to 120</text>
-<text x="439" y="279" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="300" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no upper end</text>
-<rect x="345" y="305" width="122" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="321" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 100 or more</text>
-<text x="455" y="321" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="342" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no lower end</text>
-<rect x="345" y="347" width="150" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="363" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Retreat cost: 1 or less</text>
-<text x="483" y="363" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="384" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, one number</text>
-<rect x="345" y="389" width="104" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="405" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Attack cost: 2</text>
-<text x="437" y="405" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="426" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Text</text>
-<rect x="345" y="431" width="142" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="447" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Evolves from: “char”</text>
-<text x="475" y="447" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="468" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion</text>
-<rect x="345" y="473" width="182" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="489" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: Obsidian Flames</text>
-<text x="515" y="489" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
-<text x="345" y="510" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion, Japanese</text>
-<rect x="345" y="515" width="162" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
-<text x="355" y="531" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: 黒炎の支配者</text>
-<text x="495" y="531" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<circle cx="246" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="246" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<circle cx="310" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="310" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="345" y="62" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Wording, by what is selected</text>
+<text x="345" y="84" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">One value</text>
+<rect x="345" y="89" width="86" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="105" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Type: Fire</text>
+<text x="419" y="105" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="126" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Several values: one chip each</text>
+<rect x="345" y="131" width="114" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="147" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Rarity: Common</text>
+<text x="447" y="147" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="168" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, both ends</text>
+<rect x="345" y="173" width="106" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="189" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 60 to 120</text>
+<text x="439" y="189" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="210" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no upper end</text>
+<rect x="345" y="215" width="122" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="231" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 100 or more</text>
+<text x="455" y="231" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="252" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no lower end</text>
+<rect x="345" y="257" width="150" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="273" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Retreat cost: 1 or less</text>
+<text x="483" y="273" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="294" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, one number</text>
+<rect x="345" y="299" width="104" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="315" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Attack cost: 2</text>
+<text x="437" y="315" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="336" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Text</text>
+<rect x="345" y="341" width="142" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="357" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Evolves from: “char”</text>
+<text x="475" y="357" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="378" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion</text>
+<rect x="345" y="383" width="182" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="399" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: Obsidian Flames</text>
+<text x="515" y="399" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="420" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion, Japanese</text>
+<rect x="345" y="425" width="162" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="441" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: 黒炎の支配者</text>
+<text x="495" y="441" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
 <circle cx="679" cy="72" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="679" y="76" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
 <text x="696" y="76" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A row of its own, drawn only while a filter is</text>
@@ -144,12 +134,11 @@
 <text x="696" y="196" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">sideways, in the order of the filter sheet.</text>
 <circle cx="679" cy="228" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
 <text x="679" y="232" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
-<text x="696" y="232" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Last in the row, from two chips up. The search</text>
-<text x="696" y="248" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">text, the language and a locked picker chip stay.</text>
+<text x="696" y="232" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Always in view, from two chips up. Keeps the</text>
+<text x="696" y="248" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">search text, the language and a locked chip.</text>
 <text x="670" y="290" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Removing a chip</text>
 <text x="670" y="312" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The chip goes at once. The search runs when</text>
 <text x="670" y="328" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">nothing was removed or typed for half a second.</text>
-<text x="670" y="344" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A search that is stored costs nothing. In direct</text>
-<text x="670" y="360" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">mode one that is not stored costs 1 credit, as it</text>
-<text x="670" y="376" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">does after “Show results”.</text>
+<text x="670" y="344" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Until then the old results stay. In direct mode</text>
+<text x="670" y="360" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">a search that is not stored costs 1 credit.</text>
 </svg>
