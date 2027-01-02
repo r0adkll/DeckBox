@@ -110,6 +110,69 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 |---|---|---|
 | E1 | Rollout, step 4 | It said that the old `deckbox.db` file is deleted on first launch, and so does #440. PR #626 does not delete it. Nothing opens the file, and it stays on the device until the user removes it, or on a phone until the app is removed. The reason in that PR: there is no continuity to protect, and the app should not delete files from a user's disk. The sentence is replaced. |
 
+<a id="amendment-7"></a>
+## Amendment 7 (2027-01-01): what the live API returns
+
+**Accepted by the maintainer on 2027-01-02** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, merged with PR #646. It goes with amendment 7 of design 0002, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006.
+
+"In the sample" below means 2,338 of about 48,600 Pokémon cards, 739 of them with every field, and about 100 cards of each other game (One Piece: 211). "None" means none in the sample.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 3, "Currency"; section 6 | A variant's raw rows are keyed by condition **and currency**. A card counts in the currency of its own market (Q1). | All 300 priced Japanese variants in the sample have a near-mint row in JPY, and 248 have another in USD. Their other conditions are in USD only. English cards have USD only. |
+| A2 | Section 3, "Search scope" | English names and filter values match Japanese cards in direct mode too. | Measured for name, type, subtype, rarity and evolves from. |
+| A3 | Section 8; section 3, "Expansions" | The mapper fills `code` and `nameEn` of a card's expansion from the card. A code is never used as a key. | Scrydex sends both. Codes are not unique: in English 45 of 229 expansions have none and 9 codes are shared; in Japanese 57 of 239 and 14. |
+| A4 | Section 9, "Basic" | A Pokémon with the subtype `Basic` **or `Baby`** counts as a Basic. | All 20 English babies have `Baby` alone, so a deck whose only Basics are babies would fail. |
+| A5 | Section 9; section 3, "When a translation is missing" | **Missing subtypes.** The mapper gives `Basic` to an Energy without subtypes that is named "Basic …" or 基本…, `ACE SPEC` to Japanese ACE SPEC cards and `Radiant` to Japanese Radiant Pokémon. Any other Pokémon or Energy without subtypes is marked `canonicalIncomplete`. | The deck rules read these subtypes. 28 Japanese basic Energies and 2 English ones (`clv-33`, `clv-34`) have none. 32 of 32 Japanese ACE SPEC cards and 2 of 2 Radiant ones lack theirs, so **a deck with two of them would pass without a word**. |
+| A6 | Section 9, "Legality" | The shape is known, and the mapper builds the map from it. #565 builds the format rule on Scrydex's statuses, with caveats (Q2). | See the table in section 9. |
+| A7 | Appendix A; section 8 | How the mapper reads `number`, `evolves_from`, `converted_retreat_cost` and stats. A card is never looked up by its number. | Types and nulls differ from the docs, and `number` is not unique in old Japanese expansions. |
+| A8 | Section 3, "How a partial translation lines up" | Rules for null lists, a blank damage, HTML entities, and English values with two spellings. | Each occurs. |
+| A9 | Section 4, One Piece | The expansion-cards request returns reprints. Nothing has to be overridden. | `PRB01` gives the same 111 cards as a printings query. One expansion was measured. |
+| A10 | Section 6, last paragraph | Corrects a fact: Scrydex does send marketplaces, with a purchase link. The decision to drop buy links stands. | `marketplaces` on a variant. `mid`, `high` and `source_currency` on a raw row are not read either. |
+| A11 | "To verify with a live Scrydex key" | Says which items are answered. | |
+| A12 | Goals | Pokémon TCG Pocket cards are part of Scrydex's Pokémon data. They are hidden everywhere (Q3). | About 4,450 English cards in 26 expansions, marked `is_online_only`. |
+| A13 | Section 3, "Canonical and native values" | Names are trimmed and compared ignoring case. A known limit: two prints of one card can have different English names. | `translation.en.name` is sometimes a literal translation. ニュートラルセンター is "Neutral Center" on one card and "Neutralization Zone" on another. |
+
+**Maintainer decisions** (2027-01-02)
+
+| Question | Decision |
+|---|---|
+| Q1. Currency of a Japanese card | Its own market: JPY. Totals in two currencies are never added together |
+| Q2. Format legality | **Scrydex's data with caveats.** This is not what the document recommended. #565 stays open, and the deck list keeps its sort "Legality" |
+| Q3. Pokémon TCG Pocket cards | Hidden everywhere |
+
+The questions are kept below as they were put, with the chosen option first in Q1 and Q3 and second in Q2.
+
+<a id="amendment-7-q1"></a>**Q1. Which currency a Japanese card counts in.**
+
+| Option | Effect | To build |
+|---|---|---|
+| **Recommended: the card's own market.** JPY for a Japanese card, USD for an English one; if it has no near-mint price there, the other | One subtotal for all Japanese cards and one for all English ones: every priced Japanese variant in the sample has a JPY price. A Japanese search sorted by price stays in one currency. But 126 of the 300 JPY prices are exactly ¥50, for cards whose USD price is $0.06 to $0.76 (half of them $0.18 or less), so cheap decks look dearer than in USD | Small: one function and its callers (design 0004, Appendix A), and rows by currency on the price card |
+| USD for every card, else JPY | 52 of the 300 have no USD price, so a deck of Japanese cards alone splits into two partial subtotals, and a price sort would compare ¥50 with $0.50 | The same |
+
+In both, the currency is chosen for the card first and then the cheapest variant in it, so one card never counts twice. Deck and booster pack value, the headline price and the backend's price sort use it, and later collection value. Subtotals in two currencies are never added together, and card detail shows both prices.
+
+<a id="amendment-7-q2"></a>**Q2. Format legality (#565).** Chosen: the second option.
+
+| Option | Effect | To build |
+|---|---|---|
+| **Recommended: no legality rule for now.** `hasLegalityData` stays false | As today: no format tag, and the check sheet says "Construction rules only. Not a legality check." #565 is closed: it asks for cards to be listed as not checked until there is a rule, and this note replaces that. The deck list stops offering the sort "Legality", which sorts nothing without tags | Small: the sort. The mapper still stores the map, and nothing reads it |
+| Use Scrydex's statuses, with basic Energy always legal and a note that bans may be missing | Format tags return, and some are wrong: see the table in section 9 | Medium: the rule, the note, and a decision on Japanese prints |
+| Bundle the legal regulation marks and a ban list | Right as long as it is kept up to date | Medium, and an app release for every rotation and ban |
+
+What follows from the choice is in section 9, "The format rule". It leaves two points open, which #565 needs answered:
+
+- **Japanese prints.** Design 0006, section 2 says that a Japanese print is checked exactly as its English print is. Scrydex's statuses differ between the two, and nothing in its data links a Japanese card to its English print. So that sentence cannot be built on this data as it stands.
+- **Where the user reads the note about bans, and its words.** No screen sets a deck's format, so the check sheet says "Construction rules only. Not a legality check." for every deck. The deck list would then show a tag such as "Standard" with no caveat beside it.
+
+<a id="amendment-7-q3"></a>**Q3. Pokémon TCG Pocket cards.** They exist only in a phone game and cannot be in a real deck.
+
+| Option | Effect | To build |
+|---|---|---|
+| **Recommended: hide them everywhere** | No Pocket expansions, search results or filter options | Small: the server does not store them and answers `404` for their ids, and direct mode drops the expansions from its list and adds `-expansion.is_online_only:true` to each search. That clause works and costs nothing extra: it left exactly the 21,580 of 26,027 English cards that are not Pocket. Hiding also ends the clash of the code `B2`. As far as is known no released build has this catalog, so no user's deck has such a card |
+| Show them, but not in deck building | Collectors can browse them | Medium: the flag has to reach cards, snapshots and the picker |
+| Change nothing | They form an expansion group of their own, "Pokémon TCG Pocket", and can be added to decks | Nothing |
+
 ## Changes in this revision
 
 This revision aligns the document with design 0002 revision 3 and applies the maintainer's review comment on this PR.
@@ -184,7 +247,7 @@ DeckBox today models exactly one game. Pokémon is assumed at every layer:
 
 The data source is moving to Scrydex, which serves six games through one API shape. Decisions recorded in #388 apply: a fresh app, the schema replaced rather than migrated, Campfire's three model layers with the database as Store's source of truth, Pokémon first, then Lorcana and Magic: The Gathering.
 
-Facts about Scrydex come from its public docs, read on 2026-12-29 without a live key. Anything marked *(unverified)* is inferred from examples or inconsistent in the docs.
+Facts about Scrydex come from its public docs, read on 2026-12-29 without a live key. Anything marked *(unverified)* is inferred from examples or inconsistent in the docs. [Amendment 7](#amendment-7) has what a live key showed.
 
 ## Goals and non-goals
 
@@ -206,6 +269,7 @@ Facts about Scrydex come from its public docs, read on 2026-12-29 without a live
 - Sealed products, sold listings, population reports, card scanning.
 - Importing data from the current `modern` schema or the legacy app.
 - Purchase buttons and marketplace links. They are dropped.
+- Pokémon TCG Pocket cards, which Scrydex sends as Pokémon cards. They are hidden everywhere: no expansions, search results or filter options. How is in design 0002, "Search" and "Direct mode" *(amendment 7, A12 and [Q3](#amendment-7-q3))*.
 
 ## Proposal
 
@@ -346,20 +410,42 @@ Scrydex returns Japanese Pokémon cards with `name`, `supertype`, `subtypes` and
 4. The canonical lists (types, costs and so on) follow the same rule. If the translated list has another length, each printed entry goes through the fallback table below instead.
 5. If nothing is translated, `translation` is null. A screen can therefore offer the "Printed | English" switch exactly when it is not null (design 0006, section 2).
 
+*(Amendment 7, A8.)* In the sample names, attacks and abilities always lined up, and `rules` had another length on 5 of 76 cards. Also:
+
+- A translated list that is null where the printed one is empty counts as empty, not as a list of another length.
+- A translated `damage` of `""` beside a printed null is no value.
+- HTML entities in texts, such as `&amp;`, are decoded.
+- **One printed value can have two English ones.** `Mega` becomes `MEGA` and `Secret Rare` becomes `Rare Secret`, so that a filter finds both. Direct mode searches Scrydex's own values, so its renderer asks for both spellings. `EX` and `ex` are different kinds of card: each keeps what its own translation says.
+- The rarity `None` is no rarity.
+
 **When a translation is missing.**
 
 1. Design 0002's shared Scrydex mapper produces the canonical values before the app sees the card. It first uses `translation.en`.
 2. For the closed vocabularies (supertype, energy types, the common subtypes), it falls back to a small Japanese-to-English table. The table lives with the mapper in `:backend:scrydex`, because the backend's search runs over canonical values and desktop direct mode uses the same mapper.
 3. If a canonical value is still unknown, it is left null and the card is marked `canonicalIncomplete`. In a list, the unknown entry is a null element at its position, so a retreat cost of two with one unknown energy is still two long, and `native` holds the printed value at the same position *(amendment 2, A4)*. An unknown rarity or evolves from is also left null but does **not** mark the card, because no deck rule reads them: the card is missing from that filter or stands alone in grouping *(amendment 2, A3)*. Deck validation reports such a card as "could not be checked" instead of passing or failing it. It still displays, counts and prices normally.
 4. A missing `nameEn` is such a value: the card is marked `canonicalIncomplete` and reported "could not be checked". The duplicate rule never groups by the native name, because that would count an English and a Japanese print of one card separately and let a deck over the copy limit pass *(amendment 1, A1)*.
+5. *(Amendment 7, A5.)* **A subtype that a deck rule needs can be missing,** in the printed list as well as in the translation. The mapper adds it, before step 3:
 
-**Search scope.** A search runs in one language. The query's language becomes the language segment of the backend route (or Scrydex's language-scoped path in direct mode), and it is part of the cached query's key. **The default is English.** Japanese is switched on per game in settings, after which the search screen can switch scope. Mixed-language result lists are not offered in the first release, because sort order differs by language. On the backend, filters run over canonical English values, so an English filter value matches Japanese cards; whether that holds in direct mode must be checked with a live key.
+   | Subtype | Added to | Seen |
+   |---|---|---|
+   | `Basic` | An Energy with no subtypes whose printed name starts with "Basic " or 基本 | 28 Japanese (`swshp_ja-83`) and 2 English cards (`clv-33`) |
+   | `ACE SPEC` | A Japanese card with the rarity `ACE SPEC`, or with the English rule "You can't have more than 1 ACE SPEC card in your deck." | The rarity on 32 of 32 (`sv5a_ja-53`), the rule on 31. All are from Scarlet & Violet; older ones were not seen, so both signs count |
+   | `Radiant` | A Japanese Pokémon whose printed name starts with かがやく | 2 of 2 (`swsh12a_ja-15`) |
 
-**Expansions.** `expansions` has `language`, `name` and `name_en` (from `translation.en.name`). The expansion list is fetched and cached per language.
+   - No sample response is in the repository. The spike's recordings are kept outside it until Scrydex answers whether they may be published. #428 needs `sv5a_ja-53`, `swsh12a_ja-15`, `clv-33` and `swshp_ja-83` from them.
+   - Any other Pokémon or Energy with no subtypes is marked, because a rule cannot tell what it is. That is 27 old promo Pokémon, and `clv-32`, `miscp_ja-244` among the Energies.
+   - Trainers with no subtypes are not marked. Old ones have none in either language, and no rule needs them, except for an ACE SPEC Trainer with neither sign, which would pass.
+   - **Gap:** no Japanese Prism Star card was seen. All 27 English ones have both the subtype and "◇" in the name, and `PrismStarRule` accepts either.
+   - **Direct-mode search does not benefit.** Scrydex matches its own values, so a filter on `ACE SPEC` or `Radiant` finds no Japanese card there.
+6. *(Amendment 7, A13.)* **Names.** The mapper trims a card's names and turns double spaces into one, and the duplicate rule compares `nameEn` ignoring case ("Ho-Oh" and "Ho-oh"). A translated name is sometimes not the official English one. Copies of one card under two names are then counted apart, and a deck over the limit can pass. This is a known limit: matching printed names as well would also join different cards, such as リザードンEX for both "Charizard-EX" and "M Charizard-EX". A follow-up issue collects such pairs.
+
+**Search scope.** A search runs in one language. The query's language becomes the language segment of the backend route (or Scrydex's language-scoped path in direct mode), and it is part of the cached query's key. **The default is English.** Japanese is switched on per game in settings, after which the search screen can switch scope. Mixed-language result lists are not offered in the first release, because sort order differs by language. On the backend, filters run over canonical English values, so an English filter value matches Japanese cards. In direct mode it does too, and so does an English name *(amendment 7, A2)*.
+
+**Expansions.** `expansions` has `language`, `name` and `name_en` (from `translation.en.name`). The expansion list is fetched and cached per language. A `code` can be missing and can stand for several expansions, so it is a text to show or to search for and never a key *(amendment 7, A3)*.
 
 **Decks and collections may mix languages.** Nothing in the user schema restricts a deck to one language.
 
-**Currency.** Raw prices for Japanese cards are in JPY. Currency is stored per price and never converted in the data layer. Any total is a map of currency to amount, so a mixed deck's value is two subtotals. How those are presented is a pricing-UI decision.
+**Currency.** A Japanese card has near-mint prices in JPY and mostly in USD too, on the same variant, and its other conditions are in USD. A card counts in the currency of its own market: JPY for a Japanese card, USD for an English one, and the other if it has no near-mint price there *(amendment 7, A1 and [Q1](#amendment-7-q1))*. Currency is stored per price and never converted in the data layer. Any total is a map of currency to amount, so a mixed deck's value is two subtotals. How those are presented is a pricing-UI decision.
 
 **Other games.** `GameCapabilities.languages` lists what a game offers; it is `[en]` for the five other games until their language scoping is verified.
 
@@ -383,7 +469,7 @@ The three price properties match the wire type and the columns below one for one
 
 `card_variants(card_key, name, position, images, attributes, raw_prices, graded_prices, prices_fetched_at, prices_refresh_not_before)`, primary key `(card_key, name)`. `attributes` is a JSON column decoded leniently into one class with optional fields, so a new per-variant field needs no migration.
 
-**Expansion browsing never filters on `cards.expansion_key`.** The cards of an expansion are the stored result list of that expansion's request (section 8), in the order the API returned them. This matters for One Piece, where a card's `expansion` is its debut set and reprint sets are found with a printings query. The app always calls `CatalogApi`'s expansion-cards call; which Scrydex request lies behind it for a given game is decided in that game's spec in design 0002.
+**Expansion browsing never filters on `cards.expansion_key`.** The cards of an expansion are the stored result list of that expansion's request (section 8), in the order the API returned them. This matters for One Piece, where a card's `expansion` is its debut set and reprint sets are found with a printings query. The app always calls `CatalogApi`'s expansion-cards call; which Scrydex request lies behind it for a given game is decided in that game's spec in design 0002. One Piece needs no request of its own: for `PRB01`, `/expansions/{id}/cards` returned the reprints *(amendment 7, A9)*.
 
 **Known limit, One Piece.** Collection progress per expansion is computed in the user database from each snapshot's debut expansion and its `printings` list. Whether a reprint-set count should include every reprinted card, and which variant belongs to which set, depends on data that needs a live key. This is deferred to One Piece's own review in Phase 4 and does not affect the schema: `printings` is already stored on the snapshot and on variants.
 
@@ -523,6 +609,7 @@ The backend is a Ktor server that may later hold accounts and synced decks. Sync
 - **Graded prices and trends are optional.** Scrydex's plan may return raw prices only. `GameCapabilities` takes the backend's reported capability; where graded prices are unavailable, a graded collection entry is shown as having no price, not a zero or a raw price.
 - **A headline price is denormalised onto `cards`** (`headline_price`, `headline_currency`): the near-mint raw market price of the first variant that has one. Grids use it without decoding JSON.
 - **Every numeric is nullable.** Scrydex omits `low` on some entries.
+- **Rows are keyed by condition and currency** *(amendment 7, A1)*. A variant can have two near-mint rows, so "the near-mint price" here and below means the row in the currency that the card counts in (section 3, "Currency").
 - **Prices arrive in bulk, not per card:** with expansion-card pages, the expansion-prices call, or the price batch call (section 8).
 - **Age comes from the response body.** Each variant carries `pricesFetchedAt`, the time the backend received the prices from Scrydex (the response time in direct mode). It is stored as `prices_fetched_at`. The app never uses its own clock for price age.
 - **The time describes the raw rows** *(amendment 2, A1)*. Every response with prices includes raw rows, so `prices_fetched_at` is written with `raw_prices` and never alone. List routes leave graded rows as they were, so stored graded rows can be older than this time. No graded price is shown at the switch-over; the Phase 5 pricing design must settle graded age before one is.
@@ -531,7 +618,7 @@ The backend is a Ktor server that may later hold accounts and synced decks. Sync
 - **Deck and collection value** are computed in the repository from catalog prices for the relevant card keys, as a map of currency to amount, with a count of cards that have no price. After a catalog wipe they are unavailable until a refresh.
 - **Deck and booster pack value use each card's cheapest price:** the lowest near-mint raw market price across the card's variants, as the app totals decks today. This is a different rule from the headline price above, on purpose: the headline serves grids and sorting, the total answers what a deck costs to build. Design 0004 specifies it *(amendment 1, A2)*.
 
-The TCGPlayer and Cardmarket tables and types are deleted. Scrydex does not expose marketplace names or purchase links, so buy links and the purchase buttons on deck and pack builders are removed (decided).
+The TCGPlayer and Cardmarket tables and types are deleted. Buy links and the purchase buttons on deck and pack builders are removed (decided). That was decided when Scrydex's docs showed no marketplace links. Its answers do have them, as links through scrydex.com; the app does not read them, and the decision stands *(amendment 7, A10)*.
 
 ### 7. Search and filters
 
@@ -561,11 +648,11 @@ A stale result set is refetched from page 1, as Campfire's paging does.
 - The expansion summary nested on a card is partial. `ExpansionSummary(key, name, nameEn, code)` matches design 0002's `ExpansionRefDto`: it has no logo or symbol, and `nameEn` and `code` are nullable. It is written with `ON CONFLICT DO NOTHING`, so it can create a missing row but never overwrite a full one.
 - Rows carry `is_complete`. Only a response from the expansions endpoint sets it.
 
-**A missing `code` or `nameEn` is filled from the stored expansion** *(amendment 2, A5)*. Scrydex documents neither on the expansion inside a card. When the app reads a card from the catalog or writes a snapshot, it takes a null one from that card's `expansions` row if there is one. Refreshing a snapshot never replaces a known value with null, so a refresh after a catalog wipe cannot lose it. The snapshot then carries the code that deck text export needs offline. If the code is still unknown, export writes the expansion id, as design 0006 already does for Japanese cards.
+**A missing `code` or `nameEn` is filled from the stored expansion** *(amendment 2, A5)*. Scrydex documents neither on the expansion inside a card, but sends both, and the mapper takes them from there *(amendment 7, A3)*. What follows is for an expansion without them. When the app reads a card from the catalog or writes a snapshot, it takes a null one from that card's `expansions` row if there is one. Refreshing a snapshot never replaces a known value with null, so a refresh after a catalog wipe cannot lose it. The snapshot then carries the code that deck text export needs offline. If the code is still unknown, export writes the expansion id, as design 0006 already does for Japanese cards.
 
 **Expansion extras** *(amendment 2, A6)*. The wire type's `attributes` object is stored unchanged in `expansions.attributes`. The domain `Expansion` does not expose it. The first game that reads an extra (probably Magic's `block`) adds a typed property then, over JSON already stored.
 
-**Gundam has no documented expansions endpoint.** If it does not exist, Gundam expansions are built from the summaries on cards *(unverified)*, and `GameCapabilities` records that.
+**Gundam has no documented expansions endpoint.** It has one: 28 expansions on 2027-01-02, so nothing has to be built from the summaries on cards *(amendment 7, A11)*.
 
 ### 9. Deck rules and game definitions
 
@@ -592,8 +679,26 @@ Definitions are contributed into a `Map<Game, GameDefinition>` through DI. Featu
 **Amendment 1, A4.** `Validation` carries structured issues, not finished sentences: shared cases (`DeckSize`, `CopyLimit`, `Unchecked`) that shared UI words, and `GameSpecific(code, args)` that the game's `ui` module words, each with the cards concerned. `DeckBoard` has an id (stored in `deck_cards.board`), a kind (main, pinned, section), size limits and an optional picker id. The shapes are in design 0006, Appendix A.
 
 - The six existing rules (size, duplicates, basic, ACE SPEC, Radiant, Prism Star) become the Pokémon set, reading canonical values from `CardAttributes.Pokemon`.
+- **Basic** *(amendment 7, A4 and A5)*. A Pokémon is a Basic if its subtypes have `Basic` or `Baby`. One with no subtypes is unchecked.
 - **A card with `Unreadable` attributes** is reported as `Unchecked` with the reason `Incomplete`, like a card marked `canonicalIncomplete`. It counts towards the deck's size *(amendment 3, A1)*.
-- **Legality** is `Map<String, Legality>` on the card, keyed by format name. `@JvmInline value class Legality(val value: String)` holds the upstream string as delivered *(amendment 2, E3)*. Only the game's rules interpret it, and a value they do not know is never treated as legal. Scrydex's documented fields include no legalities for any game. For Pokémon the field probably exists, since `legalities.standard:banned` is a documented query *(unverified)*; if it does not, Standard can be approximated from `regulation_mark`.
+- **Legality** is `Map<String, Legality>` on the card, keyed by format name. `@JvmInline value class Legality(val value: String)` holds the upstream string as delivered *(amendment 2, E3)*. Only the game's rules interpret it, and a value they do not know is never treated as legal. *(Amendment 7, A6.)* Scrydex sends a list, and the mapper turns it into the map with the format's name in lower case, so that it matches `DeckFormat.id`. #565 builds the rule that reads it ([Q2](#amendment-7-q2)).
+
+  | Measured | |
+  |---|---|
+  | Shape | Pokémon and Lorcana: `{format, status}`. Magic: `{format, legality}`. Gundam, One Piece, Riftbound: none |
+  | Pokémon formats and values | `Standard`, `Expanded`, `Unlimited`, `Gym Leader Challenge`; `Legal` and `Not Legal` |
+  | Basic Energy | `Not Legal` in Standard for `sve-1` to `sve-8`, which may always be used. Nearly every deck would fail |
+  | Bans | None seen. Four cards believed to be banned in Expanded are `Legal`. That belief is from memory and was not checked against the official list |
+  | Japanese prints | Regulation mark G is `Not Legal` in Standard on the 101 English cards seen with it, all of `sv3`, and `Legal` on the 100 Japanese ones, all of `sv3_ja`. Old Japanese promos are `Legal` in Standard and `Not Legal` in Expanded |
+  | Search | Not searchable |
+
+- **The format rule** *(amendment 7, A6)*. It uses Scrydex's statuses, and `hasLegalityData` becomes true for Pokémon with it (#565). `Legal` passes and `Not Legal` breaks the rule. A card with no status for the format, or another value, is unchecked.
+  - **Basic Energy is always legal,** whatever its status. It is an Energy with the subtype `Basic`, which the mapper completes (section 3).
+  - **Caveat: bans may be missing.** A banned card can pass, and a note tells the user so.
+  - **Caveat: the languages differ.** With the statuses as they are, a Japanese card with mark G passes in Standard and its English print does not. How Japanese prints are checked is open.
+  - **Caveat: some format tags will be wrong,** for both reasons.
+  - **Legality cannot be a search filter in direct mode,** because Scrydex cannot search it.
+
 - **Where legality data is missing**, the app validates construction rules only (deck size, copy limits, required card types) and says so in the UI. This is the maintainer's decision for Magic. `GameCapabilities.hasLegalityData` drives the note.
 - **Evolution grouping** in the deck builder uses `evolves_from` among the cards already in the deck. It makes no network calls. Card detail shows what a card evolves from. **"Evolves into" is dropped** (decided): Scrydex has no such field and no lookup replaces it.
 
@@ -643,6 +748,8 @@ Decided and no longer open: two databases and Japanese in the first release (bot
 
 **To verify with a live Scrydex key**
 
+*(Amendment 7, A11.)* Answered on 2027-01-02, in `docs/research/scrydex-live-verification.md` (PR #646), except item 3 (only English data was found for the other games), item 18 and the currency of graded prices in item 4 (Starter returns neither trends nor graded prices). The list is kept as it was asked.
+
 1. Whether `legalities` is present on Pokémon cards and on any other game, its shape, and every value that occurs, with its casing.
 2. Response casing: search envelopes show `pageSize`/`totalCount` while fields are snake_case.
 3. Whether ids are unique across languages for the five non-Pokémon games, and how language is scoped for them.
@@ -685,13 +792,23 @@ This document changes nothing by itself. Nothing here starts before approval.
    - an undecodable catalog row is a miss, and an undecodable snapshot falls back to its columns;
    - a Japanese card maps to canonical English values, including the missing-translation paths;
    - collection entries: quick add, refining to a condition, refining to a grade, and sums per variant.
-3. **Phase 3, fixtures:** record response fixtures per game and language from the live API, decode them in tests, and resolve the verification list. Update this document where the API differs.
+3. **Phase 3, fixtures:** record response fixtures per game and language from the live API, decode them in tests, and resolve the verification list. The recordings stay outside the repository until Scrydex answers *(amendment 7)*. Update this document where the API differs.
 4. **Phase 3, switch-over (one change):** move every feature to the new model and, in the same change, delete the old model, the old schema and price types, the pokemontcg.io client, the `rarities` and `subtypes` stores, and the purchase buttons. The old `deckbox.db` file is neither opened nor deleted *(amendment 6, E1)*. There is no period in which old and new `Card` are both in use. Target: merged before 2027-03-01. If Phase 1 runs past that date, development builds have no card data until the switch-over lands; nothing else is affected.
 5. **Phase 4:** add Lorcana and Magic as attribute classes, game modules, rules and filter lists. No schema change is expected; needing one would mean this design missed something.
 
 ## Appendix A: per-game attributes
 
 Field names follow Scrydex's documented card fields. Types are sketches.
+
+**How the mapper reads Pokémon's fields** *(amendment 7, A7)*
+
+| Field | Received | Read as |
+|---|---|---|
+| `number` | A string. Null on some Pocket cards and old promos. In old Japanese expansions, seen only on Charizard, it is the Pokédex number | If null, the part of the card's id after the expansion's id and a hyphen, so `Card.number` is never null. It is not unique: cards are ordered by `sortOrder` and never looked up by it |
+| `evolves_from` | A list, or a string on some Pocket cards | Either; a string is a list of one |
+| `hp` | Digits in a string, or null | `Stat` |
+| `converted_retreat_cost` | A number or null. On free-retreat cards null in English, 0 or null in Japanese | `Stat`. On a Pokémon with HP and an empty `retreat_cost`, null is 0 |
+| Stats of other games | Strings or numbers | Either |
 
 ```kotlin
 @Serializable @SerialName("pokemon") data class Pokemon(
