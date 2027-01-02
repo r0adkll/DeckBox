@@ -55,6 +55,9 @@ internal class DesktopScrydexCredentialStore(
   private val mutex = Mutex()
   private val state = MutableStateFlow(firstState())
 
+  private val savedKeys = MutableStateFlow(0)
+  override val saves: StateFlow<Int> = savedKeys.asStateFlow()
+
   /** The calls to [save] and [remove] that wait for the mutex. While there are any, no check runs. */
   private val waitingChanges = MutableStateFlow(0)
 
@@ -70,6 +73,7 @@ internal class DesktopScrydexCredentialStore(
     val storage = store(credentials)
     held = credentials
     isRead = true
+    savedKeys.update { it + 1 }
     check(credentials, ScrydexKeyState.Saved(credentials.keyHint, KeyCheck.NotChecked, storage))
   }
 

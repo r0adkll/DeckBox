@@ -13,6 +13,8 @@ object NoScrydexCredentials : ScrydexCredentialStore {
 
   override fun observe(): StateFlow<ScrydexKeyState> = state
 
+  override val saves: StateFlow<Int> = MutableStateFlow(0)
+
   override suspend fun credentials(): ScrydexCredentials? = null
 
   override suspend fun save(credentials: ScrydexCredentials): ScrydexKeyState = ScrydexKeyState.NoKey

@@ -27,6 +27,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -40,6 +41,7 @@ class DirectCreditsTest {
 
   private val scrydex = FakeScrydexApi()
   private val ledger = FakeCreditLedger()
+  private val keySaves = MutableStateFlow(0)
   private val charged = ScrydexCredits(cost = 1, remaining = 41)
 
   // Reserve
@@ -235,6 +237,8 @@ class DirectCreditsTest {
 
     assertThat(scrydex.sent.size).isEqualTo(3)
     assertThat(ledger.reserved).isEqualTo(0)
+
+    assertCounts(0) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
   }
 
   /** Otherwise a wrong total would be paid for, page after page. */
@@ -249,6 +253,24 @@ class DirectCreditsTest {
     assertThat(scrydex.sent).containsExactly("expansions en 1", "expansions en 2")
     assertThat(ledger.spent).isEqualTo(2)
     assertThat(ledger.reserved).isEqualTo(0)
+
+    assertCounts(0) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
+    assertThat(scrydex.sent.size).isEqualTo(2)
+  }
+
+  @Test
+  fun anEmptyPageThatWasFreeIsAskedForAgain() = test { api ->
+    scrydex.answer = {
+      if (it.endsWith("1")) {
+        expansionPage(it)
+      } else {
+        answerOf(pageOf<Any>(page = 2, totalCount = 201), cost = 0)
+      }
+    }
+
+    repeat(2) { assertThat(api.getExpansions()).failed().isInstanceOf<ScrydexException.Unreadable>() }
+
+    assertThat(scrydex.sent).containsExactly("expansions en 1", "expansions en 2", "expansions en 2")
   }
 
   /** Known, so that a later call reserves all its pages at once also for prices. */
@@ -407,38 +429,71 @@ class DirectCreditsTest {
     assertThat(ledger.reserved).isEqualTo(0)
   }
 
-  // These four pin what the maintainer has not decided yet. Change them only with that decision.
+  // Which ones those are: design 0002, amendment 8 (maintainer decisions of 2027-01-02)
 
-  /** Open: whether a `200` that cannot be read, or that breaks off, is remembered too, since it was charged. */
   @Test
-  fun openDecisionAnAnswerThatCannotBeReadIsAskedForAgain() = test { api ->
-    for (error in listOf(ScrydexException.Unreadable(charged), ScrydexException.Incomplete(charged, "EOFException"))) {
+  fun anAnswerThatCannotBeReadIsNotAskedForAgain() = test { api ->
+    for (cost in listOf(1, null)) {
+      val error = ScrydexException.Unreadable(ScrydexCredits(cost = cost, remaining = null))
       scrydex.answer = { Result.failure(error) }
-      assertCounts(2, "$error") { repeat(2) { assertThat(api.getCard().isFailure).isTrue() } }
+      assertCounts(1, "$cost") {
+        repeat(2) { assertThat(api.getCard("zz1-$cost").exceptionOrNull()).isEqualTo(error) }
+      }
     }
   }
 
-  /** Open: whether only failures that were charged are remembered. Today it is the status alone that counts. */
+  /** Not yet. It can arrive in full the next time, so it is remembered only once a tap on Retry can forget it. */
   @Test
-  fun openDecisionAFailureThatWasFreeIsRememberedToo() = test { api ->
-    val error = ScrydexException.Rejected(ScrydexCredits(cost = 0, remaining = 41), status = 500, code = null)
-    scrydex.answer = { Result.failure(error) }
+  fun anAnswerThatBrokeOffIsAskedForAgain() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.Incomplete(charged, "EOFException")) }
 
-    repeat(2) { assertThat(api.getCard().exceptionOrNull()).isEqualTo(error) }
-
-    assertThat(scrydex.sent).containsExactly("card zz1-7")
+    assertCounts(2) { repeat(2) { assertThat(api.getCard().isFailure).isTrue() } }
   }
 
-  /** Open: how a tap on Retry makes the client forget a failure. Today nothing but a restart does. */
   @Test
-  fun openDecisionOnlyANewClientForgetsAFailure() = test { api ->
-    scrydex.answer = { Result.failure(ScrydexException.NotFound(charged)) }
+  fun onlyAFailureThatSaysItWasFreeIsRepeated() = test { api ->
+    for ((cost, requests) in mapOf(0 to 2, 1 to 1, null to 1)) {
+      val credits = ScrydexCredits(cost = cost, remaining = null)
+      val errors = listOf(
+        ScrydexException.Rejected(credits, status = 500, code = null),
+        ScrydexException.NotFound(credits),
+        ScrydexException.Unreadable(credits),
+      )
+      for ((index, error) in errors.withIndex()) {
+        scrydex.sent.clear()
+        scrydex.answer = { Result.failure(error) }
+        repeat(2) { assertThat(api.getCard("zz$index-$cost").exceptionOrNull()).isEqualTo(error) }
+        assertThat(scrydex.sent.size, "$error for $cost").isEqualTo(requests)
+      }
+
+      scrydex.sent.clear()
+      scrydex.answer = { answerOf(card("zp1-7", isOnlineOnly = true), cost = cost) }
+      repeat(2) { assertThat(api.getCard("zp1-$cost").isFailure).isTrue() }
+      assertThat(scrydex.sent.size, "a card of Pocket for $cost").isEqualTo(requests)
+    }
+  }
+
+  @Test
+  fun aFailureOfTheOldKeyIsNotRememberedForTheNewOne() = test { api ->
+    scrydex.answer = {
+      // While the request is on its way
+      if (scrydex.sent.size == 1) keySaves.value++
+      Result.failure(ScrydexException.NotFound(charged))
+    }
+
     repeat(3) { assertThat(api.getCard().isFailure).isTrue() }
-    assertThat(scrydex.sent.size).isEqualTo(1)
 
-    directCatalogApi(scrydex, ledger).getCard()
+    assertThat(scrydex.sent).containsExactly("card zz1-7", "card zz1-7")
+  }
 
-    assertThat(scrydex.sent.size).isEqualTo(2)
+  /** Until the next step of #431, in which a tap on Retry forgets the failure it was made for. */
+  @Test
+  fun askingAgainDoesNotForgetAFailure() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.NotFound(charged)) }
+
+    repeat(3) { assertThat(api.getCard().isFailure).isTrue() }
+
+    assertThat(scrydex.sent).containsExactly("card zz1-7")
   }
 
   @Test
@@ -553,7 +608,7 @@ class DirectCreditsTest {
   }
 
   private fun test(block: suspend TestScope.(CatalogApi) -> Unit) = runTest {
-    block(directCatalogApi(scrydex, ledger))
+    block(directCatalogApi(scrydex, ledger, keySaves))
   }
 
   private suspend fun CatalogApi.getCard(id: String = "zz1-7") = getCard(Game.Pokemon, "en", id)

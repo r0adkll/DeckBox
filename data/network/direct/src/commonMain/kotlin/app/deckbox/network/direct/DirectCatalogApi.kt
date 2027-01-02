@@ -36,6 +36,7 @@ import app.deckbox.network.catalog.UnsupportedSearchException
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.withContext
 
@@ -53,20 +54,22 @@ import kotlinx.coroutines.withContext
  *
  * Failures are [DailyCreditLimitReachedException], [NoScrydexKeyException], [CatalogRefusedException] for what
  * cannot succeed, and otherwise a [ScrydexException]. One that was paid for is returned again without sending the same
- * request, until the app restarts.
+ * request, until a key is saved or the app restarts.
  *
+ * @param keySaves [ScrydexCredentialStore.saves] of the store that [api] has its key from
  * @param scope lives as long as the app. Requests run in it, so that callers can share them
  */
 internal class DirectCatalogApi(
   api: ScrydexApi,
   ledger: CreditLedger,
+  keySaves: StateFlow<Int>,
   private val fatherTime: FatherTime,
   private val dispatchers: DispatcherProvider,
   scope: CoroutineScope,
 ) : CatalogApi {
 
   private val calls = SharedCalls(scope, dispatchers.io)
-  private val requests = PaidRequests(api, ledger, calls)
+  private val requests = PaidRequests(api, ledger, calls, keySaves)
 
   private val expansionLists = Languages.associateWith { ExpansionList(it) }
 
@@ -117,11 +120,10 @@ internal class DirectCatalogApi(
   )
 
   override suspend fun getCard(game: Game, language: String, id: String): Result<CardDto> = call(game, language) {
-    val request = ScrydexRequest.Card(language, id)
-    requests.send(request).mapCatching { answer ->
-      listOf(answer.value).toDtos(answer.time).find { it.language == language }
-        ?: throw notFound(answer.credits).also { requests.remember(request, it) }
-    }
+    fun ScrydexResponse<ScrydexPokemonCard>.toDto() = listOf(value).toDtos(time).find { it.language == language }
+    // Scrydex has the card, but the app must not show it, and never will
+    requests.send(ScrydexRequest.Card(language, id)) { if (it.toDto() == null) notFound(it.credits) else null }
+      .mapCatching { it.toDto() ?: throw notFound(it.credits) }
   }
 
   override suspend fun getCards(game: Game, language: String, ids: List<String>): Result<CardBatchDto> =

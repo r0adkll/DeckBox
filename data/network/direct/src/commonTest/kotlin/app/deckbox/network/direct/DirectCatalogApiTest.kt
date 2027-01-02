@@ -306,7 +306,7 @@ class DirectCatalogApiTest {
   }
 
   private fun test(block: suspend TestScope.(CatalogApi) -> Unit) = runTest {
-    block(directCatalogApi(scrydex, ledger, fatherTime))
+    block(directCatalogApi(scrydex, ledger, fatherTime = fatherTime))
   }
 
   private fun assertSent(vararg requests: String, credits: Int) {

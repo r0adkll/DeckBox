@@ -10,13 +10,16 @@ import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.time.FatherTime
 import app.deckbox.network.catalog.CatalogApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 
 internal fun TestScope.directCatalogApi(
   api: ScrydexApi,
   ledger: CreditLedger,
+  keySaves: StateFlow<Int> = MutableStateFlow(0),
   fatherTime: FatherTime = FakeFatherTime(),
-): CatalogApi = DirectCatalogApi(api, ledger, fatherTime, asTestDispatcherProvider(), backgroundScope)
+): CatalogApi = DirectCatalogApi(api, ledger, keySaves, fatherTime, asTestDispatcherProvider(), backgroundScope)
 
 // Everything here is invented. Never copy a real answer of Scrydex: it has not said yet whether they may be published.
 

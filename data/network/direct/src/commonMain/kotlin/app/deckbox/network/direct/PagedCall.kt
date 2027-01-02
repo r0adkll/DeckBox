@@ -60,17 +60,20 @@ internal class PagedCall<T, R>(
       val missing = (1..(size?.lastPage ?: 1)).filter { it !in pages }
       if (missing.isEmpty()) break
 
-      var error: ScrydexException? = null
       requests.sendAll(missing.map(request)) { answer ->
         val isFirst = pages.isEmpty()
         val isExpected = !answer.value.isEmptyTooSoon && keep(answer)
         if (!isExpected && !isFirst) restarts++
         // A list that changes again and again would be paid for without end
-        if (answer.value.isEmptyTooSoon || restarts > 1) error = ScrydexException.Unreadable(answer.credits)
-        // If not, the next round asks for the pages that the new size needs
-        isExpected
+        if (answer.value.isEmptyTooSoon || restarts > 1) {
+          // Or the next attempt would not ask for this page, and pay for the others
+          pages.remove(answer.value.page)
+          Result.failure(ScrydexException.Unreadable(answer.credits))
+        } else {
+          // If not, the next round asks for the pages that the new size needs
+          Result.success(isExpected)
+        }
       }.onFailure { return Result.failure(it) }
-      error?.let { return Result.failure(it) }
     }
     val result = Parcel(transform(pages.toSortedMap().values.toList()))
     parcel.value = result

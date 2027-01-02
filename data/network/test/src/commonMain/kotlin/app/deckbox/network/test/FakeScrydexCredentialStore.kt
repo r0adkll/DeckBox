@@ -34,6 +34,7 @@ class FakeScrydexCredentialStore(
   private val mutex = Mutex()
   private val waitingChanges = MutableStateFlow(0)
   private val state = MutableStateFlow<ScrydexKeyState>(ScrydexKeyState.NoKey)
+  override val saves = MutableStateFlow(0)
   private var stored: ScrydexCredentials? = null
   private var lastCheck: KeyCheck = KeyCheck.NotChecked
 
@@ -81,6 +82,7 @@ class FakeScrydexCredentialStore(
     saveCount++
     return change {
       stored = credentials
+      saves.update { it + 1 }
       lastCheck = KeyCheck.NotChecked
       runCheck(credentials)
     }

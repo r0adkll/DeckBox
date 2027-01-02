@@ -92,21 +92,24 @@ class DirectCatalogHttpTest {
     assertThat(ledger.reserved).isEqualTo(0)
   }
 
-  /**
-   * Open, and the maintainer's to decide: whether a new key also clears the failures that are remembered. Change this
-   * only with that decision.
-   */
+  /** Also the same key: the user has done something on purpose. Design 0002, amendment 8. */
   @Test
-  fun openDecisionANewKeyKeepsTheFailures() = runTest {
+  fun savingAKeyForgetsTheFailures() = runTest {
     server.answer = { Answer("", status = 500, cost = 1) }
     val store = storeWithKey()
     val api = directApi(store)
-    assertThat(api.getCard(Game.Pokemon, "en", "zz1-7").isFailure).isTrue()
+    suspend fun getCards() = listOf("zz1-7", "zz1-8").forEach { api.getCard(Game.Pokemon, "en", it) }
 
-    store.save(ScrydexCredentials("other-team-id", "other-fake-key-9b1c"))
+    repeat(2) { getCards() }
+    assertThat(server.requests.size).isEqualTo(2)
 
-    assertThat(api.getCard(Game.Pokemon, "en", "zz1-7").isFailure).isTrue()
-    assertThat(server.requests.size).isEqualTo(1)
+    store.save(checkNotNull(store.credentials()))
+    repeat(2) { getCards() }
+    assertThat(server.requests.size).isEqualTo(4)
+
+    store.check()
+    getCards()
+    assertThat(server.requests.size).isEqualTo(4)
   }
 
   /** The pages of one call too. */
@@ -131,7 +134,7 @@ class DirectCatalogHttpTest {
   private fun TestScope.directApi(
     store: ScrydexCredentialStore,
     ledger: CreditLedger = this@DirectCatalogHttpTest.ledger,
-  ): CatalogApi = directCatalogApi(server.api(store), ledger)
+  ): CatalogApi = directCatalogApi(server.api(store), ledger, store.saves)
 
   private suspend fun TestScope.storeWithKey(apiKey: String = "fake-api-key-4f2a"): ScrydexCredentialStore =
     DesktopScrydexCredentialStore(
