@@ -304,6 +304,34 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     assertThat(text.lookUp("4 Charmander OBF 26").canImport).isTrue()
   }
 
+  /** A failure that was paid for is given again until the user asks, as they do for every lookup. */
+  @Test
+  fun `in direct mode every lookup sends its requests and keeps the failure`() {
+    val offline = IllegalStateException("offline")
+    deckTextTest(CatalogMode.Direct) { text ->
+      api.remembersFailures = true
+      val answerExpansions = api.onGetExpansions
+      val answerCards = api.onGetCards
+      api.onGetExpansions = { Result.failure(offline) }
+      api.onGetCards = { Result.failure(offline) }
+
+      repeat(2) { assertThat(text.lookUp("4 Charmander OBF 26").lookUpFailure?.cause).isEqualTo(offline) }
+      assertThat(api.calls).containsExactly(expansionList, expansionList)
+      assertThat(text.parse("4 Charmander OBF 26").lookUpFailure).isNull()
+
+      api.onGetExpansions = answerExpansions
+      api.calls.clear()
+      repeat(2) { assertThat(text.lookUp("4 Charmander OBF 26").lookUpFailure?.cause).isEqualTo(offline) }
+      val cards = Call.GetCards(Game.Pokemon, "en", listOf("sv3-26"))
+      assertThat(api.calls).containsExactly(expansionList, cards, cards)
+
+      api.onGetCards = answerCards
+      val spec = text.lookUp("4 Charmander OBF 26")
+      assertThat(spec.canImport).isTrue()
+      assertThat(spec.lookUpFailure).isNull()
+    }
+  }
+
   @Test
   fun `in backend mode there is nothing left to look up`() = deckTextTest { text ->
     assertThat(text.parse("4 Charmander OBF 26\n1 Nobody OBF 999").canLookUp).isFalse()

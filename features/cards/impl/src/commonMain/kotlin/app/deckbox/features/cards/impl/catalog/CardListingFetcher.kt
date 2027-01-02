@@ -4,6 +4,7 @@ import app.deckbox.backend.contract.CardDto
 import app.deckbox.backend.contract.PageDto
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.catalog.Freshness
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
@@ -48,6 +49,9 @@ internal class CardListingFetcher(
    * until its new one is there, so a failure midway loses nothing, and asking again goes on from there. Where old and
    * new pages meet, a card can be missing. Design 0005, amendment 4, A15.
    *
+   * Stored pages are refreshed only for a user who has seen the cost, so those requests are [askedByUser]. The first
+   * page of a listing that is not stored is also fetched when it is only opened, so that one is not.
+   *
    * @return whether the listing has no page after these
    */
   suspend fun refreshStored(window: Duration): Result<Boolean> = oneAtATime {
@@ -59,7 +63,8 @@ internal class CardListingFetcher(
       val next = if (fresh != null) {
         fresh.next_page
       } else {
-        fetch(page, keepsOthers = stored.isNotEmpty())
+        val response = if (stored.isEmpty()) fetch(page) else askedByUser { fetch(page, keepsOthers = true) }
+        response
           .getOrElse { return@oneAtATime Result.failure(it) }
           .nextPage
       }

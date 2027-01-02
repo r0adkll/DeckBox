@@ -10,6 +10,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUserContext
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.logging.bark
@@ -210,7 +211,7 @@ class StoreCatalogCardRepository(
   }
 
   /** Finishes [request] even if the caller is cancelled, so that asking again does not spend a request twice. */
-  private suspend fun carryOut(request: suspend () -> Result<Unit>): Result<Unit> = scope.async {
+  private suspend fun carryOut(request: suspend () -> Result<Unit>): Result<Unit> = scope.async(askedByUserContext()) {
     try {
       request()
     } catch (e: CancellationException) {
