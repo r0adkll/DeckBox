@@ -37,12 +37,11 @@
   <string name="scrydex_checked_today">Checked today at %1$s.</string>
   <!-- A date and a time -->
   <string name="scrydex_checked_on">Checked %1$s at %2$s.</string>
-  <string name="scrydex_not_accepted">Scrydex did not accept this key.</string>
-  <string name="scrydex_not_accepted_message">Check the team ID and API key and try again. The key you saved is still stored.</string>
+  <string name="scrydex_not_accepted">Scrydex did not accept this key and team ID.</string>
+  <string name="scrydex_not_accepted_message">Check both and try again. The key you saved is still stored.</string>
   <string name="scrydex_cap_reached">Your Scrydex credit cap has been reached.</string>
   <string name="scrydex_cap_reached_message">Scrydex will not answer requests until your billing cycle resets or you raise the cap.</string>
   <string name="scrydex_failed">Could not reach Scrydex.</string>
-  <string name="scrydex_limit_reached">Today's credit limit is reached.</string>
   <string name="scrydex_not_checked">Your key is saved and has not been checked.</string>
   <string name="scrydex_this_run_only">DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again.</string>
   <string name="scrydex_unreadable">The stored key could not be read on this computer.</string>
@@ -75,13 +74,9 @@
   <string name="scrydex_remove_key">Remove key</string>
   <string name="scrydex_remove_title">Remove your Scrydex key from this computer?</string>
   <string name="scrydex_remove">Remove</string>
-  <plurals name="scrydex_check_again">
-    <item quantity="one">Check again · %1$d credit</item>
-    <item quantity="other">Check again · %1$d credits</item>
-  </plurals>
+  <string name="scrydex_check_again">Check again</string>
 
   <string name="scrydex_cycle_usage">Credits used this billing cycle: %1$s of %2$s.</string>
-  <string name="scrydex_cycle_usage_lag">Scrydex updates this figure every 20 to 30 minutes.</string>
   <string name="scrydex_past_plan">You are past your plan's credits. Scrydex bills the extra.</string>
 
   <string name="scrydex_daily_limit">Daily limit in this app</string>
@@ -91,7 +86,7 @@
   <string name="scrydex_daily_limit_message">When the limit is reached this app stops sending requests until tomorrow or until you raise it. This is DeckBox's own count, not Scrydex's.</string>
 
   <string name="scrydex_costs_title">What each action costs</string>
-  <string name="scrydex_costs_notice">Estimates from Scrydex's published rates. Scrydex decides the actual charge.</string>
+  <string name="scrydex_costs_notice">Estimates. Scrydex decides the actual charge.</string>
   <string name="scrydex_action_open_expansion">Open an expansion for the first time</string>
   <string name="scrydex_action_search">Search</string>
   <string name="scrydex_action_open_card">Open a card that is not loaded yet</string>
@@ -101,7 +96,9 @@
   <string name="scrydex_action_show_stored">Show cards and prices already downloaded</string>
   <string name="scrydex_action_deck">Open, edit or validate a deck</string>
   <string name="scrydex_action_check">Check this key</string>
+  <string name="scrydex_action_failed">A request that fails</string>
   <string name="scrydex_cost_free">Free</string>
+  <string name="scrydex_cost_failed">Usually 1 credit</string>
   <string name="scrydex_cost_free_stored">Free. Never refreshed unless you ask</string>
   <plurals name="scrydex_cost_credits">
     <item quantity="one">%1$d credit</item>

@@ -36,7 +36,6 @@ import deckbox.features.settings.ui.generated.resources.scrydex_checked_today
 import deckbox.features.settings.ui.generated.resources.scrydex_checking
 import deckbox.features.settings.ui.generated.resources.scrydex_failed
 import deckbox.features.settings.ui.generated.resources.scrydex_key_hint
-import deckbox.features.settings.ui.generated.resources.scrydex_limit_reached
 import deckbox.features.settings.ui.generated.resources.scrydex_no_key
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted
 import deckbox.features.settings.ui.generated.resources.scrydex_not_accepted_message
@@ -57,11 +56,7 @@ import deckbox.features.settings.ui.generated.resources.scrydex_valid
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * What is known about the key, as one node that is read out when it changes. Design 0005, Appendix E.
- *
- * **Provisional.** The results of a check may change after the verification spike (#425).
- */
+/** What is known about the key, as one node that is read out when it changes. Design 0005, Appendix E. */
 @Composable
 internal fun KeyStatus(info: ScrydexSettingsInfo, modifier: Modifier = Modifier) {
   val key = info.key
@@ -151,7 +146,7 @@ private fun statusOf(key: ScrydexKeyState.Saved): Status {
       title = stringResource(Res.string.scrydex_cap_reached),
       details = listOfNotNull(stringResource(Res.string.scrydex_cap_reached_message), hint, storedIn),
     )
-    // Design 0005 has no text for this one or for the daily limit. Both use sentences of its other texts.
+    // Design 0005 has no row for this one. Amendment 4, A7 accepts the sentence.
     KeyCheck.NotChecked -> Status(
       icon = Icons.Rounded.Info,
       title = stringResource(Res.string.scrydex_not_checked),
@@ -159,12 +154,7 @@ private fun statusOf(key: ScrydexKeyState.Saved): Status {
     )
     is KeyCheck.Failed -> Status(
       icon = Icons.Rounded.Warning,
-      title = stringResource(
-        when (check.reason) {
-          KeyCheck.FailureReason.Network, KeyCheck.FailureReason.Server -> Res.string.scrydex_failed
-          KeyCheck.FailureReason.DailyLimit -> Res.string.scrydex_limit_reached
-        },
-      ),
+      title = stringResource(Res.string.scrydex_failed),
       details = listOfNotNull(stringResource(Res.string.scrydex_not_checked), hint, storedIn),
     )
   }

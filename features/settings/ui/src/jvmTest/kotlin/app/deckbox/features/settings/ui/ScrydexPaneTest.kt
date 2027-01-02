@@ -61,23 +61,22 @@ class ScrydexPaneTest {
     teamId.assertExists()
     apiKey.assertExists()
     onNodeWithText("Save and check").assertExists()
-    assertAbsent("Cancel", "Replace key", "Remove key", "Check again · 1 credit")
+    assertAbsent("Cancel", "Replace key", "Remove key", "Check again")
   }
 
   @Test
   fun aCheckThatRunsIsAnnounced() = test(saved(KeyCheck.Checking)) {
     status("Checking your key...", "Key ending in 4f2a")
     assertButtons("Replace key", "Remove key")
-    assertAbsent("Check again · 1 credit", "Team ID")
+    assertAbsent("Check again", "Team ID")
   }
 
   @Test
   fun aKeyThatWorksShowsItsUsage() = test(saved(valid(used = 1_240))) {
     status("Key ending in 4f2a works.", "Stored in the macOS Keychain, not in DeckBox's files.")
       .assert(hasText("Checked ", substring = true))
-    onNodeWithText("Credits used this billing cycle: 1,240 of 5,000.")
-      .assert(hasText("Scrydex updates this figure every 20 to 30 minutes."))
-    assertButtons("Replace key", "Remove key", "Check again · 1 credit")
+    onNodeWithText("Credits used this billing cycle: 1,240 of 5,000.").assertExists()
+    assertButtons("Replace key", "Remove key", "Check again")
     assertAbsent("You are past your plan's credits. Scrydex bills the extra.", "Team ID", "API key")
   }
 
@@ -96,15 +95,15 @@ class ScrydexPaneTest {
   @Test
   fun aKeyThatIsNotAcceptedIsAnErrorOfTheField() = test(saved(KeyCheck.NotAccepted)) {
     status(
-      "Scrydex did not accept this key.",
-      "Check the team ID and API key and try again. The key you saved is still stored.",
+      "Scrydex did not accept this key and team ID.",
+      "Check both and try again. The key you saved is still stored.",
     )
     assertButtons("Replace key", "Remove key")
-    assertAbsent("Check again · 1 credit")
+    assertAbsent("Check again")
 
     onNodeWithText("Replace key").performClick()
 
-    apiKey.assertError("Scrydex did not accept this key.")
+    apiKey.assertError("Scrydex did not accept this key and team ID.")
     apiKey.performTextInput("x")
     apiKey.assertError(null)
   }
@@ -115,29 +114,23 @@ class ScrydexPaneTest {
       "Your Scrydex credit cap has been reached.",
       "Scrydex will not answer requests until your billing cycle resets or you raise the cap.",
     )
-    assertButtons("Replace key", "Remove key", "Check again · 1 credit")
+    assertButtons("Replace key", "Remove key", "Check again")
   }
 
   @Test
   fun aFailedCheckKeepsTheKey() {
-    for (reason in listOf(FailureReason.Network, FailureReason.Server)) {
+    for (reason in FailureReason.entries) {
       test(saved(KeyCheck.Failed(reason))) {
         status("Could not reach Scrydex.", "Your key is saved and has not been checked.")
-        assertButtons("Replace key", "Remove key", "Check again · 1 credit")
+        assertButtons("Replace key", "Remove key", "Check again")
       }
     }
   }
 
   @Test
-  fun aCheckStoppedByTheDailyLimitDoesNotBlameScrydex() = test(saved(KeyCheck.Failed(FailureReason.DailyLimit))) {
-    status("Today's credit limit is reached.", "Your key is saved and has not been checked.")
-    assertAbsent("Could not reach Scrydex.")
-  }
-
-  @Test
   fun anUncheckedKeySaysSo() = test(saved(KeyCheck.NotChecked)) {
     status("Your key is saved and has not been checked.", "Key ending in 4f2a")
-    assertButtons("Replace key", "Remove key", "Check again · 1 credit")
+    assertButtons("Replace key", "Remove key", "Check again")
   }
 
   @Test
@@ -173,7 +166,7 @@ class ScrydexPaneTest {
           "Try again and allow access if your computer asks. You can also replace or remove the key.",
         )
         assertButtons("Try again", "Replace key", "Remove key")
-        assertAbsent("Check again · 1 credit")
+        assertAbsent("Check again")
         onNodeWithText("Key ending in", substring = true).assertDoesNotExist()
         onNodeWithText("Credits used this billing cycle", substring = true).assertDoesNotExist()
       }
@@ -246,7 +239,7 @@ class ScrydexPaneTest {
   fun aDamagedKeyCanOnlyBeReplacedOrRemoved() = test(unreadable.copy(canRetry = false)) {
     status("The stored key could not be read on this computer.", "Replace it or remove it.")
     assertButtons("Replace key", "Remove key")
-    assertAbsent("Try again", "Check again · 1 credit")
+    assertAbsent("Try again", "Check again")
   }
 
   @Test
@@ -309,7 +302,7 @@ class ScrydexPaneTest {
 
     answer.complete(KeyCheck.NotAccepted)
     waitForIdle()
-    status("Scrydex did not accept this key.")
+    status("Scrydex did not accept this key and team ID.")
     assertThat(runBlocking { store.credentials() }?.apiKey).isEqualTo(API_KEY)
   }
 
@@ -346,7 +339,7 @@ class ScrydexPaneTest {
     saveKey()
     store.onCheck = { KeyCheck.CreditCapReached }
 
-    onNodeWithText("Check again · 1 credit").performScrollTo().performClick()
+    onNodeWithText("Check again").performScrollTo().performClick()
     waitForIdle()
 
     status("Your Scrydex credit cap has been reached.")
@@ -373,12 +366,12 @@ class ScrydexPaneTest {
     onNodeWithText("Replace key").assertIsFocused()
 
     repeat(2) { press(Key.Tab) }
-    onNodeWithText("Check again · 1 credit").assertIsFocused()
+    onNodeWithText("Check again").assertIsFocused()
     val answer = CompletableDeferred<KeyCheck>()
     store.onCheck = { answer.await() }
     press(Key.Enter)
     assertThat(store.checkCount).isEqualTo(1)
-    assertAbsent("Check again · 1 credit")
+    assertAbsent("Check again")
     answer.complete(valid())
     waitForIdle()
 
@@ -464,10 +457,11 @@ class ScrydexPaneTest {
       "Load or refresh the expansion list" to "1 credit per page",
       "Show cards and prices already downloaded" to "Free. Never refreshed unless you ask",
       "Open, edit or validate a deck" to "Free",
-      "Check this key" to "1 credit",
+      "Check this key" to "Free",
+      "A request that fails" to "Usually 1 credit",
     )
     for ((action, cost) in costs) onNodeWithText(action).assert(hasText(cost))
-    onNodeWithText("Estimates from Scrydex's published rates. Scrydex decides the actual charge.").assertExists()
+    onNodeWithText("Estimates. Scrydex decides the actual charge.").assertExists()
   }
 
   @Test
@@ -477,7 +471,7 @@ class ScrydexPaneTest {
     assertThat(runBlocking { navigator.awaitNextScreen() }).isEqualTo(UrlScreen(SCRYDEX_PRICING_URL))
   }
 
-  /** What the desktop app shows until #496 binds a store that accepts keys. */
+  /** As in a build that links no direct mode. */
   @Test
   fun withAStoreThatAcceptsNoKeyThePaneIsNotThere() {
     for (size in listOf(phone, desktop)) {

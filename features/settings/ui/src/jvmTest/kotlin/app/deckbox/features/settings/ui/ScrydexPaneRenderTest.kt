@@ -60,8 +60,6 @@ class ScrydexPaneRenderTest {
       "not-accepted" to saved(KeyCheck.NotAccepted),
       "cap-reached" to saved(KeyCheck.CreditCapReached),
       "failed" to saved(KeyCheck.Failed(FailureReason.Network)),
-      "failed-daily-limit" to saved(KeyCheck.Failed(FailureReason.DailyLimit))
-        .copy(usage = DirectUsage(spentToday = 150, limit = 150)),
       "not-checked" to saved(KeyCheck.NotChecked),
       "this-run-only" to saved(works, SecretStorageKind.ThisRunOnly),
       "unreadable-retry" to info(unreadable),

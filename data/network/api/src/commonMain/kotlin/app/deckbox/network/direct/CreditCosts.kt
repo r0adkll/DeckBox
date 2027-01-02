@@ -32,8 +32,8 @@ object CreditCosts {
    */
   const val CARD_BATCH: Int = 1
 
-  /** One request to the usage endpoint. Whether Scrydex charges for it is unverified. */
-  const val KEY_CHECK: Int = 1
+  /** One request to the usage endpoint, which is free. Measured on 2027-01-02 (#425). */
+  const val KEY_CHECK: Int = 0
 
   /** [cardCount] cards of one game and language, asked for by their ids. */
   fun cardBatches(cardCount: Int): Int = pages(cardCount) * CARD_BATCH

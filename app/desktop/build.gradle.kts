@@ -8,6 +8,7 @@ plugins {
 
 dependencies {
   implementation(projects.app.common)
+  implementation(projects.data.network.direct)
   implementation(projects.infra.secrets.impl)
   implementation(compose.desktop.currentOs)
   implementation(libs.compose.components.resources)
@@ -29,6 +30,12 @@ tasks.register("jvmTest") {
 compose.desktop {
   application {
     mainClass = "app.deckbox.MainKt"
+
+    // The operating system's own store for the Scrydex key, by the name of its SecretStorageKind. A store is switched
+    // on here only once it has been checked by hand on its system (#498, #499). Only a packaged app reads it.
+    providers.gradleProperty("deckbox.desktop.secretStore").orNull?.let { store ->
+      jvmArgs("-Ddeckbox.secretStore=$store")
+    }
 
     nativeDistributions {
       targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
