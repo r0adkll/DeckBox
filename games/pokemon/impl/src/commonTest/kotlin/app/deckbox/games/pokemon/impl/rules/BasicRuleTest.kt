@@ -57,6 +57,44 @@ class BasicRuleTest {
   }
 
   @Test
+  fun `a deck whose only basics are babies is valid`() {
+    val pichu = pokemon("Pichu", subtypes = listOf("Baby"))
+    val cleffa = pokemon("Cleffa", "neo1-20", subtypes = listOf("Baby"))
+
+    assertThat(BasicRule.check(deckOf(charmeleon.stack(4), pichu.stack(4), cleffa.stack(4))))
+      .isEqualTo(Validation.Valid)
+  }
+
+  @Test
+  fun `without a known basic a pokemon with no subtypes leaves the rule unchecked`() {
+    val unmarked = pokemon("Mew", subtypes = emptyList())
+
+    assertThat(BasicRule.check(deckOf(charmeleon.stack(), unmarked.stack())))
+      .isEqualTo(issues(unchecked(UncheckedReason.Incomplete, unmarked)))
+  }
+
+  @Test
+  fun `pokemon with no subtypes and incomplete cards are reported together`() {
+    val incomplete = pokemon("Mew", id = "sv1-2").incomplete()
+    val unmarked = pokemon("Pikachu", id = "sv1-3", subtypes = emptyList())
+
+    assertThat(BasicRule.check(deckOf(unmarked.stack(), incomplete.stack())))
+      .isEqualTo(issues(unchecked(UncheckedReason.Incomplete, incomplete, unmarked)))
+  }
+
+  @Test
+  fun `a known basic is enough beside a pokemon with no subtypes`() {
+    val deck = deckOf(pokemon("Charmander").stack(), pokemon("Mew", "sv1-2", subtypes = emptyList()).stack())
+
+    assertThat(BasicRule.check(deck)).isEqualTo(Validation.Valid)
+  }
+
+  @Test
+  fun `a trainer with no subtypes is not a pokemon that could be the basic`() {
+    assertThat(BasicRule.check(deckOf(trainer("Potion", subtypes = emptyList()).stack()))).isEqualTo(noBasic)
+  }
+
+  @Test
   fun `japanese basic pokemon counts by its canonical subtype`() {
     assertThat(BasicRule.check(deckOf(japanesePokemon("ピカチュウ", nameEn = "Pikachu").stack())))
       .isEqualTo(Validation.Valid)

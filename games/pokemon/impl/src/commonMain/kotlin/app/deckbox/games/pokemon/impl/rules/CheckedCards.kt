@@ -12,6 +12,7 @@ internal const val SUPERTYPE_POKEMON = "Pokémon"
 internal const val SUPERTYPE_TRAINER = "Trainer"
 internal const val SUPERTYPE_ENERGY = "Energy"
 internal const val SUBTYPE_BASIC = "Basic"
+internal const val SUBTYPE_BABY = "Baby"
 
 /** Every card of the deck. Pokémon has one board, so a card filed under any other id still counts. */
 internal val DeckContents.allCards: List<Stacked<Card>> get() = cards.values.flatten()
@@ -67,6 +68,9 @@ private fun Stacked<Card>.read(): Read {
   }
   return Read.Known(CheckedCard(card.key, nameEn, supertype, subtypes, count))
 }
+
+/** The cards of each English name, ignoring case, in the order the names first appear. */
+internal fun List<CheckedCard>.groupByName(): Collection<List<CheckedCard>> = groupBy { it.nameEn.lowercase() }.values
 
 internal val List<CheckedCard>.copies: Int get() = sumOf { it.count }
 
