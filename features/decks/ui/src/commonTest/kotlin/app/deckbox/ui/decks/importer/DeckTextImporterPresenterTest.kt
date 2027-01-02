@@ -118,6 +118,24 @@ class DeckTextImporterPresenterTest {
   }
 
   @Test
+  fun aLineWithNoCardOfItsNameAndNumberIsMarkedAndSaidSoUntilTheTextChanges() = runTest {
+    parser.content = content(Validation.Failure.InvalidNameAndNumber("OBF", "26"))
+    presenter.test {
+      val state = settleOn(line, this@runTest)
+
+      assertThat(state.isImportEnabled).isFalse()
+      assertThat(state.unmatchedLines).containsExactly(line)
+      val marked = state.textField.annotatedString.spanStyles.filter { it.item.textDecoration != null }
+      assertThat(marked.map { line.substring(it.start, it.end) }).containsExactly("Charmander", "26")
+
+      // Not about a text that is no longer shown
+      state.type("3 Charmander OBF 26")
+      assertThat(awaitItem().unmatchedLines).isEmpty()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
   fun linesThatAreNotLookedUpAreGreyedAndImportLooksThemUpFirst() = runTest {
     parser.content = content(Validation.None)
     parser.canLookUp = true
