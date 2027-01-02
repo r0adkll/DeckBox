@@ -276,8 +276,9 @@ private fun NumberField(
 
 private const val MAX_DIGITS = 6
 
+/** In words, as the sheet and the chip of an applied filter say it. */
 @Composable
-private fun FieldSelection.Range.summary(): String {
+internal fun FieldSelection.Range.summary(): String {
   val from = min?.toText()
   val to = max?.toText()
   return when {

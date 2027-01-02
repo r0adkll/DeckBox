@@ -10,7 +10,9 @@ import androidx.compose.runtime.Stable
  * @property filter the selections in the sheet
  * @property applied what to filter by. It is [filter], except that an open sheet changes nothing until it is closed, so
  * that a search does not run for every tap
+ * @property appliedFilters [applied] as what the user can remove, in the order drawn. Empty when nothing is filtered
  * @property expansionCleared whether to say that a change of language cleared the expansion filter
+ * @property canUndoClear whether to offer to put back what [FilterUiEvent.ClearApplied] removed
  */
 @Stable
 data class FilterUiState(
@@ -18,7 +20,9 @@ data class FilterUiState(
   val isOpen: Boolean,
   val filter: SearchFilter,
   val applied: SearchFilter,
+  val appliedFilters: List<AppliedFilter>,
   val expansionCleared: Boolean,
+  val canUndoClear: Boolean,
   val eventSink: (FilterUiEvent) -> Unit,
 )
 
@@ -31,8 +35,19 @@ sealed interface FilterUiEvent {
   /** Replaces the selection of a field. A null or blank one removes it. */
   data class Select(val fieldId: String, val selection: FieldSelection?) : FilterUiEvent
 
-  /** Removes every selection. */
+  /** Removes every selection, in the sheet. */
   data object Clear : FilterUiEvent
+
+  /** Removes one filter without the sheet. */
+  data class Remove(val filter: AppliedFilter) : FilterUiEvent
+
+  /** Removes every filter without the sheet. [UndoClear] can put them back until something else changes. */
+  data object ClearApplied : FilterUiEvent
+
+  data object UndoClear : FilterUiEvent
+
+  /** The offer to undo [ClearApplied] is over. */
+  data object UndoExpired : FilterUiEvent
 
   /** The user was told that the expansion filter was cleared. */
   data object ExpansionNoticeShown : FilterUiEvent

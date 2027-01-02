@@ -54,14 +54,24 @@ fun spokenName(name: String, nameEn: String?, language: String): AnnotatedString
 
 /** [resource] with [name] as its one argument, where [name] keeps its language. */
 @Composable
-fun stringResourceOfName(resource: StringResource, name: AnnotatedString): AnnotatedString {
-  val text = stringResource(resource, name.text)
-  val start = text.indexOf(name.text)
-  if (start < 0) return AnnotatedString(text)
+fun stringResourceOfName(resource: StringResource, name: AnnotatedString): AnnotatedString =
+  stringResource(resource, NAME).withName(name)
+
+/** The same with [label] as the first argument, and [name] as the second. */
+@Composable
+fun stringResourceOfName(resource: StringResource, label: String, name: AnnotatedString): AnnotatedString =
+  stringResource(resource, label, NAME).withName(name)
+
+/** Stands for the name until the text is put together. The name itself could also be a part of the label. */
+private const val NAME = "\uE000"
+
+private fun String.withName(name: AnnotatedString): AnnotatedString {
+  val start = indexOf(NAME)
+  if (start < 0) return AnnotatedString(this)
   return buildAnnotatedString {
-    append(text.substring(0, start))
+    append(this@withName.substring(0, start))
     append(name)
-    append(text.substring(start + name.length))
+    append(this@withName.substring(start + NAME.length))
   }
 }
 
