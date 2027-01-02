@@ -12,7 +12,10 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import kotlin.test.Test
 import kotlin.test.fail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 class FakeCatalogApiTest {
 
@@ -95,6 +98,17 @@ class FakeCatalogApiTest {
     }
 
     assertThat(names).containsExactly("Double Colorless Energy", "no nope-1", "Charizard")
+  }
+
+  @Test
+  fun `calls from several threads are all recorded`() = runTest {
+    api.onGetConfig = { Result.success(CatalogFixtures.Config.value) }
+
+    withContext(Dispatchers.Default) {
+      repeat(8) { launch { repeat(1_000) { api.getConfig() } } }
+    }
+
+    assertThat(api.calls.size).isEqualTo(8_000)
   }
 
   private companion object {
