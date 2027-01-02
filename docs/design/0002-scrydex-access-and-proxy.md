@@ -112,7 +112,7 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 |---|---|---|---|
 | A1 | "Context" | Measured costs, plan limits and usage figures replace what the docs say. | 1 credit for 100 cards with prices. No graded prices or trends on Starter. The usage endpoint is free, agreed with the response headers in all four comparisons, and has the dates of the billing period. |
 | A2 | "Direct mode", cards batch | `q=id:a OR id:b …`, at most 100 ids. The fallback is removed. | `q=id:(a OR b)` was a `500` (sent once). The new form found 100 cards in two languages in one request. |
-| A3 | "Direct mode", "Credit ledger" | How credits are reserved and counted. **Failed requests count,** and a request that failed is not sent again until the user asks. Forms of a query that were never seen to work are refused before sending. | 400, 404, 500 and a page past the end cost 1 credit each. Only a 401 was free. 403 and 429 were not seen. |
+| A3 | "Direct mode", "Credit ledger" | How credits are reserved and counted. **Failed requests count,** and a request that failed is not sent again until the user asks. Forms of a query that were never seen to work are refused before sending. Which failures are remembered, and until when, is changed by [amendment 8](#amendment-8). | 400, 404, 500 and a page past the end cost 1 credit each. Only a 401 was free. 403 and 429 were not seen. |
 | A4 | "Direct mode differs" | How each clause is written and what it finds. Japanese cards are found by English values too. Damage ranges are wrong, so direct mode does not offer them (Q4). Pocket cards are left out of every search. | See the table there. |
 | A5 | "Prices on the wire", "Price snapshots" | Raw rows are keyed by condition and currency, and so is a snapshot. The table is on `modern`, so its key needs a migration. | Design 0001, amendment 7, A1. With today's key a day's JPY and USD rows would collide. |
 | A6 | "A card's expansion reference" | The mapper fills `code` and `nameEn` in direct mode too. | Scrydex sends both. |
@@ -141,6 +141,27 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 | Ask for each damage value from 0 to 300 by name | Could be right, also for "90×" and "60+". Untested: one more request for #429 | Medium |
 
 Sorting by price does not work either. It is already "not offered unless Scrydex supports it", and no screen offers a sort, so there is nothing to decide.
+
+<a id="amendment-8"></a>
+## Amendment 8 (2027-01-02): remembered failures
+
+**Accepted by the maintainer on 2027-01-02** (PR #668, round 21). Amendment 7, A3 says that a failure that was paid for is not repeated by itself. This amendment settles which failures are remembered, and what makes the app forget one. The evidence is the independent review of the direct-mode client (#431, PR #664), which confirmed the cases with throwaway tests. No request went to Scrydex. It goes with amendment 6 of design 0005 and amendment 7 of design 0006. No route and no wire type changes. None of it was on `modern` when it was accepted.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Direct mode", remembered failures | **A charged answer that cannot be read is remembered too:** a successful answer that the client cannot decode, and a list of several pages that does not add up. An answer that breaks off midway follows once A2 is built. | Card detail asks for prices by itself when a card without prices is opened. A card that cannot be decoded would cost 1 credit on every opening, with no tap. |
+| A2 | The same | **How a Retry tap forgets.** The screen hands back the failure it shows, and exactly that request is forgotten. Four conditions are in the text. | The client cannot tell a tap on Retry from opening the screen again, so only a restart would forget a failure. |
+| A3 | The same | **Saving a key clears all remembered failures.** "Until the app restarts" becomes "until the app restarts or a key is saved". | A failure tied to the account would otherwise block a screen after the user saved a working key. |
+| A4 | The same | **Only failures that were charged are remembered:** the answer stated a cost above 0, or no cost, which is assumed to be charged. A failure that states a cost of 0 is sent again normally. | A free `503` would otherwise block a list until the restart, and repeating a free request breaks no rule. |
+
+**Maintainer decisions** (2027-01-02, round 21)
+
+| Row | Question | Decision |
+|---|---|---|
+| A1 | X1. A charged answer that cannot be read | Remembered like a charged failure. One that breaks off, only once Retry can forget a failure |
+| A2 | X2. How a Retry tap forgets a remembered failure | As proposed in PR #664, with the reviewer's four conditions. It is the next step of #431 |
+| A3 | X3. Saving a key | Clears all remembered failures |
+| A4 | X4. Failures that were not charged | Not remembered |
 
 ## Changes in this revision
 
@@ -438,7 +459,15 @@ Changes within `/v1` stay additive, but only an old app is safe with a new serve
 
 - **A call of several pages keeps the pages it received** *(amendment 7, A3)*, in memory until the app restarts. The next attempt asks only for the missing ones, and starts over if the total has changed. Without this, a list whose third page fails would cost 6 credits.
 - **A failure that was paid for is not repeated by itself** *(amendment 7, A3)*. Neither the HTTP client nor a screen sends it again:
-  - A `400`, `404` or `500`, and any other error status but `401`, `403` and `429`, is remembered for exactly that request until the app restarts. Opening the screen again shows the failure and sends nothing. Retry forgets it and sends. A request with no answer is not remembered.
+  - A `400`, `404` or `500`, and any other error status but `401`, `403` and `429`, is remembered for exactly that request until the app restarts or a key is saved *(amendment 8, A3)*. Opening the screen again shows the failure and sends nothing. Retry forgets it and sends. A request with no answer is not remembered.
+  - **Only if it was charged** *(amendment 8, A4)*: the answer stated a cost above 0, or stated none, which is assumed to be charged. A failure that states a cost of 0 is sent again normally.
+  - **An answer that cannot be read is remembered in the same way** *(amendment 8, A1)*, if it stated a cost above 0 or none. That is a successful answer that the client cannot decode, and the client's own failure of a list of several pages that does not add up: an empty page before the end, or a total that keeps changing. An answer that breaks off midway is remembered too, but only once a Retry tap can forget a failure. Until then it is sent again on the next visit.
+  - **How Retry forgets** *(amendment 8, A2)*. The screen hands back the failure it shows, and exactly that request is forgotten. As proposed in PR #664, this is a function in `:data:network:api` that does nothing outside direct mode. It is the next step of #431, with four conditions:
+    1. The failure is matched by its request, not by object: it carries an opaque token for the request.
+    2. An explicit *Refresh* has its own way to say that the user asked, because after a screen is opened again it has no failure to hand back.
+    3. Every screen that shows a failure keeps it. The value summary, the price card and the deck importer drop it today.
+    4. The direct client is not bound into any app before this is built.
+  - **Saving a key clears all remembered failures** *(amendment 8, A3)*. The save itself does not send those requests again.
   - After a `400` there is no Retry, because the same request cannot succeed. Design 0005, Appendix E has the text.
 - **The renderer refuses what was never seen to work** *(amendment 7, A3)*, so the user does not pay for the app's mistake: a value with `"`, `*` or `\` in it, `Not` of a range, `field:(a OR b)` and `-!field:`. Nothing is sent or counted, and the user sees the text of design 0005, Appendix E. No screen sends the last three.
 - **The key** *(amendment 1, A3)* is stored in the operating system's credential store where a usable one exists and is otherwise kept for the current run only, never saved unprotected. `DirectCatalogApi` reads it from `ScrydexCredentialStore` for each request, the client's logging sanitises the `X-Api-Key` and `X-Team-ID` headers, and no error text carries it. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action. Design 0005 specifies all of this.
