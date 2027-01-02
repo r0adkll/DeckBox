@@ -82,30 +82,43 @@ class StoredDirectModeUsage(
 
   override var dailyCreditLimit: Int?
     get() = usage.value.limit
-    set(value) = onToday {
-      val limit = value?.coerceAtLeast(0)
-      settings.putInt(KEY_DAILY_LIMIT, limit ?: NO_LIMIT)
-      usage.update { it.copy(limit = limit) }
+    set(value) {
+      onToday {
+        val limit = value?.coerceAtLeast(0)
+        settings.putInt(KEY_DAILY_LIMIT, limit ?: NO_LIMIT)
+        usage.update { it.copy(limit = limit) }
+      }
+      flush()
     }
 
   override fun observe(): StateFlow<DirectUsage> = visibleUsage
 
-  override fun reset() = onToday {
-    settings.remove(KEY_DAILY_LIMIT)
-    usage.update { it.copy(limit = DEFAULT_DAILY_CREDIT_LIMIT) }
+  override fun reset() {
+    onToday {
+      settings.remove(KEY_DAILY_LIMIT)
+      usage.update { it.copy(limit = DEFAULT_DAILY_CREDIT_LIMIT) }
+    }
+    flush()
   }
 
   /**
    * Runs [block] alone, with the count of today. What is still reserved goes over to a new day, because its requests
-   * end there.
+   * end there. It is saved at once, because a crash could come before any of them is settled.
    */
-  private fun <T> onToday(block: () -> T): T = synchronized(usage) {
-    val today = today()
-    if (today != day) {
-      day = today
-      usage.update { it.copy(spentToday = 0) }
+  private fun <T> onToday(block: () -> T): T {
+    var isCarriedOver = false
+    val result = synchronized(usage) {
+      val today = today()
+      if (today != day) {
+        day = today
+        usage.update { it.copy(spentToday = 0) }
+        storeCount()
+        isCarriedOver = reserved > 0
+      }
+      block()
     }
-    block()
+    if (isCarriedOver) flush()
+    return result
   }
 
   private fun storeCount() {
@@ -113,12 +126,12 @@ class StoredDirectModeUsage(
     settings.putInt(KEY_SPENT_COUNT, usage.value.spentToday + reserved)
   }
 
-  /** The count in memory is right all the same, so a failure only matters if the app crashes. */
+  /** What is in memory is right all the same, so a failure only matters if the app crashes. */
   private fun flush() {
     try {
       flushSettings()
     } catch (e: Exception) {
-      bark(LogPriority.WARN, throwable = e) { "Today's credit count could not be saved" }
+      bark(LogPriority.WARN, throwable = e) { "The daily credit limit and count could not be saved" }
     }
   }
 

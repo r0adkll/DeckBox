@@ -235,7 +235,45 @@ class StoredDirectModeUsageTest {
     assertThat(usage(settings.afterCrash()).observe().value.spentToday).isEqualTo(2)
   }
 
+  /** The day is stored when it begins, or a crash before the next settlement would leave them on the day before. */
+  @Test
+  fun reservationsFromBeforeMidnightCountAfterACrash() = runTest {
+    val usage = usage()
+    usage.spend(3)
+    usage.ledger.reserve(2)
+    time.now = LocalDateTime(2027, 1, 1, 0, 0)
+    advanceTimeBy(1.minutes)
+    runCurrent()
+
+    assertThat(usage(settings.afterCrash()).observe().value.spentToday).isEqualTo(2)
+  }
+
   // The limit
+
+  @Test
+  fun aNewLimitIsSavedAtOnce() = runTest {
+    val usage = usage()
+
+    for (limit in listOf(40, null)) {
+      usage.dailyCreditLimit = limit
+      assertThat(usage(settings.afterCrash()).dailyCreditLimit).isEqualTo(limit)
+    }
+
+    usage.reset()
+    assertThat(usage(settings.afterCrash()).dailyCreditLimit).isEqualTo(150)
+  }
+
+  @Test
+  fun aLimitThatCannotBeSavedHoldsUntilTheAppEnds() = runTest {
+    settings.isBroken = true
+    val usage = usage()
+
+    usage.dailyCreditLimit = 2
+    assertThat(usage.ledger.reserve(3)).isFalse()
+
+    usage.reset()
+    assertThat(usage.ledger.reserve(3)).isTrue()
+  }
 
   @Test
   fun withoutALimitEverythingFits() = runTest {
