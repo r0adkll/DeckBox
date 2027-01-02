@@ -498,7 +498,7 @@ class ScrydexPaneTest {
     }
   }
 
-  /** Until #500 binds a limit that is kept. */
+  /** [NoDirectModeUsage] takes no limit. */
   @Test
   fun aLimitThatIsNotKeptGoesBack() = runComposeUiTest {
     setRealSettings(SettingsScreen(Page.Scrydex), keyEntry = true, directModeUsage = NoDirectModeUsage)

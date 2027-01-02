@@ -12,6 +12,7 @@ kotlin {
         api(projects.data.network.api)
         api(projects.core)
         api(projects.backend.scrydex)
+        api(libs.multiplatform.settings.core)
 
         implementation(libs.kotlinx.coroutines.core)
       }
@@ -20,6 +21,10 @@ kotlin {
     commonTest {
       dependencies {
         implementation(projects.common.test)
+        // The real repositories, to prove that what they have stored costs no credits
+        implementation(projects.features.cards.impl)
+        implementation(projects.features.expansions.impl)
+        implementation(libs.multiplatform.settings.test)
         implementation(libs.bundles.test.common)
         implementation(libs.bundles.test.impl)
       }
@@ -28,7 +33,6 @@ kotlin {
     jvmMain {
       dependencies {
         api(projects.infra.secrets.api)
-        api(libs.multiplatform.settings.core)
 
         implementation(libs.kotlinx.serialization.json)
       }
@@ -37,7 +41,6 @@ kotlin {
     jvmTest {
       dependencies {
         implementation(projects.infra.secrets.test)
-        implementation(libs.multiplatform.settings.test)
       }
     }
   }

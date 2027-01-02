@@ -25,7 +25,7 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.ui.SettingsUiState
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
-import app.deckbox.network.direct.NoDirectModeUsage
+import app.deckbox.network.direct.DirectUsage
 import app.deckbox.network.direct.ScrydexKeyState
 import app.deckbox.network.direct.SecretStorageKind
 import assertk.assertThat
@@ -164,15 +164,37 @@ class DesktopGraphTest {
     assertThat(gameUis.keys).isEqualTo(createDesktopGameDefinitions(directory).all.map { it.game }.toSet())
   }
 
-  /** There is no daily limit until #500. */
   @Test
-  fun aScrydexKeyCanBeKeptAndNoCreditsAreCounted() {
+  fun aScrydexKeyCanBeKept() {
     val graph = createDesktopGraph(directory)
 
     assertThat(graph.scrydexCredentialStore.acceptsKeys).isTrue()
     assertThat(graph.scrydexCredentialStore).isSameInstanceAs(graph.scrydexCredentialStore)
     assertThat(graph.scrydexCredentialStore.observe().value).isEqualTo(ScrydexKeyState.NoKey)
-    assertThat(graph.directModeUsage).isSameInstanceAs(NoDirectModeUsage)
+  }
+
+  @Test
+  fun theDailyCreditLimitIsKept() {
+    val usage = createDesktopGraph(directory).directModeUsage
+    assertThat(usage.observe().value).isEqualTo(DirectUsage(spentToday = 0, limit = 150))
+    try {
+      for (limit in listOf(40, null)) {
+        usage.dailyCreditLimit = limit
+
+        assertThat(createDesktopGraph(directory).directModeUsage.dailyCreditLimit).isEqualTo(limit)
+      }
+    } finally {
+      // The preferences are those of every test in this JVM
+      usage.reset()
+    }
+  }
+
+  /** Two would each have their own count of the same credits. */
+  @Test
+  fun thereIsOneCountOfTheCreditsSpent() {
+    val graph = createDesktopGraph(directory)
+
+    assertThat(graph.directModeUsage).isSameInstanceAs(graph.directModeUsage)
   }
 
   @Test

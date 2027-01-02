@@ -18,8 +18,8 @@ import app.deckbox.features.settings.impl.SettingsFlusher
 import app.deckbox.infra.secrets.SecretStore
 import app.deckbox.infra.secrets.impl.EnabledSecretStore
 import app.deckbox.network.direct.DirectModeUsage
-import app.deckbox.network.direct.NoDirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
+import app.deckbox.network.direct.StoredDirectModeUsage
 import app.deckbox.network.direct.desktopScrydexCredentialStore
 import app.deckbox.shared.di.SharedAppComponent
 import coil3.PlatformContext
@@ -78,9 +78,20 @@ interface DesktopApplicationComponent : SharedAppComponent {
     dispatchers = dispatchers,
   )
 
-  /** Until direct mode spends credits (#431, #500). */
+  /** Nothing is counted until direct mode sends requests (#431), but the limit that the user sets is kept. */
+  @SingleIn(AppScope::class)
   @Provides
-  fun provideDirectModeUsage(): DirectModeUsage = NoDirectModeUsage
+  fun provideDirectModeUsage(
+    @ForScope(AppScope::class) settings: ObservableSettings,
+    settingsFlusher: SettingsFlusher,
+    fatherTime: FatherTime,
+    @ForScope(AppScope::class) scope: CoroutineScope,
+  ): DirectModeUsage = StoredDirectModeUsage(
+    settings = settings,
+    flushSettings = settingsFlusher::flush,
+    fatherTime = fatherTime,
+    scope = scope,
+  )
 
   @SingleIn(AppScope::class)
   @Provides

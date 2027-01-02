@@ -5,11 +5,13 @@ package app.deckbox.network.direct
  * "How credits are counted".
  *
  * [DirectCatalogApi] says what was sent and what it cost. An implementation stores the numbers, so that a crash cannot
- * lose any, and decides what fits. It is for #500, which has to:
+ * lose any, and decides what fits. It has to:
  *
  * - keep [reserve] from passing the limit when calls run at the same time
  * - save a reservation before [reserve] returns, and count those that it finds at the start of the app as spent
  * - leave reservations out of [DirectModeUsage.observe]
+ *
+ * [StoredDirectModeUsage] has it.
  *
  * Neither function throws.
  */
