@@ -3,6 +3,7 @@ package app.deckbox.ui.expansions.detail
 import androidx.compose.runtime.Stable
 import androidx.paging.PagingData
 import app.deckbox.common.compose.widgets.CatalogStatus
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.Expansion
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * @property cards those of the expansion that match the filter, and the same instance until the filter changes.
  * Collecting them can make a request, so that waits until [expansion] is loaded
+ * @property retry what [ExpansionDetailUiEvent.Retry] costs, when [expansion] failed
  * @property catalog why nothing can be fetched, and whether the cards shown can be refreshed
  * @property collected how many copies of a card the user owns, for those they own
  * @property collectedCards how many different cards of the expansion the user owns
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 data class ExpansionDetailUiState(
   val game: Game,
   val expansion: LoadState<out Expansion>,
+  val retry: RetryOption = RetryOption.Free,
   val cards: Flow<PagingData<Card>>,
   val catalog: CatalogStatus = CatalogStatus(),
   val collected: Map<CardKey, Int>,

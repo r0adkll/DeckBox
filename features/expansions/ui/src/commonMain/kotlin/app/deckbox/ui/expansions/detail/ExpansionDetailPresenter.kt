@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.common.compose.widgets.OnCatalogUnblocked
+import app.deckbox.common.compose.widgets.repeatsOnceUnblocked
 import app.deckbox.core.cards.Card
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
@@ -24,6 +25,7 @@ import app.deckbox.features.settings.api.DisplaySettings
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.network.direct.CreditCosts
+import app.deckbox.ui.expansions.listRetryAfter
 import app.deckbox.ui.expansions.rememberRetriedLoad
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -84,7 +86,9 @@ class ExpansionDetailPresenter(
       credits = stored?.let(listing::refreshCost) ?: 0,
       totalCount = stored?.totalCount,
     )
-    OnCatalogUnblocked(catalog) { if (expansion.state == LoadState.Error) expansion.retry() }
+    OnCatalogUnblocked(catalog) {
+      if (expansion.state == LoadState.Error && catalog.repeatsOnceUnblocked(expansion.failure)) expansion.retry()
+    }
 
     val collected by rememberRetained { collectionRepository.observeCounts() }.collectAsRetainedState(emptyMap())
     val collectedCards by rememberRetained {
@@ -96,6 +100,7 @@ class ExpansionDetailPresenter(
     return ExpansionDetailUiState(
       game = screen.key.game,
       expansion = expansion.state,
+      retry = expansionRepository.listRetryAfter(expansion.failure, catalog, screen.key.game, screen.key.language),
       cards = cards,
       catalog = catalog,
       collected = collected,

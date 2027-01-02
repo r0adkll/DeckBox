@@ -6,10 +6,12 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.Sort
 import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.common.test.catalog.FakeCatalogConnection
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
+import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
@@ -31,7 +33,9 @@ import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.direct.CreditCosts
+import app.deckbox.network.direct.DailyCreditLimitReachedException
 import app.deckbox.ui.expansions.blockedNotices
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
@@ -44,6 +48,7 @@ import app.deckbox.ui.filter.sheet.FilterUiState
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.doesNotContain
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
@@ -144,6 +149,55 @@ class ExpansionDetailPresenterTest {
         expansionRepository.expansion.value = stored(expansion)
         connection.access = CatalogAccess.Allowed
         assertThat(awaitSettledItem(this@runTest).expansion.dataOrNull).isEqualTo(expansion)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+  }
+
+  @Test
+  fun inDirectModeTryingAgainCostsTheExpansionList() {
+    val offline = IllegalStateException("offline")
+    val stored = List(230) { catalogExpansion("base$it") }
+    val about = RetryOption.Costs(3, RetryOption.Precision.About)
+    val atLeast = RetryOption.Costs(1, RetryOption.Precision.AtLeast)
+
+    assertThat(retryAfter(offline, CatalogMode.Direct, stored)).isEqualTo(about)
+    assertThat(retryAfter(offline, CatalogMode.Direct, stored = null)).isEqualTo(atLeast)
+    assertThat(retryAfter(offline, CatalogMode.Backend, stored)).isEqualTo(RetryOption.Free)
+    assertThat(retryAfter(RequestRejectedException(), CatalogMode.Direct, stored)).isEqualTo(RetryOption.None)
+  }
+
+  private fun retryAfter(failure: Throwable, mode: CatalogMode, stored: List<Expansion>?): RetryOption {
+    lateinit var retry: RetryOption
+    expansionRepository.expansion.value = Result.failure(failure)
+    expansionRepository.expansions.value = stored?.let { stored(it) }
+    runTest {
+      presenter(mode = mode).test {
+        retry = awaitSettledItem(this@runTest).retry
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+    // Knowing the cost is not worth a request
+    assertThat(expansionRepository.observedLists).isEmpty()
+    return retry
+  }
+
+  /** Only a request that the block itself stopped cost nothing. */
+  @Test
+  fun inDirectModeAFailureThatWasChargedIsNotRepeatedAfterABlock() {
+    for ((failure, attempts) in mapOf(
+      IllegalStateException("500") to 1,
+      DailyCreditLimitReachedException() to 2,
+    )) runTest {
+      expansionRepository.observedKeys.clear()
+      connection.access = CatalogAccess.LimitReached
+      expansionRepository.expansion.value = Result.failure(failure)
+
+      presenter(mode = CatalogMode.Direct).test {
+        awaitSettledItem(this@runTest)
+        connection.access = CatalogAccess.Allowed
+        awaitSettledItem(this@runTest)
+        assertThat(expansionRepository.observedKeys.size).isEqualTo(attempts)
         cancelAndIgnoreRemainingEvents()
       }
     }

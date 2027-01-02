@@ -15,6 +15,7 @@ kotlin {
         api(projects.common.screens)
         api(projects.features.settings.api)
         api(projects.games.api)
+        implementation(projects.data.network.api)
 
         api(projects.thirdparty.shimmer)
 

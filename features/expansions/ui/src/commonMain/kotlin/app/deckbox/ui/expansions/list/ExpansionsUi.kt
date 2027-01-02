@@ -80,6 +80,7 @@ internal fun Expansions(
       state = lazyListState,
       query = state.query,
       groups = state.groups,
+      retry = state.retry,
       catalog = state.catalog,
       collectedCards = state.collectedCards,
       style = state.expansionCardStyle,

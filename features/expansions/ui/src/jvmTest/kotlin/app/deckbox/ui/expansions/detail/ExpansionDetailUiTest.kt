@@ -4,10 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +24,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.common.compose.widgets.CatalogStatus
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
@@ -105,6 +109,27 @@ class ExpansionDetailUiTest {
     onNodeWithText("Retry").performClick()
 
     assertThat(events).containsExactly(ExpansionDetailUiEvent.Retry)
+  }
+
+  @Test
+  fun `trying again names what the list costs`() {
+    val buttons = mapOf(
+      RetryOption.Free to "Retry",
+      RetryOption.Costs(3, RetryOption.Precision.About) to "Retry · about 3 credits",
+      RetryOption.Costs(1, RetryOption.Precision.AtLeast) to "Retry · at least 1 credit",
+      RetryOption.None to null,
+    )
+    for ((retry, button) in buttons) {
+      events.clear()
+      runComposeUiTest {
+        setScreen(expansion = LoadState.Error, retry = retry)
+        onNodeWithText("Uh-oh! Unable to load this expansion").assertExists()
+        onAllNodesWithText("Retry", substring = true).assertCountEquals(if (button == null) 0 else 1)
+        render("detail-retry-${button ?: "none"}")
+        if (button != null) onNode(hasText(button) and hasClickAction()).performClick()
+      }
+      assertThat(events).isEqualTo(listOfNotNull(ExpansionDetailUiEvent.Retry.takeIf { button != null }))
+    }
   }
 
   @Test
@@ -222,7 +247,8 @@ class ExpansionDetailUiTest {
     pages: Flow<PagingData<Card>> = loaded,
     isDark: Boolean = false,
     catalog: CatalogStatus = CatalogStatus(),
-  ) = setScene(isDark) { ExpansionDetail(state(expansion, pages, catalog)) }
+    retry: RetryOption = RetryOption.Free,
+  ) = setScene(isDark) { ExpansionDetail(state(expansion, pages, catalog).copy(retry = retry)) }
 
   @Composable
   private fun state(
