@@ -31,6 +31,8 @@ KEPT_HEADERS = re.compile(r"^(content-type|date|retry-after|.*rate-?limit.*|.*cr
 # What is kept of the usage endpoint's values. Everything else is replaced.
 KEPT_USAGE_FIELDS = re.compile(r"credit|overage|cap|limit|^plan$|^status$|^code$|^message$", re.IGNORECASE)
 REDACTED = "REDACTED"
+# Of these usage values only the format is kept.
+DATED_USAGE_FIELDS = re.compile(r"^(date|period_start|period_end)$")
 
 
 class Stop(Exception):
@@ -79,6 +81,13 @@ def load_credentials():
     return Credentials(values[KEY_PROPERTY], values[TEAM_PROPERTY])
 
 
+def shape(value):
+    """The format of a value without the value: "9999-99-99T99:99:99Z" for a date-time, or the type of a non-string."""
+    if not isinstance(value, str):
+        return type(value).__name__
+    return re.sub(r"[^\W\d_]", lambda m: m.group() if m.group() in "TZ" else "a", re.sub(r"\d", "9", value))
+
+
 def scrub_usage(node, key=""):
     """The usage body without anything that could identify the account or its billing."""
     if isinstance(node, dict):
@@ -87,7 +96,7 @@ def scrub_usage(node, key=""):
         return [scrub_usage(v, key) for v in node]
     if node is None or isinstance(node, bool) or KEPT_USAGE_FIELDS.search(key):
         return node
-    return REDACTED
+    return f"{REDACTED} {shape(node)}" if DATED_USAGE_FIELDS.match(key) else REDACTED
 
 
 class Spike:

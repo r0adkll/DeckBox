@@ -8,7 +8,7 @@ The script behind `docs/research/scrydex-live-verification.md` (#425). It asks t
 cd scripts/scrydex-spike
 WORK=~/scrydex-spike                      # outside the repository
 
-./spike.py --work $WORK plan              # the requests, what each is for, and what is done. Sends nothing
+./spike.py --work $WORK plan              # the requests, of all groups or of those named. Sends nothing
 ./spike.py --work $WORK usage baseline    # the usage endpoint. Free as measured, counted as 1
 ./spike.py --work $WORK run priced-page   # one group of requests
 ./spike.py --work $WORK sweep rarity en 2 # look for more values of a field
@@ -23,7 +23,7 @@ Read from `SCRYDEX_API_KEY` and `SCRYDEX_TEAM_ID`, or else from `deckbox.scrydex
 
 ## Limits
 
-- At most 100 credits for the whole spike, counted in `ledger.jsonl` in the work directory before each request is sent. This is the only limit. Do not rely on one in Scrydex's dashboard.
+- At most 100 credits for the whole spike, counted in `ledger.jsonl` in the work directory before each request is sent. The ledger of the two runs so far is full, so a further question needs a decision to raise `BUDGET`. This is the only limit. Do not rely on one in Scrydex's dashboard.
 - The ledger counts the higher of the expected cost and the one in the answer's `x-credits-cost` header. Requests that turn out free still count as 1.
 - A recorded response is never requested again, and an error answer is recorded like any other. Only a request that got no answer can be sent once more.
 - The script stops at the first 401 or 403 with the real key and at a 429, and refuses to run if the ledger is missing.

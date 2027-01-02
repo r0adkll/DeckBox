@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Scrydex verification spike (#425). See README.md.
 
-    spike.py plan                 list the requests and their expected cost. Sends nothing.
+    spike.py plan [<group> ...]   list the requests and their expected cost. Sends nothing.
     spike.py run <group> [...]    send the requests of these groups that are not recorded yet
     spike.py sweep <field> <language> <most>
                                   find every value of rarity or subtypes, in at most <most> requests (6 at most)
@@ -158,6 +158,30 @@ GROUPS = {
         "onepiece-reprints": ("/onepiece/v1/expansions/PRB01/cards", {"page_size": 100}, None, "0001 7: reprints"),
         "onepiece-printings": ("/onepiece/v1/cards", {"q": "printings:PRB01", "page_size": 100}, None, "0001 7"),
     },
+    # The second round: "Still to be tried" in Appendix C of design 0002. Each has cards that must be found and cards
+    # that must not, known from the first round.
+    "second-round": {
+        "exact-rarity": search('!rarity:"Rare" expansion.id:sv3', select=OPTIONS),
+        "not-online-only": search("-expansion.is_online_only:true"),
+        "escaped-quote": ("/onepiece/v1/cards", {"q": 'name:"*\\"Gang\\"*"', "page_size": 100, "select": "id,name"}, None,
+                          "0002 C18: finds Capone\"Gang\"Bege"),
+        "escaped-asterisk": search('name:"*\\**"', "ja"),  # finds ecard1_ja-103, whose name has an asterisk
+        "escaped-backslash": search('name:"*\\\\*"'),
+        "exact-subtype": search('!subtypes:"ex" (expansion.id:bw10 OR expansion.id:sv3)', select=SUMMARY,
+                                orderBy="expansion.release_date"),
+        "ja-part-of-english-name": search('name:"*hariz*"', "ja"),
+        "name-prefix": search('name:"char*"', orderBy="-name"),
+        "no-retreat-cost": search('supertype:"Pokémon" -converted_retreat_cost:*', select=RETREAT),
+    },
+    "second-round-alternative": {
+        "not-pocket-series": search('-expansion.series:"Pokémon TCG Pocket"'),
+    },
+    "language-sequence": {
+        f"en-by-release-p{page}": ("/pokemon/v1/en/cards",
+                                   {"orderBy": "expansion.release_date,expansion_sort_order", "page": page,
+                                    "page_size": 100, "select": SUMMARY}, None, "0002 C5: the order of a sync by language")
+        for page in (1, 261)
+    },
 }
 
 
@@ -210,9 +234,10 @@ def run(spike, groups):
                 spike.get(name, path, parameters(spike, params), wrong=wrong)
 
 
-def plan(spike):
+def plan(spike, groups):
     total = 0
-    for group, requests in GROUPS.items():
+    for group in groups or GROUPS:
+        requests = GROUPS[group]
         print(group)
         for name, (path, _, _, why) in requests.items():
             total += 1
@@ -232,7 +257,7 @@ def main():
     try:
         spike = Spike(options.work)
         if options.command == "plan":
-            plan(spike)
+            plan(spike, options.names)
         elif options.command == "run":
             unknown = [name for name in options.names if name not in GROUPS]
             if unknown or not options.names:

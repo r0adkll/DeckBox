@@ -1,12 +1,12 @@
 # Scrydex live verification
 
-The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC** with `scripts/scrydex-spike`. Fixtures are in `backend/scrydex/src/apiFixtures` and are named below without their extension.
+The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC**, and in a second round of 11 requests at 03:14 UTC, with `scripts/scrydex-spike`. Fixtures are in `backend/scrydex/src/apiFixtures` and are named below without their extension.
 
-**Credits spent: 81**, by the usage endpoint (0 before, 81 after) and by the sum of the `x-credits-cost` headers. The spike's own ledger says 88, because it counts the free requests as 1 too. 88 requests were sent. The limit was 100.
+**Credits spent: 92** (81 in the first round, 11 in the second), by the usage endpoint (0 before, 92 after) and by the sum of the `x-credits-cost` headers. The spike's own ledger says 100, because it counts the free requests as 1 too. 100 requests were sent. The limit was 100, so the script sends nothing more.
 
 **Plan.** The usage endpoint reports 5,000 allocated credits and $0.006 per overage credit, which is Starter on the pricing page. It reports `credit_cap: 5000`. The docs do not define that field. Whether an overage cap is set (#424) is **not confirmed by the maintainer**, so nothing here relies on one.
 
-**How to read this.** Facts about values come from a sample: 2,338 of about 48,600 Pokémon cards and about 100 cards of each other game, One Piece 211. "None seen" means none in that sample.
+**How to read this.** Facts about values come from a sample, in the first round: 2,338 of about 48,600 Pokémon cards and about 100 cards of each other game, One Piece 211. "None seen" means none in that sample.
 
 ## The main findings
 
@@ -20,6 +20,9 @@ The answers of the live Scrydex API to the questions that the designs left open 
 8. **A range on attack damage compares text, not numbers**, and a negated range finds nothing.
 9. **Sorting by price does not work.**
 10. **A card's id is not always expansion and number.** Old Japanese expansions give the Pokédex number as `number`, so it is not unique there, and some cards have no number.
+11. **`!field:"x"` is exact, also in letter case**, and works on lists such as `subtypes`.
+12. **A search can leave out Pocket** with `-expansion.is_online_only:true`.
+13. **A value with a `"` cannot be sent with a backslash before it:** that is a 400, and costs a credit. `\*` does not find a literal asterisk.
 
 ## Design 0002, Appendix C
 
@@ -29,7 +32,7 @@ The answers of the live Scrydex API to the questions that the designs left open 
 | 2 | The priced pages of all six games | **Answered.** No graded row and no `trends` in 4,813 price rows. Every row is `type: raw` and has `grade` and `company` as null | all priced ones | Raw only on Starter, as assumed |
 | 3 | none | **Not answerable.** The minimum cap is only in the dashboard. `403 CREDIT_CAP_HIT` was not provoked | none | Still open |
 | 4 | The expansion lists and the card totals | **Answered.** See "Counts" below | `expansions` | Appendix A's figures change |
-| 5 | `/pokemon/v1/en/cards?page=150`, `/pokemon/v1/ja/cards?page=100` and `?page=225`, with prices | **Answered.** Allowed: full pages for 1 credit each, about as fast as the first page | `ja/almost-no-data` (page 225) | Whole-language paging works: 487 pages instead of 742 |
+| 5 | The first and last page by release date (see "Second round"), and `/pokemon/v1/en/cards?page=150`, `/pokemon/v1/ja/cards?page=100` and `?page=225`, with prices | **Answered.** Allowed: full pages for 1 credit each, about as fast as the first page | `ja/almost-no-data` (page 225) | Whole-language paging works: 487 pages instead of 742 |
 | 6 | none | **Not answerable.** Webhooks are set up in the dashboard | none | Question 9 to Scrydex stays |
 | 7 | `/pokemon/v1/en/cards/sv3-125`, `/pokemon/v1/cards/base1-4` and the same card in a search; 100 cards by id against their expansion pages | **Answered.** The same fields. 100 cards were equal in both lists. For `base1-4` two market prices differed slightly between two requests minutes apart (178.61 and 180.48), so answers come from caches of different age | `card-base1-4` | One fetch fills both, as designed |
 | 8 | Any list; the four errors | **Answered.** `page`, `page_size`, `count`, `total_count`. With `casing=camel` both the paging keys and the fields are camelCase, on search too. Error bodies: `{"error": "<text or code>", "message"?, "_cache_metadata"}`, but a 401 is `{"error": {"message", "code"}}` | `camel-case`, `errors/*` | `error` is a string or an object |
@@ -37,11 +40,11 @@ The answers of the live Scrydex API to the questions that the designs left open 
 | 10 | Four full Japanese pages, and 422 more cards in searches | **Answered.** See "Translations" below | `ja/*` | The fallback table can be small |
 | 11 | `q=id:(sve-1 OR …)`, `q=id:sve-1 OR id:sve-2 …`, and the same with 100 ids | **Answered.** The first is a 500. The second works, also for 100 ids and English and Japanese mixed on the path without a language (1,428 characters, 2.8 s). No limit was reached; more than 100 would need a second page | `errors/500-grouped-ids`, `basic-energies` | The request form changes. No fallback needed |
 | 12 | `orderBy=-hp`, `hp`, `-expansion.release_date,expansion_sort_order`, `-variants.prices.market`; `hp:[300 TO *]`, `attacks.damage:[200 TO *]` | **Answered.** `-` works, several keys work, a nested key works. `hp` is sorted and compared as a number. Cards with no value come first ascending and last descending. Sorting by price is accepted, but the order is not by price. Damage is compared as text: 87 of the first 100 hits had no attack of 200 | none | No price sort. No damage range in direct mode |
-| 13 | `/account/v1/usage` | **Answered.** Neither spelling in the docs: `total_credits_consumed`, `credits_remaining`, `allocated_credits`, `overage_credits_consumed`, `credit_cap`, under `data` | `account/usage` | |
+| 13 | `/account/v1/usage` | **Answered.** Neither spelling in the docs: `total_credits_consumed`, `credits_remaining`, `allocated_credits`, `overage_credits_consumed`, `credit_cap`, under `data`. `period_start` and `period_end` are ISO 8601 date-times in UTC with milliseconds (`9999-99-99T99:99:99.999Z`, with each digit shown as 9); `daily_usage[].date` is a date only (`9999-99-99`). **`credits_remaining` agrees with `x-credits-remaining`** of the request before it, in all four reads that followed a charged request (4999, 4997, 4919, 4908). The usage answer itself has no `x-credits-remaining` | `account/usage` | |
 | 14 | none | **Open.** Needs the server's database | none | |
 | 15 | The recorded pages | **Partly answered.** A page of 100 cards with prices is 330 to 390 kB and about 30 kB with gzip, so the raw pages of both Pokémon languages are about 15 to 22 MB. Mapped cards and snapshots need the server | none | Open for the rest |
 | 16, 17 | none | **Open.** Need hosting and a released app | none | |
-| 18 | `evolves_from:*HARMELE*`; `"*rk Charme*"` with quotes; `*rk\ Charme*`; `name:"*r. mim*"`; `name:*\**` | **Answered except for the asterisk.** Wildcards work at both ends, in any case. A value with spaces works only in quotes. A backslash before the space finds nothing. No card with `*` in its name is known, so nothing was found and how to escape it stays unknown | none | Always quote |
+| 18 | `evolves_from:*HARMELE*`; `"*rk Charme*"` with quotes; `*rk\ Charme*`; `name:"*r. mim*"`; `name:*\**` | **Answered.** Wildcards work at both ends, in any case. A value with spaces works only in quotes. A backslash before the space finds nothing. `\*` does not find a literal asterisk, with or without quotes: see "Second round" | none | Always quote |
 | 19 | Searches that exclude or name values | **Answered** as far as the sample goes. See "Subtypes and rarities" below | none | #523 |
 
 Kept for design 0001: see the next table. Images: small 245 × 342, medium 367 × 512, large 733 × 1024, as PNG when the request names no format (`sv3-1`, fetched without the key, free).
@@ -125,7 +128,7 @@ So about 750 to 840 rows for an English page and 0 to 330 for a Japanese one, fr
 | Series names | **Answered.** Every expansion has one, in English in both languages. Both have one named "Other" (English 23, Japanese 10) | `expansions` |
 | Language tags | **Answered.** `language: "Japanese"`, `language_code: "JA"`. Every Japanese expansion has an id ending in `_ja` and an English name; no English id has the suffix | `ja/expansions` |
 | Baby Pokémon | **Answered.** All 20 have `["Baby"]` alone | `babies` |
-| Free retreat | **Answered.** Mostly null, sometimes 0. English cards of `sv3`: null. Japanese cards of `sv3_ja`: 0. `[* TO 1]` finds the cards with 0 and not those with null, and no query tried finds the others | `expansion-cards-priced`, `camel-case` |
+| Free retreat | **Answered.** Mostly null, sometimes 0. English cards of `sv3`: null. Japanese cards of `sv3_ja`: 0. `[* TO 1]` finds the cards with 0 and not those with null, and no query tried finds the others, `-converted_retreat_cost:*` included | `expansion-cards-priced`, `camel-case` |
 | A single-card answer with an unpriced variant (#428) | **Answered.** The list is there and empty | `card-base1-4` |
 | Card ids in deck text (`DecklistIds.kt`) | **Confirmed for English and for Japanese cards from about 2002 on; wrong for older Japanese ones.** 1,183 of 1,191 cards with a number have the id `<expansion>-<number>`, and numbers such as `TG03`, `SWSH066` and `10a` are part of it. The eight others: two in Celebrations' Classic Collection (`cel25c-20_A`, `cel25c-4_A`), and six Charizards in old Japanese expansions, such as `base1_ja-21`, `base4_ja-17`, `gym2_ja-32` and `neo4_ja-25`. Those all have `number: "6"`, the Pokédex number, and an id that ends in `expansion_sort_order` (but `topsun_ja-6pr`). Only one or two cards of each such expansion were seen. Some Pocket cards and old promos have no number | `babies`, `pocket-cards`, `ja/number-is-pokedex` |
 
@@ -222,10 +225,44 @@ A card with an unlisted subtype beside a common one would not have been found.
 | `-evolves_from:*char*` | Works, and keeps cards with no value |
 | `-converted_retreat_cost:[1 TO 9]` | Finds nothing |
 | `-!rarity:"Common"` | 400 |
+| `!rarity:"Rare"`, `!subtypes:"ex"` | Exact, in the case given. On a list, one entry has to match |
+| `name:"char*"` | The start of **any word** of the name |
+| `name:"*hariz*"` on `/ja/cards` | Part of an English word finds Japanese cards |
+| `-expansion.is_online_only:true` | Right: no Pocket cards |
+| `-converted_retreat_cost:*` | Leaves nothing out |
+| `name:"*\"Gang\"*"` | 400 |
+| `name:"*\**"`, `name:"*\\*"` | Accepted, finds nothing |
 | `attacks.converted_energy_cost:[5 TO *]` | Right: any attack |
 | `attacks.damage:[200 TO *]` | Wrong: compared as text |
 
-**A choice clause ignores letter case.** `/pokemon/v1/en/cards?q=rarity:"Rare BREAK" OR rarity:"Rare ACE" OR rarity:"Rare Holo LV.X" OR rarity:"Rare Holo ex" OR rarity:"Rare Shining" OR rarity:"MEGA_ATTACK_RARE"&page_size=100&orderBy=rarity` (also with a `select`) matched 436 cards. Of the 100 on the page read, 59 are `Rare Holo EX`, 28 `Rare BREAK` and 13 `Rare ACE`. `Rare Holo EX` was asked for only as "Rare Holo ex". So a clause cannot tell two rarities apart that differ only in case. Seen in this one request and on `rarity` only; quoted values on other fields were not compared by case.
+**A choice clause ignores letter case.** `/pokemon/v1/en/cards?q=rarity:"Rare BREAK" OR rarity:"Rare ACE" OR rarity:"Rare Holo LV.X" OR rarity:"Rare Holo ex" OR rarity:"Rare Shining" OR rarity:"MEGA_ATTACK_RARE"&page_size=100&orderBy=rarity` (also with a `select`) matched 436 cards. Of the 100 on the page read, 59 are `Rare Holo EX`, 28 `Rare BREAK` and 13 `Rare ACE`. `Rare Holo EX` was asked for only as "Rare Holo ex". So a clause without `!` cannot tell two rarities apart that differ only in case; `!` can (see "Second round"). Seen in this one request and on `rarity` only; quoted values on other fields were not compared by case.
+
+### Second round
+
+These answer the list "Still to be tried" in Appendix C of design 0002, as amended in #648. One request each, 1 credit each, `page_size=100`. The last column is the number on that list, with the item of Appendix C.
+
+| Request | Answer | Sample | Item |
+|---|---|---|---|
+| `/pokemon/v1/en/cards?q=!rarity:"Rare" expansion.id:sv3` | **Exact.** Only `Rare`. The expansion also has `Double Rare`, and none came | All 10 hits. The first 100 cards of `sv3` have 7 `Rare` and 9 `Double Rare` | 1 (C19) |
+| `/pokemon/v1/en/cards?q=!subtypes:"ex" (expansion.id:bw10 OR expansion.id:sv3)&orderBy=expansion.release_date` | **Exact, and `ex` is not `EX`.** Every hit is from `sv3` and has `ex` among its subtypes, beside `Stage 2` or `Tera`. None is from `bw10`, which has cards with `EX` | All 34 hits. Six `EX` cards of `bw10` are known from the first round | 2 (C19) |
+| `/pokemon/v1/ja/cards?q=name:"*hariz*"` | **Yes.** Part of an English word finds Japanese cards | All 98 hits are Charizards, as many as `name:charizard` found | 3 (C10, C18) |
+| `/pokemon/v1/en/cards?q=name:"char*"&orderBy=-name` | **The start of any word**, not of the name: "Dark Charizard", "Energy Charge", "Hard Charm". The designs' `Prefix` match is narrower | 100 of 310 hits | 4 (C18) |
+| `/pokemon/v1/en/cards?q=supertype:"Pokémon" -converted_retreat_cost:*` | **No.** Accepted, but cards with a cost come too | 100 of 22,058 hits: 94 have a cost, 6 have none | 5 (C12) |
+| `/pokemon/v1/en/cards?q=-expansion.is_online_only:true` | **Yes.** 21,580 cards are left of 26,027, exactly the sum of `total` over the 203 expansions that are not online only | `total_count`, and 100 cards, all of `me6` | 6 (Q3 of design 0001) |
+| `/onepiece/v1/cards?q=name:"*\"Gang\"*"` | **400 `bad_query`**, charged. A backslash does not escape a quotation mark. Same error shape as before, so no new fixture | One request. `Capone"Gang"Bege` exists, so a working form would have found it | 7 (C18) |
+| `/pokemon/v1/ja/cards?q=name:"*\**"` | **0 hits.** `\*` in quotes does not find an asterisk. It is not read as a wildcard either, or it would find everything | One request. `ecard1_ja-103` is `リザードン*キラ`, so a working form would have found it | added (C18) |
+| `/pokemon/v1/en/cards?q=name:"*\\*"` (two backslashes) | **Accepted, 0 hits.** No card with a backslash in its name is known, so this shows only that it is not an error | One request | added (C18) |
+| `/pokemon/v1/en/cards?orderBy=expansion.release_date,expansion_sort_order`, `page=1` | **Sorted by both keys.** Expansions of the same day are mixed: `base1-1`, `miscp-1`, `base1-2` | 100 cards, 1999-01-09 | 8 (C5) |
+| The same, `page=261` | **The last page is reachable** and holds the newest cards: `me6-115` to `me6-141` | 27 cards. 260 full pages and 27 are the 26,027 of `total_count` | 8 (C5) |
+
+What follows from it:
+
+- **Choices can be exact** with `!field:"x"`. Without `!`, a clause finds longer values and other letter case.
+- **Hiding Pocket costs nothing extra in direct mode.** In a sync by language it leaves 216 English pages of 261, if the clause works together with `orderBy`, which was not tried.
+- **Do not send a `"`.** No form that works was found. Replacing it with a wildcard (`name:"*Capone*Gang*"`) is likely to work, since wildcards work at both ends, but one in the middle of a value was not tried. A literal `*` and a backslash cannot be searched for, though they cause no error in the forms above. A single backslash right before the closing quotation mark was not tried and may be a 400, so remove backslashes too.
+- **The order by release date has ties.** In English, 70 of 229 expansions share their date with another, and two cards can have the same date and sort order. Nothing shows that ties keep their order between requests. A third key such as `id` would settle it, and was not tried.
+
+Not tried: the alternative to item 6, by series name, because the first form works.
 
 ## Research document, open items
 
@@ -246,12 +283,12 @@ Nothing below is applied. Each needs the reviewed amendment that `docs/design/RE
 | 7 | 0006 section 3 (format legality); 0001 section 9 | `hasLegalityData` is false until known | `{format, status}` with capital format names. Basic Energy "Not Legal", no bans, languages differ | "The mapper turns the list into the map and lower-cases the format name, so it matches `DeckFormat.id`. Basic Energy is legal in every format, whatever its status. A `Not Legal` from Scrydex counts; a `Legal` does not rule out a ban, and the check sheet says so." **Decision for the maintainer:** whether that is good enough, or a bundled ban list is needed, and whether a Japanese card uses its English print's status | #565, #428, #484 |
 | 8 | 0002 "Direct mode differs", Japanese names; 0006 section 2 "Search" | Direct mode matches the printed name only | English and printed values both match | "As on the backend, a Japanese search matches the printed or the English name, and filters use English values." | #429, #431 |
 | 9 | 0002 "Direct mode differs", string ranges and `Not` | Scrydex's own handling | HP, retreat and attack cost: right. Damage: as text. `Not` of a range: finds nothing | "Direct mode does not offer `attackDamage` and rejects it before any request. `Not(Range)` is rendered as the ranges on either side, and so leaves out cards with no value." | #429, #431, #479 |
-| 10 | 0002 "Direct mode differs", `Contains` and choices | Unverified | See "How `q` behaves" | "Every value is in quotes. `Contains` is `field:\"*x*\"`. A text that must be exact is `!field:\"x\"`. A choice clause on `rarity` also finds longer values that contain the one chosen ("Rare" finds "Shiny Rare")." Whether `!rarity:"Rare"` avoids that was not tried; #429 should test it with one request | #429, #523 |
+| 10 | 0002 "Direct mode differs", `Contains` and choices | Unverified | See "How `q` behaves" | "Every value is in quotes. `Contains` is `field:\"*x*\"`. A text that must be exact is `!field:\"x\"`. A choice is `!field:"x"` as well, joined with `OR` for several: without `!` it also finds longer values ("Rare" finds "Shiny Rare") and other letter case. A `"`, `*` or `\` in the user's text is never sent as it is." Several `!` clauses joined with `OR` were not tried. `Prefix` matches the start of any word | #429, #523 |
 | 11 | 0002 C12, sort | Price sort only if supported. Nulls unknown | No price sort. Nulls first ascending | "Direct mode does not offer the price sort. Cards with no value come first in an ascending sort." | #429, #431 |
 | 12 | 0001 Appendix A; 0002 Appendix F (`number`, `evolvesFrom`, `convertedRetreatCost`) | `number` is never null. Retreat cost is a string | `number` null and `evolves_from` a string on some Pocket cards. `number` is the Pokédex number in old Japanese expansions. Retreat cost is a number, and null on most free-retreat cards | "`evolves_from` is read as a list or a string. `number` is not unique in an expansion: order by `sortOrder`, and never look a card up by it. A missing `number` is taken from the id, after the expansion's id. A Pokémon with HP, an empty `retreat_cost` and no converted cost has a converted cost of 0." In direct mode "at most n" still misses those cards | #427, #428, #429, #479 |
 | 13 | 0002 amendment 2, A3; 0001 section 8 | Direct mode leaves `code` and `nameEn` null on a card's expansion | Both are sent | "The mapper fills both from the card. Filling from the stored expansion stays for an expansion without them." | #428 |
-| 14 | 0002 Appendix A and "How sync works" | 280 pages per language; 560 for both; 4 usage polls and about 7 list polls a day | 742 by expansion, 487 by language; 0 and 6 | New arithmetic. A day has 150 − 6 = 144 credits for pages. The recent pages are 17.5 a day on average and 32 at most, not 60 (see "Counts"). By expansion, 17 recent pages leave 127 a day for the other 725: 5.7 days a cycle; 32 leave 112 for 710: 6.3 days. **By language, all 487 pages take 3.8 days beside 17 recent ones and 4.3 beside 32.** Page by language. Leaving out Pocket saves about 45 pages by language | Backend sync issues, #446 |
-| 15 | 0001, scope of Pokémon | Nothing on Pocket | 26 English expansions are `is_online_only`, with about 4,450 cards, own rarities and the series "Pokémon TCG Pocket" | **Decision for the maintainer:** hide them in browse, search and deck building, or keep them apart. They cannot be used in a real deck | #428, #523, sync |
+| 14 | 0002 Appendix A and "How sync works" | 280 pages per language; 560 for both; 4 usage polls and about 7 list polls a day | 742 by expansion, 487 by language; 0 and 6 | New arithmetic. A day has 150 − 6 = 144 credits for pages. The recent pages are 17.5 a day on average and 32 at most, not 60 (see "Counts"). By expansion, 17 recent pages leave 127 a day for the other 725: 5.7 days a cycle; 32 leave 112 for 710: 6.3 days. **By language, all 487 pages take 3.8 days beside 17 recent ones and 4.3 beside 32.** Page by language. Leaving out Pocket saves 45 pages by language: `-expansion.is_online_only:true` leaves 21,580 cards, 216 pages | Backend sync issues, #446 |
+| 15 | 0001, scope of Pokémon | Nothing on Pocket | 26 English expansions are `is_online_only`, with about 4,450 cards, own rarities and the series "Pokémon TCG Pocket" | **Decision for the maintainer:** hide them in browse, search and deck building, or keep them apart. They cannot be used in a real deck. Hiding them in a search is one clause and no extra credit | #428, #523, sync |
 | 16 | 0006 amendment 4, A1; `DecklistIds.kt` | `<expansion>-<number>` is provisional | True for English and newer Japanese cards. Wrong for cards such as `cel25c-20_A` and for Japanese expansions before about 2002 | "The form is confirmed for English and for Japanese cards from about 2002. An export writes the part of the id after the expansion's id, and not `number`, so a line always leads back to its card. The importer does the same in reverse." Other tools write the printed number for `cel25c`, so such a line from elsewhere stays not found. An English code can name two expansions: the importer already tries each, and should try the one that is not a subset or online only first | #485, importer |
 | 17 | 0002 "Search", bundled options | Provisional lists | See "Subtypes and rarities" | The lists of #523, with Japanese-only rarities decided there. `Mega` is mapped to `MEGA` and `Secret Rare` to `Rare Secret` | #523, #428 |
 | 18 | 0002 Appendix F, error shape | Unknown | Two shapes | "`error` is a string, or an object with `code`. Only the status and the code are read." | #427 |
