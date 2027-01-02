@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Applied filters under the search bar on Browse (Pokémon)">
+<title>Applied filters under the search bar on Browse (Pokémon)</title>
+<defs><clipPath id="row"><rect x="21" y="150" width="225" height="40"/></clipPath><clipPath id="phone"><rect x="21" y="190" width="298" height="349"/></clipPath></defs>
+<rect width="1000" height="560" fill="#ffffff"/>
+<text x="20" y="24" font-size="14" fill="#2b2b2b" font-weight="bold" text-anchor="start">Applied filters under the search bar on Browse (Pokémon)</text>
+<rect x="20" y="40" width="300" height="500" rx="22" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.6"/>
+<line x1="148" y1="50" x2="192" y2="50" stroke="#2b2b2b" stroke-width="3"/>
+<rect x="32" y="66" width="276" height="38" rx="19" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="50" y="90" font-size="12.5" fill="#767676" font-weight="normal" text-anchor="start">Search for any card</text>
+<rect x="275" y="74" width="22" height="22" rx="11" fill="#ffffff" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="286" y="89" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">≡</text>
+<rect x="32" y="114" width="170" height="30" rx="15" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
+<rect x="32" y="114" width="85" height="30" rx="15" fill="#e3f0fc" stroke="#1565c0" stroke-width="1.6"/>
+<text x="74" y="134" font-size="12" fill="#2b2b2b" font-weight="bold" text-anchor="middle">English</text>
+<text x="159" y="134" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">日本語</text>
+<g clip-path="url(#row)">
+<rect x="32" y="156" width="86" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="42" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Type: Fire</text>
+<text x="106" y="172" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<rect x="126" y="156" width="94" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="136" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Type: Water</text>
+<text x="208" y="172" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<rect x="228" y="156" width="122" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="238" y="172" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 100 or more</text>
+<text x="338" y="172" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+</g>
+<g clip-path="url(#phone)">
+<rect x="34" y="202" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="34" y1="202" x2="96" y2="289" stroke="#dedede" stroke-width="1"/>
+<line x1="96" y1="202" x2="34" y2="289" stroke="#dedede" stroke-width="1"/>
+<rect x="104" y="202" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="104" y1="202" x2="166" y2="289" stroke="#dedede" stroke-width="1"/>
+<line x1="166" y1="202" x2="104" y2="289" stroke="#dedede" stroke-width="1"/>
+<rect x="174" y="202" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="174" y1="202" x2="236" y2="289" stroke="#dedede" stroke-width="1"/>
+<line x1="236" y1="202" x2="174" y2="289" stroke="#dedede" stroke-width="1"/>
+<rect x="244" y="202" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="244" y1="202" x2="306" y2="289" stroke="#dedede" stroke-width="1"/>
+<line x1="306" y1="202" x2="244" y2="289" stroke="#dedede" stroke-width="1"/>
+<rect x="34" y="298" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="34" y1="298" x2="96" y2="385" stroke="#dedede" stroke-width="1"/>
+<line x1="96" y1="298" x2="34" y2="385" stroke="#dedede" stroke-width="1"/>
+<rect x="104" y="298" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="104" y1="298" x2="166" y2="385" stroke="#dedede" stroke-width="1"/>
+<line x1="166" y1="298" x2="104" y2="385" stroke="#dedede" stroke-width="1"/>
+<rect x="174" y="298" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="174" y1="298" x2="236" y2="385" stroke="#dedede" stroke-width="1"/>
+<line x1="236" y1="298" x2="174" y2="385" stroke="#dedede" stroke-width="1"/>
+<rect x="244" y="298" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="244" y1="298" x2="306" y2="385" stroke="#dedede" stroke-width="1"/>
+<line x1="306" y1="298" x2="244" y2="385" stroke="#dedede" stroke-width="1"/>
+<rect x="34" y="394" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="34" y1="394" x2="96" y2="481" stroke="#dedede" stroke-width="1"/>
+<line x1="96" y1="394" x2="34" y2="481" stroke="#dedede" stroke-width="1"/>
+<rect x="104" y="394" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="104" y1="394" x2="166" y2="481" stroke="#dedede" stroke-width="1"/>
+<line x1="166" y1="394" x2="104" y2="481" stroke="#dedede" stroke-width="1"/>
+<rect x="174" y="394" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="174" y1="394" x2="236" y2="481" stroke="#dedede" stroke-width="1"/>
+<line x1="236" y1="394" x2="174" y2="481" stroke="#dedede" stroke-width="1"/>
+<rect x="244" y="394" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="244" y1="394" x2="306" y2="481" stroke="#dedede" stroke-width="1"/>
+<line x1="306" y1="394" x2="244" y2="481" stroke="#dedede" stroke-width="1"/>
+<rect x="34" y="490" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="34" y1="490" x2="96" y2="577" stroke="#dedede" stroke-width="1"/>
+<line x1="96" y1="490" x2="34" y2="577" stroke="#dedede" stroke-width="1"/>
+<rect x="104" y="490" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="104" y1="490" x2="166" y2="577" stroke="#dedede" stroke-width="1"/>
+<line x1="166" y1="490" x2="104" y2="577" stroke="#dedede" stroke-width="1"/>
+<rect x="174" y="490" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="174" y1="490" x2="236" y2="577" stroke="#dedede" stroke-width="1"/>
+<line x1="236" y1="490" x2="174" y2="577" stroke="#dedede" stroke-width="1"/>
+<rect x="244" y="490" width="62" height="87" rx="5" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<line x1="244" y1="490" x2="306" y2="577" stroke="#dedede" stroke-width="1"/>
+<line x1="306" y1="490" x2="244" y2="577" stroke="#dedede" stroke-width="1"/>
+</g>
+<text x="308" y="172" font-size="11.5" fill="#1565c0" font-weight="normal" text-anchor="end">Clear all</text>
+<circle cx="24" cy="168" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="24" y="172" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<circle cx="122" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="122" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<circle cx="246" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="246" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<circle cx="310" cy="154" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="310" y="158" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="345" y="62" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Wording, by what is selected</text>
+<text x="345" y="84" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">One value</text>
+<rect x="345" y="89" width="86" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="105" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Type: Fire</text>
+<text x="419" y="105" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="126" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Several values: one chip each</text>
+<rect x="345" y="131" width="114" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="147" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Rarity: Common</text>
+<text x="447" y="147" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="168" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, both ends</text>
+<rect x="345" y="173" width="106" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="189" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 60 to 120</text>
+<text x="439" y="189" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="210" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no upper end</text>
+<rect x="345" y="215" width="122" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="231" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">HP: 100 or more</text>
+<text x="455" y="231" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="252" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, no lower end</text>
+<rect x="345" y="257" width="150" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="273" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Retreat cost: 1 or less</text>
+<text x="483" y="273" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="294" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Range, one number</text>
+<rect x="345" y="299" width="104" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="315" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Attack cost: 2</text>
+<text x="437" y="315" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="336" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Text</text>
+<rect x="345" y="341" width="142" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="357" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Evolves from: “char”</text>
+<text x="475" y="357" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="378" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion</text>
+<rect x="345" y="383" width="182" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="399" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: Obsidian Flames</text>
+<text x="515" y="399" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<text x="345" y="420" font-size="10.5" fill="#767676" font-weight="normal" text-anchor="start">Expansion, Japanese</text>
+<rect x="345" y="425" width="162" height="24" rx="7" fill="#f1f1f1" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="355" y="441" font-size="11" fill="#2b2b2b" font-weight="normal" text-anchor="start">Expansion: 黒炎の支配者</text>
+<text x="495" y="441" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="middle">×</text>
+<circle cx="679" cy="72" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="679" y="76" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="696" y="76" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">A row of its own, drawn only while a filter is</text>
+<text x="696" y="92" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">applied. The cards move down by its height.</text>
+<circle cx="679" cy="124" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="679" y="128" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="696" y="128" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The whole chip is the button that removes it.</text>
+<text x="696" y="144" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Its name is “Remove filter: Type: Water”.</text>
+<circle cx="679" cy="176" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="679" y="180" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="696" y="180" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">One row at every width and text size. It scrolls</text>
+<text x="696" y="196" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">sideways, in the order of the filter sheet.</text>
+<circle cx="679" cy="228" r="9" fill="#1565c0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="679" y="232" font-size="11" fill="#ffffff" font-weight="bold" text-anchor="middle">4</text>
+<text x="696" y="232" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Always in view, from two chips up. Keeps the</text>
+<text x="696" y="248" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">search text, the language and a locked chip.</text>
+<text x="670" y="290" font-size="12.5" fill="#2b2b2b" font-weight="bold" text-anchor="start">Removing a chip</text>
+<text x="670" y="312" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">The chip goes at once. The search runs when</text>
+<text x="670" y="328" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">nothing was removed or typed for half a second.</text>
+<text x="670" y="344" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">Until then the old results stay. In direct mode</text>
+<text x="670" y="360" font-size="12" fill="#2b2b2b" font-weight="normal" text-anchor="start">a search that is not stored costs 1 credit.</text>
+</svg>
