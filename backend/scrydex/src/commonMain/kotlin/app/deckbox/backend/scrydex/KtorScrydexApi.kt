@@ -8,8 +8,8 @@ import app.deckbox.backend.scrydex.dto.ScrydexJson
 import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
 import app.deckbox.backend.scrydex.dto.ScrydexUsage
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -17,17 +17,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.fromHttpToGmtDate
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.UnknownHostException
-import javax.net.ssl.SSLHandshakeException
-import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -51,6 +46,7 @@ class KtorScrydexApi internal constructor(
 
   override suspend fun expansions(language: String, page: Int) = getPage(
     path = listOf(POKEMON, VERSION, language, "expansions"),
+    language = language,
     page = page,
     serializer = ScrydexExpansion.serializer(),
   )
@@ -72,18 +68,29 @@ class KtorScrydexApi internal constructor(
     if (!expansionId.canBeId) return refused("not an expansion id")
     return getPage(
       path = listOf(POKEMON, VERSION, language, "expansions", expansionId, "cards"),
+      language = language,
       parameters = mapOf("include" to "prices"),
       page = page,
       serializer = ScrydexPokemonCard.serializer(),
     )
   }
 
-  override suspend fun cards(language: String?, q: String?, orderBy: String?, page: Int) = getPage(
-    path = listOfNotNull(POKEMON, VERSION, language, "cards"),
-    parameters = mapOf("q" to q, "orderBy" to orderBy, "include" to "prices"),
-    page = page,
-    serializer = ScrydexPokemonCard.serializer(),
-  )
+  override suspend fun cards(
+    language: String?,
+    q: String?,
+    orderBy: String?,
+    page: Int,
+  ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
+    if (q?.isBlank() == true) return refused("an empty query")
+    if (orderBy?.isBlank() == true) return refused("an empty order")
+    return getPage(
+      path = listOfNotNull(POKEMON, VERSION, language, "cards"),
+      language = language,
+      parameters = mapOf("q" to q, "orderBy" to orderBy, "include" to "prices"),
+      page = page,
+      serializer = ScrydexPokemonCard.serializer(),
+    )
+  }
 
   override suspend fun cardsById(
     ids: Collection<String>,
@@ -113,16 +120,18 @@ class KtorScrydexApi internal constructor(
 
   private suspend fun <T> getPage(
     path: List<String>,
+    language: String?,
     page: Int,
     serializer: KSerializer<T>,
     parameters: Map<String, String?> = emptyMap(),
   ): Result<ScrydexResponse<ScrydexPage<T>>> {
     if (page < 1) return refused("page $page")
+    if (language != null && !LANGUAGE.matches(language)) return refused("not a language")
     return get(
       path = path,
       parameters = parameters + mapOf("page" to "$page", "page_size" to "$PAGE_SIZE"),
-      serializer = PageEnvelope.serializer(serializer),
-      transform = { ScrydexPage(it.data, page, it.pageSize, it.count ?: it.data.size, it.totalCount) },
+      serializer = PageEnvelope.serializer(),
+      transform = { it.toPage(page, serializer) },
     )
   }
 
@@ -130,13 +139,13 @@ class KtorScrydexApi internal constructor(
     path: List<String>,
     serializer: KSerializer<E>,
     parameters: Map<String, String?> = emptyMap(),
-    transform: (E) -> T,
+    transform: (E) -> T?,
   ): Result<ScrydexResponse<T>> {
     val key = readKey() ?: return Result.failure(ScrydexException.NoKey())
     if (!key.canBeSent) return Result.failure(ScrydexException.NotAccepted(credits = null))
 
     return try {
-      val response = client.get(baseUrl) {
+      val statement = client.prepareGet(baseUrl) {
         url {
           appendPathSegments(path)
           for ((name, value) in parameters) {
@@ -147,40 +156,52 @@ class KtorScrydexApi internal constructor(
         header(API_KEY_HEADER, key.apiKey)
         header(TEAM_ID_HEADER, key.teamId)
       }
-      if (response.status == HttpStatusCode.OK) {
-        response.read(serializer, transform)
-      } else {
-        Result.failure(response.failure(key))
+      // Not get(), which fails if the body breaks off, and then what the request cost is lost with the headers
+      statement.execute { response ->
+        if (response.status == HttpStatusCode.OK) {
+          response.read(serializer, transform)
+        } else {
+          Result.failure(response.failure(key))
+        }
       }
-    } catch (e: CancellationException) {
-      throw e
     } catch (e: Exception) {
+      currentCoroutineContext().ensureActive()
       Result.failure(e.withoutText())
     }
   }
 
   private suspend fun readKey(): ScrydexKey? = try {
     keySource.key()
-  } catch (e: CancellationException) {
-    throw e
   } catch (_: Exception) {
+    currentCoroutineContext().ensureActive()
     null
   }
 
   private suspend fun <E, T> HttpResponse.read(
     serializer: KSerializer<E>,
-    transform: (E) -> T,
+    transform: (E) -> T?,
   ): Result<ScrydexResponse<T>> {
-    val text = bodyAsText()
-    return try {
-      val value = transform(ScrydexJson.decodeFromString(serializer, text))
-      Result.success(ScrydexResponse(value, credits(), answeredAt()))
+    val credits = credits()
+    val text = try {
+      bodyAsText()
+    } catch (e: Exception) {
+      currentCoroutineContext().ensureActive()
+      return Result.failure(ScrydexException.Incomplete(credits, e.className))
+    }
+    val value = try {
+      transform(ScrydexJson.decodeFromString(serializer, text))
     } catch (_: SerializationException) {
       // The exception quotes the answer
-      Result.failure(ScrydexException.Unreadable(credits()))
+      null
+    }
+    return if (value == null) {
+      Result.failure(ScrydexException.Unreadable(credits))
+    } else {
+      Result.success(ScrydexResponse(value, credits, answeredAt()))
     }
   }
 
+  /** Reads the body only where it says more than the status. */
   private suspend fun HttpResponse.failure(key: ScrydexKey): ScrydexException = when (status) {
     HttpStatusCode.Unauthorized -> ScrydexException.NotAccepted(credits())
     HttpStatusCode.NotFound -> ScrydexException.NotFound(credits())
@@ -191,28 +212,36 @@ class KtorScrydexApi internal constructor(
       reset = headers["x-ratelimit-reset"]?.toLongOrNull(),
     )
     else -> {
-      val code = errorCode(bodyAsText())?.takeUnless { key.apiKey in it || key.teamId in it }
-      if (status == HttpStatusCode.Forbidden && code == CREDIT_CAP_HIT) {
+      val texts = errorTexts()
+      if (status == HttpStatusCode.Forbidden && texts.any { CREDIT_CAP_HIT in it }) {
         ScrydexException.CreditCapReached(credits())
       } else {
+        val code = texts.firstOrNull { CODE.matches(it) && key.apiKey !in it && key.teamId !in it }
         ScrydexException.Rejected(credits(), status.value, code)
       }
     }
   }
 
-  /** `error` is a code, a text or an object with a `code`. A text is left out: only a code has no spaces. */
-  private fun errorCode(body: String): String? {
+  /**
+   * Everything in an error's body that can name it, the likeliest place first: `error` is a code, a text or an object
+   * with a `code`. Empty if the body did not arrive or is something else.
+   */
+  private suspend fun HttpResponse.errorTexts(): List<String> {
     val json = try {
-      ScrydexJson.parseToJsonElement(body) as? JsonObject
-    } catch (_: SerializationException) {
+      ScrydexJson.parseToJsonElement(bodyAsText()) as? JsonObject
+    } catch (_: Exception) {
+      currentCoroutineContext().ensureActive()
       null
     }
     val error = json?.get("error")
-    return listOf((error as? JsonObject)?.get("code"), json?.get("code"), error)
-      .firstNotNullOfOrNull { element -> element.text?.takeIf(CODE::matches) }
+    return listOf(
+      (error as? JsonObject)?.get("code"),
+      json?.get("code"),
+      error,
+      (error as? JsonObject)?.get("message"),
+      json?.get("message"),
+    ).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
   }
-
-  private val JsonElement?.text: String? get() = (this as? JsonPrimitive)?.contentOrNull
 
   private fun HttpResponse.credits() = ScrydexCredits(
     cost = headers["x-credits-cost"]?.toIntOrNull(),
@@ -228,17 +257,11 @@ class KtorScrydexApi internal constructor(
   }
 
   private fun Exception.withoutText(): ScrydexException {
-    val reason = this::class.simpleName ?: "Exception"
-    return when (this) {
-      // Ktor's and OkHttp's connect timeouts are a ConnectException too
-      is UnknownHostException,
-      is ConnectException,
-      is NoRouteToHostException,
-      is SSLHandshakeException,
-      is SSLPeerUnverifiedException,
-      -> ScrydexException.Unreachable(reason)
-      else -> ScrydexException.NoAnswer(reason)
+    // OkHttp puts its own around it at a timeout, and coroutines can copy it
+    val notSent = generateSequence<Throwable>(this) { it.cause }.take(MAX_CAUSES).firstNotNullOfOrNull {
+      it as? NotSentException
     }
+    return if (notSent != null) ScrydexException.Unreachable(notSent.reason) else ScrydexException.NoAnswer(className)
   }
 }
 
@@ -252,9 +275,13 @@ private val String.canBeId: Boolean
 private fun String.asQueryValue(): String = if (PLAIN_ID.matches(this)) this else "\"$this\""
 
 private val PLAIN_ID = Regex("""[\p{L}\p{N}][\p{L}\p{N}_.-]*""")
-private val CODE = Regex("[A-Za-z0-9_]{1,64}")
+private val LANGUAGE = Regex("[a-z]+")
+
+/** With a letter, because a number only repeats the status. */
+private val CODE = Regex("(?=.*[A-Za-z])[A-Za-z0-9_]{1,64}")
 
 private const val SCRYDEX_URL = "https://api.scrydex.com"
 private const val POKEMON = "pokemon"
 private const val VERSION = "v1"
+private const val MAX_CAUSES = 10
 private const val CREDIT_CAP_HIT = "CREDIT_CAP_HIT"

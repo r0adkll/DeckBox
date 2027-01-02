@@ -43,8 +43,8 @@ class ScrydexJsonTest {
         evolvesFrom = listOf("Paper Grub"),
         abilities = listOf(Ability("Ability", "Blot", "An invented ability.")),
         attacks = listOf(
-          Attack(listOf("Grass", "Colorless"), 2, "Smudge", text = null, damage = "30+"),
-          Attack(listOf("Colorless"), 1, "Fold", text = "", damage = null),
+          Attack(listOf("Grass", "Colorless"), "2", "Smudge", text = null, damage = "30+"),
+          Attack(listOf("Colorless"), "1", "Fold", text = "", damage = null),
         ),
         weaknesses = listOf(TypeEffect("Fire", "×2")),
         retreatCost = listOf("Colorless"),
@@ -61,19 +61,7 @@ class ScrydexJsonTest {
             large = "https://images.example/zz1-7/large",
           ),
         ),
-        expansion = ScrydexExpansion(
-          id = "zz1",
-          name = "Paper Harbor",
-          code = "PHB",
-          series = "Imaginary",
-          total = 14,
-          printedTotal = 12,
-          language = "English",
-          languageCode = "EN",
-          releaseDate = "2001/02/03",
-          logo = "https://images.example/zz1-logo/logo",
-          symbol = "https://images.example/zz1-symbol/symbol",
-        ),
+        expansion = ScrydexPokemonCard.Expansion(id = "zz1", name = "Paper Harbor", code = "PHB"),
         variants = listOf(
           ScrydexVariant(
             name = "normal",
@@ -138,6 +126,44 @@ class ScrydexJsonTest {
   @Test
   fun aNullInAListOfTextsKeepsItsPlace() {
     assertThat(card("""{"id": "a", "rules": ["One", null, "Three"]}""").rules).containsExactly("One", "", "Three")
+  }
+
+  @Test
+  fun oddValuesDoNotLoseTheCard() {
+    val card = card(
+      """
+        {
+          "id": 7,
+          "expansion_sort_order": 7.0,
+          "national_pokedex_numbers": [1, null, "2", 3.0, "?"],
+          "attacks": [null, {"name": "Smudge", "converted_energy_cost": "2+"}],
+          "abilities": [null],
+          "expansion": {"name": "Paper Harbor"},
+          "variants": [
+            null,
+            {"name": null, "prices": [null, {"low": "", "market": "1.5", "mid": "n/a", "high": "NaN"}]}
+          ]
+        }
+      """.trimIndent(),
+    )
+
+    assertThat(card).isEqualTo(
+      ScrydexPokemonCard(
+        id = "7",
+        expansionSortOrder = 7,
+        nationalPokedexNumbers = listOf(1, 2, 3),
+        attacks = listOf(Attack(name = "Smudge", convertedEnergyCost = "2+")),
+        expansion = ScrydexPokemonCard.Expansion(name = "Paper Harbor"),
+        variants = listOf(ScrydexVariant(prices = listOf(ScrydexPrice(market = 1.5)))),
+      ),
+    )
+  }
+
+  @Test
+  fun aWholeNumberThatIsNoneIsNull() {
+    for (value in listOf("7.5", "\"\"", "\"seven\"", "99999999999", "{}", "null")) {
+      assertThat(card("""{"id": "a", "expansion_sort_order": $value}""").expansionSortOrder).isNull()
+    }
   }
 
   @Test

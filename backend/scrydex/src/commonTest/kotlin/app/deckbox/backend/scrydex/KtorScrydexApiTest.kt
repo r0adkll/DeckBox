@@ -3,6 +3,7 @@ package app.deckbox.backend.scrydex
 import app.cash.turbine.test
 import assertk.Assert
 import assertk.all
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
@@ -18,11 +19,10 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.io.IOException
-import java.net.ConnectException
-import java.net.SocketException
-import java.net.UnknownHostException
 import kotlin.test.Test
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 
 class KtorScrydexApiTest {
@@ -224,7 +224,16 @@ class KtorScrydexApiTest {
   }
 
   @Test
-  fun aFailureSaysWhatItCost() = runTest {
+  fun everyFailureSaysWhatItCost() = runTest {
+    for (status in listOf(400, 401, 403, 404, 429, 500)) {
+      answer = { Answer("""{"error": "oops"}""", HttpStatusCode.fromValue(status)) }
+      assertThat(api.cards("en")).failure<ScrydexException>()
+        .prop("credits") { it.credits }.isEqualTo(ScrydexCredits(cost = 1, remaining = 41))
+    }
+    answer = { Answer(Fixtures.CREDIT_CAP_HIT, HttpStatusCode.Forbidden) }
+    assertThat(api.cards("en")).failure<ScrydexException.CreditCapReached>()
+      .prop("credits") { it.credits }.isEqualTo(ScrydexCredits(cost = 1, remaining = 41))
+
     answer = { Answer("""{"error": "An invented sentence"}""", HttpStatusCode.NotFound) }
     assertThat(api.card("zz1-99")).failure<ScrydexException.NotFound>()
       .prop("credits") { it.credits }.isEqualTo(ScrydexCredits(cost = 1, remaining = 41))
@@ -240,6 +249,9 @@ class KtorScrydexApiTest {
       Fixtures.CREDIT_CAP_HIT,
       """{"error": {"code": "CREDIT_CAP_HIT"}}""",
       """{"error": "An invented sentence", "code": "CREDIT_CAP_HIT"}""",
+      """{"error": "CREDIT_CAP_HIT", "code": 403}""",
+      """{"error": "FORBIDDEN", "message": "An invented sentence, CREDIT_CAP_HIT."}""",
+      """{"error": {"code": "FORBIDDEN", "message": "CREDIT_CAP_HIT: invented"}}""",
     )
     for (body in bodies) {
       answer = { Answer(body, HttpStatusCode.Forbidden) }
@@ -269,13 +281,16 @@ class KtorScrydexApiTest {
 
   @Test
   fun anyOtherStatusKeepsItsCodeButNoText() = runTest {
+    key = ScrydexKey(teamId = "faketeam1", apiKey = "fakekey1")
     val codes = mapOf(
       """{"error": "bad_query", "message": "An invented sentence"}""" to "bad_query",
       """{"error": {"message": "An invented sentence", "code": "BROKEN"}}""" to "BROKEN",
       """{"error": "An invented sentence"}""" to null,
       """{"error": {"message": "An invented sentence"}}""" to null,
       // Never what was sent as the key
-      """{"error": "fake-key"}""" to null,
+      """{"error": "fakekey1"}""" to null,
+      """{"error": "team_faketeam1"}""" to null,
+      """{"error": "bad_query", "code": 400}""" to "bad_query",
       "<html>An invented page</html>" to null,
       "" to null,
     )
@@ -308,22 +323,73 @@ class KtorScrydexApiTest {
     }
   }
 
+  /** ScrydexEngineTest has the failures that are known not to have been sent. */
   @Test
-  fun aRequestThatWasNotSentIsToldFromOneThatMayHaveBeen() = runTest {
-    answer = { throw UnknownHostException("LEAK") }
-    assertThat(api.cards("en")).failure<ScrydexException.Unreachable>()
-      .prop("message") { it.message }.isEqualTo("Could not connect to Scrydex: UnknownHostException")
-    answer = { throw ConnectException("LEAK") }
-    assertThat(api.cards("en")).failure<ScrydexException.Unreachable>()
+  fun aFailureOfAnUnknownKindMayHaveBeenSent() = runTest {
+    answer = { throw IOException("LEAK") }
 
-    answer = { throw SocketException("LEAK") }
     assertThat(api.cards("en")).failure<ScrydexException.NoAnswer>().all {
-      prop("message") { it.message }.isEqualTo("No answer from Scrydex: SocketException")
+      prop("message") { it.message }.isEqualTo("No answer from Scrydex: IOException")
       prop("cause") { it.cause }.isNull()
       prop("credits") { it.credits }.isNull()
     }
-    // Each was tried once
-    assertThat(requests).hasSize(3)
+    assertThat(requests).hasSize(1)
+  }
+
+  @Test
+  fun aCancelledCallThrows() = runTest {
+    val call = async { api.cards("en") }
+    answer = {
+      call.cancel()
+      throw IOException("canceled")
+    }
+
+    assertFailure { call.await() }.isInstanceOf<CancellationException>()
+  }
+
+  @Test
+  fun aCardThatCannotBeReadIsReportedAndTheOthersStay() = runTest {
+    answer = {
+      Answer(
+        Fixtures.page(
+          Fixtures.englishCard,
+          """{"id": "zz1-8", "name": {"a": 1}}""",
+          """{"name": "No id"}""",
+          "null",
+          Fixtures.japaneseCard,
+          totalCount = 101,
+        ),
+      )
+    }
+
+    val page = api.cards("en").getOrThrow().value
+
+    assertThat(page.items.map { it.id }).containsExactly("zz1-7", "zz2_ja-3")
+    assertThat(page.unreadable).containsExactly("zz1-8", null, null)
+    assertThat(page.count).isEqualTo(5)
+    assertThat(page.nextPage).isEqualTo(2)
+  }
+
+  @Test
+  fun aPageNeedsOnlyItsItemsAndTotal() = runTest {
+    answer = { Answer("""{"data": [${Fixtures.expansion}], "page_size": null, "total_count": "101"}""") }
+
+    assertThat(api.expansions("ja").getOrThrow().value.copy(items = emptyList()))
+      .isEqualTo(ScrydexPage(emptyList(), page = 1, pageSize = 100, count = 1, totalCount = 101))
+  }
+
+  @Test
+  fun whatIsNoLanguageOrAnEmptyQueryIsNotSent() = runTest {
+    for (language in listOf("", " ", "EN", "en/expansions", "../..")) {
+      assertThat(api.expansions(language)).failure<ScrydexException.Refused>()
+      assertThat(api.expansionCards(language, "zz1")).failure<ScrydexException.Refused>()
+      assertThat(api.cards(language)).failure<ScrydexException.Refused>()
+    }
+    for (text in listOf("", "  ")) {
+      assertThat(api.cards("en", q = text)).failure<ScrydexException.Refused>()
+      assertThat(api.cards("en", orderBy = text)).failure<ScrydexException.Refused>()
+    }
+    assertThat(requests).isEmpty()
   }
 
   @Test

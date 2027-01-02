@@ -152,7 +152,7 @@ object Fixtures {
       }
     """.trimIndent()
 
-  const val INVALID_CREDENTIALS = """{"error": {"message": "Invalid credentials", "code": "INVALID_CREDENTIALS"}}"""
+  const val INVALID_CREDENTIALS = """{"error": {"message": "An invented sentence", "code": "INVALID_CREDENTIALS"}}"""
 
   /** From the docs: nobody has seen it. */
   const val CREDIT_CAP_HIT = """{"error": "CREDIT_CAP_HIT", "message": "An invented sentence"}"""

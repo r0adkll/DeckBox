@@ -3,7 +3,7 @@ package app.deckbox.backend.scrydex.dto
 import kotlinx.serialization.Serializable
 
 /**
- * An expansion, also as it is inside a card.
+ * An expansion in the expansion list.
  *
  * @property name as printed
  * @property code not unique, and often missing
@@ -20,8 +20,8 @@ data class ScrydexExpansion(
   val code: String? = null,
   val series: String? = null,
   val type: String? = null,
-  val total: Int? = null,
-  val printedTotal: Int? = null,
+  val total: LooseInt = null,
+  val printedTotal: LooseInt = null,
   val language: String? = null,
   val languageCode: String? = null,
   val releaseDate: String? = null,

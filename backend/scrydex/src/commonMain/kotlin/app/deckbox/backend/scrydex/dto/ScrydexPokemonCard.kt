@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
  *
  * @property number null on some Pocket cards and old promos, and not unique within an old Japanese expansion
  * @property evolvesFrom a list of one where Scrydex sends a text
+ * @property nationalPokedexNumbers without those that are not a number
  * @property convertedRetreatCost usually null on a card with free retreat
  * @property language its English name, such as `Japanese`
  * @property languageCode in upper case, such as `JA`
@@ -20,7 +21,7 @@ data class ScrydexPokemonCard(
   val name: String? = null,
   val number: String? = null,
   val printedNumber: String? = null,
-  val expansionSortOrder: Int? = null,
+  val expansionSortOrder: LooseInt = null,
   val rarity: String? = null,
   val rarityCode: String? = null,
   val artist: String? = null,
@@ -34,21 +35,31 @@ data class ScrydexPokemonCard(
   val evolvesFrom: TextList = emptyList(),
   val rules: TextList = emptyList(),
   val ancientTrait: Ability? = null,
-  val abilities: List<Ability> = emptyList(),
-  val attacks: List<Attack> = emptyList(),
-  val weaknesses: List<TypeEffect> = emptyList(),
-  val resistances: List<TypeEffect> = emptyList(),
+  val abilities: LooseList<Ability> = emptyList(),
+  val attacks: LooseList<Attack> = emptyList(),
+  val weaknesses: LooseList<TypeEffect> = emptyList(),
+  val resistances: LooseList<TypeEffect> = emptyList(),
   val retreatCost: TextList = emptyList(),
   val convertedRetreatCost: String? = null,
-  val nationalPokedexNumbers: List<Int> = emptyList(),
+  val nationalPokedexNumbers: PokedexNumbers = emptyList(),
   val flavorText: String? = null,
   val regulationMark: String? = null,
-  val legalities: List<Legality> = emptyList(),
-  val images: List<ScrydexImage> = emptyList(),
-  val expansion: ScrydexExpansion? = null,
-  val variants: List<ScrydexVariant> = emptyList(),
+  val legalities: LooseList<Legality> = emptyList(),
+  val images: LooseList<ScrydexImage> = emptyList(),
+  val expansion: Expansion? = null,
+  val variants: LooseList<ScrydexVariant> = emptyList(),
   val translation: Translation? = null,
 ) {
+  /** What is read of the card's expansion. See [ScrydexExpansion]. */
+  @Serializable
+  data class Expansion(
+    val id: String? = null,
+    val name: String? = null,
+    val code: String? = null,
+    val isOnlineOnly: Boolean = false,
+    val translation: ScrydexExpansion.Translation? = null,
+  )
+
   /** An ability, or an ancient trait, which has no [type]. */
   @Serializable
   data class Ability(
@@ -61,7 +72,7 @@ data class ScrydexPokemonCard(
   @Serializable
   data class Attack(
     val cost: TextList = emptyList(),
-    val convertedEnergyCost: Int? = null,
+    val convertedEnergyCost: String? = null,
     val name: String? = null,
     val text: String? = null,
     val damage: String? = null,
@@ -98,10 +109,10 @@ data class ScrydexPokemonCard(
     val evolvesFrom: TextList = emptyList(),
     val rules: TextList = emptyList(),
     val ancientTrait: Ability? = null,
-    val abilities: List<Ability> = emptyList(),
-    val attacks: List<Attack> = emptyList(),
-    val weaknesses: List<TypeEffect> = emptyList(),
-    val resistances: List<TypeEffect> = emptyList(),
+    val abilities: LooseList<Ability> = emptyList(),
+    val attacks: LooseList<Attack> = emptyList(),
+    val weaknesses: LooseList<TypeEffect> = emptyList(),
+    val resistances: LooseList<TypeEffect> = emptyList(),
     val retreatCost: TextList = emptyList(),
     val flavorText: String? = null,
   )

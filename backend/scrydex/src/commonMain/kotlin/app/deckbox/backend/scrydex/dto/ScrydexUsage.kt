@@ -12,11 +12,11 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class ScrydexUsage(
-  val totalCreditsConsumed: Int? = null,
-  val creditsRemaining: Int? = null,
-  val allocatedCredits: Int? = null,
-  val overageCreditsConsumed: Int? = null,
-  val creditCap: Int? = null,
+  val totalCreditsConsumed: LooseInt = null,
+  val creditsRemaining: LooseInt = null,
+  val allocatedCredits: LooseInt = null,
+  val overageCreditsConsumed: LooseInt = null,
+  val creditCap: LooseInt = null,
   @SerialName("period_start") private val periodStartText: String? = null,
   @SerialName("period_end") private val periodEndText: String? = null,
 ) {

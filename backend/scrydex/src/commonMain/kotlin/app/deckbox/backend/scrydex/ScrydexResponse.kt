@@ -32,6 +32,8 @@ data class ScrydexCredits(
  * @property page counted from 1
  * @property count how many items Scrydex says this page has
  * @property totalCount how many items all pages have
+ * @property unreadable the ids of items that Scrydex sent and that are missing from [items] because they could not be
+ * read. An id is null if that could not be read either. Scrydex does have these cards, so they are not missing ones.
  */
 data class ScrydexPage<out T>(
   val items: List<T>,
@@ -39,6 +41,7 @@ data class ScrydexPage<out T>(
   val pageSize: Int,
   val count: Int,
   val totalCount: Int,
+  val unreadable: List<String?> = emptyList(),
 ) {
   /** Null on the last page, because a page past the end costs a credit. */
   val nextPage: Int?

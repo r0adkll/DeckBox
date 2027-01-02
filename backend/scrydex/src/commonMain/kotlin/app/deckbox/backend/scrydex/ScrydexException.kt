@@ -54,18 +54,28 @@ sealed class ScrydexException(
     val code: String?,
   ) : ScrydexException("Scrydex answered $status" + code?.let { " ($it)" }.orEmpty(), credits)
 
+  /**
+   * A `200` of which the body did not arrive in full. Any other status is told by its own case, also without a body.
+   *
+   * @property reason the name of the exception's class
+   */
+  class Incomplete(
+    credits: ScrydexCredits,
+    val reason: String,
+  ) : ScrydexException("Scrydex's answer broke off: $reason", credits)
+
   /** A `200` that is not what the client expects. */
   class Unreadable(credits: ScrydexCredits) : ScrydexException("Scrydex's answer could not be read", credits)
 
   /**
-   * No connection was made, so the request was not sent and cost nothing.
+   * No connection was made, or it broke before the request was written to it, so the request cost nothing.
    *
    * @property reason the name of the exception's class
    */
   class Unreachable(val reason: String) : ScrydexException("Could not connect to Scrydex: $reason")
 
   /**
-   * No complete answer came. The request may have been sent, and then cost what it costs.
+   * No answer came. The request may have been sent, and then cost what it costs.
    *
    * @property reason the name of the exception's class
    */

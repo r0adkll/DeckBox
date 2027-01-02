@@ -11,9 +11,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class ScrydexVariant(
-  val name: String,
-  val images: List<ScrydexImage> = emptyList(),
-  val prices: List<ScrydexPrice> = emptyList(),
+  val name: String? = null,
+  val images: LooseList<ScrydexImage> = emptyList(),
+  val prices: LooseList<ScrydexPrice> = emptyList(),
 )
 
 /**
@@ -33,10 +33,10 @@ data class ScrydexPrice(
   val isPerfect: Boolean = false,
   val isSigned: Boolean = false,
   val isError: Boolean = false,
-  val low: Double? = null,
-  val mid: Double? = null,
-  val high: Double? = null,
-  val market: Double? = null,
+  val low: LooseDouble = null,
+  val mid: LooseDouble = null,
+  val high: LooseDouble = null,
+  val market: LooseDouble = null,
   val currency: String? = null,
   val trends: Trends? = null,
 ) {
@@ -53,7 +53,7 @@ data class ScrydexPrice(
 
   @Serializable
   data class Trend(
-    val priceChange: Double? = null,
-    val percentChange: Double? = null,
+    val priceChange: LooseDouble = null,
+    val percentChange: LooseDouble = null,
   )
 }

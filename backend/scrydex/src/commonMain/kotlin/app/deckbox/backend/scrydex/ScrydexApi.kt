@@ -10,10 +10,12 @@ import kotlinx.coroutines.flow.Flow
  * far.
  *
  * - Every failure is a [ScrydexException].
+ * - **A cancelled call throws `CancellationException`**, as any suspending call does. Its request may have been sent by
+ *   then, so the caller must count it as spent.
  * - **A request is never repeated here**, because a failed one usually costs a credit too. Each costs 1 credit, except for
  *   [usage], and each call is one request, except for [expansionPages].
  * - Cards always come with their prices, which cost nothing extra.
- * - A `language` is `en` or `ja`.
+ * - A `language` is Scrydex's code in lower case: `en` or `ja`. Anything but lower-case letters is refused.
  * - Pages have [PAGE_SIZE] items.
  */
 interface ScrydexApi {
@@ -24,6 +26,8 @@ interface ScrydexApi {
    * All pages of [expansions] from [firstPage] on, one request each. A page is requested only when the one before it has
    * been collected. The flow ends after the last page or after the first failure, so the pages before it are not lost
    * and a later call can go on from there.
+   *
+   * **The flow is cold: collecting it again sends, and pays for, every request again.**
    */
   fun expansionPages(
     language: String,
