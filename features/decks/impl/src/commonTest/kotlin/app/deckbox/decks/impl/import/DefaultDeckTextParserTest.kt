@@ -455,6 +455,23 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     assertFindsByName(card = "Boss's Orders (Ghetsis)", line = "Boss's Orders")
 
   @Test
+  fun `names are compared ignoring which apostrophe the line has`() = deckTextTest { text ->
+    addShared(ExtraCard("one-1", "Somebody Else", "1"), ExtraCard("two-1", "Boss's Orders", "1"))
+
+    // U+2019, U+2018, U+02BC, a grave accent and an acute accent
+    listOf('\u2019', '\u2018', '\u02BC', '\u0060', '\u00B4').forEach { apostrophe ->
+      val spec = text.parse("1 Boss${apostrophe}s Orders SHR 1")
+
+      assertThat(spec.cards.map { it.card.key.id }, name = "U+${apostrophe.code.toString(16)}")
+        .containsExactly("two-1")
+    }
+  }
+
+  @Test
+  fun `names are compared ignoring which apostrophe the card has`() =
+    assertFindsByName(card = "Boss\u2019s Orders", line = "Boss's Orders")
+
+  @Test
   fun `the English name of a card matches too`() = deckTextTest { text ->
     addShared(ExtraCard("one-1", name = "Autre", number = "1", nameEn = "Poké Ball"))
 
