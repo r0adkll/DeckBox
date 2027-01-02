@@ -52,6 +52,7 @@ internal fun demoExpansion(
  *
  * @property nameEn null when the English name is not known, which makes the card incomplete
  * @property price see [DemoCard]
+ * @property dollarPrice see [DemoCard]
  */
 internal data class CardSpec(
   val number: Int,
@@ -62,6 +63,7 @@ internal data class CardSpec(
   val variants: List<String>,
   val attributes: Pokemon,
   val rules: List<String> = emptyList(),
+  val dollarPrice: Double? = null,
 )
 
 private fun CardSpec.toDemoCard(expansion: ExpansionDto, legalities: Map<String, String>): DemoCard {
@@ -88,7 +90,7 @@ private fun CardSpec.toDemoCard(expansion: ExpansionDto, legalities: Map<String,
     canonicalIncomplete = nameEn == null,
     updatedAt = UpdatedAt,
   )
-  return DemoCard(card, price, currency = if (isJapanese) YEN else DOLLAR)
+  return DemoCard(card, price, currency = if (isJapanese) YEN else DOLLAR, dollarPrice = dollarPrice)
 }
 
 /**

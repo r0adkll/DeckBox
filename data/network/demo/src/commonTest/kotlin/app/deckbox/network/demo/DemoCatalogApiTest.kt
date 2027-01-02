@@ -20,6 +20,7 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isIn
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
@@ -132,8 +133,36 @@ class DemoCatalogApiTest {
 
     assertThat(prices.cards.mapValues { (_, variants) -> variants.keys.toList() })
       .isEqualTo(cards.associate { card -> card.id to card.variants.map { it.name } })
-    assertThat(prices.cards.values.flatMap { it.values }.flatMap { it.rawPrices.orEmpty() }.map { it.currency })
-      .containsOnly("JPY")
+    val currencies = prices.cards.mapValues { (_, variants) ->
+      variants.values.flatMap { it.rawPrices.orEmpty() }.map { it.currency }.toSet()
+    }
+    assertThat(currencies.filterValues { "USD" in it }.keys).isEqualTo(setOf("sv3_ja-31", "sv3_ja-66", "sv3_ja-89"))
+    assertThat(currencies.values.flatten()).each { it.isIn("JPY", "USD") }
+  }
+
+  @Test
+  fun `some Japanese cards have dollar rows after the yen rows`() = runTest {
+    val variants = api.getCard(Game.Pokemon, "ja", "sv3_ja-66").getOrThrow().variants
+
+    assertThat(variants).each { variant ->
+      variant.transform { it.rawPrices.orEmpty().map { row -> row.condition to row.currency } }.containsExactly(
+        "NM" to "JPY",
+        "LP" to "JPY",
+        "DM" to "JPY",
+        "NM" to "USD",
+        "LP" to "USD",
+        "DM" to "USD",
+      )
+    }
+    val nearMint = variants.first().rawPrices.orEmpty().filter { it.condition == "NM" }
+    assertThat(nearMint.map { it.market }).containsExactly(900.0, 7.4)
+  }
+
+  @Test
+  fun `other Japanese cards have yen only`() = runTest {
+    val card = api.getCard(Game.Pokemon, "ja", "sv3_ja-11").getOrThrow()
+
+    assertThat(card.variants.flatMap { it.rawPrices.orEmpty() }.map { it.currency }).containsOnly("JPY")
   }
 
   @Test

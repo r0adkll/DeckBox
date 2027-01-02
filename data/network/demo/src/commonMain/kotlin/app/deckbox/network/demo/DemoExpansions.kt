@@ -244,7 +244,10 @@ private val RulerOfTheBlackFlame
         24, "コオリッポex", "Eiscue ex", "W", 210, "Double Rare", 120.0, attack("たたきこむ", "WWC", "160"),
         weakness = "M", retreat = 2, isEx = true,
       ),
-      japanese(31, "ピカチュウ", "Pikachu", "L", 60, "Common", 80.0, attack("かみつく", "LC", "20"), weakness = "F"),
+      japanese(
+        31, "ピカチュウ", "Pikachu", "L", 60, "Common", 80.0, attack("かみつく", "LC", "20"), weakness = "F",
+        dollarPrice = 0.65,
+      ),
       japanese(
         34, "バンギラスex", "Tyranitar ex", "L", 340, "Double Rare", 180.0, attack("いかずちあばれ", "LC", "150+"),
         from = "Pupitar", stage = "Stage 2", weakness = "F", retreat = 3, isEx = true, subtypes = listOf("Tera"),
@@ -262,7 +265,7 @@ private val RulerOfTheBlackFlame
       japanese(
         66, "リザードンex", "Charizard ex", "D", 330, "Double Rare", 900.0, attack("バーニングダーク", "RR", "180+"),
         from = "Charmeleon", stage = "Stage 2", weakness = "G", retreat = 2, isEx = true, subtypes = listOf("Tera"),
-        ability = ability("れんごくしはい", "進化したとき、基本炎エネルギーを3枚までつける。"),
+        ability = ability("れんごくしはい", "進化したとき、基本炎エネルギーを3枚までつける。"), dollarPrice = 7.4,
       ),
       japanese(
         80, "ブロロロームex", "Revavroom ex", "M", 280, "Double Rare", 110.0, attack("アクセルターボ", "MCC", "170"),
@@ -278,7 +281,7 @@ private val RulerOfTheBlackFlame
       japanese(
         89, "ピジョットex", "Pidgeot ex", "C", 280, "Double Rare", 1_200.0, attack("ふきすさぶ", "CC", "120"),
         from = "Pidgeotto", stage = "Stage 2", weakness = "L", resistance = "F", retreat = 0, isEx = true,
-        ability = ability("マッハサーチ", "自分の番に1回、山札からカードを1枚選ぶ。"),
+        ability = ability("マッハサーチ", "自分の番に1回、山札からカードを1枚選ぶ。"), dollarPrice = 5.25,
       ),
       japaneseTrainer(98, "はげましレター", "Letter of Encouragement", "Item", "基本エネルギーを3枚選ぶ。"),
       japaneseTrainer(101, "リベンジパンチ", "Vengeful Punch", "Pokémon Tool", "相手にダメカンを4個のせる。"),
@@ -386,10 +389,11 @@ private fun japanese(
   ability: Pokemon.Ability? = null,
   isEx: Boolean = false,
   subtypes: List<String> = emptyList(),
+  dollarPrice: Double? = null,
 ) = modern(
   number, name, types, hp, rarity, price, attack, from, stage, weakness, resistance, retreat, ability, isEx, subtypes,
   nameEn,
-).copy(rules = listOf("ポケモンexがきぜつしたとき、相手はサイドを2枚とる。").filter { isEx })
+).copy(rules = listOf("ポケモンexがきぜつしたとき、相手はサイドを2枚とる。").filter { isEx }, dollarPrice = dollarPrice)
 
 private fun japaneseTrainer(number: Int, name: String, nameEn: String, subtype: String, text: String) =
   trainer(number, name, subtype, text, rarity = "Uncommon", price = 50.0, nameEn = nameEn)
