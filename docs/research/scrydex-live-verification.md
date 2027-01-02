@@ -83,6 +83,29 @@ Kept for design 0001: see the next table. Images: small 245 × 342, medium 367 �
 
 Rows also have `high`, `mid` (only on JPY rows) and `source_currency`. Variants also have `origin` and `marketplaces`, with a TCGplayer product id and a purchase link through scrydex.com.
 
+**Many Japanese prices are exactly ¥50.** Of the 300 Japanese variants with prices, 126 have a near-mint JPY row with ¥50 as `low`, `mid`, `high` and `market`. No JPY price was lower.
+
+| Request | Priced variants | At ¥50 |
+|---|---|---|
+| `/pokemon/v1/ja/expansions/sv3_ja/cards?include=prices&page_size=100` | 100 | 87 |
+| `/pokemon/v1/ja/cards?include=prices&page_size=100` (all `m7_ja`) | 100 | 39 |
+| `/pokemon/v1/ja/cards?page=100&include=prices&page_size=100` (`swshp_ja` promos, lowest ¥100) | 100 | 0 |
+
+All 126 also have a near-mint USD row, with a `market` of $0.06 to $0.76 and a median of $0.175. So ¥50 looks like a lowest price at the source and not a measured value. That is an inference: nothing in the answers says so.
+
+**Price rows per page.** One row is one condition in one currency of one variant. One page each:
+
+| Request | Cards | Variants | Price rows | Most on one card |
+|---|---|---|---|---|
+| `/pokemon/v1/en/expansions/sv3/cards?include=prices&page_size=100` | 100 | 215 | 752 | 16 |
+| `/pokemon/v1/en/cards?page=150&include=prices&page_size=100` | 100 | 189 | 839 | 25 |
+| `/pokemon/v1/ja/expansions/sv3_ja/cards?include=prices&page_size=100` | 100 | 100 | 328 | 5 |
+| `/pokemon/v1/ja/cards?include=prices&page_size=100` | 100 | 100 | 270 | 4 |
+| `/pokemon/v1/ja/cards?page=100&include=prices&page_size=100` | 100 | 100 | 205 | 6 |
+| `/pokemon/v1/ja/cards?page=225&include=prices&page_size=100` (`miscp_ja`) | 100 | 195 | 0 | 0 |
+
+So about 750 to 840 rows for an English page and 0 to 330 for a Japanese one, from two and four pages: enough for an estimate, not for an average.
+
 ## Design 0005, Appendix J, item 6
 
 | Question | Answer |
@@ -125,6 +148,27 @@ Expansion codes are not unique. In English 45 of 229 expansions have none, and n
 
 Design 0002 assumed 280 pages for each Pokémon language. The expansion list is 3 pages for each.
 
+**Recent pages: 10 on 2027-01-02, not 60.** These are the pages of the expansions released in the last 90 days, from 2026-10-04. Design 0002 wants them refreshed daily. Sample: all 229 English and 239 Japanese expansions, from `/pokemon/v1/en/expansions?page_size=100` and `/pokemon/v1/ja/expansions?page_size=100`, pages 1 to 3 of each. An expansion's pages are its `total` ÷ 100, rounded up.
+
+| `release_date` | Expansion | Cards | Pages |
+|---|---|---|---|
+| 2026-11-27 | `m7_ja` | 114 | 2 |
+| 2026-11-13 | `mg_ja` | 38 | 1 |
+| 2026-11-06 | `me6` | 141 | 2 |
+| 2026-11-03 | `mcd26` | 15 | 1 |
+| 2026-10-29 | `tcgp-C1`, online only | 217 | 3 |
+| 2026-10-29 | `tcgp-PC`, online only | 13 | 1 |
+
+That day is a quiet one. The same sum for each of the 730 days of 2025 and 2026, from the same lists:
+
+| | Average | Least | Most | On 2027-01-02 |
+|---|---|---|---|---|
+| English and Japanese | 17.5 | 9 | 32 | 10 |
+| The same without online-only expansions | 10.3 | 4 | 21 | 6 |
+| English only | 11.4 | 4 | 18 | 7 |
+
+The sizes are today's, so the figures for past days are right only if an expansion was listed in full from its release.
+
 ### Translations
 
 822 Japanese cards, 400 of them complete. None lacked `translation.en`.
@@ -160,6 +204,10 @@ Bundled rarities that no card had: `MEGA_ATTACK_RARE` (Scrydex says `Mega Attack
 
 A card with an unlisted subtype beside a common one would not have been found.
 
+**Japanese basic Energy has no subtype.** `/pokemon/v1/ja/cards?include=prices&page_size=100` with `page=100` and `page=225` returned 30 Energy cards, 19 from `swshp_ja` and 11 from `miscp_ja`. 29 have empty `subtypes`, in the translation too. 28 of those are basic Energy by their printed name, which starts with `基本` (18 and 10). The 29th is `悪エネルギー`, "Stamped Darkness Energy". The only one with a subtype is a Special Energy, `swshp_ja-49`. The English names do not say "Basic" either: they read "Darkness Energy". The English `sve-1` to `sve-8` do have `Basic`. All 30 are promos, so basic Energy from ordinary Japanese expansions is not covered.
+
+27 of the 29 Pokémon on that page 225 have no subtypes either. None of the 249 Pokémon on the other three full Japanese pages lacks them.
+
 ### How `q` behaves
 
 | Form | Result |
@@ -168,6 +216,7 @@ A card with an unlisted subtype beside a common one would not have been found.
 | `name:"*r. mim*"` | Substring with a space |
 | `!name:"Mr. Mime"` | Exact: 27 cards, all of that name |
 | `rarity:"Rare"` | Any value that **contains** "Rare", so also "Shiny Rare" |
+| `rarity:"Rare BREAK" OR rarity:"Rare Holo ex" OR …` | Any case: finds `Rare Holo EX`. See below |
 | `(types:Fire OR types:Water) (subtypes:"Stage 2" OR subtypes:ex)` | Works |
 | `field:(a OR b)` | 500 (tried on `id`) |
 | `-evolves_from:*char*` | Works, and keeps cards with no value |
@@ -175,6 +224,8 @@ A card with an unlisted subtype beside a common one would not have been found.
 | `-!rarity:"Common"` | 400 |
 | `attacks.converted_energy_cost:[5 TO *]` | Right: any attack |
 | `attacks.damage:[200 TO *]` | Wrong: compared as text |
+
+**A choice clause ignores letter case.** `/pokemon/v1/en/cards?q=rarity:"Rare BREAK" OR rarity:"Rare ACE" OR rarity:"Rare Holo LV.X" OR rarity:"Rare Holo ex" OR rarity:"Rare Shining" OR rarity:"MEGA_ATTACK_RARE"&page_size=100&orderBy=rarity` (also with a `select`) matched 436 cards. Of the 100 on the page read, 59 are `Rare Holo EX`, 28 `Rare BREAK` and 13 `Rare ACE`. `Rare Holo EX` was asked for only as "Rare Holo ex". So a clause cannot tell two rarities apart that differ only in case. Seen in this one request and on `rarity` only; quoted values on other fields were not compared by case.
 
 ## Research document, open items
 
@@ -199,7 +250,7 @@ Nothing below is applied. Each needs the reviewed amendment that `docs/design/RE
 | 11 | 0002 C12, sort | Price sort only if supported. Nulls unknown | No price sort. Nulls first ascending | "Direct mode does not offer the price sort. Cards with no value come first in an ascending sort." | #429, #431 |
 | 12 | 0001 Appendix A; 0002 Appendix F (`number`, `evolvesFrom`, `convertedRetreatCost`) | `number` is never null. Retreat cost is a string | `number` null and `evolves_from` a string on some Pocket cards. `number` is the Pokédex number in old Japanese expansions. Retreat cost is a number, and null on most free-retreat cards | "`evolves_from` is read as a list or a string. `number` is not unique in an expansion: order by `sortOrder`, and never look a card up by it. A missing `number` is taken from the id, after the expansion's id. A Pokémon with HP, an empty `retreat_cost` and no converted cost has a converted cost of 0." In direct mode "at most n" still misses those cards | #427, #428, #429, #479 |
 | 13 | 0002 amendment 2, A3; 0001 section 8 | Direct mode leaves `code` and `nameEn` null on a card's expansion | Both are sent | "The mapper fills both from the card. Filling from the stored expansion stays for an expansion without them." | #428 |
-| 14 | 0002 Appendix A and "How sync works" | 280 pages per language; 560 for both; 4 usage polls and about 7 list polls a day | 742 by expansion, 487 by language; 0 and 6 | New arithmetic. A day has 150 − 6 = 144 credits for pages. By expansion, 60 recent pages leave 84 a day for the other 682: about 8 days a cycle, not 6.3. **By language: 84 a day for 427, about 5 days.** Page by language. Leaving out Pocket saves about 45 pages by language | Backend sync issues, #446 |
+| 14 | 0002 Appendix A and "How sync works" | 280 pages per language; 560 for both; 4 usage polls and about 7 list polls a day | 742 by expansion, 487 by language; 0 and 6 | New arithmetic. A day has 150 − 6 = 144 credits for pages. The recent pages are 17.5 a day on average and 32 at most, not 60 (see "Counts"). By expansion, 17 recent pages leave 127 a day for the other 725: 5.7 days a cycle; 32 leave 112 for 710: 6.3 days. **By language, all 487 pages take 3.8 days beside 17 recent ones and 4.3 beside 32.** Page by language. Leaving out Pocket saves about 45 pages by language | Backend sync issues, #446 |
 | 15 | 0001, scope of Pokémon | Nothing on Pocket | 26 English expansions are `is_online_only`, with about 4,450 cards, own rarities and the series "Pokémon TCG Pocket" | **Decision for the maintainer:** hide them in browse, search and deck building, or keep them apart. They cannot be used in a real deck | #428, #523, sync |
 | 16 | 0006 amendment 4, A1; `DecklistIds.kt` | `<expansion>-<number>` is provisional | True for English and newer Japanese cards. Wrong for cards such as `cel25c-20_A` and for Japanese expansions before about 2002 | "The form is confirmed for English and for Japanese cards from about 2002. An export writes the part of the id after the expansion's id, and not `number`, so a line always leads back to its card. The importer does the same in reverse." Other tools write the printed number for `cel25c`, so such a line from elsewhere stays not found. An English code can name two expansions: the importer already tries each, and should try the one that is not a subset or online only first | #485, importer |
 | 17 | 0002 "Search", bundled options | Provisional lists | See "Subtypes and rarities" | The lists of #523, with Japanese-only rarities decided there. `Mega` is mapped to `MEGA` and `Secret Rare` to `Rare Secret` | #523, #428 |
