@@ -28,6 +28,7 @@ import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.common.test.fixtures.testPokemonCard
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.games.Game
 import app.deckbox.core.settings.CardGridStyle
@@ -266,7 +267,8 @@ class ExpansionDetailUiTest {
       catalog = catalog,
       collected = mapOf(cards[0].key to 2),
       collectedCards = 23,
-      filterUiState = FilterPresenter().present(schema, presentation, "en", expansions = emptyList()),
+      filterUiState = FilterPresenter(CatalogMode.Backend)
+        .present(schema, presentation, "en", expansions = emptyList()),
       cardGridStyle = CardGridStyle.Small,
       eventSink = { events += it },
     )

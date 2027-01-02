@@ -8,16 +8,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.core.cards.Expansion
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.games.api.FilterPresentation
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Holds the selections of one filter sheet, in saved state. Design 0006, section 4. */
+/**
+ * What direct mode cannot filter by. Scrydex compares attack damage as text, so most results would be wrong. Design
+ * 0006, section 4, "Rules".
+ */
+private val NotInDirectMode = setOf(PokemonFieldIds.ATTACK_DAMAGE)
+
+/**
+ * Holds the selections of one filter sheet, in saved state. Design 0006, section 4.
+ *
+ * @param mode in direct mode the fields of [NotInDirectMode] are left out, and a selection of one is dropped
+ */
 @Inject
-class FilterPresenter {
+class FilterPresenter(private val mode: CatalogMode) {
 
   /**
    * @param language code of the language that the search runs in. When it changes, the selected expansions are cleared,
@@ -33,20 +45,25 @@ class FilterPresenter {
     expansions: List<Expansion>,
     storedExpansions: List<Expansion>? = expansions,
   ): FilterUiState {
-    val groups = remember(schema, presentation, expansions) { filterGroups(schema, presentation, expansions) }
+    val leftOut = if (mode == CatalogMode.Direct) NotInDirectMode else emptySet()
+    val offered = remember(schema, leftOut) { schema.copy(fields = schema.fields.filterNot { it.id in leftOut }) }
+    val groups = remember(offered, presentation, expansions) { filterGroups(offered, presentation, expansions) }
     val expansionFields = remember(groups) {
       groups.flatMap { it.fields }.filter { it.control is FilterControl.Expansions }.map { it.id }.toSet()
     }
 
     var saved by rememberSaveable(stateSaver = SavedFilter.Saver) { mutableStateOf(SavedFilter(language)) }
 
-    // Applied before the state is returned, so no search runs in the new language with the old expansions
-    val current = saved.inLanguage(language, expansionFields)
-    SideEffect { saved = saved.inLanguage(language, expansionFields) }
+    fun SavedFilter.asOffered() = inLanguage(language, expansionFields).without(leftOut)
+
+    // Applied before the state is returned, so no search runs in the new language with the old expansions, or with a
+    // filter that is not offered
+    val current = saved.asOffered()
+    SideEffect { saved = saved.asOffered() }
 
     val applied = current.appliedWhileOpen ?: current.filter
-    val appliedFilters = remember(schema, groups, applied, storedExpansions) {
-      applied.toAppliedFilters(schema, groups, storedExpansions)
+    val appliedFilters = remember(offered, groups, applied, storedExpansions) {
+      applied.toAppliedFilters(offered, groups, storedExpansions)
     }
 
     return FilterUiState(
@@ -58,7 +75,7 @@ class FilterPresenter {
       expansionCleared = current.expansionCleared,
       canUndoClear = current.cleared != null,
     ) { event ->
-      val latest = saved.inLanguage(language, expansionFields)
+      val latest = saved.asOffered()
       saved = when (event) {
         FilterUiEvent.Open -> latest.copy(appliedWhileOpen = latest.appliedWhileOpen ?: latest.filter)
         FilterUiEvent.Close -> latest.copy(appliedWhileOpen = null)
@@ -105,6 +122,16 @@ internal data class SavedFilter(
       expansionCleared = expansionCleared || kept.size < filter.selections.size,
       appliedWhileOpen = appliedWhileOpen?.let { SearchFilter(it.selections - expansionFields) },
       cleared = null,
+    )
+  }
+
+  /** Without any selection of [fieldIds], also in what can come back. */
+  fun without(fieldIds: Set<String>): SavedFilter {
+    fun SearchFilter.without() = SearchFilter(selections - fieldIds)
+    return copy(
+      filter = filter.without(),
+      appliedWhileOpen = appliedWhileOpen?.without(),
+      cleared = cleared?.without()?.takeIf { it.selections.isNotEmpty() },
     )
   }
 
