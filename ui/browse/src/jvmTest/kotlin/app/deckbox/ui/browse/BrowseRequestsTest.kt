@@ -1,71 +1,33 @@
 package app.deckbox.ui.browse
 
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.waitUntilExactlyOneExists
-import androidx.compose.ui.unit.dp
-import app.deckbox.common.compose.theme.DeckBoxTheme
-import app.deckbox.common.compose.widgets.CatalogStatusPresenter
-import app.deckbox.common.screens.BrowseScreen
-import app.deckbox.common.test.catalog.FakeCatalogConnection
-import app.deckbox.common.test.db.withTestCatalog
-import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
-import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
-import app.deckbox.features.boosterpacks.test.user.FakeUserBoosterPackRepository
-import app.deckbox.features.cards.impl.catalog.StoreCatalogCardRepository
-import app.deckbox.features.decks.test.user.FakeUserDeckRepository
-import app.deckbox.features.settings.test.FakeDisplaySettings
-import app.deckbox.features.settings.test.FakeGameSettings
-import app.deckbox.games.api.GameDefinitions
-import app.deckbox.games.api.ui.LocalGameUis
-import app.deckbox.games.pokemon.impl.PokemonGameDefinition
-import app.deckbox.games.pokemon.ui.PokemonGameUi
-import app.deckbox.network.catalog.GatedCatalogApi
-import app.deckbox.network.test.CatalogFixtures
-import app.deckbox.network.test.FakeCatalogApi
-import app.deckbox.ui.filter.sheet.FilterPresenter
+import app.deckbox.network.test.FakeCatalogApi.Call
+import app.deckbox.ui.filter.sheet.FilterUiEvent
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import com.slack.circuit.runtime.Navigator
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.LocalDateTime
 
 /** How many searches Browse makes, counted at the API under the real repository and database. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
-class BrowseRequestsTest {
-
-  private val api = FakeCatalogApi()
-  private val connection = FakeCatalogConnection()
-  private val time = FakeFatherTime()
-
-  @BeforeTest
-  fun setUp() {
-    // Paging uses it, and a desktop test has none
-    Dispatchers.setMain(UnconfinedTestDispatcher())
-    api.onSearchCards = { Result.success(CatalogFixtures.CardsPage.value) }
-  }
-
-  @AfterTest
-  fun tearDown() = Dispatchers.resetMain()
+@OptIn(ExperimentalTestApi::class)
+class BrowseRequestsTest : BrowseScreenTest() {
 
   @Test
   fun inDirectModeABlockedSearchIsNotMadeBecauseTheDailyCountStartedAgain() = requestsTest(CatalogMode.Direct) {
@@ -123,39 +85,315 @@ class BrowseRequestsTest {
     assertThat(api.calls.size).isEqualTo(2)
   }
 
-  private lateinit var presenter: BrowsePresenter
+  // region Removing filters, in direct mode
 
-  private fun requestsTest(mode: CatalogMode, block: ComposeUiTest.() -> Unit) =
-    withTestCatalog { dao ->
-      val scope = CoroutineScope(Dispatchers.Unconfined)
-      presenter = BrowsePresenter(
-        navigator = Navigator.NoOp,
-        screen = BrowseScreen(Game.Pokemon),
-        cardRepository = StoreCatalogCardRepository(GatedCatalogApi(api, connection), dao, mode, time, scope),
-        expansionRepository = FakeCatalogExpansionRepository(),
-        deckRepository = FakeUserDeckRepository(),
-        boosterPackRepository = FakeUserBoosterPackRepository(),
-        filterPresenter = FilterPresenter(),
-        displaySettings = FakeDisplaySettings(),
-        gameSettings = FakeGameSettings(),
-        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time),
-        games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
-      )
-      runComposeUiTest(block = { block() })
+  @Test
+  fun chipsRemovedQuicklyAreOneSearch() = filteredTest(common, rare, holo) {
+    for (rarity in listOf("Common", "Rare", "Rare Holo")) {
+      remove("Rarity: $rarity")
+      pass(400)
     }
+    settle()
+    assertThat(api.calls.size).isEqualTo(0)
 
-  private fun ComposeUiTest.setBrowse() = setContent {
-    CompositionLocalProvider(LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi)) {
-      DeckBoxTheme { Browse(presenter.present(), Modifier.requiredSize(400.dp, 700.dp)) }
+    pass(PAUSE)
+    awaitResults("all")
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
+  fun chipsRemovedSlowlyAreASearchEach() = filteredTest(common, rare) {
+    remove("Rarity: Common")
+    pass(PAUSE)
+    awaitResults("Rare")
+    assertThat(api.calls.size).isEqualTo(1)
+
+    remove("Rarity: Rare")
+    pass(PAUSE)
+    awaitResults("all")
+    assertThat(api.calls.size).isEqualTo(2)
+  }
+
+  @Test
+  fun textTypedJustBeforeIsInTheSameSearch() = filteredTest(common) {
+    type("char")
+    pass(400)
+    remove("Rarity: Common")
+    pass(400)
+    settle()
+    assertThat(api.calls.size).isEqualTo(0)
+
+    pass(PAUSE)
+    awaitResults("char")
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
+  fun clearingTheTextEndsThePause() = filteredTest(common, rare) {
+    type("char")
+    pass(PAUSE)
+    awaitResults("char Common Rare")
+    api.calls.clear()
+    remove("Rarity: Common")
+    pass(100)
+
+    state.eventSink(BrowseUiEvent.SearchCleared)
+    pass(50)
+    awaitCall()
+    awaitResults("Rare")
+    pass(PAUSE)
+    settle()
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
+  fun aChangeOfLanguageEndsThePauseWithoutTheOldExpansions() {
+    gameSettings.setLanguageEnabled(Game.Pokemon, "ja", enabled = true)
+    filteredTest(common, rare, PokemonFieldIds.EXPANSION to "sv3") {
+      remove("Rarity: Common")
+      pass(100)
+
+      state.eventSink(BrowseUiEvent.LanguageChanged("ja"))
+      pass(50)
+      awaitCall()
+      awaitResults("Rare")
+      pass(PAUSE)
+      settle()
+      assertThat(api.calls.size).isEqualTo(1)
+      assertThat((api.calls.single() as Call.SearchCards).language).isEqualTo("ja")
     }
   }
 
-  /** Paging works on threads that the test does not know of. */
-  private fun ComposeUiTest.settle() {
-    repeat(5) {
-      waitForIdle()
-      Thread.sleep(50)
-    }
-    waitForIdle()
+  @Test
+  fun theOpenSheetHoldsThePauseAndClosingItIsOneSearch() = filteredTest(common, rare) {
+    remove("Rarity: Common")
+    pass(100)
+    state.filterUiState.eventSink(FilterUiEvent.Open)
+    pass(PAUSE * 3)
+    settle()
+    assertThat(api.calls.size).isEqualTo(0)
+
+    select(rare, holo)
+    state.filterUiState.eventSink(FilterUiEvent.Close)
+    pass(50)
+    awaitCall()
+    awaitResults("Rare Rare Holo")
+    pass(PAUSE)
+    settle()
+    assertThat(api.calls.size).isEqualTo(1)
   }
+
+  @Test
+  fun closingAnUnchangedSheetIsNoSearch() = filteredTest(common) {
+    state.filterUiState.eventSink(FilterUiEvent.Open)
+    pass(PAUSE)
+    state.filterUiState.eventSink(FilterUiEvent.Close)
+    pass(PAUSE)
+    settle()
+    assertThat(api.calls.size).isEqualTo(0)
+  }
+
+  @Test
+  fun aStoredSearchIsFree() = filteredTest(common, rare) {
+    remove("Rarity: Common")
+    pass(PAUSE)
+    awaitResults("Rare")
+    assertThat(api.calls.size).isEqualTo(1)
+
+    filterInSheet(common, rare)
+    awaitResults("Common Rare")
+    remove("Rarity: Common")
+    pass(PAUSE)
+    awaitResults("Rare")
+    settle()
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  @Test
+  fun undoWithinThePauseIsFree() = filteredTest(common, rare) {
+    onNodeWithText("Clear all").performClick()
+    pass(200)
+    onNodeWithText("Undo").performClick()
+    pass(PAUSE * 2)
+    settle()
+
+    onNodeWithContentDescription("Remove filter: Rarity: Common").assertExists()
+    onNodeWithContentDescription("Common Rare 1").assertExists()
+    assertThat(api.calls.size).isEqualTo(0)
+  }
+
+  @Test
+  fun nothingIsSentWithoutAKeyOrAtTheLimit() {
+    for ((access, notice) in mapOf(
+      CatalogAccess.NoKey to "Connect Scrydex to browse cards.",
+      CatalogAccess.LimitReached to "Today's credit limit is reached.",
+    )) {
+      filteredTest(common) {
+        connection.access = access
+        remove("Rarity: Common")
+        pass(PAUSE)
+        mainClock.autoAdvance = true
+        waitUntilExactlyOneExists(hasText(notice), TIMEOUT)
+        assertThat(api.calls.size).isEqualTo(0)
+      }
+    }
+  }
+
+  @Test
+  fun aRestoredExpansionFilterIsNotLookedUp() {
+    val before = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+    var saved = emptyMap<String, List<Any?>>()
+    filteredTest(PokemonFieldIds.EXPANSION to "sv3", registry = before) {
+      saved = before.performSave()
+      // The sheet was opened to choose it
+      expansions.observedLists.clear()
+      // The same database, and another screen over it
+      isShown = false
+      pass(50)
+      registry = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
+      isShown = true
+      pass(50)
+
+      awaitResults("sv3")
+      pass(PAUSE)
+      settle()
+      onNodeWithContentDescription("Remove filter: Expansion: sv3").assertExists()
+      assertThat(api.calls.size).isEqualTo(0)
+      assertThat(expansions.observedLists).isEmpty()
+      assertThat(expansions.refreshes).isEmpty()
+    }
+  }
+
+  /** The search that was left paid for nothing, because its answer was never stored. */
+  @Test
+  fun aFilterPutBackWhileItsSearchWasLoadingIsOneMore() = filteredTest(common) {
+    val gate = CompletableDeferred<Unit>()
+    api.onSearchCards = { call ->
+      if (nameOf(call) == "Rare") gate.await()
+      answer(call)
+    }
+    filterInSheet(rare)
+    waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 1 }
+
+    remove("Rarity: Rare")
+    pass(PAUSE)
+    awaitResults("all")
+    assertThat(api.calls.size).isEqualTo(2)
+
+    gate.complete(Unit)
+    filterInSheet(rare)
+    awaitResults("Rare")
+    assertThat(api.calls.size).isEqualTo(3)
+  }
+
+  // endregion
+
+  // region The old results in the pause, in direct mode
+
+  /** Each begins a pause and ends it with the same search as before. */
+  private val pauses: List<Pair<ComposeUiTest.() -> Unit, ComposeUiTest.() -> Unit>> = listOf(
+    Pair({ onNodeWithText("Clear all").performClick() }, { onNodeWithText("Undo").performClick() }),
+    Pair({ type("char") }, { type("") }),
+  )
+
+  @Test
+  fun scrollingInThePauseLoadsNoFurtherPage() {
+    for ((begin, end) in pauses) {
+      pageCount = 2
+      filteredTest(common, rare) {
+        begin()
+        pass(50)
+        onNode(hasScrollToIndexAction()).performScrollToIndex(99)
+        pass(100)
+        settle()
+        onNodeWithContentDescription("Common Rare 100").assertExists()
+        assertThat(api.calls.size).isEqualTo(0)
+
+        // The same search goes on where the user is
+        end()
+        pass(50)
+        waitUntil(timeoutMillis = TIMEOUT) { api.calls.size > 0 }
+        pass(PAUSE)
+        settle()
+        assertThat(api.calls.map { (it as Call.SearchCards).query.page }).containsExactly(2)
+      }
+    }
+  }
+
+  @Test
+  fun refreshDoesNothingInThePause() {
+    for ((begin, end) in pauses) {
+      time.now = LocalDateTime(2023, 1, 1, 0, 0)
+      filteredTest(common, rare) {
+        filterInSheet(rare)
+        awaitResults("Rare")
+        time.now = LocalDateTime(2040, 1, 1, 0, 0)
+        filterInSheet(common, rare)
+        awaitText("Refresh · 1 credit")
+        api.calls.clear()
+        begin()
+        pass(50)
+        onNodeWithText("Refresh · 1 credit").performClick()
+        pass(100)
+        settle()
+        assertThat(api.calls.size).isEqualTo(0)
+
+        end()
+        pass(PAUSE)
+        onNodeWithText("Refresh · 1 credit").performClick()
+        pass(50)
+        waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 1 }
+      }
+    }
+  }
+
+  @Test
+  fun retryDoesNothingInThePause() {
+    for ((begin, end) in pauses) {
+      filteredTest(common) {
+        api.onSearchCards = { Result.failure(IllegalStateException("offline")) }
+        filterInSheet(common, rare)
+        awaitText("Retry")
+        assertThat(api.calls.size).isEqualTo(1)
+        begin()
+        pass(50)
+        onNodeWithText("Retry").performClick()
+        pass(100)
+        settle()
+        assertThat(api.calls.size).isEqualTo(1)
+
+        end()
+        pass(PAUSE)
+        onNodeWithText("Retry").performClick()
+        pass(50)
+        waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 2 }
+      }
+    }
+  }
+
+  /** A block that the user ends would make the failed search again, which is the one they have left. */
+  @Test
+  fun aBlockThatEndsInThePauseIsOneSearch() = filteredTest(common, rare) {
+    connection.access = CatalogAccess.NoKey
+    remove("Rarity: Rare")
+    pass(PAUSE)
+    awaitText("Connect Scrydex to browse cards.")
+
+    remove("Rarity: Common")
+    pass(50)
+    connection.access = CatalogAccess.Allowed
+    pass(100)
+    settle()
+    assertThat(api.calls.size).isEqualTo(0)
+
+    pass(PAUSE)
+    awaitResults("all")
+    settle()
+    assertThat(api.calls.size).isEqualTo(1)
+  }
+
+  // endregion
+
+  /** A request that is made without any more time on the clock. */
+  private fun ComposeUiTest.awaitCall() = waitUntil(timeoutMillis = TIMEOUT) { api.calls.isNotEmpty() }
 }
