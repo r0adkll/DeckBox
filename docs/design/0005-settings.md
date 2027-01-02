@@ -142,6 +142,17 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 | Name the cost only | A screen that keeps failing still costs 1 credit for each visit | Small |
 | Leave both | The expansion list's plain "Retry" costs 3 credits | Nothing |
 
+<a id="amendment-6"></a>
+## Amendment 6 (2027-01-02): a short key has no hint
+
+**Accepted by the maintainer on 2027-01-02** (PR #PRNUM, round 21). An erratum from building the key store (#496, PR #656). It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 7 of design 0006.
+
+| # | Where | This document | Built | Why | Status |
+|---|---|---|---|---|---|
+| A1 | Section 5, "Handling the key"; Appendices C, E and F | The last four characters of the key are always shown | A key of fewer than 12 characters shows no hint (`ScrydexCredentials.keyHint`, PR #656). If it is valid, the pane says "Your key works." | A short mistyped value would be displayed whole, and with a system's store written to the preferences | **Departure, accepted as built** (round 21) |
+
+Design 0002, amendment 8, A3 also changes section 4, "Failures", and section 8, "When a block ends": saving a key clears the remembered failures.
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -357,7 +368,7 @@ interface DirectModeUsage {
 - When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane if Settings lists it *(amendment 4, A1)*, and refresh buttons are disabled. Everything already downloaded stays usable. So a refresh of a list keeps its old pages until each is replaced, or its button states the cost of all of them *(amendment 4, A15)*. Built in [#638](https://github.com/r0adkll/DeckBox/pull/638).
 - Checking a key is free, so it is not counted and still works at the limit *(amendment 5, A1)*.
 - A call that needs more credits than are left fails as at the limit, with the same notice, although the count is still below it. An example is the expansion list with 2 credits left *(amendment 5, A2)*.
-- **Failures** *(amendment 5, A8 and A9)*. Retry names its cost. A failed request that was charged is not sent again by opening its screen: the screen shows the failure and Retry. How long that lasts, and what counts while a request is running, is in design 0002, "Direct mode".
+- **Failures** *(amendment 5, A8 and A9)*. Retry names its cost. A failed request that was charged is not sent again by opening its screen: the screen shows the failure and Retry. Saving a key clears these failures *(design 0002, amendment 8, A3)*. Which failures are remembered and for how long, and what counts while a request is running, is in design 0002, "Direct mode".
 
 **What the pane says.** Design 0002 requires two things in plain words.
 
@@ -391,7 +402,7 @@ class ScrydexCredentials(val teamId: String, val apiKey: String) {
 
 This is the `ScrydexCredentialStore` that issue #431 already names. Its implementations live in `:data:network:direct`: the desktop one over `SecretStore`, and the debug one that reads developer Gradle properties. Builds that do not link `:data:network:direct` bind a `NoScrydexCredentials` object declared beside the interface, in each app graph, so no module depends on an `impl` module to get it.
 
-**Handling the key.** The key is entered in a password field, travels in a type whose text form is redacted, and is write-only once saved: the pane then shows only "Key ending in 4f2a". `DirectCatalogApi` reads it per request, off the main thread and never before the first frame; logging sanitises its headers; errors are a closed set of reasons with no raw text. A test asserts the key appears in no event, state or log line. The rules are listed in [Appendix C](#appendix-c-desktop-key-storage).
+**Handling the key.** The key is entered in a password field, travels in a type whose text form is redacted, and is write-only once saved: the pane then shows only "Key ending in 4f2a", and not even that for a key of fewer than 12 characters *(amendment 6, A1)*. `DirectCatalogApi` reads it per request, off the main thread and never before the first frame; logging sanitises its headers; errors are a closed set of reasons with no raw text. A test asserts the key appears in no event, state or log line. The rules are listed in [Appendix C](#appendix-c-desktop-key-storage).
 
 **Checking a key.** One request to Scrydex's usage endpoint. A success shows the credits used and remaining. It is free *(amendment 5, A1)*. Checks happen on save and on request, never in the background. A failed check never discards the key.
 
@@ -466,7 +477,7 @@ data class SettingsScreen(val page: Page = Page.Root) : BaseScreen(name = "Setti
 
 **The three catalog states** on desktop (figure 3, panels D to F) are one shared composable in `:common:compose`, used by Browse, Expansions and expansion detail: no key, daily limit reached, and the refresh offer above stored data. Design 0004's price card and value summary carry their own refresh buttons, and use the no-key state where no prices are stored.
 
-**When a block ends** *(amendment 4, A11)*, in backend mode the screen tries again by itself. In direct mode it does so only after the user has saved a key or raised the limit, never when the day's count starts again, and it never repeats a refresh. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637).
+**When a block ends** *(amendment 4, A11)*, in backend mode the screen tries again by itself. In direct mode it does so only after the user has saved a key or raised the limit, never when the day's count starts again, and it never repeats a refresh. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637). Saving a key also clears the remembered failures *(design 0002, amendment 8, A3)*, but a load that failed and was charged is still not repeated by itself (PR #663).
 
 **Platform differences** (dynamic colour on Android only, the Scrydex pane on desktop only, how links open) are passed to the presenter as a small `SettingsCapabilities` value; the table is in [Appendix I](#appendix-i-platform-differences-strings-and-tests).
 
@@ -700,7 +711,7 @@ All of this is *unverified* until the checks below are run on real machines.
 **Handling the key**
 
 - **In the UI** the fields are a team id and a password field with a labelled show and hide control. Their text lives in plain `remember` state, not `rememberSaveable`, so it is never written to saved instance state. It reaches the presenter inside `ScrydexEvent.Save(credentials: ScrydexCredentials)`, whose text form is redacted, so event logging cannot print it.
-- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. Only those last four characters and the time and result of the last check are kept outside the secret store, and only for a key in the system's store; for a key kept for this run they stay in memory *(amendment 3, A4)*. The team id is not shown again either.
+- **After saving, the key is write-only.** The fields empty. The pane shows "Key ending in 4f2a" with Replace key and Remove key. A key of fewer than 12 characters has no hint: the pane leaves that line out, and the hint is saved as an empty text, which still means that a key is there *(amendment 6, A1)*. Only those last four characters and the time and result of the last check are kept outside the secret store, and only for a key in the system's store; for a key kept for this run they stay in memory *(amendment 3, A4)*. The team id is not shown again either.
 - **On the wire.** `DirectCatalogApi` asks `credentials()` for every request and sets `X-Api-Key` and `X-Team-ID` on that request only, so saving and removing take effect without a restart. The client's `Logging` plugin is configured to sanitise both headers.
 - **First read.** The secret is read on first use, on the IO dispatcher, and then held in memory for the run. Nothing touches the credential store before the first frame; the pane can draw "Key ending in 4f2a" from the stored hint alone.
 - **Errors** are a closed set of reasons. No exception message or response body is carried into UI state or logs.
@@ -836,6 +847,7 @@ Measured on 2027-01-02 *(amendment 5)*. The expansion list is 3 pages for each P
 | No key | Enter your Scrydex team ID and API key to browse cards and prices. |
 | Checking | Checking your key... |
 | Valid | Key ending in {hint} works. Checked {time}. Credits used this billing cycle: {used} of {total}. *(Amendment 5, A5.)* |
+| Valid, a key without a hint *(amendment 6, A1)* | The same, but the first sentence is: Your key works. |
 | Valid, over the plan | The same, then: You are past your plan's credits. Scrydex bills the extra. |
 | Not accepted *(amendment 5, A4)* | Scrydex did not accept this key and team ID. Check both and try again. The key you saved is still stored. |
 | Credit cap reached | Your Scrydex credit cap has been reached. Scrydex will not answer requests until your billing cycle resets or you raise the cap. |
@@ -855,7 +867,7 @@ Measured on 2027-01-02 *(amendment 5)*. The expansion list is 3 pages for each P
 | Daily limit reached | **Today's credit limit is reached.** Cards already downloaded are still shown. Raise the limit in Settings, or wait until tomorrow. *Open settings* |
 | Stored data past its window | Downloaded {date}. *Refresh · {n} credits* |
 | A refresh of it is running *(amendment 4, A10)* | Downloaded {date}. Refreshing… |
-| A refresh of it failed *(amendment 4, A16; built in [#638](https://github.com/r0adkll/DeckBox/pull/638))* | Could not refresh. Try again later. |
+| A refresh of it failed *(amendment 4, A16; built in [#638](https://github.com/r0adkll/DeckBox/pull/638))* | Could not refresh. Try again later. For stored cards, *Refresh* is not offered after a failure that cannot succeed (design 0006, amendment 7, A3). |
 | No catalog in this build *(amendment 4, A3)* | **The card catalog is not available in this build.** Your decks and collection work without it. |
 
 *Open settings*, and the sentence about Settings, are left out where Settings does not list the Scrydex page *(amendment 4, A1)*.
@@ -930,7 +942,7 @@ Each later game adds its own notice with the game.
 - *(Amendment 3.)* A system store's null removes the hint; with the in-memory store the saved hint and mark are ignored and unchanged, also after a save and a remove. Without a hint the system's store is not read.
 - *(Amendment 3.)* Stopping after each step of save and of remove leaves a hint or a mark while the item exists. A failed `put` gives `ThisRunOnly`. A failed removal gives `NoKey`, throws, and is tried again by the next `remove()`. With neither hint nor mark, `remove()` does not call the store.
 - *(Amendment 3.)* A caller cancelled during a read does not cause a second read, and the state follows the first one's result.
-- The key hint is the last four characters. Nothing else is written outside the secret store but the last check and the leftover mark.
+- The key hint is the last four characters, and empty for a key of fewer than 12 *(amendment 6, A1)*. Nothing else is written outside the secret store but the last check and the leftover mark.
 - `DirectCatalogApi` reads credentials per request: a request after `remove()` carries no key; a request after `save()` carries the new one.
 - **The key never leaks:** with a recognisable fake key, no event's text form, no state object's text form and no captured log line contains it, across save, check, a catalog request and a failed request.
 - `DirectModeUsage`: allows by design 0002's table and counts by the answer's `x-credits-cost`, also for a failed request; a `401` and a key check count nothing, and a request without an answer counts by the table *(amendment 5)*; refuses at the limit; resets on a new day; `null` removes the limit.

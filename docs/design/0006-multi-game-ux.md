@@ -140,7 +140,7 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 
 <a id="amendment-4-a7"></a>**A7. From a card to its expansion.** Decided: a follow-up, not blocking, that makes the "Expansion" entry on card detail open `ExpansionDetailScreen`, for cards of every language. In direct mode an expansion that is not stored then costs 1 credit per 100 cards.
 
-<a id="amendment-4-a8"></a>**A8. Related cards in direct mode.** Little else stores these exact searches, so the rows will almost always be missing. Decided: a follow-up, before desktop ships, that keeps each row's title and puts a button under it, such as "Load · 1 credit".
+<a id="amendment-4-a8"></a>**A8. Related cards in direct mode.** Little else stores these exact searches, so the rows will almost always be missing. Decided: a follow-up, before desktop ships, that keeps each row's title and puts a button under it, such as "Load · 1 credit". After a failure that cannot succeed the button goes (amendment 7, A3).
 
 <a id="amendment-4-a33"></a>**A33. An old expansion list on import.** Decided: in direct mode the importer fetches the list again only once the button names the cost (A5). Until then it uses the stored list and marks the line as not found.
 
@@ -221,6 +221,24 @@ The rules are in section 4, ["Applied filters"](#applied-filters), with figure 1
 |---|---|---|
 | **Recommended: the name has to match** (A4) | Never a wrong card. A line whose name is spelled differently is reported as not found, and the user can add that card by hand | Small |
 | As today: if no name matches, take the first card with that number | Such lines are found, and now and then the deck silently gets a wrong card | Nothing |
+
+<a id="amendment-7"></a>
+## Amendment 7 (2027-01-02): the importer's errata, and two buttons
+
+**Accepted by the maintainer on 2027-01-02** (PR #PRNUM, round 21). A1 and A2 are errata from building amendment 6, A4 (#651, PR #662). A3 is a decision that follows PR #663, which removed Retry after a failure that cannot succeed. It goes with [amendment 8 of design 0002](0002-scrydex-access-and-proxy.md#amendment-8) and amendment 6 of design 0005.
+
+| # | Where | This document | Built | Why | Status |
+|---|---|---|---|---|---|
+| A1 | Section 2, "Deck text export and import" | Names are compared ignoring case, accents, extra spaces and a part in parentheses at the end | ’ ‘ ʼ \` and ´ also count as a straight apostrophe (`looseName`, PR #662) | Other tools write "Boss’s Orders" | Accepted as built (round 21) |
+| A2 | The same | Gives the words for a line that is not found, but not their place | "No card has this name and number: {line}" stands above the text, one for each such line, and both the name and the number are underlined (`DeckTextImporterUi`, PR #662) | The importer had no place to say anything about a line | Accepted as built (round 21) |
+| A3 | Amendment 4, A8; design 0005, Appendix E, "Catalog states" | In direct mode a related row offers "Load · 1 credit", and stored cards past their window offer *Refresh* | Both stay after a failure that cannot succeed (PR #663) | The user could pay again for the same rejection | **Changed:** neither is offered after such a failure. Not built: [#665](https://github.com/r0adkll/DeckBox/issues/665) |
+
+**Maintainer decisions** (2027-01-02, round 21)
+
+| Row | Point | Decision |
+|---|---|---|
+| A1, A2 | X6. The importer as built | Confirmed |
+| A3 | X7. The two buttons left after a failure that cannot succeed | Both are removed, in a follow-up issue |
 
 ## Changes in this revision
 
@@ -389,7 +407,7 @@ The figure's "Passed" list is dropped *(amendment 4, A4)*.
 
 - Export writes every card. A Japanese card has no English expansion code, so it is written with its own expansion id, and a dialog before the text is shared warns that other tools may not read those lines *(amendment 4, A2)*.
 - **The last part of a line** is what follows the expansion's id and a hyphen in the card's id, for every card *(amendment 6, A3)*. It is the card's number on nearly all cards. The importer joins the two again, so every line that DeckBox writes leads back to its card.
-- **A code that several expansions share,** such as `CEL` *(amendment 6, A4)*. The importer looks in all of them and takes the card with the line's name. Names are compared ignoring case, accents, extra spaces and a part in parentheses at the end, such as "Boss's Orders (Cyrus)". If none matches, or the line has no name and more than one expansion has such a card, the line is not found, and it says that no card has this name and number ([Q6](#amendment-6-q6)). With a code of one expansion the name is not checked, as before.
+- **A code that several expansions share,** such as `CEL` *(amendment 6, A4)*. The importer looks in all of them and takes the card with the line's name. Names are compared ignoring case, accents, extra spaces and a part in parentheses at the end, such as "Boss's Orders (Cyrus)". The characters ’ ‘ ʼ \` and ´ count as a straight apostrophe *(amendment 7, A1)*. If none matches, or the line has no name and more than one expansion has such a card, the line is not found, and the importer says "No card has this name and number: {line}" ([Q6](#amendment-6-q6)). That stands above the text, one for each such line, and the line's name and number are underlined *(amendment 7, A2)*. With a code of one expansion the name is not checked, as before.
 - A section's heading in the text is `DeckSection.exportName` *(amendment 3, A8)*: "Pokemon", "Trainers", "Energy" and "Other", as plain English from the game's `impl`. It belongs to the text format, so it is not translated and is not a label. An empty Other section is left out, so it adds nothing to the text of an English deck. The other three headings are written even when empty, as today.
 - **The text of an English deck may still change.** Sections sort their cards by name and put evolution lines first, and a Trainer that starts a line, such as a fossil, moves to the Pokémon section. Today's export keeps the deck's own order. #485 decides how to handle this.
 - Import reads English lists, and the Japanese lines that DeckBox itself writes *(amendment 4, A1)*.
@@ -453,7 +471,7 @@ Each game contributes one `GameUi` into a map in `AppScope`. The root provides t
 | Surface | Shared screen owns | The game supplies |
 |---|---|---|
 | Card tile | Image, count, collection bar, language badge, placeholder | Nothing |
-| Card detail | Image, name, expansion, number, rarity, variants, prices (0004), collection, related rows | The `Attributes` block; related rows as data |
+| Card detail | Image, name, expansion, number, rarity, variants, prices (0004), collection, related rows. In direct mode a related row that is not stored offers "Load · 1 credit" *(amendment 4, A8)*, but not after a failure that cannot succeed *(amendment 7, A3)* | The `Attributes` block; related rows as data |
 | Filter sheet | Everything | Presentation data, labels, symbols |
 | Deck builder | List, counts, add and remove, board frames, the check sheet | Sections, counters, tips as data; labels |
 | Expansion list | Card styles, search, favorites row | Groups as data |
