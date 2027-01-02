@@ -113,7 +113,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 <a id="amendment-7"></a>
 ## Amendment 7 (2027-01-01): what the live API returns
 
-**Accepted by the maintainer on 2027-01-02** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0002, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006.
+**Accepted by the maintainer on 2027-01-02** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, merged with PR #646. It goes with amendment 7 of design 0002, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006.
 
 "In the sample" below means 2,338 of about 48,600 Pokémon cards, 739 of them with every field, and about 100 cards of each other game (One Piece: 211). "None" means none in the sample.
 
@@ -432,7 +432,7 @@ Scrydex returns Japanese Pokémon cards with `name`, `supertype`, `subtypes` and
    | `ACE SPEC` | A Japanese card with the rarity `ACE SPEC`, or with the English rule "You can't have more than 1 ACE SPEC card in your deck." | The rarity on 32 of 32 (`sv5a_ja-53`), the rule on 31. All are from Scarlet & Violet; older ones were not seen, so both signs count |
    | `Radiant` | A Japanese Pokémon whose printed name starts with かがやく | 2 of 2 (`swsh12a_ja-15`) |
 
-   - The spike's recordings are kept outside the repository until Scrydex answers whether they may be published. #428 needs `sv5a_ja-53`, `swsh12a_ja-15` and `clv-33` from them.
+   - No sample response is in the repository. The spike's recordings are kept outside it until Scrydex answers whether they may be published. #428 needs `sv5a_ja-53`, `swsh12a_ja-15`, `clv-33` and `swshp_ja-83` from them.
    - Any other Pokémon or Energy with no subtypes is marked, because a rule cannot tell what it is. That is 27 old promo Pokémon, and `clv-32`, `miscp_ja-244` among the Energies.
    - Trainers with no subtypes are not marked. Old ones have none in either language, and no rule needs them, except for an ACE SPEC Trainer with neither sign, which would pass.
    - **Gap:** no Japanese Prism Star card was seen. All 27 English ones have both the subtype and "◇" in the name, and `PrismStarRule` accepts either.

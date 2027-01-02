@@ -191,7 +191,7 @@ The rules are in section 4, ["Applied filters"](#applied-filters), with figure 1
 <a id="amendment-6"></a>
 ## Amendment 6 (2027-01-01): what the live API returns
 
-**Accepted by the maintainer on 2027-01-02** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of designs [0001](0001-multi-game-card-model.md#amendment-7) and [0002](0002-scrydex-access-and-proxy.md#amendment-7), which have the evidence and questions Q1 to Q4.
+**Accepted by the maintainer on 2027-01-02** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, merged with PR #646. It goes with amendment 7 of designs [0001](0001-multi-game-card-model.md#amendment-7) and [0002](0002-scrydex-access-and-proxy.md#amendment-7), which have the evidence and questions Q1 to Q4.
 
 | # | Where | Change | Why |
 |---|---|---|---|
