@@ -34,7 +34,7 @@ data class ExpansionDto(
 /**
  * The expansion of a card. Design 0002, "Wire types" and Appendix F.
  *
- * [nameEn] and [code] are null when unknown, which in direct mode is always.
+ * [nameEn] and [code] are null when unknown. A code can stand for several expansions, so it is never a key.
  */
 @Serializable
 data class ExpansionRefDto(
