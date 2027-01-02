@@ -8,6 +8,8 @@ Researched 2026-12-29 from the public documentation at <https://scrydex.com/docs
 - **[inferred]**: a reading of the docs, not something they state.
 - **[doc inconsistency]**: the docs contradict themselves; needs a live check.
 
+**Checked against the live API on 2027-01-02:** [`scrydex-live-verification.md`](scrydex-live-verification.md). Where the two differ, that document is right.
+
 Before relying on any detail in a design or in code, check it against a live call. The list of open items is at the end.
 
 The three findings that most affect design:
