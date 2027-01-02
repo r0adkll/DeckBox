@@ -110,6 +110,23 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 
 <a id="amendment-4-a16"></a>**A16. A refresh that failed.** Decided: one line with the offer, such as "Could not refresh. Try again later.", for cards and expansions.
 
+<a id="amendment-5"></a>
+## Amendment 5 (2027-01-01): measured costs
+
+**Proposed, not accepted.** From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0002](0002-scrydex-access-and-proxy.md#amendment-7).
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 4, "The daily limit" | Checking a key is not counted and not refused at the limit. `FailureReason.DailyLimit` goes, and with it the text for a check that the limit stopped (amendment 4, A7). | The usage endpoint costs 0 credits. |
+| A2 | Section 4, "The daily limit" | The count follows the cost that Scrydex states in each answer. **Failed requests count.** | A `400`, a `404` and a `500` cost 1 credit each. |
+| A3 | Appendix E, cost table | "Check this key: Free", a row for requests that fail, and a footer without "published rates". The *Check again* button names no cost. | Measured. The other figures were right. |
+| A4 | Section 5, "Checking a key"; Appendix E, "Not accepted" | "Scrydex did not accept this key and team ID." Neither is named as the wrong one. | A wrong key and a wrong team id both give a `401`. |
+| A5 | Section 5; Appendix E, "Valid" | The sentence about a delay of 20 to 30 minutes goes. | The figure was current within a second. That was seen once, so the pane promises nothing either way. |
+| A6 | Section 5; Appendix B | `used` is `total_credits_consumed` and `total` is `allocated_credits`. | The field names are known. |
+| A7 | Appendix J, item 6 | Says what is answered. | |
+
+**What does not change.** Buttons such as "Search" or "Retry · 1 credit" stay right: a request that fails costs the same 1 credit as one that works, and Retry names its cost again. No request is repeated by itself (design 0002, amendment 7, A3).
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #467 and applies the maintainer's round 6, round 7 and round 8 decisions.
@@ -308,7 +325,7 @@ Shown only in direct mode. Release mobile builds never show it; iOS never links 
 
 **The rule (maintainer decision).** In direct mode the app sends a request on its own only for data it does not have. Anything already downloaded is shown as it is, however old, with its date and a refresh action that states the cost. This covers stored expansions, search results, the expansion list, single cards and prices alike.
 
-**The daily limit.** The direct-mode client counts the credits it spends each day, using design 0002's table (one credit per request), and stops at a limit the user sets.
+**The daily limit.** The direct-mode client counts the credits it spends each day and stops at a limit the user sets. A request is allowed by its cost in design 0002's table, and counted by the cost that Scrydex states in its answer, also when it fails *(amendment 5, A2)*.
 
 ```kotlin
 // :data:network:api, implemented in :data:network:direct
@@ -323,7 +340,7 @@ interface DirectModeUsage {
 - Builds that do not link `:data:network:direct` bind a `NoDirectModeUsage` object that does nothing, declared beside the interface *(amendment 2, A2)*.
 - The count is kept locally, per calendar day in the device's time zone. It is an estimate of Scrydex's own figure, and the pane says so.
 - When the limit is reached, a call fails with a specific error. Catalog screens show "Today's credit limit is reached" with a link to this pane if Settings lists it *(amendment 4, A1)*, and refresh buttons are disabled. Everything already downloaded stays usable. So a refresh of a list keeps its old pages until each is replaced, or its button states the cost of all of them *(amendment 4, A15)*. Built in [#638](https://github.com/r0adkll/DeckBox/pull/638).
-- The key check counts against it.
+- Checking a key is free, so it is not counted and still works at the limit *(amendment 5, A1)*.
 
 **What the pane says.** Design 0002 requires two things in plain words.
 
@@ -358,7 +375,9 @@ This is the `ScrydexCredentialStore` that issue #431 already names. Its implemen
 
 **Handling the key.** The key is entered in a password field, travels in a type whose text form is redacted, and is write-only once saved: the pane then shows only "Key ending in 4f2a". `DirectCatalogApi` reads it per request, off the main thread and never before the first frame; logging sanitises its headers; errors are a closed set of reasons with no raw text. A test asserts the key appears in no event, state or log line. The rules are listed in [Appendix C](#appendix-c-desktop-key-storage).
 
-**Checking a key.** One request to Scrydex's usage endpoint. A success shows the credits used and remaining. Checks happen on save and on request, never in the background; Scrydex's figure lags by 20 to 30 minutes and the pane says so. A failed check never discards the key. What Scrydex returns for a wrong key or a wrong team id is *unverified*: its docs say unauthenticated requests "still proceed" at reduced limits, and give no error format. The set of check results (valid, not accepted, credit cap reached, could not reach Scrydex) is therefore fixed after the spike (#425), not before.
+**Checking a key.** One request to Scrydex's usage endpoint. A success shows the credits used and remaining. It is free *(amendment 5, A1)*. Checks happen on save and on request, never in the background. A failed check never discards the key.
+
+*(Amendment 5, A4 to A6.)* A wrong key, a wrong team id and a request with neither are all answered with a `401`, so the result "not accepted" cannot say which one is wrong. That the first two have the same body was inferred from its length, and #496 confirms it with one free request. The credits shown are `total_credits_consumed` of `allocated_credits`. The results are valid, not accepted, credit cap reached and could not reach Scrydex, as planned; the credit cap's answer has not been seen.
 
 **Storage.** `SecretStore` is a three-function interface (`get`, `put`, `remove`) in `:infra:secrets:api`. The team id and key are stored together as one item.
 
@@ -588,7 +607,7 @@ sealed interface KeyCheck {                    // the cases are confirmed after 
   data class Valid(val usage: CreditUsage?, val checkedAt: Instant) : KeyCheck
   data object NotAccepted : KeyCheck
   data object CreditCapReached : KeyCheck      // 403 CREDIT_CAP_HIT
-  data class Failed(val reason: FailureReason) : KeyCheck   // Network, Server, DailyLimit; never raw text
+  data class Failed(val reason: FailureReason) : KeyCheck   // Network, Server; never raw text (DailyLimit: removed by amendment 5)
 }
 data class CreditUsage(val used: Int, val total: Int)        // used may exceed total: overage
 data class DirectUsage(val spentToday: Int, val limit: Int?)
@@ -781,11 +800,12 @@ Draft English strings for the parts whose wording is a requirement.
 | Load or refresh the expansion list | 1 credit per page |
 | Show cards and prices already downloaded | Free. Never refreshed unless you ask |
 | Open, edit or validate a deck | Free |
-| Check this key | 1 credit |
+| Check this key | Free *(amendment 5, A3)* |
+| A request that fails *(amendment 5, A3)* | Usually 1 credit |
 
-> Estimates from Scrydex's published rates. Scrydex decides the actual charge.
+> Estimates. Scrydex decides the actual charge.
 
-The figures are replaced with measured ones after the verification spike (#425).
+Measured on 2027-01-02 *(amendment 5)*. The expansion list is 3 pages for each Pokémon language today, and the table keeps "1 credit per page" because the number grows.
 
 **Daily limit**
 
@@ -797,9 +817,9 @@ The figures are replaced with measured ones after the verification spike (#425).
 |---|---|
 | No key | Enter your Scrydex team ID and API key to browse cards and prices. |
 | Checking | Checking your key... |
-| Valid | Key ending in {hint} works. Checked {time}. Credits used this billing cycle: {used} of {total}. Scrydex updates this figure every 20 to 30 minutes. |
+| Valid | Key ending in {hint} works. Checked {time}. Credits used this billing cycle: {used} of {total}. *(Amendment 5, A5.)* |
 | Valid, over the plan | The same, then: You are past your plan's credits. Scrydex bills the extra. |
-| Not accepted | Scrydex did not accept this key. Check the team ID and API key and try again. The key you saved is still stored. |
+| Not accepted *(amendment 5, A4)* | Scrydex did not accept this key and team ID. Check both and try again. The key you saved is still stored. |
 | Credit cap reached | Your Scrydex credit cap has been reached. Scrydex will not answer requests until your billing cycle resets or you raise the cap. |
 | Failed | Could not reach Scrydex. Your key is saved and has not been checked. |
 | This run only *(amendment 3, A5)* | DeckBox cannot keep your key in this computer's credential store. Your key is kept until you quit and will be asked for again. |
@@ -878,7 +898,7 @@ Each later game adds its own notice with the game.
 - The key hint is the last four characters. Nothing else is written outside the secret store but the last check and the leftover mark.
 - `DirectCatalogApi` reads credentials per request: a request after `remove()` carries no key; a request after `save()` carries the new one.
 - **The key never leaks:** with a recognisable fake key, no event's text form, no state object's text form and no captured log line contains it, across save, check, a catalog request and a failed request.
-- `DirectModeUsage`: counts per request by design 0002's table; refuses at the limit; resets on a new day; `null` removes the limit.
+- `DirectModeUsage`: allows by design 0002's table and counts by the answer's `x-credits-cost`, also for a failed request; a `401` and a key check count nothing, and a request without an answer counts by the table *(amendment 5)*; refuses at the limit; resets on a new day; `null` removes the limit.
 
 **`:features:settings:ui`, presenter**
 
@@ -965,6 +985,6 @@ Tests use Campfire's toolkit (kotlin-test, assertk, Turbine, Burst, circuit-test
 3. Which CoreFoundation bindings JNA's platform library provides, and which have to be declared by hand.
 4. That `Crypt32Util` is in the JNA platform artifact the build resolves.
 5. Which Linux desktops ship `secret-tool`, what `lookup`, `clear` and `search` return with no such item, no keyring running, a locked one or a dismissed prompt, and whether the Compose packager can declare a package dependency for the `.deb`.
-6. Whether the usage endpoint costs a credit, its field names (the docs show two spellings), and how Scrydex answers a wrong key, a wrong team id, and a valid key whose plan lacks a game.
+6. Whether the usage endpoint costs a credit, its field names (the docs show two spellings), and how Scrydex answers a wrong key, a wrong team id, and a valid key whose plan lacks a game. *(Amendment 5, A7.)* Answered on 2027-01-02: free; the names are in section 5; `401` for both. Still open: a plan that lacks a game, because Starter can read all six.
 7. The shape of `/v1/config`'s language list.
 8. The expanded-width breakpoint against whatever window-size API Phase 1 settles on after #402.

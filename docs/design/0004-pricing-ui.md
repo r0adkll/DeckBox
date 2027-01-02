@@ -7,7 +7,7 @@
 - **Scope:** the price UI the Phase 3 switch-over (#440, target date 2027-03-01) needs, and nothing more. By maintainer decision the rest of the first draft moves to a future Phase 5 pricing design ([Deferred](#deferred-to-the-phase-5-pricing-design)).
 - **Builds on:** design 0001 (sections 5.3 and 6) and design 0002 ("Wire types", the freshness table, "Direct mode"), both accepted.
 - **Revised together with** design 0005 (settings, PR #467) and design 0006 (multi-game UX, PR #466). The one list of what #440 needs across all three is [`switch-over-scope.md`](switch-over-scope.md), which arrives with PR #466.
-- **Not verified against Scrydex.** The project has no Scrydex key yet. Items marked *(unverified)* are collected in [Appendix E](#appendix-e-to-verify-with-a-live-key).
+- **First measured against Scrydex on 2027-01-02** ([amendment 5](#amendment-5)). Items marked *(unverified)* are collected in [Appendix E](#appendix-e-to-verify-with-a-live-key), which says what is answered.
 
 ## Amendment 1 (2026-12-29): prices never fetched
 
@@ -88,6 +88,18 @@ Such a card has a text of its own, "This card was not found on Scrydex.", with R
 
 <a id="amendment-4-a15"></a>**A15. One Retry, two requests.** Decided: this request finishes like other refreshes do, even if the user leaves, before the direct client is linked (#431).
 
+<a id="amendment-5"></a>
+## Amendment 5 (2027-01-01): prices in two currencies
+
+**Proposed, not accepted.** From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0001](0001-multi-game-card-model.md#amendment-7), which has the evidence for A1.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | Section 2, items 2 to 4; "What changes underneath" | The price card has one row per condition **and currency**, so a Japanese variant can have two near-mint rows. | All 300 priced Japanese variants in the sample have a near-mint price in JPY, and 248 have one in USD. The other conditions are in USD. |
+| A2 | Section 4, rule 1; Appendix A | A card is valued in one currency. Which one is open: [Q1 in design 0001](0001-multi-game-card-model.md#amendment-7-q1). | Taking both would count the card twice. Today's code takes the row that comes first, which was JPY each time. |
+| A3 | Section 2, after item 4; "What changes underneath" | Corrects a fact: Scrydex does send marketplaces, with a purchase link. Nothing is added to the price card. | The decision to drop buy links stands (design 0001, amendment 7, A10). |
+| A4 | Appendix E | Says which items are answered. | |
+
 ## Changes in this revision
 
 This revision answers the independent review on PR #468 and applies the maintainer's round 7 and round 8 decisions.
@@ -134,10 +146,10 @@ Responses to the "should consider" items are in [Appendix F](#appendix-f-respons
 |---|---|
 | Prices attach to a variant, whose name is an open string | 0001 section 4 |
 | Raw prices are a row per condition (NM, LP, MP, HP, DM) with `market` and `low`. Any number can be missing. Rows may be flagged signed, error or perfect | 0002 "Wire types" |
-| Currency is per price: USD, and JPY for Japanese cards. Nothing is converted | 0001 section 3 |
+| Currency is per price: USD for English cards, JPY and USD for Japanese ones *(amendment 5, A1)*. Nothing is converted | 0001 section 3 |
 | One fetch time per variant, `pricesFetchedAt`. Past 48 hours a price is shown with its date. On Starter, long-tail prices may be about 8 days old | 0002 freshness table, roadmap |
-| Graded prices and trends may be absent on the current plan *(unverified)* | 0002 "Wire types" |
-| No marketplace names or links. No price history served in the first release | roadmap, 0002 |
+| Graded prices and trends are absent on the current plan, Starter *(amendment 5, A4)* | 0002 "Wire types" |
+| No marketplace names or links are read, although Scrydex sends them *(amendment 5, A3)*. No price history served in the first release | roadmap, 0002 |
 | Deck and collection value are computed in the repository, as a map of currency to amount with a count of cards that have no price | 0001 section 6 |
 
 Nothing in the current price UI survives that change. #440 deletes the old price types in the same change that moves the app to Scrydex, so a replacement has to exist before it.
@@ -193,8 +205,8 @@ One outlined card titled "Prices" replaces `TcgPlayerPriceCard` and `CardMarketP
 
 1. **Price date.** "Checked 21 Dec", from the selected variant's `pricesFetchedAt`. It is always an absolute date in the device's locale and time zone, never "3 days ago", so a wrong device clock can mis-style the label but cannot show a wrong date. Up to 48 hours old it is quiet text. Past 48 hours it becomes an outlined chip with a clock icon. "Checked" is the honest word: design 0002 says the time is when the backend fetched the price, not when Scrydex set it.
 2. **Variant selector.** A horizontally scrolling row of single-select chips, in the order the card's variants arrive. Hidden when the card has one variant. The first variant that has a near-mint market price starts selected; if none has, the first variant. A known variant name gets a bundled label; an unknown one is split at capitals and title-cased (`reverseHolofoil` becomes "Reverse Holofoil").
-3. **Near-mint price.** The selected variant's near-mint market price in large type, labelled "Near Mint · Market price". If that row or its `market` is missing, a dash.
-4. **Raw table.** One row per condition that has data, in the fixed order NM, LP, MP, HP, DM, with full condition names and Market and Low columns. A missing number is "—". Rows flagged signed, error or perfect are not shown at the switch-over; what they mean in practice is *unverified*.
+3. **Near-mint price.** The selected variant's near-mint market price in large type, labelled "Near Mint · Market price". If it has one in two currencies, the large one is in the currency that the card counts in ([Q1](0001-multi-game-card-model.md#amendment-7-q1)), and the other is in the table *(amendment 5, A1)*. If that row or its `market` is missing, a dash.
+4. **Raw table.** One row per condition that has data, in the fixed order NM, LP, MP, HP, DM, with full condition names and Market and Low columns. A missing number is "—". A condition with prices in two currencies has two rows with the same name, the currency of item 3 first; each amount shows its currency *(amendment 5, A1)*. Rows flagged signed, error or perfect are not shown at the switch-over; what they mean in practice is *unverified*, and none of 4,813 rows had a flag.
 
 There is no Buy button, no marketplace name, no trend and no graded section. Selecting a variant does not change the card image at the switch-over.
 
@@ -244,7 +256,7 @@ In direct mode design 0002's 24-hour window therefore means "old enough to offer
 
 **Rules.**
 
-1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants.
+1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants. Only prices in one currency are compared, and a card adds to one subtotal; which currency is open ([Q1](0001-multi-game-card-model.md#amendment-7-q1)) *(amendment 5, A2)*.
 2. **One subtotal per currency. Subtotals are never added together** and nothing is converted. Order is fixed: USD, then JPY, then any other code alphabetically, so the numbers do not swap places while editing.
 3. **A card with no near-mint market price is unpriced.** It adds nothing, and the summary says how many cards are unpriced. A missing price is never zero.
 4. **"At least" precedes a subtotal** whenever any card is unpriced, not loaded or reported missing, so a partial sum is not read as the total.
@@ -427,7 +439,7 @@ fun toMinorUnits(value: Double, decimals: Int): Long           // half up, with 
 /** A near-mint raw market price and where it came from. */
 data class CardPrice(val money: Money, val variant: String, val fetchedAt: Instant)
 
-fun CardVariant.nearMintPrice(): CardPrice?    // unflagged NM row with a market value
+fun CardVariant.nearMintPrice(): CardPrice?    // unflagged NM row with a market value, in the card's currency (amendment 5)
 fun Card.cheapestPrice(): CardPrice?           // lowest nearMintPrice across variants; ties go to the earlier variant
 fun isStale(fetchedAt: Instant, now: Instant): Boolean   // older than design 0002's 48-hour label threshold
 
@@ -449,7 +461,7 @@ data class Subtotal(val money: Money, val cards: Int)
 2. *Not loaded*, or *missing* if the card was reported missing *(amendment 3, A2)*: it does not, and at least one variant has `rawPrices == null`. A card read from a snapshot, because its catalog row is absent, is in this group. So is a card with `Unreadable` attributes and no variants *(amendment 2, A2)*.
 3. *Unpriced:* anything else, including a card with no variants.
 
-If a card's variants were ever priced in more than one currency *(unverified; not expected)*, `cheapestPrice` compares only within the currency of the first priced variant.
+A Japanese variant can have a near-mint row in two currencies *(amendment 5, A2)*. The currency is chosen for the card first ([Q1](0001-multi-game-card-model.md#amendment-7-q1)), and `cheapestPrice` compares the variants within it. As built, `nearMintPrice()` takes the first such row and `cheapestPrice` the currency of the first priced variant, so the result follows Scrydex's order.
 
 ```kotlin
 // :features:decks:api (the booster pack repository gains the same functions)
@@ -477,7 +489,7 @@ expect fun formatMoney(money: Money, languageTag: String? = null): String   // n
   val checkedAt: Instant,
   val stale: Boolean,
   val nearMint: Money?,
-  val rows: ImmutableList<RawRow>,              // condition, market, low
+  val rows: ImmutableList<RawRow>,              // condition, market, low; one per condition and currency (amendment 5)
 )
 
 @Immutable data class ValueState(
@@ -569,6 +581,17 @@ Recorded so the Phase 5 pricing design starts from them. None applies to the swi
 ## Appendix E: To verify with a live key
 
 These extend the lists in designs 0001 and 0002. None blocks approval; items 1 to 4 are checked in the spike (#425) and can change strings or tests, not structure.
+
+*(Amendment 5, A4.)* Measured on 2027-01-02:
+
+| # | Answer |
+|---|---|
+| 1 | No documented order, but the same one in every answer. Mostly the ordinary variant first; `base1-4` starts with its rarest |
+| 2 | Still open: no flagged row in 4,813 |
+| 3 | No row lacked `market`; 99 of 3,254 Pokémon rows lacked `low` |
+| 4 | No, see A1 |
+| 5 | 1 credit for up to 100 different cards, of any expansion and language |
+| 6 | No graded rows, trends or price sort on Starter |
 
 1. The order of `variants[]`. It decides only which variant starts selected on card detail, since totals use the cheapest.
 2. What `is_perfect`, `is_signed` and `is_error` mark in practice on raw rows, and how often flagged rows occur.

@@ -4,7 +4,7 @@
 
 **Accepted (2026-12-29).** Revision 3. Tracking issue: #388. First written 2026-12-29; revised the same day after two independent reviews, four rounds of maintainer decisions and the maintainer's review comment on this PR.
 
-Nothing here has been tested against the live Scrydex API, because the project has no Scrydex key yet. Scrydex facts come from its docs, pricing page, FAQ and terms as read on 2026-12-29. Hosting prices were read from the providers' own pricing pages on the same day unless marked otherwise. Items marked *unverified* are listed in [Appendix C](#appendix-c-to-verify).
+Scrydex facts come from its docs, pricing page, FAQ and terms as read on 2026-12-29. They were first measured with a live key on 2027-01-02, and [amendment 7](#amendment-7) has what changed. Hosting prices were read from the providers' own pricing pages on the same day unless marked otherwise. Items marked *unverified* are listed in [Appendix C](#appendix-c-to-verify).
 
 ## Amendment 1 (2026-12-29): for the UI designs
 
@@ -103,6 +103,39 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 
 "Direct mode" below also says when a credit is spent. That rule stands. Design 0005, amendment 4 (A11 and A15) and design 0006, amendment 4 (A33) say how the app keeps to it. Built in [#637](https://github.com/r0adkll/DeckBox/pull/637), [#638](https://github.com/r0adkll/DeckBox/pull/638) and [#639](https://github.com/r0adkll/DeckBox/pull/639).
 
+<a id="amendment-7"></a>
+## Amendment 7 (2027-01-01): what the live API returns
+
+**Proposed, not accepted.** The first measurement with a live key (#425), made on 2027-01-02 UTC on the Starter plan with 81 credits. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0001, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006. No route changes.
+
+| # | Where | Change | Why |
+|---|---|---|---|
+| A1 | "Context" | Measured costs, plan limits and usage figures replace what the docs say. | 1 credit for 100 cards with prices. No graded prices or trends on Starter. The usage endpoint is free, was current within a second, and has the dates of the billing period. |
+| A2 | "Direct mode", cards batch | `q=id:a OR id:b …`, at most 100 ids. The fallback is removed. | `q=id:(a OR b)` was a `500` (sent once). The new form found 100 cards in two languages in one request. |
+| A3 | "Direct mode", "Credit ledger" | A request is checked against the limit by the table, and then counted by the answer's `x-credits-cost`. **Failed requests count.** The client never repeats a request by itself. | 400, 404, 500 and a page past the end cost 1 credit each. Only a 401 was free. 403 and 429 were not seen. |
+| A4 | "Direct mode differs" | How each clause is written and what it finds. Japanese cards are found by English values too. Damage ranges are wrong; whether to offer them is open (Q4). | See the table there. |
+| A5 | "Prices on the wire", "Price snapshots" | Raw rows are keyed by condition and currency, and so is a snapshot. | Design 0001, amendment 7, A1. With today's key a day's JPY and USD rows would collide. |
+| A6 | "A card's expansion reference" | The mapper fills `code` and `nameEn` in direct mode too. | Scrydex sends both. |
+| A7 | "How sync works", "What Starter sustains", Appendix A | The oldest-first refresh pages through a **whole language** instead of each expansion. New arithmetic. | 487 pages instead of 742. The rest of the catalog is refreshed about every 4 days, not 6. |
+| A8 | "Credit ledger" | Usage polls cost nothing. The days left come from the usage endpoint's `period_end`. | Measured. What the dates do when a period ends has not been seen, so a falling count still starts a new cycle. |
+| A9 | "Search", bundled lists | What #523 has to change. | The lists miss real values. |
+| A10 | Appendix F | How Scrydex's errors, lists and numbers are read. Our wire types do not change. | `error` is a text or an object. |
+| A11 | "Rules" under "App-facing API" | One Piece needs no override. The mechanism stays. | Design 0001, amendment 7, A9. |
+| A12 | "Scrydex's terms" | Questions 7 and 8 are marked as answered by measurement. | |
+| A13 | Appendix C | Says what is answered, and lists eight requests that are still to be tried. | |
+
+**Open, for the maintainer.** Q1 to Q3 are in [design 0001, amendment 7](0001-multi-game-card-model.md#amendment-7).
+
+<a id="amendment-7-q4"></a>**Q4. The attack damage filter in direct mode.** Scrydex compares damage as text: of the first 100 cards found for "200 or more", 87 had no such attack. The backend will do it right.
+
+| Option | Effect | To build |
+|---|---|---|
+| **Recommended: leave it out in direct mode** | The sheet has one filter fewer on desktop, and the renderer rejects such a clause before any request | Small: the sheet has to know the mode |
+| Show it with a note that results can be wrong | Most results are wrong, and each page costs a credit | Small |
+| Ask for each damage value from 0 to 300 by name | Could be right, also for "90×" and "60+". Untested: one more request for #429 | Medium |
+
+Sorting by price does not work either. It is already "not offered unless Scrydex supports it", and no screen offers a sort, so there is nothing to decide.
+
 ## Changes in this revision
 
 Maintainer decisions applied:
@@ -148,13 +181,13 @@ Responses to the "should consider" items are in [Appendix D](#appendix-d-respons
 DeckBox is moving its data source from pokemontcg.io, which stops serving existing keys on 2027-03-01, to [Scrydex](https://scrydex.com/docs). What is known about Scrydex:
 
 - **Paid and metered.** Starter is $29/month for 5,000 credits; Growth is $99 for 50,000. Unused credits do not roll over.
-- **Credits per request are not fully pinned down.** The docs say most requests cost 1, price history 3, image identification 5. The FAQ adds that "more complex historical data or bulk requests may consume more". Whether a 100-card page with prices costs 1 is *unverified* and is the first thing the spike measures.
+- **Credits per request are not fully pinned down.** The docs say most requests cost 1, price history 3, image identification 5. The FAQ adds that "more complex historical data or bulk requests may consume more". Measured *(amendment 7, A1)*: a 100-card page with prices costs 1, and so does a request that fails. Every charged answer states its cost in `x-credits-cost`.
 - **A self-set overage cap exists.** The FAQ describes an overage credit cap set in the dashboard, and a `403 CREDIT_CAP_HIT` response once it is reached.
-- **Graded prices and trends may need Growth.** The pricing page lists them under every plan. The FAQ says: "Starter plans include raw market prices. Growth and Professional plans add historical trends and graded card data". This design assumes raw prices only on Starter until the spike shows otherwise.
+- **Graded prices and trends may need Growth.** The pricing page lists them under every plan. The FAQ says: "Starter plans include raw market prices. Growth and Professional plans add historical trends and graded card data". The FAQ is right: none of 4,813 price rows on Starter was graded or had a trend *(amendment 7, A1)*.
 - **Webhooks: unknown, not unavailable.** The docs describe price webhooks carrying `expansion_ids` with no plan restriction, and the FAQ says webhooks are available. The pricing page lists "custom webhooks" under Enterprise only.
 - **Old ids carry over.** The FAQ says ids from the old API are compatible.
 - **Keys must not ship in clients.** Every request needs `X-Api-Key` and `X-Team-ID`.
-- **Usage data lags.** The usage endpoint is updated every 20 to 30 minutes and carries no billing-cycle date.
+- **Usage data may lag.** The docs say that the usage endpoint is updated every 20 to 30 minutes. In the one comparison made it was current within a second. It is free and carries the period's start and end *(amendment 7, A1)*.
 
 The maintainer has decided that a Kotlin Ktor backend holds the key, and that the backend is meant to grow into accounts and server-side deck storage later. This document decides what that service does for catalog and price data, how the app talks to it, where it runs and what it costs. Design 0001 defines the app's domain model and local databases.
 
@@ -226,7 +259,7 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 
 | Field | Meaning |
 |---|---|
-| `rawPrices` | Rows keyed by `condition` (NM, LP, MP, HP, DM) with `low`, `market`, `currency`, flags and optional `trends`. **Absent** means "not included in this response". An empty list means "fetched, and there are none". |
+| `rawPrices` | Rows keyed by `condition` (NM, LP, MP, HP, DM) **and `currency`** *(amendment 7, A5)* with `low`, `market`, flags and optional `trends`. A Japanese card can have a near-mint row in JPY and one in USD. **Absent** means "not included in this response". An empty list means "fetched, and there are none". |
 | `gradedPrices` | Rows keyed by `company` and `grade` with `low`, `mid`, `high`, `market`, `currency`, flags and optional `trends`. Same absent-versus-empty rule. |
 | `pricesFetchedAt` | When the backend received this variant's prices from Scrydex. One timestamp per variant, because all of a variant's rows arrive in one response from Scrydex. Present whenever `rawPrices` is, absent otherwise *(amendment 2, E2)*. In the body, not a header. |
 | `nextPriceRefreshNotBefore` | The earliest time the server could have newer prices for this variant. Sent with `pricesFetchedAt` *(amendment 3, A1)*. |
@@ -240,7 +273,7 @@ Full sketches are in [Appendix F](#appendix-f-wire-types). The shape:
 
 *(Amendment 2, A1 and A2.)* Rarity, attack costs and evolves from are canonicalised in the same way, and the printed values are kept in `native`. An unknown value in a list is a null element at its position. An unknown rarity or evolves from does not mark the card. English attack, ability and rules texts go to `translation`, lined up with the printed lists by position; a translated list of a different length is dropped. Design 0001, section 3 has the full rules, and its Appendix A the shapes.
 
-**A card's expansion reference** *(amendment 2, A3)*. Scrydex's documented card has no code and no English name on its expansion. The server fills both from its own expansion rows. In direct mode the mapper leaves them null and the app fills them from its catalog (design 0001, section 8).
+**A card's expansion reference** *(amendment 2, A3)*. Scrydex's documented card has no code and no English name on its expansion. The server fills both from its own expansion rows. It does send both, so the mapper takes them from the card, in direct mode too. Where one is missing, the server and the app still fill it from their stored expansions (design 0001, section 8) *(amendment 7, A6)*.
 
 ### App-facing API
 
@@ -265,7 +298,7 @@ Rules:
 - **No raw query strings, no field selection, no client-chosen page size.**
 - **A page past the end** is an empty page.
 - **An unknown id** is a primary-key miss and a `404`. Nothing is fetched.
-- **Expansion contents are whatever the game's spec says they are.** For most games that is Scrydex's `/expansions/{id}/cards`. A game where that is wrong (One Piece reprint sets, which Scrydex finds by a printings query) overrides the sync request in its spec in `:backend:scrydex`; the route and the app do not change. That detail is settled in One Piece's own review.
+- **Expansion contents are whatever the game's spec says they are.** For most games that is Scrydex's `/expansions/{id}/cards`. A game where that is wrong overrides the sync request in its spec in `:backend:scrydex`; the route and the app do not change. One Piece was expected to need this for reprint sets and does not: the request returned the same 111 cards as a printings query for `PRB01`, the one set measured *(amendment 7, A11)*.
 - **Caching.** `GET` routes carry `ETag` and `Cache-Control`. The two `POST` routes get no HTTP caching; the app's own database is the cache for search results and batches.
 - **Versioning.** Changes within `/v1` are additive. The app sends platform and version; `/v1/config` can ask old builds to update.
 
@@ -299,6 +332,16 @@ Search over our own data is a second search engine, and direct mode makes two. T
 - The app's game modules add presentation only: labels, icons, order.
 - **Keeping bundles current.** Closed lists (energy types, supertypes) change with a game's rules, rarely. Open lists (rarities, subtypes) gain a value occasionally. The server's sync compares the values it ingests with the bundled lists and sends an alert naming any value that is missing; the fix is a one-line addition shipped in the next app and server release. Until then the card displays normally and is simply not selectable by that value. A query naming an unbundled value is still accepted, because choice values are bound parameters and are not checked against the list.
 - **Pokémon's subtypes and rarities are provisional** *(amendment 4, A4)*. They are pokemontcg.io's lists, copied on 2026-12-30. Until #523 replaces them with values from Scrydex data, an option that Scrydex does not use finds no cards, and the alert does not notice it: the alert only reports values missing from the lists.
+- **What #523 changes** *(amendment 7, A9)*. All 42 bundled subtypes exist. The sample can miss a rare value, which the alert then reports.
+
+  | | Add | Remove |
+  |---|---|---|
+  | Subtypes | `Delta Species` | |
+  | Rarities | `Mega Attack Rare`, `RGB Rare` | `MEGA_ATTACK_RARE`. `Rare Holo ex` and `Rare Shining` were not seen, which does not prove that they are unused |
+  | Rarities of Japanese cards | `ACE SPEC`, `Art Rare`, `Character Rare`, `Mega Ultra Rare`, `Rare Holo ☆`, `Shiny Super Rare`, `Special Art Rare`, `Super Rare`, `Triple Rare` | |
+  | Pocket only ([Q3](0001-multi-game-card-model.md#amendment-7-q3)) | `Tool`, `1 Diamond` to `4 Diamond`, `1 Star` to `3 Star`, `Crown` | |
+
+  The Japanese subtype `Mega` and rarity `Secret Rare` are spellings of bundled values (design 0001, section 3). The Japanese subtype `Z` is left to #523.
 - **Is bundling alone sufficient?** Yes, with that alert. The one gap is the days between a new value appearing and the next app release, which affects one filter option and no data.
 
 **Backend semantics (the reference implementation).**
@@ -324,16 +367,20 @@ Search over our own data is a second search engine, and direct mode makes two. T
 - `Contains` becomes a case-insensitive `LIKE` on `text_value`, with the value's wildcard characters escaped *(amendment 4, A2)*. The direction selects one of two fixed fragments and is not taken from the request as text.
 - SQLDelight's PostgreSQL dialect is used for everything else (ledger, sync, upserts, lookups).
 
-**Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both; results may differ at the edges:
+**Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both, unless [Q4](#amendment-7-q4) takes the damage range out of direct mode; results may differ at the edges. Measured on 2027-01-02 *(amendment 7, A4)*; "to be tested" refers to the list in [Appendix C](#still-to-be-tried):
 
 | Aspect | Direct mode |
 |---|---|
-| Name match | Scrydex wildcards (`name:*x*`), with whatever tokenisation Scrydex applies |
-| Japanese names | Scrydex's native `name` only, unless a translation field is queryable (*unverified*) |
-| String ranges | Scrydex's own handling (*unverified*) |
-| `Contains` *(amendment 4, A2)* | Scrydex wildcards on the mapped field (`evolves_from:*x*`), negated with `-`. Leading wildcards, values with spaces, letter case and escaping a literal `*` are *unverified* |
-| Sort by price | Not offered unless Scrydex supports it (*unverified*) |
-| Direction *(amendment 4, A3)* | The renderer resolves a null `descending` to the sort's default and writes `orderBy`, where a `-` prefix means descending. `orderBy` appears only in Scrydex's examples (*unverified*). Where nulls go is Scrydex's choice |
+| Every value | In double quotes, which spaces need. A backslash does not work for a space. How to escape `"` and `*` in a value is to be tested |
+| Name match | `Contains`: `name:"*x*"`, a substring in any letter case. `Exact`: `!name:"x"`. `Prefix`: `name:"x*"`, to be tested |
+| Japanese cards | The printed or the English name matches, as on the backend, and filters take English values. Seen for whole English words (`name:charizard`); part of an English word is to be tested. The `translation.en` fields cannot be searched |
+| Choices | `field:"x"`, and `(field:"x" OR field:"y")` for several. **It finds more than asked:** whole words in any letter case. "Rare Holo ex" found "Rare Holo EX", and "Star" found "Prism Star". `!field:"x"` may be exact and is to be tested. If it is not, this difference stays |
+| Values with two spellings | The renderer asks for both, such as `MEGA` and `Mega` (design 0001, section 3) |
+| Ranges | Right for `hp` and `attackCost`. `retreatCost`: "at most n" misses most free-retreat cards, whose cost is null (the backend has 0); a query that finds them is to be tested. `attackDamage`: compared as text, see [Q4](#amendment-7-q4) |
+| `Contains` *(amendment 4, A2)* | `evolves_from:"*x*"`, negated with `-`. A card with no value is kept by the negation, as on the backend. `Equals` on this field, which the "evolves from this card" picker sends, is `!evolves_from:"x"`; the form was seen to be exact on `name` |
+| `Not` | `-field:"x"`, which also leaves out the longer values. `Not` of a range finds nothing, so direct mode rejects it before any request. No screen sends one |
+| Sort by price | Not offered: Scrydex accepts it, and the order is not by price |
+| Direction *(amendment 4, A3)* | The renderer resolves a null `descending` to the sort's default and writes `orderBy`, where a `-` prefix means descending. It works, with several keys. Number sorts by `expansion_sort_order`. Cards with no value came first ascending and last descending, seen on `hp` only. None of the sorts above uses a field that is often empty *(amendment 7, A4)* |
 | Tie order, totals | Scrydex's |
 
 A shared set of query fixtures is run against both: the server test asserts result ids against a fixture database, and the renderer test asserts the exact `q` string, and `orderBy` *(amendment 4, A3)*. Direct mode rejects what the server would answer with a `400`, before any request, so no credit is spent on it.
@@ -361,28 +408,40 @@ Changes within `/v1` stay additive, but only an old app is safe with a new serve
 | Expansion cards, a page | `GET /{game}/v1/[{lang}/]expansions/{id}/cards?include=prices&page=` | 1 per page |
 | Expansion prices | The same request as expansion cards; one fetch fills both | 0 extra |
 | One card | `GET /{game}/v1/cards/{id}?include=prices` | 1 |
-| Cards batch | `GET /{game}/v1/cards?q=id:(a OR b ...)`, in chunks (*unverified*). Fallback: the expansion-cards pages that contain the ids, or single-card requests for five ids or fewer. | 1 per chunk or page |
+| Cards batch | `GET /{game}/v1/cards?q=id:a OR id:b …`, at most 100 ids a request *(amendment 7, A2)* | 1 per 100 ids |
 | Search | `GET /{game}/v1/[{lang}/]cards?q=<rendered>&orderBy=<rendered>&page=` with prices *(`orderBy`: amendment 4, A3)* | 1 per page |
-| Prices batch | The cards-batch request with `include=prices` | 1 per chunk or page |
+| Prices batch | The cards-batch request with `include=prices` | 1 per 100 ids |
+| Checking a key | `GET /account/v1/usage` *(amendment 7, A1)* | 0 |
+| Any request that fails | Also a page past the end *(amendment 7, A3)* | 1; 0 for a `401` |
 
 - `pricesFetchedAt` is the time of the response, taken from the server's `Date` header and not from the device's clock *(amendment 6, A1)*. `nextPriceRefreshNotBefore` is that time plus 24 hours.
 - The app's databases do the saving: a stored expansion, search or price is reused however old it is, and decks never load card by card (design 0001).
 - **Nothing stored is refetched automatically** *(amendment 1, A2 and A3)*. Each row above is spent when the user opens something that is not stored, or asks for a refresh and has seen its cost. That also holds when a block ends (design 0005, amendment 4, A11) and for an import (design 0006, amendment 4, A33).
-- **A local daily credit limit** *(amendment 1, A3)*. `DirectCatalogApi` counts the credits it spends per day by this table and refuses further requests at a limit the user sets (design 0005). It is a guard, not Scrydex's own figure: Scrydex bills overage unless the user sets a cap in their Scrydex dashboard, and the settings screen says so.
+- **A local daily credit limit** *(amendment 1, A3)*. `DirectCatalogApi` counts the credits it spends per day and refuses further requests at a limit the user sets (design 0005). It is a guard, not Scrydex's own figure: Scrydex bills overage unless the user sets a cap in their Scrydex dashboard, and the settings screen says so.
+- **How credits are counted** *(amendment 7, A3)*.
+  1. Before a request, its cost by this table is reserved. If that would pass the limit, nothing is sent.
+  2. The answer's `x-credits-cost` replaces the reserved figure. It was on every charged answer, also on errors.
+  3. Without that header a `401` counts as 0 and any other answer as the table says. If no answer arrives, the reserved figure stands, because Scrydex may have charged it.
+  4. The HTTP client never repeats a request by itself, because each attempt can cost a credit. Retry is the user's choice and names its cost.
 - **The key** *(amendment 1, A3)* is stored in the operating system's credential store where a usable one exists and is otherwise kept for the current run only, never saved unprotected. `DirectCatalogApi` reads it from `ScrydexCredentialStore` for each request, the client's logging sanitises the `X-Api-Key` and `X-Team-ID` headers, and no error text carries it. The settings screen says plainly that desktop needs the user's own paid Scrydex plan and shows the cost of each kind of action. Design 0005 specifies all of this.
 - **Desktop does not ship until this mode is complete.** There is no other way for a desktop build to get data.
 
 ### How sync works
 
-1. **Backfill.** For each game and language, fetch every expansion's cards with prices, 100 a page. One request returns metadata and prices together.
+1. **Backfill.** For each game and language, fetch every card with prices, 100 a page, as in step 4. One request returns metadata and prices together.
 2. **Store.** Each response is mapped to wire types, then written to `cards`, `card_variants`, `card_facets` and the expansion's page records in one transaction. The latest raw body of each page is kept, gzip-compressed, so a mapper fix can be re-applied without spending credits.
 3. **Daily.** Poll the expansion list for each game and language. Fetch any new expansion immediately.
-4. **Refresh order.** Pages of expansions released in the last 90 days are refreshed every day. Every other page is refreshed oldest first with what remains of the day's allowance.
+4. **Refresh order.** Pages of expansions released in the last 90 days are refreshed every day, by expansion. What remains of the day's allowance goes through all cards of a language in one sequence, `/{game}/v1/{lang}/cards?include=prices`, page after page, and starts again at the end *(amendment 7, A7)*.
 5. **One page, one job.** Each page is a row with a status and a lease. A job claims the row and takes its credits in one transaction before fetching.
 
 If webhooks turn out to work on the plan, a price-updated webhook marks the named expansions' pages as due and the oldest-first rule needs no other change. Version 1 does not depend on them.
 
-A possible saving for the spike to test: paging a whole language's cards in one sequence (`/{game}/v1/{lang}/cards?include=prices`) avoids partly empty last pages, about 400 requests for both Pokémon languages against 560.
+**Paging by language** *(amendment 7, A7)*. It avoids partly empty pages: 487 requests for both Pokémon languages against 742. Full pages came back at English page 150 of 261 and Japanese page 225 of 226.
+
+- **Order.** Oldest release first, `orderBy=expansion.release_date,expansion_sort_order`. Without an order the newest cards come first, so a new expansion would move every card to another page. This order is to be tried (Appendix C).
+- **A page is a job, not a set of cards.** A card can move between pages, so cards are stored by their id, and a card that is missed is found in the next cycle. A new expansion is fetched by expansion in step 3.
+- **The page records** need a key without an expansion for these pages.
+- **A card's `nextPriceRefreshNotBefore`** is the next day for a recent expansion and otherwise the estimated time at which the sequence reaches its page again.
 
 ### Credit ledger
 
@@ -412,15 +471,15 @@ Moving to Growth is changing the monthly budget after upgrading the plan.
 |---|---|
 | Debit first | A job takes a page's cost from the ledger in the same transaction that claims the page. If the take fails, no request is made. |
 | Daily allowance | Remaining credits ÷ days left in the cycle, never above the daily ceiling. The ceiling means a wrong cycle date cannot spend the month in a day. |
-| Reconcile only lowers | A few times a day the server reads Scrydex's usage. It computes Scrydex's remaining credits (plus the overage allowance), minus the reserve, minus what the ledger debited in the last 30 minutes, which Scrydex's lagging count may not include yet. If that is lower than the ledger, the ledger is lowered. A reconcile never raises it, so a lagging count cannot hand back credits that were just spent. |
-| Cycle reset is detected | A new cycle starts when Scrydex's `used_credits` falls between two polls. Only then is the ledger set afresh. The configured anniversary date is used for "days left" and nothing else. |
+| Reconcile only lowers | A few times a day the server reads Scrydex's usage. It computes Scrydex's remaining credits (plus the overage allowance), minus the reserve, minus what the ledger debited in the last 30 minutes, which Scrydex's lagging count may not include yet. If that is lower than the ledger, the ledger is lowered. The 30 minutes stay as the safe side, although no lag was seen *(amendment 7, A8)*. A reconcile never raises it, so a lagging count cannot hand back credits that were just spent. |
+| Cycle reset is detected | A new cycle starts when Scrydex's `total_credits_consumed` falls between two polls. Only then is the ledger set afresh. "Days left" comes from the usage endpoint's `period_end`, or from the configured anniversary date if that is missing or past *(amendment 7, A8)*. |
 | Outside spend | Development against the same key, or anything else the ledger did not see, shows up as a lower Scrydex count and is absorbed by the next reconcile. |
 | Drift alert | If Scrydex's count and the ledger differ by more than a margin, an alert is sent. That is how a wrong cost per page shows up. |
 | Lease | A claimed page's lease lasts 5 minutes. |
 | Crash mid-fetch | The debit stands and is not refunded. The lease expires and the page is claimed again with a new debit. The ledger is therefore slightly pessimistic after a crash, which is the safe direction. |
-| Failed requests | Counted as spent until the spike shows whether Scrydex charges for them. |
+| Failed requests | Spent, as measured. After an answer the debit is corrected to its `x-credits-cost`; without one it stands *(amendment 7, A3)*. |
 
-There are no partitions in version 1. Usage polls are counted as one credit each until verified.
+There are no partitions in version 1. Usage polls are free and not counted *(amendment 7, A8)*.
 
 ### Admin page
 
@@ -455,18 +514,18 @@ The page is server-rendered HTML from the Ktor server, with no client framework,
 
 ### What Starter sustains
 
-Arithmetic and assumptions are in [Appendix A](#appendix-a-credit-arithmetic). Catalog sizes are assumptions until a key exists.
+Arithmetic and assumptions are in [Appendix A](#appendix-a-credit-arithmetic). Catalog sizes and costs were measured on 2027-01-02 *(amendment 7, A7)*.
 
 | | English and Japanese Pokémon (first release) | English only, for comparison |
 |---|---|---|
-| Backfill, once | about 560 credits, 4 days | about 280 credits, 2 days |
+| Backfill, once | 487 credits, 3.4 days | 261 credits, 1.8 days |
 | Recent expansions | daily | daily |
-| Everything else | about every 6 days | about every 2 days |
+| Everything else | about every 4 days | about every 2 days |
 
 - Most long-tail prices carry the "as of" date label. The maintainer has accepted prices up to about 8 days old at launch.
 - A small game such as Lorcana also fits.
-- **Does not fit:** every Pokémon price daily in both languages (about 16,800 credits a month), Magic (backfill about 1,400; weekly refresh about 200 a day), or price history from Scrydex at any volume.
-- **Growth** covers Pokémon and the four small games daily, with Magic about every two days. All six games daily is about 63,000 credits a month, over Growth.
+- **Does not fit:** every Pokémon price daily in both languages (about 14,600 credits a month), Magic (backfill about 1,070; weekly refresh about 153 a day), or price history from Scrydex at any volume.
+- **Growth** covers Pokémon and the four small games daily, with Magic about every day and a quarter. All six games daily is about 49,600 credits a month, over Growth's usable 45,000.
 
 ### Price snapshots
 
@@ -482,18 +541,18 @@ CREATE TABLE price_snapshots (
   market      NUMERIC(12,2),
   low         NUMERIC(12,2),
   currency    SMALLINT NOT NULL,
-  PRIMARY KEY (variant_id, condition, day)
+  PRIMARY KEY (variant_id, condition, currency, day)   -- currency: amendment 7, A5
 );
 ```
 
-- **Written by sync.** When a page's prices are stored, each raw row is compared with the latest snapshot for the same variant and condition. A row is written only if the market or low price changed.
+- **Written by sync.** When a page's prices are stored, each raw row is compared with the latest snapshot for the same variant, condition and currency *(amendment 7, A5)*. A row is written only if the market or low price changed.
 - **Raw prices only in version 1.** Graded snapshots wait until graded data is confirmed on the plan and the pricing UI is designed.
 - **A point exists only for days the price was fetched.** On Starter the long tail gets a point every few days, not daily. History charts must draw gaps honestly.
 - **Retention.** Daily points for 13 months, then one point a week.
 - **Not served yet.** No route exposes snapshots in version 1.
 - **Isolated.** One table, one writer, no foreign keys from other tables.
 
-**Size.** Assumptions: about 140 pages refreshed a day on Starter, about 70 cards a page, 2 variants a card, 5 conditions, about 60 bytes a row with its index.
+**Size.** Assumptions: about 140 pages refreshed a day on Starter, about 70 cards a page, 2 variants a card, 5 conditions, about 60 bytes a row with its index. Measured on five pages of 100 cards *(amendment 7, A7)*: 750 to 840 rows a page in English and 205 to 330 in Japanese, so about 80,000 rows a day at 144 pages. The table stays as the upper estimate.
 
 | Case | Rows a day | Growth a year |
 |---|---|---|
@@ -579,8 +638,8 @@ Facts about this design that bear on those clauses:
 4. May we keep our own daily record of prices we have already fetched, to show history?
 5. If the subscription ends, what must happen to data stored on our server and cached on users' devices?
 6. Is letting desktop users enter their own key acceptable?
-7. Do graded prices and trends come with Starter? (Pricing page and FAQ disagree.)
-8. Does a 100-card request with prices always cost 1 credit? Do failed requests and the usage endpoint cost credits?
+7. Do graded prices and trends come with Starter? (Pricing page and FAQ disagree.) *Answered by measurement on 2027-01-02: no (amendment 7, A12).*
+8. Does a 100-card request with prices always cost 1 credit? Do failed requests and the usage endpoint cost credits? *Answered by measurement on 2027-01-02: yes, 1; failed requests 1, except a 401; the usage endpoint 0 (amendment 7, A12).*
 9. Are price webhooks available on Starter and Growth?
 10. *(Amendment 5, A2.)* May a user export a file listing their own cards with your card id, name, number and expansion name?
 
@@ -732,39 +791,52 @@ Design 0001's Phase 3 builds the app's new data layer as unused modules and then
 
 ## Appendix A: Credit arithmetic
 
-Card counts are **assumptions**, replaced with real figures in the spike. Expansion pages are partly empty, so pages are taken as cards ÷ 100 × 1.4. The uplift grows with the number of expansions, so it is likely worse for Japanese and Magic.
+*(Amendment 7, A7.)* Counts measured on 2027-01-02, one credit per page of 100. They replace assumed figures of 150,000 cards and 2,100 pages.
 
-| Game | Assumed cards | Pages |
-|---|---|---|
-| Pokémon (English) | 20,000 | 280 |
-| Pokémon (Japanese) | 20,000 | 280 |
-| Magic: The Gathering | 100,000 | 1,400 |
-| Lorcana | 2,500 | 35 |
-| One Piece | 5,000 | 70 |
-| Gundam | 1,500 | 21 |
-| Riftbound | 1,000 | 14 |
-| **Total** | **150,000** | **2,100** |
+| Game | Cards | Expansions | Pages by expansion | Pages by language |
+|---|---|---|---|---|
+| Pokémon (English) | 26,027 | 229 | 408 | 261 |
+| of which Pocket, online only | about 4,450 | 26 | 63 | about 45 |
+| Pokémon (Japanese) | 22,541 | 239 | 334 | 226 |
+| Magic: The Gathering | 107,102 | 827 | not read | 1,072 |
+| Lorcana | 3,463 | 27 | 55 | 35 |
+| One Piece | 3,096 | 62 | 81 or more | 31 |
+| Gundam | 1,151 | 28 | 34 | 12 |
+| Riftbound | 1,406 | 6 | 17 | 15 |
+| **Total** | **164,786** | | | **1,652** |
+
+**Recent pages** (expansions released in the last 90 days), worked out from the release dates and sizes in the expansion lists for every day of 2025 and 2026:
+
+| | Average | Most | On 2027-01-01 |
+|---|---|---|---|
+| English and Japanese | 17 | 32 | 10 |
+| The same without Pocket | 10 | 21 | 6 |
+| English only | 11 | 18 | 7 |
+
+The assumed figure was 60.
 
 **Starter allowance.** Budget 5,000; reserve 500; usable 4,500, or 150 a day. Daily ceiling: 2 × 5,000 ÷ 30 ≈ 333.
 
-**Fixed daily costs.** Usage polls: 4 (if charged). Expansion-list polls: about 4 for English, about 7 for English and Japanese (the reviewer's estimate).
+**Fixed daily costs.** Usage polls: 0. Expansion-list polls: 3 pages for each language.
 
-**English and Japanese.** 150 − 4 − 7 = 139 a day for pages.
-- Backfill: 560 credits, about 4 days.
-- 60 recent pages daily leaves 79 a day for 500 tail pages: about 6.3 days a cycle. (Revision 2 computed 7.7 days with 20 credits a day held back for partitions that no longer exist.)
-- Full daily refresh: 560 × 30 = 16,800 a month. Over Starter.
+**English and Japanese.** 150 − 6 = 144 a day for pages.
 
-**English only, for comparison.** 150 − 4 − 4 = 142 a day for pages.
-- Backfill: 280 credits, 2 days.
-- 30 recent pages daily leaves 112 a day for 250 tail pages: about 2.2 days a cycle.
+| | By language | By expansion, for comparison |
+|---|---|---|
+| Backfill | 487 ÷ 144 = 3.4 days | 742 ÷ 144 = 5.2 days |
+| Cycle, 17 recent pages a day | 487 ÷ 127 = 3.8 days | 725 ÷ 127 = 5.7 days |
+| Cycle, 32 recent pages a day | 487 ÷ 112 = 4.3 days | 710 ÷ 112 = 6.3 days |
+| Every page daily, a month | 487 × 30 = 14,610. Over Starter | 742 × 30 = 22,260 |
 
-**If whole-language paging works** (no padding): about 400 pages for both languages; tail cycle about 4.3 days.
+The sequence by language also passes the recent cards, so all 487 pages count. If Pocket is left out *and* Scrydex can leave it out of the query (to be tried), 442 pages at 134 a day take 3.3 days. If it only is not stored, nothing is saved.
 
-**Adding games on Starter.** Lorcana: backfill 35, about 5 pages a day weekly. Fits. Magic: backfill 1,400; weekly refresh 200 a day. Does not fit.
+**English only, for comparison.** 150 − 3 = 147 a day. Backfill 261 ÷ 147 = 1.8 days; cycle 261 ÷ 136 = 1.9 days.
+
+**Adding games on Starter.** Lorcana: backfill 35, or 5 pages a day weekly. Fits. Magic: backfill 1,072; weekly refresh 153 a day. Does not fit.
 
 **Growth.** Budget 50,000; reserve 5,000; usable 45,000, or 1,500 a day.
-- All six games daily: 2,100 × 30 = 63,000. Does not fit.
-- Pokémon (560) plus four small games (140) daily leaves 800 a day for Magic's 1,400 pages: about 1.75 days a cycle. Fits.
+- All six games daily: 1,652 × 30 = 49,560. Does not fit.
+- Pokémon (487) plus the four small games (93) daily leaves about 900 a day for Magic's 1,072 pages, after about 20 for the expansion lists: 1.2 days a cycle. Fits.
 
 **Plans** (https://scrydex.com/pricing)
 
@@ -781,7 +853,7 @@ Card counts are **assumptions**, replaced with real figures in the spike. Expans
 | Launch: Pokémon, English and Japanese | $29 | about $11 | **about $40** |
 | With Magic and the other games | $99 | about $45 to $60 (database on a larger plan) | **about $145 to $160** |
 
-All of this assumes one credit per page.
+One credit per page was measured for Pokémon and for one priced page of each other game.
 
 ## Appendix B: Data flow
 
@@ -803,7 +875,20 @@ Desktop, Android debug                                                         �
 
 ## Appendix C: To verify
 
-No key is available yet.
+*(Amendment 7, A13.)* Measured on 2027-01-02; the answers are in `docs/research/scrydex-live-verification.md` (PR #646). **Still open:** items 3 and 6 (only the dashboard shows them), 14, 16 and 17 (they need the server or a release), and parts of 15 (a page of raw JSON is about 30 kB compressed, so both Pokémon languages are 15 to 22 MB; mapped cards and snapshots need the server) and 18 (escaping `*`). The list is kept as it was asked.
+
+<a id="still-to-be-tried"></a>**Still to be tried**, about 1 credit each. #429 tries 1 to 7 with its renderer, and the first sync (#447) tries 8.
+
+| # | Request | Decides |
+|---|---|---|
+| 1 | `!rarity:"Rare"` | Whether a choice can be exact |
+| 2 | `!subtypes:"ex"` | Whether `ex` and `EX` can be told apart |
+| 3 | `name:"*hariz*"` on `/ja/cards` | Whether part of an English word finds Japanese cards |
+| 4 | `name:"char*"` | The `Prefix` match |
+| 5 | `supertype:"Pokémon" -converted_retreat_cost:*` | Whether free-retreat cards with no cost can be found |
+| 6 | `-expansion.is_online_only:true` | Whether a search can leave out Pocket (Q3) |
+| 7 | A value that contains a `"`, with a backslash before it | How to escape a quotation mark |
+| 8 | `/pokemon/v1/en/cards?orderBy=expansion.release_date,expansion_sort_order`, first and last page | The order of the sequence by language, and the last pages |
 
 First, because the design's numbers rest on them:
 
@@ -890,6 +975,18 @@ Attestation:
 ## Appendix F: Wire types
 
 Sketches, in `:backend:contract`. Names and nullability are settled against real responses in the spike.
+
+**How Scrydex's answers are read** *(amendment 7, A10)*. These rules belong to the DTOs in `:backend:scrydex`. The wire types below stay as they are: `number` is never null, and `evolvesFrom` is a list.
+
+| Received | Read as |
+|---|---|
+| `{"error": "text or code", "message"?}`, or for a 401 `{"error": {"message", "code"}}` | The HTTP status and the code. The text is not kept |
+| `401` | Key or team id not accepted. Also the answer to a request without a key |
+| `403` with `CREDIT_CAP_HIT`, `429` | As documented; neither has been seen. Every charged answer has `x-ratelimit-limit: 100`, `-remaining` and `-reset`; the client reads them only for a `429` |
+| Lists: `page`, `page_size`, `count`, `total_count` | `PageDto`. A `page_size` above 100 is cut to 100 |
+| `null` where a list is expected | An empty list, also for `prices` in an answer to `include=prices` |
+| Pokémon's `number`, `evolves_from`, `converted_retreat_cost`, stats | Design 0001, Appendix A |
+| `mid`, `high`, `source_currency`, `marketplaces` | Not read |
 
 ```kotlin
 @Serializable data class PageDto<T>(
