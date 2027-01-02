@@ -24,6 +24,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -65,6 +66,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isFalse
+import assertk.assertions.isGreaterThan
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
@@ -367,6 +369,27 @@ class BrowseUiTest {
     }
   }
 
+  @Test
+  fun `applied filters have a row under the language and the picker`() {
+    for (isDark in listOf(false, true)) {
+      for (fontScale in listOf(1f, 2f)) {
+        runComposeUiTest {
+          setBrowse(Label("picker_trainer"), isDark, hasLanguages = true, fontScale = fontScale)
+          filter.eventSink(FilterUiEvent.Select(PokemonFieldIds.HP, FieldSelection.Range(min = 100.0)))
+          filter.eventSink(FilterUiEvent.Select(PokemonFieldIds.EVOLVES_FROM, FieldSelection.Text("char")))
+          waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+
+          val picker = onNodeWithContentDescription("Fixed filter: Trainer").getBoundsInRoot()
+          val chip = onNodeWithContentDescription("Remove filter: HP: 100 or more").getBoundsInRoot()
+          val card = onNodeWithContentDescription("Charizard").getBoundsInRoot()
+          assertThat(chip.top).isGreaterThan(picker.bottom)
+          assertThat(card.top).isGreaterThan(chip.bottom)
+          render("browse-filters-${if (isDark) "dark" else "light"}-$fontScale")
+        }
+      }
+    }
+  }
+
   private fun ComposeUiTest.setBrowse(
     picker: Label? = null,
     isDark: Boolean = false,
@@ -415,7 +438,10 @@ class BrowseUiTest {
     return BrowseUiState(
       game = Game.Pokemon,
       isEditing = isEditing,
+      typedQuery = query,
       query = query,
+      isFiltered = current.appliedFilters.isNotEmpty(),
+      isSearchPending = false,
       languageScope = if (hasLanguages) LanguageScope(persistentListOf("en", "ja"), language) else null,
       showJapaneseTip = showTip,
       picker = picker,

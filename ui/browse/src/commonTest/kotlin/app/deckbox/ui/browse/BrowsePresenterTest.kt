@@ -41,6 +41,7 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.ui.filter.sheet.AppliedFilter
 import app.deckbox.ui.filter.sheet.FieldSelection
 import app.deckbox.ui.filter.sheet.FilterControl
 import app.deckbox.ui.filter.sheet.FilterPresenter
@@ -199,12 +200,17 @@ class BrowsePresenterTest {
       advanceTimeBy(499)
       state.eventSink(BrowseUiEvent.SearchUpdated(" charizard "))
       advanceTimeBy(499)
-      runCurrent()
-      expectNoEvents()
+      val waiting = expectMostRecentItem()
+      assertThat(waiting.isSearchPending).isTrue()
+      assertThat(waiting.typedQuery).isEqualTo("charizard")
+      assertThat(waiting.query).isNull()
+      assertThat(waiting.cards).isSameInstanceAs(state.cards)
+      assertThat(cardRepository.pagedListings).containsExactly(search())
 
       val searched = awaitSettledItem(this@runTest)
 
       assertThat(searched.query).isEqualTo("charizard")
+      assertThat(searched.isSearchPending).isFalse()
       assertThat(searched.cards).isNotSameInstanceAs(state.cards)
       assertThat(cardRepository.pagedListings).containsExactly(search(), search("charizard"))
       cancelAndIgnoreRemainingEvents()
@@ -469,6 +475,86 @@ class BrowsePresenterTest {
 
       assertThat(awaitSettledItem(this@runTest).filterUiState.expansionIds()).containsExactly("base1")
       cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  /** The chips change at once, and everything about the results only with them. */
+  @Test
+  fun inThePauseTheOldResultsStay() = runTest {
+    presenter().test {
+      awaitSettledItem(this@runTest).filterUiState.select("Common")
+      val state = awaitSettledItem(this@runTest)
+      assertThat(state.isFiltered).isTrue()
+
+      state.filterUiState.eventSink(FilterUiEvent.Remove(state.filterUiState.appliedFilters.single()))
+      advanceTimeBy(499)
+      val waiting = expectMostRecentItem()
+      assertThat(waiting.filterUiState.appliedFilters).isEmpty()
+      assertThat(waiting.isSearchPending).isTrue()
+      assertThat(waiting.isFiltered).isTrue()
+      assertThat(waiting.cards).isSameInstanceAs(state.cards)
+
+      waiting.eventSink(BrowseUiEvent.CardClicked(card))
+      assertThat(navigator.awaitNextScreen()).isEqualTo(
+        CardDetailPagerScreen(
+          PagedCards.AsSearch(CardDetailScreen(card), Game.Pokemon, "en", CardQuery(clauses = listOf(common))),
+        ),
+      )
+
+      val searched = awaitSettledItem(this@runTest)
+      assertThat(searched.isSearchPending).isFalse()
+      assertThat(searched.isFiltered).isFalse()
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun aScreenRestoredInThePauseSearchesAfterOne() = runTest {
+    val before = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+    var saved = emptyMap<String, List<Any?>>()
+    testSaved(before, BrowseScreen(Game.Pokemon)) {
+      awaitSettledItem(this@runTest).filterUiState.select("Common")
+      val state = awaitSettledItem(this@runTest)
+      state.eventSink(BrowseUiEvent.SearchUpdated("oak"))
+      state.filterUiState.eventSink(FilterUiEvent.Remove(state.filterUiState.appliedFilters.single()))
+      advanceTimeBy(100)
+      saved = before.performSave()
+      cancelAndIgnoreRemainingEvents()
+    }
+    cardRepository.pagedListings.clear()
+
+    val after = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
+    testSaved(after, BrowseScreen(Game.Pokemon)) {
+      val restored = awaitItem()
+      assertThat(restored.typedQuery).isEqualTo("oak")
+      assertThat(restored.query).isNull()
+      assertThat(restored.isSearchPending).isTrue()
+
+      awaitSettledItem(this@runTest)
+      assertThat(cardRepository.pagedListings)
+        .containsExactly(search(clauses = listOf(common)), search("oak"))
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  /** The screen can be restored with a filter whose list of expansions was never fetched, or is gone. */
+  @Test
+  fun anExpansionIsNamedByTheStoredListAlone() {
+    for (stored in listOf(null, Result.failure(IllegalStateException("gone")), Result.success(expansions("base1")))) {
+      expansionRepository.expansions.value = stored
+      runTest {
+        presenter().test {
+          awaitSettledItem(this@runTest).filterUiState.eventSink(
+            FilterUiEvent.Select(PokemonFieldIds.EXPANSION, FieldSelection.Values(setOf("base1"))),
+          )
+
+          val expected = stored?.getOrNull()?.value?.single()
+          assertThat(awaitSettledItem(this@runTest).filterUiState.appliedFilters.single().value)
+            .isEqualTo(AppliedFilter.Value.OfExpansion("base1", expected))
+          assertThat(expansionRepository.observedLists).isEmpty()
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
     }
   }
 
