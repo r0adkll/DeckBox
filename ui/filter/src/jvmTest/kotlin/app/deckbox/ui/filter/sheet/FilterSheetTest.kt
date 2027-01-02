@@ -61,6 +61,7 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.PokemonSearchSchema
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.common.compose.theme.DeckBoxTheme
+import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
 import app.deckbox.games.api.ui.GameScope
 import app.deckbox.games.api.ui.LocalGameUis
@@ -94,6 +95,7 @@ class FilterSheetTest {
     expansion("sv3_ja", language = "ja").copy(name = "黒炎の支配者", nameEn = "Ruler of the Black Flame"),
   )
 
+  private var mode by mutableStateOf(CatalogMode.Backend)
   private var schema = PokemonSearchSchema
   private var presentation = PokemonGameDefinition.filterPresentation
   private var language by mutableStateOf("en")
@@ -111,6 +113,26 @@ class FilterSheetTest {
     )
     assertThat(labels.size).isEqualTo(schema.fields.size)
     labels.forEach { onNode(hasText(it) and !hasSetTextAction()).assertExists() }
+  }
+
+  @Test
+  fun `the sheet has no attack damage in direct mode`() = runComposeUiTest {
+    mode = CatalogMode.Direct
+    setSheet()
+
+    onNodeWithText("Attack cost").assertExists()
+    onNodeWithText("Attack damage").assertDoesNotExist()
+    onNodeWithText("Weakness").performScrollTo()
+    render("sheet-direct-mode", SHEET)
+  }
+
+  @Test
+  fun `the sheet has attack damage in backend mode`() = runComposeUiTest {
+    setSheet()
+
+    onNodeWithText("Attack damage").assertExists()
+    onNodeWithText("Weakness").performScrollTo()
+    render("sheet-backend-mode", SHEET)
   }
 
   @Test
@@ -472,7 +494,12 @@ class FilterSheetTest {
 
   @Composable
   private fun Pokemon(isDark: Boolean = false, fontScale: Float = 1f, content: @Composable (FilterUiState) -> Unit) {
-    val current = FilterPresenter().present(schema, presentation, language, if (language == "ja") japanese else english)
+    val current = FilterPresenter(mode).present(
+      schema,
+      presentation,
+      language,
+      if (language == "ja") japanese else english,
+    )
     SideEffect { state = current }
     CompositionLocalProvider(
       LocalGameUis provides mapOf(Game.Pokemon to PokemonGameUi),
