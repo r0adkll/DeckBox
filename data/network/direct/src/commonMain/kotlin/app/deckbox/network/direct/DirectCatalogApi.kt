@@ -170,9 +170,13 @@ internal class DirectCatalogApi(
   }
 
   private fun ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>.cards(): List<CardDto> {
-    val unreadable = value.unreadable
-    if (unreadable.isNotEmpty()) bark(LogPriority.WARN) { "Scrydex sent cards that cannot be read: $unreadable" }
+    value.logUnreadable()
     return value.items.toDtos(time)
+  }
+
+  /** No result says that there are any. */
+  private fun ScrydexPage<*>.logUnreadable() {
+    if (unreadable.isNotEmpty()) bark(LogPriority.WARN) { "Scrydex sent what cannot be read: $unreadable" }
   }
 
   /** Without Pokémon TCG Pocket's. Not every request can leave them out. */
@@ -211,8 +215,10 @@ internal class DirectCatalogApi(
       .onSuccess { last = it }
 
     /** Without Pokémon TCG Pocket's, which cannot be in a real deck. */
-    private fun ScrydexResponse<ScrydexPage<ScrydexExpansion>>.expansions(): List<ExpansionDto> =
-      value.items.filterNot { it.isOnlineOnly }.map { it.toExpansionDto(time) }
+    private fun ScrydexResponse<ScrydexPage<ScrydexExpansion>>.expansions(): List<ExpansionDto> {
+      value.logUnreadable()
+      return value.items.filterNot { it.isOnlineOnly }.map { it.toExpansionDto(time) }
+    }
   }
 
   private companion object {
