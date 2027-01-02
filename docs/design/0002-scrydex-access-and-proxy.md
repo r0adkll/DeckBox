@@ -106,7 +106,7 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 <a id="amendment-7"></a>
 ## Amendment 7 (2027-01-01): what the live API returns
 
-**Proposed, not accepted.** The first measurement with a live key (#425), made on 2027-01-02 UTC on the Starter plan with 81 credits. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0001, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006. No route changes.
+**Proposed, not accepted** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC on the Starter plan with 81 credits. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0001, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006. No route changes.
 
 | # | Where | Change | Why |
 |---|---|---|---|

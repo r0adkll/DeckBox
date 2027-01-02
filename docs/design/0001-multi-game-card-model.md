@@ -113,7 +113,7 @@ Scrydex facts were re-read from its public docs on 2026-12-29. There is still no
 <a id="amendment-7"></a>
 ## Amendment 7 (2027-01-01): what the live API returns
 
-**Proposed, not accepted.** The first measurement with a live key (#425), made on 2027-01-02 UTC. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0002, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006.
+**Proposed, not accepted** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0002, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006.
 
 "In the sample" below means 2,338 of about 48,600 Pokémon cards, 739 of them with every field, and about 100 cards of each other game (One Piece: 211). "None" means none in the sample.
 

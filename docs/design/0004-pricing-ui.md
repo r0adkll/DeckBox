@@ -91,7 +91,7 @@ Such a card has a text of its own, "This card was not found on Scrydex.", with R
 <a id="amendment-5"></a>
 ## Amendment 5 (2027-01-01): prices in two currencies
 
-**Proposed, not accepted.** From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0001](0001-multi-game-card-model.md#amendment-7), which has the evidence for A1.
+**Proposed, not accepted** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0001](0001-multi-game-card-model.md#amendment-7), which has the evidence for A1.
 
 | # | Where | Change | Why |
 |---|---|---|---|

@@ -113,7 +113,7 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 <a id="amendment-5"></a>
 ## Amendment 5 (2027-01-01): measured costs
 
-**Proposed, not accepted.** From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0002](0002-scrydex-access-and-proxy.md#amendment-7).
+**Proposed, not accepted** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0002](0002-scrydex-access-and-proxy.md#amendment-7).
 
 | # | Where | Change | Why |
 |---|---|---|---|
