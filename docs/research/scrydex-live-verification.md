@@ -1,6 +1,8 @@
 # Scrydex live verification
 
-The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC**, and in a second round of 11 requests at 03:14 UTC, with `scripts/scrydex-spike`. Fixtures are in `backend/scrydex/src/apiFixtures` and are named below without their extension.
+The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC**, and in a second round of 11 requests at 03:14 UTC, with `scripts/scrydex-spike`.
+
+**No sample responses are in this repository.** The maintainer keeps the recordings outside it until Scrydex confirms in writing that sample responses may be published (question 11 of the email to Scrydex). The "Recording" columns below name the samples that `scripts/scrydex-spike/fixtures.py` cuts from those recordings, so they cannot be opened from here. #428 also needs three cards from the recordings: `sv5a_ja-53`, `swsh12a_ja-15` and `clv-33`. All three were recorded with `select`, so they have only some of their fields and no prices.
 
 **Credits spent: 92** (81 in the first round, 11 in the second), by the usage endpoint (0 before, 92 after) and by the sum of the `x-credits-cost` headers. The spike's own ledger says 100, because it counts the free requests as 1 too. 100 requests were sent. The limit was 100, so the script sends nothing more.
 
@@ -26,7 +28,7 @@ The answers of the live Scrydex API to the questions that the designs left open 
 
 ## Design 0002, Appendix C
 
-| # | Request | Answer | Fixture | Effect |
+| # | Request | Answer | Recording | Effect |
 |---|---|---|---|---|
 | 1 | `/pokemon/v1/en/expansions/sv3/cards?include=prices&page_size=100`, and the usage endpoint before and after | **Answered.** 1 credit for 100 cards with prices (370 kB, 1.3 s). 400, 404 and 500: 1 each. A page past the end: 1. Usage endpoint: 0. 401: 0. Every charged answer says so in `x-credits-cost`, and has `x-credits-remaining`. Usage was up to date within a second, not after 20 to 30 minutes | `expansion-cards-priced`, `errors/*` | The ledger can count real costs. Failed requests must be counted |
 | 2 | The priced pages of all six games | **Answered.** No graded row and no `trends` in 4,813 price rows. Every row is `type: raw` and has `grade` and `company` as null | all priced ones | Raw only on Starter, as assumed |
@@ -51,7 +53,7 @@ Kept for design 0001: see the next table. Images: small 245 × 342, medium 367 �
 
 ## Design 0001, "To verify with a live Scrydex key"
 
-| # | Answer | Fixture | Effect |
+| # | Answer | Recording | Effect |
 |---|---|---|---|
 | 1 | **Answered.** See "Legality" below. Pokémon: a list of `{format, status}`. Lorcana: the same. Magic: a list of `{format, legality}`. Gundam, One Piece, Riftbound: none | any card | The wire type keeps its map. The mapper builds it |
 | 2 | **Answered.** All snake_case, also the paging keys. See C8 | | The docs' `pageSize` is wrong |
@@ -122,7 +124,7 @@ So about 750 to 840 rows for an English page and 0 to 330 for a Japanese one, fr
 
 ## Design 0006 and the additions to #425
 
-| Item | Answer | Fixture |
+| Item | Answer | Recording |
 |---|---|---|
 | `sve-1` to `sve-8` | **Answered.** All exist, in the assumed order of types, as "Basic Grass Energy" and so on, `Energy` with subtype `Basic`. One request finds all eight. `types` is empty | `basic-energies` |
 | Series names | **Answered.** Every expansion has one, in English in both languages. Both have one named "Other" (English 23, Japanese 10) | `expansions` |
@@ -249,7 +251,7 @@ These answer the list "Still to be tried" in Appendix C of design 0002, as amend
 | `/pokemon/v1/en/cards?q=name:"char*"&orderBy=-name` | **The start of any word**, not of the name: "Dark Charizard", "Energy Charge", "Hard Charm". The designs' `Prefix` match is narrower | 100 of 310 hits | 4 (C18) |
 | `/pokemon/v1/en/cards?q=supertype:"Pokémon" -converted_retreat_cost:*` | **No.** Accepted, but cards with a cost come too | 100 of 22,058 hits: 94 have a cost, 6 have none | 5 (C12) |
 | `/pokemon/v1/en/cards?q=-expansion.is_online_only:true` | **Yes.** 21,580 cards are left of 26,027, exactly the sum of `total` over the 203 expansions that are not online only | `total_count`, and 100 cards, all of `me6` | 6 (Q3 of design 0001) |
-| `/onepiece/v1/cards?q=name:"*\"Gang\"*"` | **400 `bad_query`**, charged. A backslash does not escape a quotation mark. Same error shape as before, so no new fixture | One request. `Capone"Gang"Bege` exists, so a working form would have found it | 7 (C18) |
+| `/onepiece/v1/cards?q=name:"*\"Gang\"*"` | **400 `bad_query`**, charged. A backslash does not escape a quotation mark. Same error shape as before | One request. `Capone"Gang"Bege` exists, so a working form would have found it | 7 (C18) |
 | `/pokemon/v1/ja/cards?q=name:"*\**"` | **0 hits.** `\*` in quotes does not find an asterisk. It is not read as a wildcard either, or it would find everything | One request. `ecard1_ja-103` is `リザードン*キラ`, so a working form would have found it | added (C18) |
 | `/pokemon/v1/en/cards?q=name:"*\\*"` (two backslashes) | **Accepted, 0 hits.** No card with a backslash in its name is known, so this shows only that it is not an error | One request | added (C18) |
 | `/pokemon/v1/en/cards?orderBy=expansion.release_date,expansion_sort_order`, `page=1` | **Sorted by both keys.** Expansions of the same day are mixed: `base1-1`, `miscp-1`, `base1-2` | 100 cards, 1999-01-09 | 8 (C5) |
@@ -309,4 +311,4 @@ Nothing below is applied. Each needs the reviewed amendment that `docs/design/RE
 - **8 (costs): answered by measurement.** 1 for 100 cards with prices, 1 for a failed request, 0 for the usage endpoint. It is worth asking whether a 500 is meant to be charged.
 - **9 (webhooks): not answered.** Nothing in the API shows it.
 - **1 to 6 and 10** are about permission, and measurements do not bear on them.
-- **A new question:** may a public repository hold a few sample responses as test fixtures? Section 4 of the terms forbids to "redistribute" or "mirror" the services without written authorization and names no exception. Until that is answered, the fixtures are kept to 39 cards and expansions, with no images.
+- **A new question:** may a public repository hold a few sample responses as test fixtures? It is question 11 of the email. Section 4 of the terms forbids to "redistribute" or "mirror" the services without written authorization and names no exception. Until Scrydex says yes in writing, none are published here.

@@ -13,9 +13,15 @@ WORK=~/scrydex-spike                      # outside the repository
 ./spike.py --work $WORK run priced-page   # one group of requests
 ./spike.py --work $WORK sweep rarity en 2 # look for more values of a field
 ./spike.py --work $WORK ledger            # what was spent
-./fixtures.py --work $WORK                # write the checked-in fixtures. Sends nothing
+./fixtures.py --work $WORK                # cut test samples into $WORK/fixtures. Sends nothing
 ./check_secrets.py $WORK                  # fail if the key or team id is in a file, a diff or a commit
 ```
+
+## Recordings and samples
+
+The recorded responses are not in this repository. The maintainer keeps them outside it until Scrydex confirms in writing that sample responses may be published.
+
+`fixtures.py` cuts the recordings down to the few cards and errors that tests need, for #427, #428, #431 and #439. **Its output is not committed either**, and it refuses to write inside the repository. It is kept so that the same samples can be made again once Scrydex agrees.
 
 ## Key
 

@@ -1,9 +1,0 @@
-{
-  "error": "bad_query",
-  "message": "Invalid search query: Failed to match sequence (SPACE? OPERAND (SPACE (OPERATOR SPACE OPERAND / OPERAND)){0, } SPACE?) at line 1 char 3.",
-  "_cache_metadata": {
-    "source": "api",
-    "timestamp": "2027-01-02T02:20:58Z",
-    "key": "/pokemon/v1/en/cards?page_size=1&q=hp%3A%5B"
-  }
-}

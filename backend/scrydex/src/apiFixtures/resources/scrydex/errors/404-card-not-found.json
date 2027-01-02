@@ -1,8 +1,0 @@
-{
-  "error": "Card not found",
-  "_cache_metadata": {
-    "source": "api",
-    "timestamp": "2027-01-02T02:20:57Z",
-    "key": "/pokemon/v1/cards/nope1-999"
-  }
-}

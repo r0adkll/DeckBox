@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Writes the checked-in fixtures from the recorded responses. Sends nothing.
+"""Cuts samples for tests from the recorded responses. Sends nothing.
 
     fixtures.py --work <directory> [--out <directory>]
+
+The output is not committed: Scrydex has not confirmed that sample responses may be published. So it goes to `fixtures`
+in the work directory, or to --out, and never inside this repository.
 
 A fixture is a response body as received, except that lists are cut to the entries named here. The counts beside a cut
 list stay as received. Where PICKS gives a number of variants, the rest of them are cut too.
@@ -9,10 +12,10 @@ list stay as received. Where PICKS gives a number of variants, the rest of them 
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "backend" / "scrydex" / "src" / "apiFixtures" / "resources" / "scrydex"
 
 # fixture: (recorded response, ids to keep or None for the whole body, how many variants to keep or None for all)
 PICKS = {
@@ -85,14 +88,17 @@ def text(body):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--work", required=True, type=Path)
-    parser.add_argument("--out", default=OUT, type=Path)
+    parser.add_argument("--out", type=Path, help="outside the repository; `fixtures` in the work directory if left out")
     options = parser.parse_args()
+    out = (options.out or options.work / "fixtures").resolve()
+    if ROOT in [out, *out.parents]:
+        sys.exit("--out must be outside the repository: the samples may not be published")
     bodies = {"account/usage": USAGE}
     for name, (recorded, ids, variants) in PICKS.items():
         response = json.loads((options.work / "responses" / f"{recorded}.json").read_text())
         bodies[name] = cut(response["body"], ids, variants)
     for name, body in bodies.items():
-        file = options.out / f"{name}.json"
+        file = out / f"{name}.json"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text(body))
         print(f"{file.stat().st_size:>8}  {name}")

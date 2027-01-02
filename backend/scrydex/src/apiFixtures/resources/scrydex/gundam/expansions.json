@@ -1,9 +1,0 @@
-{
-  "data": [
-    {"id": "GD06", "name": "Stardust Trails", "code": "GD06", "type": "Booster Pack", "total": 130, "release_date": "2026/10/30", "logo": "https://images.scrydex.com/gundam/GD06-logo/logo", "symbol": "https://images.scrydex.com/gundam/GD06-symbol/symbol", "language": "English", "language_code": "EN"}
-  ],
-  "page": 1,
-  "page_size": 100,
-  "count": 28,
-  "total_count": 28
-}
