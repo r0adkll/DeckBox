@@ -1,6 +1,7 @@
 package app.deckbox.backend.scrydex
 
 import app.deckbox.backend.scrydex.ScrydexApi.Companion.PAGE_SIZE
+import app.deckbox.backend.scrydex.ScrydexApi.Companion.canBeId
 import app.deckbox.backend.scrydex.dto.DataEnvelope
 import app.deckbox.backend.scrydex.dto.PageEnvelope
 import app.deckbox.backend.scrydex.dto.ScrydexExpansion
@@ -78,7 +79,7 @@ class KtorScrydexApi internal constructor(
     expansionId: String,
     page: Int,
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
-    if (!expansionId.canBeId) return refused("not an expansion id")
+    if (!canBeId(expansionId)) return refused("not an expansion id")
     return getPage(
       path = listOf(POKEMON, VERSION, language, "expansions", expansionId, "cards"),
       language = language,
@@ -110,13 +111,13 @@ class KtorScrydexApi internal constructor(
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
     val distinct = ids.distinct()
     if (distinct.size !in 1..PAGE_SIZE) return refused("${distinct.size} card ids")
-    if (!distinct.all { it.canBeId }) return refused("not a card id")
+    if (!distinct.all(::canBeId)) return refused("not a card id")
     // `id:(a OR b)` is a 500
     return cards(language = null, q = distinct.joinToString(" OR ") { "id:${it.asQueryValue()}" })
   }
 
   override suspend fun card(id: String): Result<ScrydexResponse<ScrydexPokemonCard>> {
-    if (!id.canBeId) return refused("not a card id")
+    if (!canBeId(id)) return refused("not a card id")
     return get(
       path = listOf(POKEMON, VERSION, "cards", id),
       parameters = mapOf("include" to "prices"),
@@ -281,10 +282,6 @@ class KtorScrydexApi internal constructor(
 }
 
 private fun <T> refused(reason: String): Result<T> = Result.failure(ScrydexException.Refused(reason))
-
-/** Whether this can stand in a path and in a query, so that no credit is spent on a request that cannot work. */
-private val String.canBeId: Boolean
-  get() = any { it.isLetterOrDigit() } && none { it.isWhitespace() || it.isISOControl() || it in "\"*\\/" }
 
 /** Ids were only tried without quotes, so only one with a character that `q` could read as syntax gets them. */
 private fun String.asQueryValue(): String = if (PLAIN_ID.matches(this)) this else "\"$this\""

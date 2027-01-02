@@ -18,14 +18,16 @@ import kotlinx.coroutines.withContext
 internal class PaidRequests(
   private val api: ScrydexApi,
   private val ledger: CreditLedger,
+  private val calls: SharedCalls,
 ) {
 
   /** Until the app restarts. Retry has to forget its request here (#652). */
   private val failures = MutableStateFlow(emptyMap<ScrydexRequest<*>, ScrydexException>())
 
-  suspend fun <T> send(request: ScrydexRequest<T>): Result<ScrydexResponse<T>> {
+  /** Callers that want the same request at the same time share it. */
+  suspend fun <T> send(request: ScrydexRequest<T>): Result<ScrydexResponse<T>> = calls.share(request) {
     var answer: ScrydexResponse<T>? = null
-    return sendAll(listOf(request)) {
+    sendAll(listOf(request)) {
       answer = it
       true
     }.map { answer!! }

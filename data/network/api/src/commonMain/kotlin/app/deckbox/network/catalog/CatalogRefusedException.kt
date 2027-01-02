@@ -21,7 +21,7 @@ class UnsearchableTextException : CatalogRefusedException("The text has a charac
  */
 class UnsupportedSearchException : CatalogRefusedException("The catalog cannot answer this search")
 
-/** Scrydex rejected a request that is not a search, with a `400`. */
+/** Scrydex rejected a request that is not a search, with a `400`, or it is known not to work and was not sent. */
 class RequestRejectedException : CatalogRefusedException("The catalog rejected this request")
 
 /** Whether a call failed only because requests were blocked. It was not sent, so it cost nothing. */

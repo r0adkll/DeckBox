@@ -1,10 +1,22 @@
 package app.deckbox.network.direct
 
+import app.deckbox.backend.scrydex.ScrydexApi
 import app.deckbox.backend.scrydex.ScrydexPage
 import app.deckbox.backend.scrydex.dto.ScrydexExpansion
 import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
 import app.deckbox.backend.scrydex.dto.ScrydexPrice
 import app.deckbox.backend.scrydex.dto.ScrydexVariant
+import app.deckbox.common.test.coroutines.asTestDispatcherProvider
+import app.deckbox.common.test.time.FakeFatherTime
+import app.deckbox.core.time.FatherTime
+import app.deckbox.network.catalog.CatalogApi
+import kotlinx.coroutines.test.TestScope
+
+internal fun TestScope.directCatalogApi(
+  api: ScrydexApi,
+  ledger: CreditLedger,
+  fatherTime: FatherTime = FakeFatherTime(),
+): CatalogApi = DirectCatalogApi(api, ledger, fatherTime, asTestDispatcherProvider(), backgroundScope)
 
 // Everything here is invented. Never copy a real answer of Scrydex: it has not said yet whether they may be published.
 

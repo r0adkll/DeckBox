@@ -4,8 +4,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /**
- * In memory. [reservations] has the size of each one that fitted. Like a ledger that stores them on another thread, it
- * throws to a cancelled caller although it has done what it was asked.
+ * In memory. [reservations] has the size of each one that fitted. It does to a cancelled caller the worst that a ledger
+ * on another thread could: [reserve] throws although it has reserved, and [settle] throws and has settled nothing.
  */
 internal class FakeCreditLedger(var limit: Int? = null) : CreditLedger {
 
@@ -16,7 +16,7 @@ internal class FakeCreditLedger(var limit: Int? = null) : CreditLedger {
   val reservations = mutableListOf<Int>()
 
   /** Called once a reservation is made. */
-  var onReserved: () -> Unit = {}
+  var onReserved: suspend () -> Unit = {}
 
   override suspend fun reserve(credits: Int): Boolean {
     val limit = limit
@@ -29,8 +29,9 @@ internal class FakeCreditLedger(var limit: Int? = null) : CreditLedger {
   }
 
   override suspend fun settle(reserved: Int, spent: Int) {
+    currentCoroutineContext().ensureActive()
+    if (reserved > this.reserved) error("$reserved credits are settled, and only ${this.reserved} are reserved")
     this.reserved -= reserved
     this.spent += spent
-    currentCoroutineContext().ensureActive()
   }
 }

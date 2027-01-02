@@ -2,7 +2,6 @@ package app.deckbox.network.direct
 
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.games.Game
 import app.deckbox.infra.secrets.test.FakeSecretStore
 import app.deckbox.network.catalog.CatalogApi
@@ -93,6 +92,23 @@ class DirectCatalogHttpTest {
     assertThat(ledger.reserved).isEqualTo(0)
   }
 
+  /**
+   * Open, and the maintainer's to decide: whether a new key also clears the failures that are remembered. Change this
+   * only with that decision.
+   */
+  @Test
+  fun openDecisionANewKeyKeepsTheFailures() = runTest {
+    server.answer = { Answer("", status = 500, cost = 1) }
+    val store = storeWithKey()
+    val api = directApi(store)
+    assertThat(api.getCard(Game.Pokemon, "en", "zz1-7").isFailure).isTrue()
+
+    store.save(ScrydexCredentials("other-team-id", "other-fake-key-9b1c"))
+
+    assertThat(api.getCard(Game.Pokemon, "en", "zz1-7").isFailure).isTrue()
+    assertThat(server.requests.size).isEqualTo(1)
+  }
+
   /** The pages of one call too. */
   @Test
   fun aKeyRemovedDuringACallIsNotSentAgain() = runTest {
@@ -115,7 +131,7 @@ class DirectCatalogHttpTest {
   private fun TestScope.directApi(
     store: ScrydexCredentialStore,
     ledger: CreditLedger = this@DirectCatalogHttpTest.ledger,
-  ): CatalogApi = DirectCatalogApi(server.api(store), ledger, FakeFatherTime(), asTestDispatcherProvider())
+  ): CatalogApi = directCatalogApi(server.api(store), ledger)
 
   private suspend fun TestScope.storeWithKey(apiKey: String = "fake-api-key-4f2a"): ScrydexCredentialStore =
     DesktopScrydexCredentialStore(

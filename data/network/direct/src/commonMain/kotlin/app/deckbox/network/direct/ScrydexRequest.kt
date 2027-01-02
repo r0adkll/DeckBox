@@ -28,7 +28,19 @@ internal sealed interface ScrydexRequest<T> {
     val page: Int,
   ) : ScrydexRequest<ScrydexPage<ScrydexPokemonCard>> {
     override val credits get() = CreditCosts.EXPANSION_CARDS_PAGE
-    override suspend fun sendTo(api: ScrydexApi) = api.expansionCards(language, expansionId, page)
+    override suspend fun sendTo(api: ScrydexApi) =
+      api.expansionCards(language, expansionId, page).map { it.copy(value = it.value.withoutPocket()) }
+
+    /**
+     * An expansion of Pokémon TCG Pocket is hidden as a whole, so it ends here. Otherwise every page of it would be
+     * paid for, only to be dropped.
+     */
+    private fun ScrydexPage<ScrydexPokemonCard>.withoutPocket(): ScrydexPage<ScrydexPokemonCard> =
+      if (items.isNotEmpty() && items.all { it.expansion?.isOnlineOnly == true }) {
+        copy(items = emptyList(), count = 0, totalCount = 0, unreadable = emptyList())
+      } else {
+        this
+      }
   }
 
   data class Search(

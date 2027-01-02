@@ -97,7 +97,7 @@ class ScrydexKeyLeakTest {
     val store = startApp()
     store.save(credentials)
     server.requests.clear()
-    val catalog = DirectCatalogApi(server.api(store), FakeCreditLedger(), FakeFatherTime(), asTestDispatcherProvider())
+    val catalog = directCatalogApi(server.api(store), FakeCreditLedger())
     val answers = listOf(
       Answer(PAGE, cost = 1),
       Answer("""{"error": "INVALID"}""", status = 401),

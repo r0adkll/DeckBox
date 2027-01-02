@@ -34,37 +34,45 @@ import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.catalog.UnsearchableTextException
 import app.deckbox.network.catalog.UnsupportedSearchException
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
  * The catalog straight from Scrydex, paid for with the user's credits. Design 0002, "Direct mode" has the requests of
  * each call and what they cost.
  *
- * **Every call but [getConfig] can cost credits each time it is made.** Only [getExpansion] answers from memory, if it
- * has the list. So a caller makes one only for data that is not stored, or when the user has seen the cost.
+ * **Every call but [getConfig] can cost credits each time it is made.** So a caller makes one only for data that is not
+ * stored, or when the user has seen the cost. Only these are free:
+ *
+ * - [getExpansion], once the list of expansions was fetched
+ * - a list that was paid for and that no caller received, such as the one that [getExpansion] fetched for itself:
+ *   [getExpansions] gives it once, and then fetches again
+ * - a call that joins the same one while that is running
  *
  * Failures are [DailyCreditLimitReachedException], [NoScrydexKeyException], [CatalogRefusedException] for what
  * cannot succeed, and otherwise a [ScrydexException]. One that was paid for is returned again without sending the same
  * request, until the app restarts.
+ *
+ * @param scope lives as long as the app. Requests run in it, so that callers can share them
  */
 internal class DirectCatalogApi(
   api: ScrydexApi,
   ledger: CreditLedger,
   private val fatherTime: FatherTime,
   private val dispatchers: DispatcherProvider,
+  scope: CoroutineScope,
 ) : CatalogApi {
 
-  private val requests = PaidRequests(api, ledger)
+  private val calls = SharedCalls(scope, dispatchers.io)
+  private val requests = PaidRequests(api, ledger, calls)
 
   private val expansionLists = Languages.associateWith { ExpansionList(it) }
 
-  /** By language and expansion. One stays only while it has pages of a call that failed. */
-  private val expansionPrices = MutableStateFlow(emptyMap<Pair<String, String>, PagedCall<ScrydexPokemonCard>>())
+  /** By language and expansion. They stay, because each knows how many pages to reserve the next time. */
+  private val expansionPrices =
+    MutableStateFlow(emptyMap<Pair<String, String>, PagedCall<ScrydexPokemonCard, PricesDto>>())
 
   /** Whether the user's plan has them. Not known before an answer has some. */
   private val hasGradedPrices = MutableStateFlow(false)
@@ -75,7 +83,7 @@ internal class DirectCatalogApi(
   }
 
   override suspend fun getExpansions(game: Game, language: String): Result<List<ExpansionDto>> =
-    call(game, language) { expansionLists.getValue(language).fetch() }
+    call(game, language) { expansionLists.getValue(language).fetch() }.map { it.take() }
 
   override suspend fun getExpansion(game: Game, language: String, id: String): Result<ExpansionDto> =
     call(game, language) {
@@ -96,17 +104,17 @@ internal class DirectCatalogApi(
     call(game, language) {
       val key = language to expansionId
       val pages = expansionPrices.updateAndGet { calls ->
-        if (key in calls) {
-          calls
-        } else {
-          calls + (key to PagedCall(requests) { ScrydexRequest.ExpansionCards(language, expansionId, it) })
-        }
+        if (key in calls) calls else calls + (key to pricesOf(language, expansionId))
       }.getValue(key)
-      pages.fetch().map { answers ->
-        expansionPrices.update { it - key }
-        PricesDto(answers.flatMap { it.cards() }.toPrices())
-      }
-    }
+      pages.fetch()
+    }.map { it.take() }
+
+  private fun pricesOf(language: String, expansionId: String) = PagedCall(
+    requests = requests,
+    calls = calls,
+    request = { ScrydexRequest.ExpansionCards(language, expansionId, it) },
+    transform = { answers -> PricesDto(answers.flatMap { it.cards() }.toPrices()) },
+  )
 
   override suspend fun getCard(game: Game, language: String, id: String): Result<CardDto> = call(game, language) {
     val request = ScrydexRequest.Card(language, id)
@@ -126,7 +134,7 @@ internal class DirectCatalogApi(
         is ScrydexQuery.Ready ->
           requests.send(ScrydexRequest.Search(language, rendered.q, rendered.orderBy, query.page))
             .map { it.toPageDto() }
-            .recoverCatching { throw if (it.isBadRequest) UnsupportedSearchException() else it }
+            .recoverCatching { throw if (it.cannotSucceed) UnsupportedSearchException() else it }
       }
     }
 
@@ -134,30 +142,30 @@ internal class DirectCatalogApi(
     call(game, language) { batch(language, ids).map { PricesDto(it.items.toPrices(), it.missing) } }
 
   private suspend fun batch(language: String, ids: List<String>): Result<CardBatchDto> {
-    if (ids.isEmpty()) return Result.success(CardBatchDto(emptyList()))
-    val request = ScrydexRequest.Cards(ids.toSet())
-    if (request.ids.size > CreditCosts.CARDS_PER_PAGE) {
-      return Result.failure(ScrydexException.Refused("${request.ids.size} card ids"))
-    }
+    val asked = ids.toSet()
+    if (asked.size > CreditCosts.CARDS_PER_PAGE) return Result.failure(RequestRejectedException())
+    // Scrydex can have no card with any other id, and one of those would make the client refuse all of them
+    val request = ScrydexRequest.Cards(asked.filterTo(mutableSetOf(), ScrydexApi::canBeId))
+    if (request.ids.isEmpty()) return Result.success(CardBatchDto(emptyList(), missing = asked.toList()))
     return requests.send(request).map { answer ->
       val cards = answer.cards().filter { it.language == language }
       val unreadable = answer.value.unreadable
       // Scrydex has those that could not be read. Without the id of one, any card can be it.
-      val known = cards.map { it.id } + unreadable
-      CardBatchDto(cards, missing = if (null in unreadable) emptyList() else request.ids.filter { it !in known })
+      val known = if (null in unreadable) request.ids else cards.map { it.id } + unreadable
+      CardBatchDto(cards, missing = asked.filter { it !in known })
     }
   }
 
   /** Off the main thread: the key may have to be read, and an answer is large. */
   private suspend fun <T> call(game: Game, language: String, block: suspend () -> Result<T>): Result<T> {
     if (game != Game.Pokemon || language !in Languages) {
-      return Result.failure(ScrydexException.Refused("not a game and language of this build"))
+      return Result.failure(RequestRejectedException())
     }
     return withContext(dispatchers.io) { block() }
       .recoverCatching {
         throw when {
           it is ScrydexException.NoKey -> NoScrydexKeyException()
-          it.isBadRequest -> RequestRejectedException()
+          it.cannotSucceed -> RequestRejectedException()
           else -> it
         }
       }
@@ -207,18 +215,22 @@ internal class DirectCatalogApi(
 
   private inner class ExpansionList(language: String) {
 
-    private val pages = PagedCall(requests) { ScrydexRequest.Expansions(language, it) }
-    private val mutex = Mutex()
+    private val pages = PagedCall(
+      requests = requests,
+      calls = calls,
+      request = { ScrydexRequest.Expansions(language, it) },
+      transform = { answers -> answers.flatMap { it.expansions() }.also { last = it } },
+    )
+
+    /** It does not age: nothing but the next [fetch] replaces it. */
+    @Volatile
     private var last: List<ExpansionDto>? = null
 
-    suspend fun fetch(): Result<List<ExpansionDto>> = mutex.withLock { fetchLocked() }
+    suspend fun fetch() = pages.fetch()
 
-    /** The last list, or a new one if there is none since the app started. */
-    suspend fun get(): Result<List<ExpansionDto>> = mutex.withLock { last?.let { Result.success(it) } ?: fetchLocked() }
-
-    private suspend fun fetchLocked() = pages.fetch()
-      .map { answers -> answers.flatMap { it.expansions() } }
-      .onSuccess { last = it }
+    /** The last list, or a new one if there is none since the app started. That one is left for [fetch] to give. */
+    suspend fun get(): Result<List<ExpansionDto>> =
+      last?.let { Result.success(it) } ?: pages.fetch().map { it.value }
 
     /** Without Pokémon TCG Pocket's, which cannot be in a real deck. */
     private fun ScrydexResponse<ScrydexPage<ScrydexExpansion>>.expansions(): List<ExpansionDto> {
@@ -242,7 +254,9 @@ private fun List<CardDto>.toPrices(): Map<String, Map<String, VariantPricesDto>>
 private fun notFound(credits: ScrydexCredits = ScrydexCredits(cost = null, remaining = null)) =
   ScrydexException.NotFound(credits)
 
-private val Throwable.isBadRequest: Boolean get() = this is ScrydexException.Rejected && status == 400
+/** Scrydex or the client refuses the request itself, so sending it again changes nothing. */
+private val Throwable.cannotSucceed: Boolean
+  get() = this is ScrydexException.Refused || (this is ScrydexException.Rejected && status == 400)
 
 private fun ScrydexQuery.Reason.toException(): CatalogRefusedException = when (this) {
   ScrydexQuery.Reason.Character -> UnsearchableTextException()

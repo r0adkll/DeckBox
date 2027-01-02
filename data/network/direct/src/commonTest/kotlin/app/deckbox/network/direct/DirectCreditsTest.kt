@@ -4,8 +4,6 @@ import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.scrydex.ScrydexCredits
 import app.deckbox.backend.scrydex.ScrydexException
 import app.deckbox.backend.scrydex.ScrydexResponse
-import app.deckbox.common.test.coroutines.asTestDispatcherProvider
-import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
 import app.deckbox.network.catalog.NoScrydexKeyException
@@ -15,12 +13,15 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
@@ -30,6 +31,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 /** Design 0002, "How credits are counted" and the two rules after it. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -155,7 +158,10 @@ class DirectCreditsTest {
   @Test
   fun aCallCancelledBeforeItsRequestCostsNothing() = test { api ->
     val call = launch(start = CoroutineStart.LAZY) { api.getCard() }
-    ledger.onReserved = { call.cancel() }
+    ledger.onReserved = {
+      call.cancel()
+      yield()
+    }
 
     call.join()
 
@@ -245,19 +251,195 @@ class DirectCreditsTest {
     assertThat(ledger.reserved).isEqualTo(0)
   }
 
+  /** Known, so that a later call reserves all its pages at once also for prices. */
   @Test
-  fun callsThatNeedTheSameListPayForItOnce() = test { api ->
+  fun theNumberOfPagesOfAnExpansionIsRemembered() = test { api ->
+    scrydex.answer = { cardPage(it) }
+
+    repeat(2) { api.getExpansionPrices(Game.Pokemon, "en", "zz1") }
+
+    assertThat(ledger.reservations).containsExactly(1, 1, 2)
+  }
+
+  // Nothing is paid for twice
+
+  /** It was paid for, and nobody got it as a list. The one after that is a refresh. */
+  @Test
+  fun theListThatOneExpansionNeededIsTheNextList() = test { api ->
+    scrydex.answer = { expansionPage(it) }
+    api.getExpansion(Game.Pokemon, "en", "zz1")
+
+    assertThat(api.getExpansions().getOrThrow().map { it.id }).containsExactly("zz1", "zz2", "zz3")
+    assertThat(ledger.spent).isEqualTo(3)
+
+    assertThat(api.getExpansions().isSuccess).isTrue()
+    assertThat(ledger.spent).isEqualTo(6)
+  }
+
+  @Test
+  fun callsForTheSameThingAtTheSameTimePayForItOnce() = test { api ->
+    val error = ScrydexException.Rejected(charged, status = 500, code = null)
+    val calls = listOf<Triple<String, Int, suspend () -> Result<*>>>(
+      Triple("the list", 3) { api.getExpansions() },
+      Triple("prices of an expansion", 2) { api.getExpansionPrices(Game.Pokemon, "en", "zz1") },
+      Triple("a page", 1) { api.getExpansionCards(Game.Pokemon, "en", "zz2", page = 1) },
+      Triple("a card", 1) { api.getCard() },
+      Triple("a card that fails", 1) { api.getCard("zz1-500") },
+      Triple("cards", 1) { api.getCards(Game.Pokemon, "en", listOf("zz1-1", "zz1-2")) },
+      Triple("prices", 1) { api.getPrices(Game.Pokemon, "en", listOf("zz1-1")) },
+      Triple("a search", 1) { api.searchCards(Game.Pokemon, "en", CardQuery()) },
+    )
     scrydex.answer = {
       delay(1)
-      expansionPage(it, totalCount = 1)
+      when {
+        it == "card zz1-500" -> Result.failure(error)
+        it.startsWith("card ") -> answerOf(card("zz1-7"))
+        it.startsWith("expansions") -> expansionPage(it)
+        it.startsWith("cards of") -> cardPage(it)
+        else -> answerOf(pageOf(card("zz1-1")))
+      }
     }
 
-    List(3) { async { api.getExpansion(Game.Pokemon, "en", "zz1") } }.awaitAll()
+    for ((name, credits, call) in calls) {
+      assertCounts(credits, name) {
+        val results = List(3) { async { call() } }.awaitAll()
+        assertThat(results.map { it.isSuccess }.distinct(), name).containsExactly(name != "a card that fails")
+      }
+    }
+  }
 
+  @Test
+  fun aListAndOneOfItsExpansionsPayForItOnce() = test { api ->
+    scrydex.answer = {
+      delay(1)
+      expansionPage(it)
+    }
+
+    listOf(
+      async { api.getExpansion(Game.Pokemon, "en", "zz1").isSuccess },
+      async { api.getExpansions().isSuccess },
+      async { api.getExpansion(Game.Pokemon, "en", "zz2").isSuccess },
+    ).awaitAll()
+
+    assertThat(ledger.spent).isEqualTo(3)
+  }
+
+  /** The one that stays must not pay again for what the other had sent. */
+  @Test
+  fun aCallGoesOnWhileAnyCallerWaits() = test { api ->
+    scrydex.answer = {
+      delay(10)
+      answerOf(card("zz1-7"))
+    }
+    val first = launch { api.getCard() }
+    val second = async { api.getCard() }
+    delay(1)
+
+    first.cancelAndJoin()
+
+    assertThat(second.await().isSuccess).isTrue()
     assertThat(ledger.spent).isEqualTo(1)
   }
 
+  /** The pages are complete by then, but the caller did not get them. */
+  @Test
+  fun pagesThatNobodyReceivedAreKept() = test { api ->
+    val calls = listOf<suspend () -> Result<*>>(
+      { api.getExpansions() },
+      { api.getExpansionPrices(Game.Pokemon, "en", "zz1") },
+    )
+    for (call in calls) {
+      lateinit var caller: Job
+      scrydex.answer = {
+        if (it.startsWith("expansions")) {
+          if (it.endsWith("3")) caller.cancel()
+          expansionPage(it)
+        } else {
+          if (it.endsWith("2")) caller.cancel()
+          cardPage(it)
+        }
+      }
+      var isDelivered = false
+      caller = launch {
+        isDelivered = call().isSuccess
+      }
+      caller.join()
+      assertThat(isDelivered).isFalse()
+      scrydex.sent.clear()
+
+      assertThat(call().isSuccess).isTrue()
+
+      assertThat(scrydex.sent).isEmpty()
+      assertThat(ledger.reserved).isEqualTo(0)
+    }
+  }
+
+  /** A request can take a while to end. The page that it still brings is not asked for again. */
+  @Test
+  fun aCallWaitsForACancelledOneToEnd() = test { api ->
+    scrydex.answer = { request ->
+      if (request.endsWith("2")) withContext(NonCancellable) { delay(10) }
+      expansionPage(request)
+    }
+    val first = launch { api.getExpansions() }
+    delay(1)
+    first.cancel()
+    runCurrent()
+
+    assertThat(api.getExpansions().isSuccess).isTrue()
+
+    assertThat(scrydex.sent).containsExactly("expansions en 1", "expansions en 2", "expansions en 3")
+  }
+
   // Failures that were paid for
+
+  /** The one that failed is not the first that this call would send. */
+  @Test
+  fun aCallWithAPageThatFailedSendsNoneOfTheOthers() = test { api ->
+    val error = ScrydexException.Rejected(charged, status = 500, code = null)
+    scrydex.answer = { Result.failure(error) }
+    api.getExpansionCards(Game.Pokemon, "en", "zz1", page = 3)
+    scrydex.answer = { cardPage(it, totalCount = 201) }
+
+    assertThat(api.getExpansionPrices(Game.Pokemon, "en", "zz1").exceptionOrNull()).isEqualTo(error)
+
+    assertThat(scrydex.sent).containsExactly("cards of en zz1 3", "cards of en zz1 1")
+    assertThat(ledger.reserved).isEqualTo(0)
+  }
+
+  // These four pin what the maintainer has not decided yet. Change them only with that decision.
+
+  /** Open: whether a `200` that cannot be read, or that breaks off, is remembered too, since it was charged. */
+  @Test
+  fun openDecisionAnAnswerThatCannotBeReadIsAskedForAgain() = test { api ->
+    for (error in listOf(ScrydexException.Unreadable(charged), ScrydexException.Incomplete(charged, "EOFException"))) {
+      scrydex.answer = { Result.failure(error) }
+      assertCounts(2, "$error") { repeat(2) { assertThat(api.getCard().isFailure).isTrue() } }
+    }
+  }
+
+  /** Open: whether only failures that were charged are remembered. Today it is the status alone that counts. */
+  @Test
+  fun openDecisionAFailureThatWasFreeIsRememberedToo() = test { api ->
+    val error = ScrydexException.Rejected(ScrydexCredits(cost = 0, remaining = 41), status = 500, code = null)
+    scrydex.answer = { Result.failure(error) }
+
+    repeat(2) { assertThat(api.getCard().exceptionOrNull()).isEqualTo(error) }
+
+    assertThat(scrydex.sent).containsExactly("card zz1-7")
+  }
+
+  /** Open: how a tap on Retry makes the client forget a failure. Today nothing but a restart does. */
+  @Test
+  fun openDecisionOnlyANewClientForgetsAFailure() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.NotFound(charged)) }
+    repeat(3) { assertThat(api.getCard().isFailure).isTrue() }
+    assertThat(scrydex.sent.size).isEqualTo(1)
+
+    directCatalogApi(scrydex, ledger).getCard()
+
+    assertThat(scrydex.sent.size).isEqualTo(2)
+  }
 
   @Test
   fun aFailureThatWasPaidForIsNotRepeated() = test { api ->
@@ -371,7 +553,7 @@ class DirectCreditsTest {
   }
 
   private fun test(block: suspend TestScope.(CatalogApi) -> Unit) = runTest {
-    block(DirectCatalogApi(scrydex, ledger, FakeFatherTime(), asTestDispatcherProvider()))
+    block(directCatalogApi(scrydex, ledger))
   }
 
   private suspend fun CatalogApi.getCard(id: String = "zz1-7") = getCard(Game.Pokemon, "en", id)
@@ -394,8 +576,8 @@ class DirectCreditsTest {
     return answerOf(pageOf(expansion("zz$page"), page = page, totalCount = totalCount))
   }
 
-  private fun cardPage(request: String): Result<ScrydexResponse<*>> {
+  private fun cardPage(request: String, totalCount: Int = 101): Result<ScrydexResponse<*>> {
     val (expansion, page) = request.split(' ').takeLast(2)
-    return answerOf(pageOf(card("$expansion-$page"), page = page.toInt(), totalCount = 101))
+    return answerOf(pageOf(card("$expansion-$page"), page = page.toInt(), totalCount = totalCount))
   }
 }

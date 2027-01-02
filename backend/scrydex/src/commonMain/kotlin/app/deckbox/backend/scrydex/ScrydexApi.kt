@@ -73,5 +73,12 @@ interface ScrydexApi {
   companion object {
     /** The most that Scrydex returns in one answer. */
     const val PAGE_SIZE = 100
+
+    /**
+     * Whether [text] can stand in a path and in a query, as the id of a card or an expansion. A request with one that
+     * cannot is [refused][ScrydexException.Refused], so that no credit is spent on it.
+     */
+    fun canBeId(text: String): Boolean =
+      text.any { it.isLetterOrDigit() } && text.none { it.isWhitespace() || it.isISOControl() || it in "\"*\\/" }
   }
 }

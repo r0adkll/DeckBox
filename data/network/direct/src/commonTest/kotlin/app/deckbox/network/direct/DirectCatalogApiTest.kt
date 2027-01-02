@@ -6,11 +6,11 @@ import app.deckbox.backend.contract.search.Clause
 import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.backend.contract.search.TextMatch
 import app.deckbox.backend.scrydex.ScrydexException
-import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
+import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.network.catalog.UnsearchableTextException
 import app.deckbox.network.catalog.UnsupportedSearchException
 import assertk.Assert
@@ -158,9 +158,48 @@ class DirectCatalogApiTest {
       api.getExpansion(Game.Pokemon, "de", "zz1"),
       api.getCard(Game.Magic, "en", "zz1-7"),
     )
-    for (result in refused) assertThat(result).failed().isInstanceOf<ScrydexException.Refused>()
+    for (result in refused) assertThat(result).failed().isInstanceOf<RequestRejectedException>()
     assertSent(credits = 0)
     assertThat(ledger.reservations).isEmpty()
+  }
+
+  /** As the client does with an id that has a `/`. A screen must not offer to repeat it for a credit. */
+  @Test
+  fun whatTheClientRefusesCannotBeRetried() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.Refused("made up")) }
+
+    assertThat(api.getCard(Game.Pokemon, "en", "zz/7")).failed().isInstanceOf<RequestRejectedException>()
+    assertThat(api.getExpansionPrices(Game.Pokemon, "en", "z/")).failed().isInstanceOf<RequestRejectedException>()
+    assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(page = 0))).failed()
+      .isInstanceOf<UnsupportedSearchException>()
+    assertThat(ledger.spent).isEqualTo(0)
+    assertThat(ledger.reserved).isEqualTo(0)
+  }
+
+  @Test
+  fun anIdThatCannotBeSentDoesNotStopItsBatch() = test { api ->
+    scrydex.answer = { answerOf(pageOf(card("zz1-7"))) }
+
+    val batch = api.getCards(Game.Pokemon, "en", listOf("zz1-7", "zz1 8", "zz1-\"9", "")).getOrThrow()
+    assertThat(batch.items.map { it.id }).containsExactly("zz1-7")
+    assertThat(batch.missing).containsExactly("zz1 8", "zz1-\"9", "")
+    assertSent("cards zz1-7", credits = 1)
+
+    assertThat(api.getPrices(Game.Pokemon, "en", listOf("zz1 8")).getOrThrow().missing).containsExactly("zz1 8")
+    assertSent("cards zz1-7", credits = 1)
+  }
+
+  /** It is in no list, but a link or an older version could lead to it. */
+  @Test
+  fun aPocketExpansionEndsAfterOneRequest() = test { api ->
+    scrydex.answer = { answerOf(pageOf(card("zp1-7", isOnlineOnly = true), totalCount = 250)) }
+
+    val page = api.getExpansionCards(Game.Pokemon, "en", "zp1", page = 1).getOrThrow()
+    assertThat(page.items).isEmpty()
+    assertThat(page.nextPage).isNull()
+
+    assertThat(api.getExpansionPrices(Game.Pokemon, "en", "zp1").getOrThrow().cards.toList()).isEmpty()
+    assertSent("cards of en zp1 1", "cards of en zp1 1", credits = 2)
   }
 
   @Test
@@ -267,7 +306,7 @@ class DirectCatalogApiTest {
   }
 
   private fun test(block: suspend TestScope.(CatalogApi) -> Unit) = runTest {
-    block(DirectCatalogApi(scrydex, ledger, fatherTime, asTestDispatcherProvider()))
+    block(directCatalogApi(scrydex, ledger, fatherTime))
   }
 
   private fun assertSent(vararg requests: String, credits: Int) {

@@ -3,17 +3,32 @@ package app.deckbox.network.direct
 import app.deckbox.backend.scrydex.ScrydexException
 import app.deckbox.backend.scrydex.ScrydexPage
 import app.deckbox.backend.scrydex.ScrydexResponse
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
  * A call that takes every page of a list. If it fails midway, the pages it received are kept, and the next attempt asks
  * only for the missing ones. Design 0002, "How credits are counted" (amendment 7, A3).
+ *
+ * @param transform makes the result of all pages in order
  */
-internal class PagedCall<T>(
+internal class PagedCall<T, R>(
   private val requests: PaidRequests,
+  private val calls: SharedCalls,
   private val request: (page: Int) -> ScrydexRequest<ScrydexPage<T>>,
+  private val transform: (List<ScrydexResponse<ScrydexPage<T>>>) -> R,
 ) {
+
+  /** What was paid for. Until someone [takes][take] it, [fetch] gives it again instead of sending anything. */
+  inner class Parcel(val value: R) {
+    fun take(): R {
+      parcel.compareAndSet(this, null)
+      return value
+    }
+  }
+
+  private val parcel = MutableStateFlow<Parcel?>(null)
 
   private data class Size(val totalCount: Int, val pageSize: Int) {
     /** An empty list has a page too. */
@@ -28,8 +43,18 @@ internal class PagedCall<T>(
   /** From the last answer, also of an earlier call, so that all pages of the next one can be reserved at once. */
   private var size: Size? = null
 
-  /** All pages in order. They are not kept once they are returned, so calling this again asks for all of them. */
-  suspend fun fetch(): Result<List<ScrydexResponse<ScrydexPage<T>>>> = mutex.withLock {
+  /**
+   * Everything again, once the last result was taken. Callers at the same time share one call.
+   *
+   * The caller must [take][Parcel.take] the result only when nothing can keep it from its own caller any more, which a
+   * cancellation does until the last suspending call is over.
+   */
+  suspend fun fetch(): Result<Parcel> = calls.share(this) { fetchOnce() }
+
+  /** One that is cancelled can still be ending when the next one starts, which then waits for its last page. */
+  private suspend fun fetchOnce(): Result<Parcel> = mutex.withLock {
+    parcel.value?.let { return Result.success(it) }
+
     var restarts = 0
     while (true) {
       val missing = (1..(size?.lastPage ?: 1)).filter { it !in pages }
@@ -47,7 +72,10 @@ internal class PagedCall<T>(
       }.onFailure { return Result.failure(it) }
       error?.let { return Result.failure(it) }
     }
-    Result.success(pages.toSortedMap().values.toList()).also { pages.clear() }
+    val result = Parcel(transform(pages.toSortedMap().values.toList()))
+    parcel.value = result
+    pages.clear()
+    Result.success(result)
   }
 
   /** @return false if the list has another size than before, and then the other pages are gone */
