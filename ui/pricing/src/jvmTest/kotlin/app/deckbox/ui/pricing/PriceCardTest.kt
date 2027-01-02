@@ -56,6 +56,19 @@ class PriceCardTest {
   }
 
   @Test
+  fun aConditionWithPricesInTwoCurrenciesHasTwoRows() = runComposeUiTest {
+    setCard(loaded(TwoCurrencyPrices))
+
+    assertThat(texts().take(4)).containsExactly("Prices", "Checked Dec 28", "¥12,800", "Near Mint · Market price")
+    assertThat(rows()).containsExactly(
+      listOf("Condition", "Market", "Low"),
+      listOf("Near Mint", "¥12,800", "¥11,000"),
+      listOf("Near Mint", "$82.50", "no price"),
+      listOf("Lightly Played", "$61.00", "$55.00"),
+    )
+  }
+
+  @Test
   fun withLargeTextARowLabelsItsValuesAndIsStillOneNode() = runComposeUiTest {
     setCard(loaded(), fontScale = 1.31f)
 

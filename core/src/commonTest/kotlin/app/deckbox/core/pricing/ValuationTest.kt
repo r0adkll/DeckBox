@@ -111,6 +111,17 @@ class ValuationTest {
   }
 
   @Test
+  fun `English and Japanese cards with prices in both currencies give two subtotals`() {
+    val both = card(fetched("normal", raw(300.0, currency = "JPY"), raw(2.0)))
+    val dollarsOnly = card(fetched("normal", raw(0.5)))
+    val deck = listOf(both.stack(3), both.inEnglish().stack(4), dollarsOnly.stack(2))
+    val value = deck.valuation(now)
+    assertThat(value.subtotals)
+      .isEqualTo(listOf(Subtotal(Money(900, "USD"), 6), Subtotal(Money(900, "JPY"), 3)))
+    assertThat(value.pricedCards, "no card counts twice").isEqualTo(9)
+  }
+
+  @Test
   fun `each card counts at its cheapest variant`() {
     val card = card(fetched("dear", raw(20.0)), fetched("cheap", raw(3.0)))
     assertThat(listOf(card.stack(2)).valuation(now).subtotals)
