@@ -49,9 +49,11 @@ data class VariantOption(val name: String, val hasPrices: Boolean)
  *
  * @property checkedAt the variant's `pricesFetchedAt`
  * @property stale whether that [isStale][app.deckbox.core.pricing.isStale]
- * @property nearMint the near-mint market price, or null when there is none
- * @property rows one per condition that has data, in any order and without flagged rows. Empty when the prices were
- * fetched and there are none
+ * @property nearMint the near-mint market price, or null when there is none. Of prices in two currencies, the one that
+ * the card counts in
+ * @property rows one per condition and currency that has data, without flagged rows. The conditions are in any order,
+ * and the rows of one condition in the order they are shown: the currency of [nearMint] first. Empty when the prices
+ * were fetched and there are none
  */
 @Immutable
 data class VariantPrices(

@@ -12,7 +12,7 @@ import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.Legality
 import app.deckbox.core.cards.VariantAttributes
 import app.deckbox.core.cards.belongsTo
-import app.deckbox.core.pricing.nearMint
+import app.deckbox.core.pricing.headlinePrice
 import app.deckbox.db.catalog.Card_variants
 import app.deckbox.db.catalog.Cards
 import app.deckbox.db.catalog.CatalogCard
@@ -38,7 +38,7 @@ fun CardDto.toCatalogCard(fetchedAt: Instant): CatalogCard {
   require(attributes.belongsTo(key.game)) { "The attributes of ${key.value} are another game's" }
 
   val variantRows = variants.mapIndexed { position, variant -> variant.toRow(key, position) }
-  val headline = variantRows.firstNotNullOfOrNull { it.raw_prices?.nearMint() }
+  val headline = headlinePrice(key.language, variantRows.map { it.raw_prices.orEmpty() })
   return CatalogCard(
     card = Cards(
       key = key,

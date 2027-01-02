@@ -128,8 +128,10 @@ class CardPricesPresenter(
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val isUndecided = known == null || priceRefresh == null || isReportedMissing == null
     val state = remember(known, priceRefresh, isReportedMissing, catalog, fetch, isFetching, picked) {
-      val variants = (known?.stored?.card ?: known?.snapshot)?.variants.orEmpty()
-      val selected = selectedVariant(variants, picked)
+      // The stored card even when it is unreadable, because its prices are not
+      val card = known?.stored?.card ?: known?.snapshot
+      val variants = card?.variants.orEmpty()
+      val selected = card?.selectedVariant(picked)
       val prices = known?.pricesOf(selected, fatherTime.nowInstant())
         ?: if (isFetching || isUndecided) LoadState.Loading else LoadState.Error
       PriceCardState(

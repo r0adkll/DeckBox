@@ -27,7 +27,8 @@ import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Raw prices by condition, from near mint to damaged, however [rows] are ordered. Design 0004, sections 2 and 7.
+ * Raw prices by condition, from near mint to damaged, however [rows] are ordered. Rows of one condition, which are in
+ * different currencies, keep their order. Design 0004, sections 2 and 7.
  *
  * With large text, or amounts too long for their columns, each condition is above its labelled amounts.
  */

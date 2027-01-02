@@ -168,15 +168,28 @@ class CatalogPricesTest {
       variant("no near mint", raw = listOf(raw(1.0, condition = "LP"))),
       variant("no market", raw = listOf(raw(null))),
       variant("signed", raw = listOf(raw(2.0).copy(isSigned = true))),
-      variant("first", raw = listOf(raw(3.0, condition = "DM"), raw(900.0).copy(currency = "JPY"))),
+      variant("first", raw = listOf(raw(3.0, condition = "DM"), raw(900.0))),
       variant("cheaper", raw = listOf(raw(4.0))),
     )
 
     val priced = Charizard.copy(variants = variants).toCatalogCard(Now).card
-    assertThat(priced.headline_price to priced.headline_currency).isEqualTo(900.0 to "JPY")
+    assertThat(priced.headline_price to priced.headline_currency).isEqualTo(900.0 to "USD")
 
     val unpriced = Charizard.copy(variants = variants.take(4)).toCatalogCard(Now).card
     assertThat(unpriced.headline_price to unpriced.headline_currency).isEqualTo(null to null)
+  }
+
+  @Test
+  fun theHeadlinePriceIsInTheCurrencyOfTheCardsMarket() {
+    val both = listOf(raw(0.5), raw(50.0).copy(currency = "JPY"))
+    for (rows in listOf(both, both.reversed())) {
+      val card = Charizard.copy(variants = listOf(variant("holofoil", raw = rows)))
+
+      val japanese = card.copy(language = "ja").toCatalogCard(Now).card
+      assertThat(japanese.headline_price to japanese.headline_currency).isEqualTo(50.0 to "JPY")
+      val english = card.toCatalogCard(Now).card
+      assertThat(english.headline_price to english.headline_currency).isEqualTo(0.5 to "USD")
+    }
   }
 
   private fun CatalogCard?.variant(): Card_variants = checkNotNull(this).variants.single()
