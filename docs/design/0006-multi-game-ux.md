@@ -136,7 +136,7 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 
 **Decided by the implementation, not yet seen by the maintainer** ([#639](https://github.com/r0adkll/DeckBox/pull/639)). When the expansion list has to be fetched and none is stored, its length is not known, and a list of more than 100 expansions takes more than one request. The buttons then say "Import deck · at least 2 credits" and "Retry · at least 2 credits", with the cost of one page of the list and of the cards, if every line names a card that exists. With a stored list, however old, its length is used and they say "about".
 
-<a id="amendment-4-a6"></a>**A6. Filter chips under the search bar.** Decided: a follow-up, not blocking, for a row of removable chips, one per selected filter, with wording for ranges and text. Amendment 5 proposes them.
+<a id="amendment-4-a6"></a>**A6. Filter chips under the search bar.** Decided: a follow-up, not blocking, for a row of removable chips, one per selected filter, with wording for ranges and text. Amendment 5 specifies them.
 
 <a id="amendment-4-a7"></a>**A7. From a card to its expansion.** Decided: a follow-up, not blocking, that makes the "Expansion" entry on card detail open `ExpansionDetailScreen`, for cards of every language. In direct mode an expansion that is not stored then costs 1 credit per 100 cards.
 
@@ -150,7 +150,7 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 
 ## Amendment 5 (2027-01-01): applied filters under the search bar
 
-**Proposed, not accepted** (PR #643). Figure 07 draws a removable chip, "Fire ×", under the search bar on Browse. The switch-over did not build it, because no text specified it (amendment 4, A6). [#632](https://github.com/r0adkll/DeckBox/issues/632) asks to specify the wording, then build. This amendment is the first half. Building starts once it is accepted, and #632 stays open until the chips are built.
+**Accepted by the maintainer on 2027-01-01** (PR #643). Figure 07 draws a removable chip, "Fire ×", under the search bar on Browse. The switch-over did not build it, because no text specified it (amendment 4, A6). [#632](https://github.com/r0adkll/DeckBox/issues/632) asks to specify the wording, then build. This amendment is the first half. It is accepted, so building can start, and #632 stays open until the chips are built.
 
 The rules are in section 4, ["Applied filters"](#applied-filters), with figure 11. The strings are in Appendix F.
 
@@ -163,6 +163,16 @@ The rules are in section 4, ["Applied filters"](#applied-filters), with figure 1
 | A5 | Section 4 | Removing a chip waits for the same pause as typing, then searches. In direct mode that can cost 1 credit, and the chip does not say so. | The user changes the search on screen, as by typing. |
 | A6 | Section 4 | *Undo* after *Clear all*. | Many selections, or a typed text, are slow to make again. |
 | A7 | Section 4 | The chip is one button. Its name, keys, focus and announcements are specified. | Section 8 has nothing for it. |
+
+**Maintainer decisions** (2027-01-01)
+
+| Row | Point | Decision |
+|---|---|---|
+| A5 | Cost of removing a chip in direct mode | It can cost 1 credit, and no cost is shown |
+| A2 | Field name | On every chip |
+| A4 | Overflow | One row that scrolls sideways, with *Clear all* fixed at its end |
+| A3 | Several values of one field | One chip per value |
+| A6 | *Undo* | After *Clear all* only |
 
 **For the implementation issue**
 
