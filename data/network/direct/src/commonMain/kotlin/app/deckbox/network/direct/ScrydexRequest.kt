@@ -5,12 +5,13 @@ import app.deckbox.backend.scrydex.ScrydexPage
 import app.deckbox.backend.scrydex.ScrydexResponse
 import app.deckbox.backend.scrydex.dto.ScrydexExpansion
 import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
+import app.deckbox.network.catalog.RequestToken
 
 /**
  * One request that can cost credits. Two that are equal are the same request, so that one that failed is recognised.
  * See design 0002's table under "Direct mode".
  */
-internal sealed interface ScrydexRequest<T> {
+internal sealed interface ScrydexRequest<T> : RequestToken {
 
   /** What to reserve for it. What it did cost is in its answer. */
   val credits: Int

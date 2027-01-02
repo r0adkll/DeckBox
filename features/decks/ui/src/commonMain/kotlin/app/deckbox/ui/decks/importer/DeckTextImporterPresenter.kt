@@ -86,6 +86,7 @@ class DeckTextImporterPresenter(
       .toImmutableList()
 
     suspend fun lookUp() {
+      deckSpec.lookUpFailure?.let(catalog.forget)
       val lookedUp = deckTextParser.lookUp(screen.game, deckSpec.originalText)
       // A text that changed meanwhile is not the one the user wanted to import
       if (textFieldState.text == lookedUp.originalText) deckSpec = lookedUp

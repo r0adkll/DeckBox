@@ -40,6 +40,7 @@ interface DeckTextParser {
  * @param lookUpCost what [DeckTextParser.lookUp] costs the user, which has to be shown before it is called. Only in
  * [CatalogMode.Direct], and null if it would make no request
  * @param isLookUpFailed whether a request for the text was made and failed, so that [DeckTextParser.lookUp] may find more
+ * @param lookUpFailure why, for whoever calls [DeckTextParser.lookUp] again. The first, if there are several
  */
 data class DeckSpec(
   val originalText: String = "",
@@ -47,6 +48,7 @@ data class DeckSpec(
   val canLookUp: Boolean = false,
   val lookUpCost: LookUpCost? = null,
   val isLookUpFailed: Boolean = false,
+  val lookUpFailure: Throwable? = null,
 ) {
 
   /** Whether the text has cards and every one of them was looked up and found. */

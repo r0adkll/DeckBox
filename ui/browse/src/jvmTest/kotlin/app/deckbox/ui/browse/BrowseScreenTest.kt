@@ -192,12 +192,16 @@ abstract class BrowseScreenTest {
     return (listOfNotNull(call.query.text?.text) + values).joinToString(" ").ifEmpty { "all" }
   }
 
-  protected fun requestsTest(mode: CatalogMode, block: ComposeUiTest.() -> Unit) =
+  protected fun requestsTest(
+    mode: CatalogMode,
+    screen: BrowseScreen = BrowseScreen(Game.Pokemon),
+    block: ComposeUiTest.() -> Unit,
+  ) =
     withTestCatalog { dao ->
       val scope = CoroutineScope(Dispatchers.Unconfined)
       presenter = BrowsePresenter(
         navigator = Navigator.NoOp,
-        screen = BrowseScreen(Game.Pokemon),
+        screen = screen,
         cardRepository = StoreCatalogCardRepository(GatedCatalogApi(api, connection), dao, mode, time, scope),
         expansionRepository = expansions,
         deckRepository = FakeUserDeckRepository(),
@@ -205,7 +209,7 @@ abstract class BrowseScreenTest {
         filterPresenter = FilterPresenter(mode),
         displaySettings = FakeDisplaySettings(),
         gameSettings = gameSettings,
-        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time),
+        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, api),
         games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
       )
       runComposeUiTest(block = { block() })

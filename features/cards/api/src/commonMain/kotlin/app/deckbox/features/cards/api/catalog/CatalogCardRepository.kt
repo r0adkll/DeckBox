@@ -5,6 +5,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.pricing.PriceRefresh
 import kotlinx.coroutines.flow.Flow
 
@@ -16,7 +17,9 @@ import kotlinx.coroutines.flow.Flow
  * stored data they fetch again in [CatalogMode.Backend] and never in [CatalogMode.Direct], where every request spends
  * the user's credits and a screen offers a refresh instead.
  *
- * A request that fails gives its own error, unchanged, and leaves what is stored as it was.
+ * A request that fails gives its own error, unchanged, and leaves what is stored as it was. In direct mode a failure
+ * that was paid for is given again without a request. A call that the user made with a tap has to be [askedByUser] to be
+ * sent all the same. A refresh of a stored listing through Paging always is.
  */
 interface CatalogCardRepository {
 

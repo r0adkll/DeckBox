@@ -7,6 +7,7 @@ import app.deckbox.core.catalog.CatalogFreshness
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.catalog.Stored
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.FatherTime
@@ -32,16 +33,23 @@ import kotlinx.coroutines.flow.map
 class StoreCatalogExpansionRepository(
   api: CatalogApi,
   private val dao: CatalogDao,
-  mode: CatalogMode,
+  private val mode: CatalogMode,
   fatherTime: FatherTime,
   @ForScope(AppScope::class) private val scope: CoroutineScope,
 ) : CatalogExpansionRepository {
 
-  private data class ListKey(val game: Game, val language: String)
+  /** @property isAsked whether the user asked for it. The store makes its requests where that is not known otherwise */
+  private data class ListKey(val game: Game, val language: String, val isAsked: Boolean = false)
 
   private val lists = CatalogStore<ListKey, List<ExpansionDto>, Stored<List<Expansion>>>(
     scope = scope,
-    fetch = { key -> api.getExpansions(key.game, key.language) },
+    fetch = { key ->
+      if (key.isAsked) {
+        askedByUser { api.getExpansions(key.game, key.language) }
+      } else {
+        api.getExpansions(key.game, key.language)
+      }
+    },
     read = { key -> observeStoredExpansions(key.game, key.language) },
     write = { key, response ->
       val now = fatherTime.nowInstant()
@@ -77,6 +85,7 @@ class StoreCatalogExpansionRepository(
 
   override fun observeExpansion(key: ExpansionKey): Flow<Stored<Expansion>> = expansions.observe(key)
 
+  // In backend mode it goes on sharing the request of an observer
   override suspend fun refreshExpansions(game: Game, language: String): Result<Unit> =
-    scope.async { lists.refresh(ListKey(game, language)) }.await()
+    scope.async { lists.refresh(ListKey(game, language, isAsked = mode == CatalogMode.Direct)) }.await()
 }

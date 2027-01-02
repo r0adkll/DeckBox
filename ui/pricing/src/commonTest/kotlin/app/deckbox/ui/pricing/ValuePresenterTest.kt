@@ -8,11 +8,15 @@ import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.common.test.turbine.awaitSettledItem
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.isAskedByUser
 import app.deckbox.core.pricing.Money
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.pricing.Subtotal
 import app.deckbox.core.pricing.Valuation
+import app.deckbox.network.test.FakeCatalogApi
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.slack.circuit.test.presenterTestOf
@@ -34,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class ValuePresenterTest {
 
+  private val api = FakeCatalogApi()
   private val cards = FakeValuedCards()
   private val connection = FakeCatalogConnection()
 
@@ -241,6 +246,41 @@ class ValuePresenterTest {
   }
 
   @Test
+  fun aTapInDirectModeForgetsTheFailureThatIsShown() {
+    val failure = Exception("500")
+    val asked = mutableListOf<Boolean>()
+    cards.value.value = NotLoaded
+    cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
+    cards.onRefresh = {
+      asked += isAskedByUser()
+      Result.failure(failure)
+    }
+    present(CatalogMode.Direct) { scope ->
+      awaitSettledItem(scope).onRefresh()
+      val failed = awaitSettledItem(scope)
+      assertThat(api.forgotten).isEmpty()
+
+      failed.onRefresh()
+      scope.runCurrent()
+      assertThat(api.forgotten).containsExactly(failure)
+    }
+    assertThat(asked).containsExactly(true, true)
+  }
+
+  @Test
+  fun whatBackendModeFetchesByItselfIsNotAskedFor() {
+    val asked = mutableListOf<Boolean>()
+    cards.value.value = NotLoaded
+    cards.priceRefresh.value = PriceRefresh.Automatic
+    cards.onRefresh = {
+      asked += isAskedByUser()
+      cards.store(Priced)
+    }
+    present(CatalogMode.Backend) { awaitSettledItem(it) }
+    assertThat(asked).containsExactly(false)
+  }
+
+  @Test
   fun aRefreshThatRunsAtTheLimitStillFinishes() {
     cards.value.value = NotLoaded
     cards.priceRefresh.value = PriceRefresh.OnRequest(credits = 1)
@@ -358,7 +398,7 @@ class ValuePresenterTest {
     mode: CatalogMode,
     assertions: suspend ReceiveTurbine<PresentedValue>.(TestScope) -> Unit,
   ) = runTest {
-    val presenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime()))
+    val presenter = ValuePresenter(CatalogStatusPresenter(connection, mode, FakeFatherTime(), api))
     presenterTestOf({ presenter.present(cards) }) {
       assertions(this@runTest)
       cancelAndIgnoreRemainingEvents()

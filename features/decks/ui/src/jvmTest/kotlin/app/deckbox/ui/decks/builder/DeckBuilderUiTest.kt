@@ -59,6 +59,7 @@ import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.api.validate
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.decks.GameWithLegalities
 import app.deckbox.ui.decks.deckSummary
 import app.deckbox.ui.pricing.ValuePresenter
@@ -342,7 +343,7 @@ class DeckBuilderUiTest {
       games = GameDefinitions(mapOf(Game.Pokemon to definition)),
       dispatcherProvider = testDispatcherProvider(UnconfinedTestDispatcher()),
       valuePresenter = ValuePresenter(
-        CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime()),
+        CatalogStatusPresenter(FakeCatalogConnection(), CatalogMode.Backend, FakeFatherTime(), NoChargedFailures),
       ),
     )
     setContent {

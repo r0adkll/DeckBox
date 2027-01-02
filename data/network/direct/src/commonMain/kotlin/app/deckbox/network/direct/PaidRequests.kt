@@ -4,6 +4,10 @@ import app.deckbox.backend.scrydex.ScrydexApi
 import app.deckbox.backend.scrydex.ScrydexCredits
 import app.deckbox.backend.scrydex.ScrydexException
 import app.deckbox.backend.scrydex.ScrydexResponse
+import app.deckbox.core.catalog.askedByUser
+import app.deckbox.core.catalog.isAskedByUser
+import app.deckbox.network.catalog.ChargedFailureException
+import app.deckbox.network.catalog.RequestToken
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -27,25 +31,32 @@ internal class PaidRequests(
 ) {
 
   /** @param keySave the one before its request was sent */
-  private class Failure(val error: ScrydexException, val keySave: Int)
+  private class Failure(val error: ChargedFailureException, val keySave: Int)
 
-  /** Until a key is saved or the app restarts. In the next step of #431, Retry has to forget its request here. */
+  /** Until a key is saved, the user asks again or the app restarts. */
   private val failures = MutableStateFlow(emptyMap<ScrydexRequest<*>, Failure>())
 
+  /** Lets [request] be sent again. */
+  fun forget(request: RequestToken) = failures.update { all -> all.filterKeys { it != request } }
+
   /**
-   * Callers that want the same request at the same time share it.
+   * Callers that want the same request at the same time share it. A remembered failure is forgotten if this is
+   * [askedByUser].
    *
    * @param refuse gives the failure of an answer that the app has no use for. It is remembered like one of Scrydex's.
    */
   suspend fun <T> send(
     request: ScrydexRequest<T>,
     refuse: (ScrydexResponse<T>) -> ScrydexException? = { null },
-  ): Result<ScrydexResponse<T>> = calls.share(request) {
-    var answer: ScrydexResponse<T>? = null
-    sendAll(listOf(request)) {
-      answer = it
-      refuse(it)?.let { error -> Result.failure(error) } ?: Result.success(true)
-    }.map { answer!! }
+  ): Result<ScrydexResponse<T>> {
+    if (isAskedByUser()) forget(request)
+    return calls.share(request) {
+      var answer: ScrydexResponse<T>? = null
+      sendAll(listOf(request)) {
+        answer = it
+        refuse(it)?.let { error -> Result.failure(error) } ?: Result.success(true)
+      }.map { answer!! }
+    }
   }
 
   /**
@@ -53,7 +64,7 @@ internal class PaidRequests(
    * what was reserved for the others is released.
    *
    * @param onAnswer called for each answer. False ends it too, as a success. A failure is that of the request, and is
-   * remembered like one of Scrydex's.
+   * remembered like one of Scrydex's. Those that are remembered come as a [ChargedFailureException].
    */
   suspend fun <T> sendAll(
     requests: List<ScrydexRequest<T>>,
@@ -94,14 +105,16 @@ internal class PaidRequests(
       )
       val result = answer.fold(onSuccess = onAnswer, onFailure = { Result.failure(it) })
       val error = result.exceptionOrNull()
-      if (error is ScrydexException && error.isRemembered) remember(request, Failure(error, keySave))
-      return result
+      if (error !is ScrydexException || !error.isRemembered) return result
+      val charged = ChargedFailureException(request, error)
+      remember(request, Failure(charged, keySave))
+      return Result.failure(charged)
     } finally {
       settle(request.credits, spent)
     }
   }
 
-  private fun rememberedFailure(request: ScrydexRequest<*>): ScrydexException? =
+  private fun rememberedFailure(request: ScrydexRequest<*>): ChargedFailureException? =
     failures.value[request]?.takeIf { it.keySave == keySaves.value }?.error
 
   /** Those from before the last key are of no use any more. */
@@ -127,14 +140,12 @@ internal class PaidRequests(
 
   /**
    * Whether sending the same request again would only cost the same again: an error status, except for those that can
-   * pass without a change to the request (`401`, `403` and `429`), or an answer that cannot be read. One that says it
-   * was free is not remembered, and one that does not say what it cost is taken as paid for.
-   *
-   * An answer that broke off is not remembered yet. It is to be, once a tap on Retry can forget it.
+   * pass without a change to the request (`401`, `403` and `429`), or an answer that broke off or cannot be read. One
+   * that says it was free is not remembered, and one that does not say what it cost is taken as paid for.
    */
   private val ScrydexException.isRemembered: Boolean
     get() = when (this) {
-      is ScrydexException.NotFound, is ScrydexException.Unreadable -> true
+      is ScrydexException.NotFound, is ScrydexException.Incomplete, is ScrydexException.Unreadable -> true
       is ScrydexException.Rejected -> status >= 400 && status != 403
       else -> false
     } && credits?.cost.let { it == null || it > 0 }

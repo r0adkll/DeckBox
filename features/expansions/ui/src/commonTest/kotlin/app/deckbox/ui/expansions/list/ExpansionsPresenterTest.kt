@@ -28,6 +28,7 @@ import app.deckbox.features.settings.test.FakeGameSettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.api.Label
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.catalog.NoScrydexKeyException
 import app.deckbox.network.catalog.RequestRejectedException
 import app.deckbox.ui.expansions.blockedNotices
@@ -71,7 +72,7 @@ class ExpansionsPresenterTest {
     collectionRepository = collectionRepository,
     displaySettings = displaySettings,
     gameSettings = gameSettings,
-    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime()),
+    catalogStatusPresenter = CatalogStatusPresenter(connection, mode, FakeFatherTime(), NoChargedFailures),
     games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
   )
 

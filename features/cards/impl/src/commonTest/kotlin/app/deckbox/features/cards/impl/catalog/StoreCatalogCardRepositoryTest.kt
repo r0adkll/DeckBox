@@ -7,6 +7,7 @@ import app.deckbox.common.test.db.testCatalog
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.games.Game
 import app.deckbox.core.pricing.PriceRefresh
 import app.deckbox.core.time.nowInstant
@@ -491,6 +492,26 @@ class StoreCatalogCardRepositoryTest {
       assertThat(snapshots()).isEqualTo(before)
     } finally {
       driver.close()
+    }
+  }
+
+  @Test
+  fun whatTheUserAsksForIsSentAlsoAfterAFailureThatWasPaidFor() = repositoryTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    val requests = listOf<suspend () -> Result<Unit>>(
+      { repository.refresh(listOf(key(4)), withPrices = false) },
+      { repository.refreshPrices(listOf(key(5))) },
+      { repository.refreshExpansionPrices(ExpansionKey("pokemon:en:base1")) },
+    )
+    api.onGetCards = { Result.failure(offline) }
+    api.onGetExpansionPrices = { Result.failure(offline) }
+    for (request in requests) {
+      api.calls.clear()
+      repeat(2) { assertThat(request().isFailure).isTrue() }
+      assertThat(api.calls.size).isEqualTo(1)
+
+      assertThat(askedByUser { request() }.isFailure).isTrue()
+      assertThat(api.calls.size).isEqualTo(2)
     }
   }
 

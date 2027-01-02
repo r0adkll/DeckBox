@@ -111,6 +111,7 @@ class CardDetailRequestsTest {
   /** An imported deck: its cards are stored without prices. */
   private val cards = (1..30).map { testPokemonCard("base1-$it", nameOf("base1-$it")) }
   private val tapped = CardDetailScreen(cards.first(), deckId = "deck")
+  private val tappedElsewhere = CardDetailScreen(cards.first())
   private val deck = CardDetailPagerScreen(PagedCards.AsDeck(tapped, "deck"))
 
   private var shown: Screen? by mutableStateOf(null)
@@ -445,6 +446,74 @@ class CardDetailRequestsTest {
 
   // endregion
 
+  // region A failure that was paid for
+
+  @Test
+  fun pricesThatFailedAreSentAgainOnlyByATap() = requestsTest {
+    api.remembersFailures = true
+    api.onGetPrices = { Result.failure(IllegalStateException("500")) }
+    open(tapped)
+    waitUntilExactlyOneExists(hasText("Retry · 1 credit"), ROW_TIMEOUT)
+    api.onGetPrices = { call -> Result.success(prices(call.ids)) }
+
+    // Another screen of the same card, which fetches by itself and knows nothing of the first
+    leave()
+    open(tappedElsewhere)
+    waitUntilExactlyOneExists(hasText("Retry · 1 credit"), ROW_TIMEOUT)
+    assertThat(api.calls.size).isEqualTo(1)
+    assertThat(api.forgotten.size).isEqualTo(0)
+
+    tap("Retry · 1 credit")
+    waitUntilExactlyOneExists(hasText("Near Mint · Market price"), ROW_TIMEOUT)
+    assertThat(api.calls.size).isEqualTo(2)
+    assertThat(api.forgotten.size).isEqualTo(1)
+  }
+
+  /** In the pager a card that was swiped to offers its prices, and does not know that they failed elsewhere. */
+  @Test
+  fun anOfferOfPricesIsSentAlsoIfTheyFailedOnAnotherScreen() = requestsTest {
+    api.remembersFailures = true
+    api.onGetPrices = { Result.failure(IllegalStateException("500")) }
+    open(CardDetailScreen(cards[1]))
+    waitUntilExactlyOneExists(hasText("Retry · 1 credit"), ROW_TIMEOUT)
+    api.onGetPrices = { call -> Result.success(prices(call.ids)) }
+    leave()
+    open(deck)
+    swipe { swipeLeft() }
+    waitUntilExactlyOneExists(hasText("Refresh prices · 1 credit"), ROW_TIMEOUT)
+    api.calls.clear()
+
+    tap("Refresh prices · 1 credit")
+
+    waitUntil(timeoutMillis = ROW_TIMEOUT) { api.calls.size == 1 }
+    assertThat(api.forgotten.size).isEqualTo(0)
+  }
+
+  @Test
+  fun aRelatedRowThatFailedIsSentAgainByATap() = requestsTest {
+    api.remembersFailures = true
+    api.onSearchCards = { Result.failure(IllegalStateException("500")) }
+    open(tapped)
+    load()
+    waitUntilExactlyOneExists(hasText("Could not load. Try again later."), ROW_TIMEOUT)
+    assertThat(api.forgotten.size).isEqualTo(0)
+    load()
+    waitUntil(timeoutMillis = ROW_TIMEOUT) { searches() == 2 }
+    assertThat(api.forgotten.size).isEqualTo(1)
+
+    // Without the failure, but with the same offer
+    leave()
+    open(tappedElsewhere)
+    assertOffers(2)
+    assertThat(searches()).isEqualTo(2)
+    api.onSearchCards = { Result.success(page(listOf("base1-90"))) }
+    load()
+    awaitFoundCard()
+    assertThat(searches()).isEqualTo(3)
+  }
+
+  // endregion
+
   // region A request that the user leaves
 
   @Test
@@ -564,7 +633,7 @@ class CardDetailRequestsTest {
       shown = null
       val scope = CoroutineScope(Dispatchers.Unconfined)
       val repository = StoreCatalogCardRepository(api, dao, mode, time, scope)
-      val status = catalogStatusPresenter(mode, credentials, usage, time, source)
+      val status = catalogStatusPresenter(mode, credentials, usage, time, source, chargedFailures = api)
       val games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition))
       val favorites = FakeFavoriteRepository()
       val packs = FakeUserBoosterPackRepository()

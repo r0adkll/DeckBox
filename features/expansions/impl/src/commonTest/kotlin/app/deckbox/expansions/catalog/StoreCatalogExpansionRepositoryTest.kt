@@ -259,6 +259,20 @@ class StoreCatalogExpansionRepositoryTest {
     assertFailure { repository.observeExpansion(key).first() }
   }
 
+  @Test
+  fun aRefreshIsSentAlsoAfterAFailureThatWasPaidFor() = repositoryTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    api.onGetExpansions = { Result.failure(offline) }
+    repeat(2) { assertFailure { repository.observeExpansions(Game.Pokemon, "en").first() } }
+    assertThat(api.calls.size).isEqualTo(1)
+
+    api.onGetExpansions = { Result.success(listOf(base)) }
+    assertThat(repository.refreshExpansions(Game.Pokemon, "en").isSuccess).isTrue()
+
+    assertThat(api.calls.size).isEqualTo(2)
+    assertThat(repository.observeExpansions(Game.Pokemon, "en").first().value.size).isEqualTo(1)
+  }
+
   private val cards: List<CardDto> = CatalogFixtures.CardsPage.value.items
 
   private suspend fun CatalogDao.saveList(expansion: ExpansionDto) {

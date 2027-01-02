@@ -7,6 +7,7 @@ import app.deckbox.core.cards.Expansion
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.coroutines.DispatcherProvider
 import app.deckbox.core.di.AppScope
 import app.deckbox.core.games.Game
@@ -68,7 +69,8 @@ class DefaultDeckTextParser(
   override suspend fun parse(game: Game, text: String): DeckSpec =
     resolve(game, text, mayRequest = mode == CatalogMode.Backend)
 
-  override suspend fun lookUp(game: Game, text: String): DeckSpec = resolve(game, text, mayRequest = true)
+  override suspend fun lookUp(game: Game, text: String): DeckSpec =
+    askedByUser { resolve(game, text, mayRequest = true) }
 
   private suspend fun resolve(game: Game, text: String, mayRequest: Boolean): DeckSpec =
     withContext(dispatcherProvider.computation) {
@@ -82,7 +84,8 @@ class DefaultDeckTextParser(
     val candidates = lines.associateWith { line ->
       Candidates(line.name, expansions.withCode(line.setCode).map { DecklistIds.cardKey(it, line.setNumber) })
     }
-    val cards = findCards(candidates.values, mayRequest)
+    val found = findCards(candidates.values, mayRequest)
+    val cards = found.cards
 
     // The lines for which a request can still change the outcome
     val open = candidates.filter { (_, candidate) ->
@@ -115,6 +118,7 @@ class DefaultDeckTextParser(
       },
       // A request that worked leaves nothing open
       isLookUpFailed = mayRequest && open.isNotEmpty(),
+      lookUpFailure = (expansions.failure ?: found.failure).takeIf { mayRequest && open.isNotEmpty() },
     )
   }
 
@@ -142,17 +146,18 @@ class DefaultDeckTextParser(
 
     fun List<Expansion>.haveAll() = englishCodes.all { withCode(it).isNotEmpty() }
     return try {
-      val stored = if (mayRequest) {
+      // In direct mode a list that is missing is fetched below, as what the user asked for
+      val stored = if (mayRequest && mode == CatalogMode.Backend) {
         expansionRepository.observeExpansions(game, ENGLISH).first()
       } else {
         expansionRepository.observeStoredExpansions(game, ENGLISH).first()
       }
       // The list can be older than an expansion in the text
       val isStale = stored?.freshness?.isStale(fatherTime.nowInstant()) ?: true
-      if (stored != null && isStale && mayRequest && !stored.value.haveAll()) {
-        val isRefreshed = expansionRepository.refreshExpansions(game, ENGLISH).isSuccess
-        val list = if (isRefreshed) expansionRepository.observeExpansions(game, ENGLISH).first() else stored
-        Expansions(japanese, list.value, isCurrent = isRefreshed)
+      if (isStale && mayRequest && stored?.value?.haveAll() != true) {
+        val failure = expansionRepository.refreshExpansions(game, ENGLISH).exceptionOrNull()
+        val list = if (failure == null) expansionRepository.observeExpansions(game, ENGLISH).first() else stored
+        Expansions(japanese, list?.value.orEmpty(), isCurrent = failure == null, failure)
       } else {
         Expansions(japanese, stored?.value.orEmpty(), isCurrent = !isStale)
       }
@@ -160,7 +165,7 @@ class DefaultDeckTextParser(
       throw e
     } catch (e: Exception) {
       bark(throwable = e) { "Error loading expansions: $englishCodes" }
-      Expansions(japanese, emptyList(), isCurrent = false)
+      Expansions(japanese, emptyList(), isCurrent = false, failure = e)
     }
   }
 
@@ -169,11 +174,13 @@ class DefaultDeckTextParser(
    *
    * @property japanese by the text that stands for them
    * @property isCurrent whether a code that is not in [english] is known not to exist
+   * @property failure why the list could not be fetched
    */
   private class Expansions(
     private val japanese: Map<String, ExpansionKey>,
     private val english: List<Expansion>,
     val isCurrent: Boolean,
+    val failure: Throwable? = null,
   ) {
     val englishCount: Int get() = english.size
 
@@ -181,25 +188,28 @@ class DefaultDeckTextParser(
     fun withCode(code: String): List<ExpansionKey> = japanese[code]?.let(::listOf) ?: english.withCode(code)
   }
 
+  /** @property failure why others could not be fetched */
+  private class FoundCards(val cards: Map<CardKey, Card>, val failure: Throwable? = null)
+
   /** The stored cards of [candidates], after one request for all that are missing if [mayRequest]. */
-  private suspend fun findCards(candidates: Collection<Candidates>, mayRequest: Boolean): Map<CardKey, Card> = try {
+  private suspend fun findCards(candidates: Collection<Candidates>, mayRequest: Boolean): FoundCards = try {
     val keys = candidates.flatMap { it.keys }.distinct()
     val stored = storedCards(keys)
     val wanted = candidates.flatMap { it.missingFrom(stored) }.toSet() - notFound
     if (wanted.isEmpty() || !mayRequest) {
-      stored
+      FoundCards(stored)
     } else {
       val result = cardRepository.refresh(wanted.toList(), withPrices = false)
         .onFailure { bark(throwable = it) { "Error loading cards: $wanted" } }
-      storedCards(keys).also { loaded ->
-        if (result.isSuccess) notFound += wanted - loaded.keys
-      }
+      val loaded = storedCards(keys)
+      if (result.isSuccess) notFound += wanted - loaded.keys
+      FoundCards(loaded, result.exceptionOrNull())
     }
   } catch (e: CancellationException) {
     throw e
   } catch (e: Exception) {
     bark(throwable = e) { "Error reading stored cards" }
-    emptyMap()
+    FoundCards(emptyMap(), e)
   }
 
   private suspend fun storedCards(keys: List<CardKey>): Map<CardKey, Card> =

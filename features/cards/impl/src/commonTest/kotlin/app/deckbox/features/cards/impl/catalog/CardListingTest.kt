@@ -15,6 +15,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.ExpansionKey
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
 import app.deckbox.db.catalog.CatalogDao
@@ -636,6 +637,93 @@ class CardListingTest {
 
   private suspend fun CatalogCardRepository.listedNumbers(listing: CardListing): List<Int>? =
     observeListedCards(listing).first()?.map { it.number.toInt() }
+
+  // Failures that were paid for, and that the API gives again
+
+  @Test
+  fun aFirstPageThatFailedIsSentAgainOnceItIsForgotten() = listingTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    for (listing in listOf(search, expansion)) {
+      failPage(1)
+      present(repository, listing)
+      answerPages()
+      api.calls.clear()
+
+      // Opened again. Nor does trying again help by itself: nothing says that the user did
+      val list = present(repository, listing)
+      list.retry()
+      runCurrent()
+      assertThat(api.calls).isEmpty()
+
+      api.forget(list.states().refresh.failure)
+      list.retry()
+      runCurrent()
+      assertThat(api.calls.size).isEqualTo(1)
+      assertThat(list.numbers()).isEqualTo((1..100).toList())
+    }
+  }
+
+  @Test
+  fun aLaterPageThatFailedIsSentAgainOnceItIsForgotten() = listingTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    for (listing in listOf(search, expansion)) {
+      answerPages()
+      failPage(2)
+      present(repository, listing).scrollToEnd()
+      answerPages()
+      api.calls.clear()
+
+      val list = present(repository, listing)
+      list.scrollToEnd()
+      assertThat(repository.fetchNextPage(listing, after = key(100)).isFailure).isTrue()
+      assertThat(api.calls).isEmpty()
+
+      api.forget(list.states().append.failure)
+      list.retry()
+      runCurrent()
+      assertThat(api.calls.size).isEqualTo(1)
+      assertThat(list.numbers()).isEqualTo((1..200).toList())
+    }
+  }
+
+  /** After the screen is opened again it shows the offer without the failure. */
+  @Test
+  fun aRefreshOfStoredPagesIsAlwaysSent() = listingTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    for (listing in listOf(search, expansion)) {
+      answerPages()
+      present(repository, listing)
+      time.pass(365.days)
+      failPage(1)
+      present(repository, listing).refresh()
+      runCurrent()
+      answerPages(first = 1001)
+      api.calls.clear()
+
+      val list = present(repository, listing)
+      assertThat(api.calls).isEmpty()
+      list.refresh()
+      runCurrent()
+
+      assertThat(api.calls.size).isEqualTo(1)
+      assertThat(list.numbers()).isEqualTo((1001..1100).toList())
+    }
+  }
+
+  @Test
+  fun aNextPageThatTheUserAsksForIsAlwaysSent() = listingTest(CatalogMode.Direct) { repository, _ ->
+    api.remembersFailures = true
+    failPage(1)
+    repository.fetchNextPage(search, after = null)
+    repository.fetchNextPage(search, after = null)
+    assertThat(api.calls.size).isEqualTo(1)
+
+    answerPages()
+    assertThat(askedByUser { repository.fetchNextPage(search, after = null) }.isSuccess).isTrue()
+    assertThat(api.calls.size).isEqualTo(2)
+  }
+
+  private val LoadState.failure: Throwable get() = (this as LoadState.Error).error
 
   private fun expansionPage(page: Int) = Call.GetExpansionCards(Game.Pokemon, "en", "base1", page)
 

@@ -19,6 +19,7 @@ import app.deckbox.features.decks.api.screen.DeckTextImporterScreen
 import app.deckbox.features.decks.test.import.FakeDeckTextParser
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository.Invocation
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.ui.decks.builder.charmander
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -46,7 +47,7 @@ class DeckTextImporterPresenterTest {
   private val parser = FakeDeckTextParser()
   private val repository = FakeUserDeckRepository()
   private val connection = FakeCatalogConnection()
-  private val status = CatalogStatusPresenter(connection, CatalogMode.Direct, FakeFatherTime())
+  private val status = CatalogStatusPresenter(connection, CatalogMode.Direct, FakeFatherTime(), NoChargedFailures)
   private val presenter = DeckTextImporterPresenter(navigator, screen, parser, repository, status)
 
   private val line = "4 Charmander OBF 26"

@@ -7,8 +7,10 @@ import app.deckbox.core.time.FatherTime
 import app.deckbox.features.settings.api.SettingsCapabilities
 import app.deckbox.network.catalog.CatalogApi
 import app.deckbox.network.catalog.CatalogSource
+import app.deckbox.network.catalog.ChargedFailures
 import app.deckbox.network.catalog.DefaultCatalogConnection
 import app.deckbox.network.catalog.GatedCatalogApi
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.demo.DemoCatalogApi
 import app.deckbox.network.demo.DemoImageFetcher
 import app.deckbox.network.direct.DirectModeUsage
@@ -55,6 +57,10 @@ interface CatalogApiComponent {
     api = if (applicationInfo.debugBuild) DemoCatalogApi(fatherTime) else UnavailableCatalogApi,
     connection = connection,
   )
+
+  /** Direct mode has to replace this together with the [CatalogApi]: its client is both. */
+  @Provides
+  fun provideChargedFailures(): ChargedFailures = NoChargedFailures
 
   /** Draws the demo cards. Only demo data has its URLs, so other builds never use it. */
   @IntoSet

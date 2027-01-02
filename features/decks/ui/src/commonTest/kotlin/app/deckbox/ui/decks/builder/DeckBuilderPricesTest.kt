@@ -143,6 +143,34 @@ class DeckBuilderPricesTest {
     assertThat(api.calls).isEmpty()
   }
 
+  /** The request for the Japanese card is not made, because the one before it failed. */
+  @Test
+  fun aRefreshThatFailedAndWasPaidForIsSentAgainOnlyByATap() = pricesTest(CatalogMode.Direct, storedAge = 300.days) {
+    api.remembersFailures = true
+    api.onGetPrices = { Result.failure(IllegalStateException("500")) }
+    present { scope ->
+      awaitSettledItem(scope).eventSink(DeckBuilderUiEvent.RefreshValue)
+      assertThat(awaitSettledItem(scope).value.refresh).isEqualTo(RefreshState.Failed)
+    }
+    assertThat(api.calls.size).isEqualTo(1)
+
+    // Opened again, it does not know of the failure
+    present { scope ->
+      val offered = awaitSettledItem(scope)
+      assertThat(offered.value.refresh).isEqualTo(RefreshState.Idle)
+      assertThat(api.calls.size).isEqualTo(1)
+      offered.eventSink(DeckBuilderUiEvent.RefreshValue)
+      val failed = awaitSettledItem(scope)
+      assertThat(api.calls.size).isEqualTo(2)
+
+      answerPrices()
+      failed.eventSink(DeckBuilderUiEvent.RetryValue)
+      assertThat(awaitSettledItem(scope).value.valuation?.stalePrices).isEqualTo(0)
+    }
+    assertThat(api.calls.size).isEqualTo(4)
+    assertThat(api.forgotten.size).isEqualTo(1)
+  }
+
   /** [api] is not behind the gate that the app has, so a call would be counted here. */
   @Test
   fun aBlockedCatalogIsNotAskedInEitherMode() = CatalogMode.entries.forEach { mode ->
@@ -190,7 +218,7 @@ class DeckBuilderPricesTest {
     private val repository =
       DatabaseUserDeckRepository(databases.userReader, databases.userWriter, catalog, DeckChecks(games), time)
     private val screen = DeckBuilderScreen(repository.createDraft(Game.Pokemon))
-    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time))
+    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time, api))
 
     suspend fun addCards() {
       val cards = listOf(cheap.toCard().stack(2), dear.toCard().stack(1), japanese.toCard().stack(1))

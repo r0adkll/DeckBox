@@ -15,6 +15,7 @@ import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.CardKey
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
@@ -48,6 +49,7 @@ internal data class KnownCard(val snapshot: Card?, val stored: StoredCard?) {
  * @property state what the price card shows
  * @property catalog why nothing can be fetched
  * @property isFetching whether the card and its prices are on their way, or it is not known yet whether they have to be
+ * @property onFetch for a tap, which is always sent
  */
 internal class CardPrices(
   val state: PriceCardState,
@@ -101,19 +103,22 @@ class CardPricesPresenter(
 
     // Retained with its scope, so that a fetch goes on while another screen is shown and is never sent twice
     val scope = rememberRetainedCoroutineScope()
-    var fetch by rememberRetained { mutableStateOf(Fetch.NotAsked) }
-    fun fetch() {
+    var fetch by rememberRetained { mutableStateOf<Fetch>(Fetch.NotAsked) }
+    suspend fun request(): Result<Unit> =
+      // A card that was reported missing is not asked for again, except when the user does
+      if (priceRefresh == PriceRefresh.None && known?.hasAllPrices != true) {
+        catalogCardRepository.refresh(listOf(key), withPrices = true)
+      } else {
+        catalogCardRepository.refreshPrices(listOf(key))
+      }
+    fun fetch(isByUser: Boolean) {
       if (fetch == Fetch.Running) return
+      (fetch as? Fetch.Done)?.failure?.let(catalog.forget)
       fetch = Fetch.Running
       scope.launch {
-        // A card that was reported missing is not asked for again, except when the user does
-        val result = if (priceRefresh == PriceRefresh.None && known?.hasAllPrices != true) {
-          catalogCardRepository.refresh(listOf(key), withPrices = true)
-        } else {
-          catalogCardRepository.refreshPrices(listOf(key))
-        }
+        val result = if (isByUser) askedByUser { request() } else request()
         result.onFailure { e -> bark(LogPriority.WARN, throwable = e) { "Could not fetch ${key.value}" } }
-        fetch = Fetch.Done
+        fetch = Fetch.Done(result.exceptionOrNull())
       }
     }
     val startsByItself = fetch == Fetch.NotAsked && known != null && catalog.blocked == null &&
@@ -122,7 +127,7 @@ class CardPricesPresenter(
         PriceRefresh.Automatic -> true
         is PriceRefresh.OnRequest -> !known.hasAllPrices && isOpened && !isHeldBack
       }
-    if (startsByItself) LaunchedEffect(Unit) { fetch() }
+    if (startsByItself) LaunchedEffect(Unit) { fetch(isByUser = false) }
     val isFetching = fetch == Fetch.Running || startsByItself
 
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -149,7 +154,7 @@ class CardPricesPresenter(
       catalog = catalog,
       isFetching = isFetching || isUndecided,
       onSelectVariant = { picked = it },
-      onFetch = ::fetch,
+      onFetch = { fetch(isByUser = true) },
     )
   }
 
@@ -163,6 +168,11 @@ class CardPricesPresenter(
 
   private val KnownCard.hasAllPrices: Boolean get() = stored?.hasAllPrices == true
 
-  /** Whether it worked is not kept: what is stored afterwards tells. */
-  private enum class Fetch { NotAsked, Running, Done }
+  private sealed interface Fetch {
+    data object NotAsked : Fetch
+    data object Running : Fetch
+
+    /** What is stored afterwards tells whether it worked. [failure] is for asking again. */
+    class Done(val failure: Throwable?) : Fetch
+  }
 }

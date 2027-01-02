@@ -4,7 +4,9 @@ import app.deckbox.common.compose.widgets.CatalogStatusPresenter
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.time.FatherTime
 import app.deckbox.network.catalog.CatalogSource
+import app.deckbox.network.catalog.ChargedFailures
 import app.deckbox.network.catalog.DefaultCatalogConnection
+import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.direct.DirectModeUsage
 import app.deckbox.network.direct.ScrydexCredentialStore
 import kotlinx.coroutines.CoroutineScope
@@ -18,8 +20,10 @@ fun catalogStatusPresenter(
   time: FatherTime,
   source: CatalogSource = if (mode == CatalogMode.Direct) CatalogSource.Direct else CatalogSource.Open,
   isInSettings: Boolean = true,
+  chargedFailures: ChargedFailures = NoChargedFailures,
 ) = CatalogStatusPresenter(
   DefaultCatalogConnection(source, credentials, usage, isInSettings, CoroutineScope(Dispatchers.Unconfined)),
   mode,
   time,
+  chargedFailures,
 )

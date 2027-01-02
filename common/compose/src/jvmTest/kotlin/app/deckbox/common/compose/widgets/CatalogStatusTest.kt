@@ -13,6 +13,7 @@ import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.time.nowInstant
+import app.deckbox.network.catalog.NoChargedFailures
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -104,7 +105,7 @@ class CatalogStatusTest {
   fun inDirectModeOnlyAUserWhoEndsTheBlockMakesItTryAgain() {
     for (mode in CatalogMode.entries) {
       connection.access = CatalogAccess.LimitReached
-      val presenter = CatalogStatusPresenter(connection, mode, time)
+      val presenter = CatalogStatusPresenter(connection, mode, time, NoChargedFailures)
       var tries = 0
       runComposeUiTest {
         setContent { OnCatalogUnblocked(presenter.present()) { tries++ } }
@@ -155,7 +156,9 @@ class CatalogStatusTest {
   private fun status(freshness: Freshness? = null, mode: CatalogMode = CatalogMode.Direct): CatalogStatus {
     lateinit var status: CatalogStatus
     runComposeUiTest {
-      setContent { status = CatalogStatusPresenter(connection, mode, time).present(freshness, credits = 2) }
+      setContent {
+        status = CatalogStatusPresenter(connection, mode, time, NoChargedFailures).present(freshness, credits = 2)
+      }
       waitForIdle()
     }
     return status

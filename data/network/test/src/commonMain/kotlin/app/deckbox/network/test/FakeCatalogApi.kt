@@ -7,8 +7,12 @@ import app.deckbox.backend.contract.ExpansionDto
 import app.deckbox.backend.contract.PageDto
 import app.deckbox.backend.contract.PricesDto
 import app.deckbox.backend.contract.search.CardQuery
+import app.deckbox.core.catalog.isAskedByUser
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
+import app.deckbox.network.catalog.ChargedFailureException
+import app.deckbox.network.catalog.ChargedFailures
+import app.deckbox.network.catalog.RequestToken
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -16,22 +20,39 @@ import kotlinx.coroutines.flow.update
  * Answers each call with its `on...` handler, which can suspend to keep the call loading, and records it in [calls]
  * first. A call whose handler is not set throws instead of returning a failure, so that it cannot pass for a failure
  * the test asked for.
+ *
+ * With [remembersFailures] it is like direct mode with failures that were all charged.
  */
-class FakeCatalogApi : CatalogApi {
+class FakeCatalogApi : CatalogApi, ChargedFailures {
 
   /** Every call in the order made, including those that fail or have no handler. */
   val calls = Calls()
 
+  /**
+   * Whether a call that failed gives its failure again, without a handler and without being in [calls], until that is
+   * forgotten or the user asks.
+   */
+  var remembersFailures: Boolean = false
+  private val failures = MutableStateFlow(emptyMap<RequestToken, ChargedFailureException>())
+
+  /** What [forget] was called with. */
+  val forgotten = mutableListOf<Throwable>()
+
+  override fun forget(failure: Throwable) {
+    forgotten += failure
+    if (failure is ChargedFailureException) failures.update { it - failure.request }
+  }
+
   var onGetConfig: suspend (Call.GetConfig) -> Result<ConfigDto> = ::notScripted
-  override suspend fun getConfig(): Result<ConfigDto> = onGetConfig(record(Call.GetConfig))
+  override suspend fun getConfig(): Result<ConfigDto> = answer(Call.GetConfig, onGetConfig)
 
   var onGetExpansions: suspend (Call.GetExpansions) -> Result<List<ExpansionDto>> = ::notScripted
   override suspend fun getExpansions(game: Game, language: String): Result<List<ExpansionDto>> =
-    onGetExpansions(record(Call.GetExpansions(game, language)))
+    answer(Call.GetExpansions(game, language), onGetExpansions)
 
   var onGetExpansion: suspend (Call.GetExpansion) -> Result<ExpansionDto> = ::notScripted
   override suspend fun getExpansion(game: Game, language: String, id: String): Result<ExpansionDto> =
-    onGetExpansion(record(Call.GetExpansion(game, language, id)))
+    answer(Call.GetExpansion(game, language, id), onGetExpansion)
 
   var onGetExpansionCards: suspend (Call.GetExpansionCards) -> Result<PageDto<CardDto>> = ::notScripted
   override suspend fun getExpansionCards(
@@ -39,29 +60,39 @@ class FakeCatalogApi : CatalogApi {
     language: String,
     expansionId: String,
     page: Int,
-  ): Result<PageDto<CardDto>> = onGetExpansionCards(record(Call.GetExpansionCards(game, language, expansionId, page)))
+  ): Result<PageDto<CardDto>> = answer(Call.GetExpansionCards(game, language, expansionId, page), onGetExpansionCards)
 
   var onGetExpansionPrices: suspend (Call.GetExpansionPrices) -> Result<PricesDto> = ::notScripted
   override suspend fun getExpansionPrices(game: Game, language: String, expansionId: String): Result<PricesDto> =
-    onGetExpansionPrices(record(Call.GetExpansionPrices(game, language, expansionId)))
+    answer(Call.GetExpansionPrices(game, language, expansionId), onGetExpansionPrices)
 
   var onGetCard: suspend (Call.GetCard) -> Result<CardDto> = ::notScripted
   override suspend fun getCard(game: Game, language: String, id: String): Result<CardDto> =
-    onGetCard(record(Call.GetCard(game, language, id)))
+    answer(Call.GetCard(game, language, id), onGetCard)
 
   var onGetCards: suspend (Call.GetCards) -> Result<CardBatchDto> = ::notScripted
   override suspend fun getCards(game: Game, language: String, ids: List<String>): Result<CardBatchDto> =
-    onGetCards(record(Call.GetCards(game, language, ids)))
+    answer(Call.GetCards(game, language, ids), onGetCards)
 
   var onSearchCards: suspend (Call.SearchCards) -> Result<PageDto<CardDto>> = ::notScripted
   override suspend fun searchCards(game: Game, language: String, query: CardQuery): Result<PageDto<CardDto>> =
-    onSearchCards(record(Call.SearchCards(game, language, query)))
+    answer(Call.SearchCards(game, language, query), onSearchCards)
 
   var onGetPrices: suspend (Call.GetPrices) -> Result<PricesDto> = ::notScripted
   override suspend fun getPrices(game: Game, language: String, ids: List<String>): Result<PricesDto> =
-    onGetPrices(record(Call.GetPrices(game, language, ids)))
+    answer(Call.GetPrices(game, language, ids), onGetPrices)
 
-  private fun <C : Call> record(call: C): C = call.also(calls::record)
+  private suspend fun <C : Call, T> answer(call: C, handler: suspend (C) -> Result<T>): Result<T> {
+    if (isAskedByUser()) failures.update { it - call }
+    failures.value[call]?.let { return Result.failure(it) }
+    calls.record(call)
+    val answer = handler(call)
+    val error = answer.exceptionOrNull() as? Exception
+    if (!remembersFailures || error == null) return answer
+    val charged = ChargedFailureException(call, error)
+    failures.update { it + (call to charged) }
+    return Result.failure(charged)
+  }
 
   private fun notScripted(call: Call): Nothing = error("FakeCatalogApi has no handler for $call")
 
@@ -82,7 +113,7 @@ class FakeCatalogApi : CatalogApi {
   }
 
   /** A call to [CatalogApi] with its arguments. */
-  sealed interface Call {
+  sealed interface Call : RequestToken {
     data object GetConfig : Call
     data class GetExpansions(val game: Game, val language: String) : Call
     data class GetExpansion(val game: Game, val language: String, val id: String) : Call
