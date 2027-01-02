@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.deckbox.common.compose.rememberRetainedCoroutineScope
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.CatalogStatusPresenter
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.logging.LogPriority
 import app.deckbox.core.logging.bark
@@ -74,23 +75,24 @@ class ValuePresenter(
 
     // Retained with its scope, so that a refresh goes on while another screen is shown and is never sent twice
     val scope = rememberRetainedCoroutineScope()
-    var request by rememberRetained { mutableStateOf(Request.None) }
+    var request by rememberRetained { mutableStateOf<Request>(Request.None) }
     val currentPriceRefresh by rememberUpdatedState(priceRefresh)
-    fun refresh() {
+    fun refresh(isByUser: Boolean) {
       if (request == Request.Running) return
+      (request as? Request.Failed)?.let { catalog.forget(it.failure) }
       request = Request.Running
       scope.launch {
-        val isSuccess = cards.refresh()
-        if (isSuccess) {
+        val failure = (if (isByUser) askedByUser { cards.refresh() } else cards.refresh()).exceptionOrNull()
+        if (failure == null) {
           // The new prices reach the screen a moment after they are stored. Until then it would look like a failure
           withTimeoutOrNull(1.seconds) { snapshotFlow { currentPriceRefresh }.first { it == PriceRefresh.None } }
         }
-        request = if (isSuccess) Request.Succeeded else Request.Failed
+        request = if (failure == null) Request.Succeeded else Request.Failed(failure)
       }
     }
     val startsByItself =
       request == Request.None && priceRefresh == PriceRefresh.Automatic && catalog.blocked == null
-    if (startsByItself) LaunchedEffect(Unit) { refresh() }
+    if (startsByItself) LaunchedEffect(Unit) { refresh(isByUser = false) }
     val isRunning = request == Request.Running || startsByItself
 
     val state = remember(value, priceRefresh, catalog, request, isRunning) {
@@ -112,7 +114,7 @@ class ValuePresenter(
       when {
         // What is stored could not be read, and a request would not help
         value == LoadState.Error -> readings++
-        catalog.blocked == null && priceRefresh != PriceRefresh.None -> refresh()
+        catalog.blocked == null && priceRefresh != PriceRefresh.None -> refresh(isByUser = true)
       }
     }
   }
@@ -124,7 +126,7 @@ class ValuePresenter(
   private fun hasFailed(request: Request, priceRefresh: PriceRefresh?): Boolean = when (priceRefresh) {
     null, PriceRefresh.None -> false
     PriceRefresh.Automatic -> request != Request.None
-    is PriceRefresh.OnRequest -> request == Request.Failed
+    is PriceRefresh.OnRequest -> request is Request.Failed
   }
 
   private fun ValuedCards.observeLoadedValue(): Flow<LoadState<out Valuation>> = observeValue()
@@ -139,8 +141,8 @@ class ValuePresenter(
     emit(PriceRefresh.None)
   }
 
-  /** Whether it worked. Reading the cards to refresh can fail too, and that must not end the app. */
-  private suspend fun ValuedCards.refresh(): Boolean {
+  /** Reading the cards to refresh can fail too, and that must not end the app. */
+  private suspend fun ValuedCards.refresh(): Result<Unit> {
     val result = try {
       refreshPrices()
     } catch (e: CancellationException) {
@@ -148,11 +150,14 @@ class ValuePresenter(
     } catch (e: Exception) {
       Result.failure(e)
     }
-    return result
-      .onFailure { e -> bark(LogPriority.WARN, throwable = e) { "Could not refresh the prices" } }
-      .isSuccess
+    return result.onFailure { e -> bark(LogPriority.WARN, throwable = e) { "Could not refresh the prices" } }
   }
 
   /** The last one since the screen was opened. */
-  private enum class Request { None, Running, Succeeded, Failed }
+  private sealed interface Request {
+    data object None : Request
+    data object Running : Request
+    data object Succeeded : Request
+    class Failed(val failure: Throwable) : Request
+  }
 }

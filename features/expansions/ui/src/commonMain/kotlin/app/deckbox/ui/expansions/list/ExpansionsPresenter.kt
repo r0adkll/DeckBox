@@ -31,6 +31,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.network.direct.CreditCosts
 import app.deckbox.ui.expansions.listRetryAfter
 import app.deckbox.ui.expansions.rememberRetriedLoad
+import app.deckbox.ui.expansions.retryByUser
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
 import com.slack.circuit.retained.rememberRetained
@@ -73,7 +74,7 @@ class ExpansionsPresenter(
       if (expansions.state == LoadState.Error && catalog.repeatsOnceUnblocked(expansions.failure)) expansions.retry()
     }
     var isRefreshing by remember(language) { mutableStateOf(false) }
-    var hasRefreshFailed by remember(language) { mutableStateOf(false) }
+    var refreshFailure by remember(language) { mutableStateOf<Throwable?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
@@ -94,21 +95,24 @@ class ExpansionsPresenter(
       languageScope = LanguageScope.of(languages, selected = language),
       groups = groups,
       retry = expansionRepository.listRetryAfter(expansions.failure, catalog, screen.game, language),
-      catalog = catalog.copy(offer = catalog.offer?.copy(isRefreshing = isRefreshing, hasFailed = hasRefreshFailed)),
+      catalog = catalog.copy(
+        offer = catalog.offer?.copy(isRefreshing = isRefreshing, hasFailed = refreshFailure != null),
+      ),
       collectedCards = collectedCards,
       expansionCardStyle = expansionCardStyle,
       query = searchQuery,
       hasFavorites = hasFavorites,
     ) { event ->
       when (event) {
-        ExpansionsUiEvent.Retry -> expansions.retry()
+        ExpansionsUiEvent.Retry -> expansions.retryByUser(catalog)
         ExpansionsUiEvent.Refresh -> if (!isRefreshing) {
           isRefreshing = true
+          refreshFailure?.let(catalog.forget)
           coroutineScope.launch {
             // What is stored stays, with its date and the offer
             val result = expansionRepository.refreshExpansions(screen.game, language)
               .onFailure { bark(throwable = it) { "Could not refresh the expansions" } }
-            hasRefreshFailed = result.isFailure
+            refreshFailure = result.exceptionOrNull()
             isRefreshing = false
           }
         }

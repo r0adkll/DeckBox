@@ -29,7 +29,6 @@ import app.deckbox.features.cards.impl.catalog.StoreCatalogCardRepository
 import app.deckbox.features.decks.test.user.FakeUserDeckRepository
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
-import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
 import app.deckbox.network.test.FakeCatalogApi.Call
@@ -142,6 +141,34 @@ class BoosterPackBuilderPricesTest {
     assertThat(api.calls).isEmpty()
   }
 
+  /** The request for the Japanese card is not made, because the one before it failed. */
+  @Test
+  fun aRefreshThatFailedAndWasPaidForIsSentAgainOnlyByATap() = pricesTest(CatalogMode.Direct, storedAge = 300.days) {
+    api.remembersFailures = true
+    api.onGetPrices = { Result.failure(IllegalStateException("500")) }
+    present { scope ->
+      awaitSettledItem(scope).eventSink(BoosterPackBuilderUiEvent.RefreshValue)
+      assertThat(awaitSettledItem(scope).value.refresh).isEqualTo(RefreshState.Failed)
+    }
+    assertThat(api.calls.size).isEqualTo(1)
+
+    // Opened again, it does not know of the failure
+    present { scope ->
+      val offered = awaitSettledItem(scope)
+      assertThat(offered.value.refresh).isEqualTo(RefreshState.Idle)
+      assertThat(api.calls.size).isEqualTo(1)
+      offered.eventSink(BoosterPackBuilderUiEvent.RefreshValue)
+      val failed = awaitSettledItem(scope)
+      assertThat(api.calls.size).isEqualTo(2)
+
+      answerPrices()
+      failed.eventSink(BoosterPackBuilderUiEvent.RetryValue)
+      assertThat(awaitSettledItem(scope).value.valuation?.stalePrices).isEqualTo(0)
+    }
+    assertThat(api.calls.size).isEqualTo(4)
+    assertThat(api.forgotten.size).isEqualTo(1)
+  }
+
   /** [api] is not behind the gate that the app has, so a call would be counted here. */
   @Test
   fun aBlockedCatalogIsNotAskedInEitherMode() = CatalogMode.entries.forEach { mode ->
@@ -188,7 +215,7 @@ class BoosterPackBuilderPricesTest {
     private val repository =
       DatabaseUserBoosterPackRepository(databases.userReader, databases.userWriter, catalog, time)
     private val screen = BoosterPackBuilderScreen(repository.createDraft(Game.Pokemon))
-    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time, NoChargedFailures))
+    private val valuePresenter = ValuePresenter(CatalogStatusPresenter(connection, mode, time, api))
 
     suspend fun addCards() {
       val cards = listOf(cheap.toCard().stack(2), dear.toCard().stack(1), japanese.toCard().stack(1))

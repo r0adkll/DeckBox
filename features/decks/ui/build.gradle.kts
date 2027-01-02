@@ -26,6 +26,7 @@ kotlin {
         implementation(projects.features.cards.impl)
         // The prices are also tested over the real databases and repositories
         implementation(projects.features.decks.impl)
+        implementation(projects.features.expansions.impl)
         implementation(projects.features.boosterpacks.test)
         implementation(projects.features.cards.test)
         implementation(projects.features.decks.test)

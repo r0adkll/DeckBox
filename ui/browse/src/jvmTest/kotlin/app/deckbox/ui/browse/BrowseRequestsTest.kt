@@ -9,9 +9,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import app.deckbox.backend.contract.search.PokemonFieldIds
+import app.deckbox.common.screens.BrowseScreen
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
@@ -89,6 +91,83 @@ class BrowseRequestsTest : BrowseScreenTest() {
         assertThat(api.calls.size).isEqualTo(2)
       }
     }
+  }
+
+  /** In Browse and in the picker of a deck. */
+  @Test
+  fun inDirectModeAFailureThatWasPaidForIsSentAgainOnlyByATap() {
+    for (screen in listOf(BrowseScreen(Game.Pokemon), BrowseScreen(Game.Pokemon, deckId = "deck"))) {
+      api.calls.clear()
+      api.forgotten.clear()
+      requestsTest(CatalogMode.Direct, screen) {
+        api.remembersFailures = true
+        api.onSearchCards = { Result.failure(IllegalStateException("500")) }
+        setBrowse()
+        waitUntilExactlyOneExists(hasText("Retry · 1 credit"), TIMEOUT)
+        api.onSearchCards = { Result.success(CatalogFixtures.CardsPage.value) }
+
+        reopen()
+        waitUntilExactlyOneExists(hasText("Retry · 1 credit"), TIMEOUT)
+        settle()
+        assertThat(api.calls.size).isEqualTo(1)
+        assertThat(api.forgotten).isEmpty()
+
+        onNodeWithText("Retry · 1 credit").performClick()
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"), TIMEOUT)
+        settle()
+        assertThat(api.calls.size).isEqualTo(2)
+        assertThat(api.forgotten.size).isEqualTo(1)
+      }
+    }
+  }
+
+  @Test
+  fun inDirectModeALaterPageThatFailedIsSentAgainOnlyByATap() {
+    pageCount = 2
+    requestsTest(CatalogMode.Direct) {
+      api.remembersFailures = true
+      api.onSearchCards = { if (it.query.page == 2) Result.failure(IllegalStateException("500")) else answer(it) }
+      setBrowse()
+      scrollToRetry()
+      api.onSearchCards = { answer(it) }
+
+      reopen()
+      scrollToRetry()
+      settle()
+      assertThat(pages()).containsExactly(1, 2)
+
+      onNodeWithText("Retry · 1 credit").performScrollTo().performClick()
+      waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 3 }
+      settle()
+      assertThat(pages()).containsExactly(1, 2, 2)
+      assertThat(api.forgotten.size).isEqualTo(1)
+    }
+  }
+
+  @Test
+  fun inDirectModeARefreshThatFailedIsSentAgainByATap() = requestsTest(CatalogMode.Direct) {
+    api.remembersFailures = true
+    setBrowse()
+    waitUntilExactlyOneExists(hasContentDescription("Charizard"), TIMEOUT)
+    time.now = LocalDateTime(2040, 1, 1, 0, 0)
+    api.onSearchCards = { Result.failure(IllegalStateException("500")) }
+    reopen()
+    waitUntilExactlyOneExists(hasText("Refresh · 1 credit"), TIMEOUT)
+
+    onNodeWithText("Refresh · 1 credit").performClick()
+    waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 2 }
+    settle()
+    onNode(hasText("1 credit", substring = true)).performClick()
+    waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 3 }
+    assertThat(api.forgotten.size).isEqualTo(1)
+
+    // The failure is gone from the screen, and the offer is not
+    reopen()
+    waitUntilExactlyOneExists(hasText("Refresh · 1 credit"), TIMEOUT)
+    settle()
+    assertThat(api.calls.size).isEqualTo(3)
+    onNodeWithText("Refresh · 1 credit").performClick()
+    waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 4 }
   }
 
   @Test
@@ -439,6 +518,22 @@ class BrowseRequestsTest : BrowseScreenTest() {
   }
 
   // endregion
+
+  private fun pages() = api.calls.map { (it as Call.SearchCards).query.page }
+
+  private fun ComposeUiTest.scrollToRetry() {
+    waitUntilExactlyOneExists(hasContentDescription("all 1"), TIMEOUT)
+    onNode(hasScrollToIndexAction()).performScrollToIndex(99)
+    waitUntilExactlyOneExists(hasText("Retry · 1 credit"), TIMEOUT)
+  }
+
+  /** Opens the screen anew, without anything that it had kept. */
+  private fun ComposeUiTest.reopen() {
+    isShown = false
+    waitForIdle()
+    isShown = true
+    waitForIdle()
+  }
 
   /** A request that is made without any more time on the clock. */
   private fun ComposeUiTest.awaitCall() = waitUntil(timeoutMillis = TIMEOUT) { api.calls.isNotEmpty() }

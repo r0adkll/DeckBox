@@ -1,5 +1,8 @@
 package app.deckbox.ui.expansions.detail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
@@ -15,6 +18,9 @@ import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
+import app.deckbox.db.catalog.CatalogDao
+import app.deckbox.expansions.catalog.CatalogExpansionRepository
+import app.deckbox.expansions.catalog.StoreCatalogExpansionRepository
 import app.deckbox.expansions.screen.ExpansionDetailScreen
 import app.deckbox.expansions.test.catalog.FakeCatalogExpansionRepository
 import app.deckbox.features.cards.impl.catalog.StoreCatalogCardRepository
@@ -23,9 +29,9 @@ import app.deckbox.features.settings.test.FakeDisplaySettings
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.network.catalog.GatedCatalogApi
-import app.deckbox.network.catalog.NoChargedFailures
 import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi
+import app.deckbox.network.test.FakeCatalogApi.Call
 import app.deckbox.ui.expansions.catalogExpansion
 import app.deckbox.ui.expansions.expansionKey
 import app.deckbox.ui.expansions.setScene
@@ -87,23 +93,87 @@ class ExpansionDetailRequestsTest {
     assertThat(api.calls.size).isEqualTo(1)
   }
 
+  /** The expansion comes with the whole list, and the cards are a request of their own. */
+  @Test
+  fun inDirectModeWhatFailedAndWasPaidForIsSentAgainOnlyByATap() = withTestCatalog { dao ->
+    api.remembersFailures = true
+    api.onGetExpansion = { Result.failure(IllegalStateException("500")) }
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    val expansions = StoreCatalogExpansionRepository(api, dao, CatalogMode.Direct, time, scope)
+    val presenter = presenter(CatalogMode.Direct, expansions, dao)
+    var isShown by mutableStateOf(true)
+    runComposeUiTest {
+      setScene { if (isShown) ExpansionDetail(presenter.present()) }
+      waitUntilExactlyOneExists(RetryList, TIMEOUT)
+      api.onGetExpansion = { Result.success(CatalogFixtures.Expansions.value.first()) }
+
+      isShown = false
+      waitForIdle()
+      isShown = true
+      waitUntilExactlyOneExists(RetryList, TIMEOUT)
+      settle()
+      assertThat(api.calls.count { it is Call.GetExpansion }).isEqualTo(1)
+
+      api.onGetExpansionCards = { Result.failure(IllegalStateException("500")) }
+      onNode(RetryList).performClick()
+      waitUntil(timeoutMillis = TIMEOUT) { api.calls.count { it is Call.GetExpansion } == 2 }
+      settle()
+      assertThat(api.calls.count { it is Call.GetExpansion }).isEqualTo(2)
+      assertThat(api.forgotten.size).isEqualTo(1)
+    }
+  }
+
+  @Test
+  fun inDirectModeCardsThatFailedAndWerePaidForAreSentAgainOnlyByATap() = withTestCatalog { dao ->
+    api.remembersFailures = true
+    api.onGetExpansionCards = { Result.failure(IllegalStateException("500")) }
+    val presenter = presenter(CatalogMode.Direct, storedExpansion(), dao)
+    var isShown by mutableStateOf(true)
+    runComposeUiTest {
+      setScene { if (isShown) ExpansionDetail(presenter.present()) }
+      waitUntilExactlyOneExists(hasText("Retry · 1 credit"), TIMEOUT)
+      api.onGetExpansionCards = { Result.success(CatalogFixtures.CardsPage.value) }
+
+      isShown = false
+      waitForIdle()
+      isShown = true
+      waitUntilExactlyOneExists(hasText("Retry · 1 credit"), TIMEOUT)
+      settle()
+      assertThat(api.calls.size).isEqualTo(1)
+
+      onNodeWithText("Retry · 1 credit").performClick()
+      waitUntilExactlyOneExists(hasContentDescription("Charizard"), TIMEOUT)
+      assertThat(api.calls.size).isEqualTo(2)
+    }
+  }
+
+  private fun storedExpansion() = FakeCatalogExpansionRepository().apply {
+    expansion.value = stored(catalogExpansion("base1", "Base Set"))
+  }
+
+  private fun presenter(mode: CatalogMode, expansions: CatalogExpansionRepository, dao: CatalogDao) =
+    ExpansionDetailPresenter(
+      navigator = Navigator.NoOp,
+      screen = ExpansionDetailScreen(expansionKey("base1")),
+      expansionRepository = expansions,
+      cardRepository = StoreCatalogCardRepository(
+        GatedCatalogApi(api, connection),
+        dao,
+        mode,
+        time,
+        CoroutineScope(Dispatchers.Unconfined),
+      ),
+      collectionRepository = FakeUserCollectionRepository(),
+      filterPresenter = FilterPresenter(),
+      settings = FakeDisplaySettings(),
+      catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, api),
+      games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
+    )
+
   /** Runs [block] with the screen open at the daily limit, and no card stored. */
   private fun requestsTest(mode: CatalogMode, block: ComposeUiTest.() -> Unit) =
     withTestCatalog { dao ->
-      val scope = CoroutineScope(Dispatchers.Unconfined)
-      val expansions = FakeCatalogExpansionRepository()
-      expansions.expansion.value = stored(catalogExpansion("base1", "Base Set"))
-      val presenter = ExpansionDetailPresenter(
-        navigator = Navigator.NoOp,
-        screen = ExpansionDetailScreen(expansionKey("base1")),
-        expansionRepository = expansions,
-        cardRepository = StoreCatalogCardRepository(GatedCatalogApi(api, connection), dao, mode, time, scope),
-        collectionRepository = FakeUserCollectionRepository(),
-        filterPresenter = FilterPresenter(),
-        settings = FakeDisplaySettings(),
-        catalogStatusPresenter = CatalogStatusPresenter(connection, mode, time, NoChargedFailures),
-        games = GameDefinitions(mapOf(Game.Pokemon to PokemonGameDefinition)),
-      )
+      val presenter = presenter(mode, storedExpansion(), dao)
       connection.access = CatalogAccess.LimitReached
       runComposeUiTest {
         setScene { ExpansionDetail(presenter.present()) }
@@ -121,5 +191,13 @@ class ExpansionDetailRequestsTest {
       Thread.sleep(50)
     }
     waitForIdle()
+  }
+
+  private companion object {
+    /** In milliseconds. Long, because a CI runner can be busy. */
+    const val TIMEOUT = 20_000L
+
+    /** How long the list is is not known. */
+    val RetryList = hasText("Retry · at least", substring = true)
   }
 }

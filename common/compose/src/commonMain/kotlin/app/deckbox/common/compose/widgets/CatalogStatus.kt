@@ -215,6 +215,13 @@ private fun Throwable?.message(other: StringResource): String = stringResource(
   },
 )
 
+/** What a tap on a button beside [failure] does: it forgets that one, and then [send]s the request again. */
+private fun CatalogStatus.tryAgain(failure: Throwable?, isPaused: Boolean, send: () -> Unit) {
+  if (isPaused) return
+  failure?.let(forget)
+  send()
+}
+
 /** Whether the first page failed, so that an empty list does not mean that there are no cards. */
 val LazyPagingItems<*>.hasFirstPageFailed: Boolean
   get() = itemCount == 0 && loadState.refresh is PagingLoadState.Error
@@ -236,7 +243,7 @@ fun CardsErrorView(
   CatalogErrorView(
     status = status,
     message = failure.message(Res.string.cards_error_message),
-    onRetry = { if (!isPaused) cards.retry() },
+    onRetry = { status.tryAgain(failure, isPaused, cards::retry) },
     onOpenSettings = onOpenSettings,
     modifier = modifier,
     retry = status.retryAfter(failure, PageCost),
@@ -267,7 +274,7 @@ fun LazyGridScope.laterPageError(
     CatalogError(
       status = status,
       message = failure.message(Res.string.cards_later_page_error_message),
-      onRetry = { if (!isPaused) cards.retry() },
+      onRetry = { status.tryAgain(failure, isPaused, cards::retry) },
       onOpenSettings = onOpenSettings,
       modifier = Modifier.padding(vertical = 16.dp),
       retry = status.retryAfter(failure, PageCost),
@@ -307,6 +314,6 @@ private fun RefreshOffer(
     hasFailed = cards.loadState.refresh is PagingLoadState.Error,
   ),
   onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
-  onRefresh = { if (!isPaused) cards.refresh() },
+  onRefresh = { status.tryAgain(cards.loadState.refresh.failure, isPaused, cards::refresh) },
   modifier = modifier,
 )

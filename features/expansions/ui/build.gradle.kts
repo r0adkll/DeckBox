@@ -34,6 +34,7 @@ kotlin {
         // To count the requests of a screen over the real repository and database
         implementation(projects.data.network.test)
         implementation(projects.features.cards.impl)
+        implementation(projects.features.expansions.impl)
         implementation(projects.games.pokemon.ui)
       }
     }

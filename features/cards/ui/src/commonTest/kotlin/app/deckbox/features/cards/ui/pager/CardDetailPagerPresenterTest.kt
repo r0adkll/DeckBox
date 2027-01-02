@@ -16,6 +16,7 @@ import app.deckbox.core.cards.Stacked
 import app.deckbox.core.cards.stack
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.isAskedByUser
 import app.deckbox.core.decks.DeckContents
 import app.deckbox.core.games.Game
 import app.deckbox.features.boosterpacks.api.user.UserBoosterPackRepository
@@ -283,6 +284,25 @@ class CardDetailPagerPresenterTest {
       assertThat(catalog.nextPages.size).isEqualTo(1)
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  /** So that one that failed and was paid for is not sent again. */
+  @Test
+  fun aSwipeDoesNotCountAsAskingForAPage() = runTest {
+    catalog.storedListedCards.value = cards(1..10)
+    var isAsked: Boolean? = null
+    catalog.onFetchNextPage = {
+      isAsked = isAskedByUser()
+      Result.success(Unit)
+    }
+
+    presenter(asExpansion.startingAt(8)).test {
+      awaitSettledItem(this@runTest).eventSink(CardDetailPagerUiEvent.PageShown(8))
+      testScheduler.advanceUntilIdle()
+      cancelAndIgnoreRemainingEvents()
+    }
+
+    assertThat(isAsked).isEqualTo(false)
   }
 
   @Test

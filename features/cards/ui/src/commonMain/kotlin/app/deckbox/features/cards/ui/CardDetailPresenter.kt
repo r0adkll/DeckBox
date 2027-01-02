@@ -18,11 +18,13 @@ import app.deckbox.common.compose.message.UiMessageManager
 import app.deckbox.common.compose.message.showUiMessage
 import app.deckbox.common.compose.rememberRetainedCoroutineScope
 import app.deckbox.common.compose.widgets.CatalogNotice
+import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.screens.BoosterPackBuilderScreen
 import app.deckbox.core.cards.Card
 import app.deckbox.core.cards.CardAttributes
 import app.deckbox.core.cards.Stacked
 import app.deckbox.core.catalog.CatalogMode
+import app.deckbox.core.catalog.askedByUser
 import app.deckbox.core.coroutines.LoadState
 import app.deckbox.core.di.UiScope
 import app.deckbox.core.logging.LogPriority
@@ -119,7 +121,7 @@ class CardDetailPresenter(
     val related = relatedRows(
       card = card,
       isStoredOnly = catalogMode == CatalogMode.Direct || prices.catalog.blocked != null,
-      blocked = prices.catalog.blocked,
+      catalog = prices.catalog,
     )
 
     return CardDetailUiState(
@@ -275,10 +277,11 @@ class CardDetailPresenter(
    *
    * @param isStoredOnly whether the rows show only what is stored, because fetching them would spend credits that the
    * user did not ask for, or nothing can be fetched
-   * @param blocked why nothing can be fetched
+   * @param catalog why nothing can be fetched, and where a tap forgets what failed
    */
   @Composable
-  private fun relatedRows(card: Card?, isStoredOnly: Boolean, blocked: CatalogNotice.Blocked?): RelatedRows {
+  private fun relatedRows(card: Card?, isStoredOnly: Boolean, catalog: CatalogStatus): RelatedRows {
+    val blocked = catalog.blocked
     val isBlocked = blocked != null
     val related = remember(card) { card?.let { gameDefinitions[it.game]?.related(it) }.orEmpty() }
 
@@ -314,7 +317,7 @@ class CardDetailPresenter(
               language = cardKey.language,
               credits = CreditCosts.SEARCH_PAGE,
               isLoading = search == Search.Running,
-              hasFailed = search == Search.Failed,
+              hasFailed = search is Search.Failed,
             )
           }
         } else {
@@ -328,16 +331,18 @@ class CardDetailPresenter(
     }
 
     return RelatedRows(rows, blocked.takeIf { isLeftOut }) { query ->
-      if (searches[query] == Search.Running) return@RelatedRows
+      val last = searches[query]
+      if (last == Search.Running) return@RelatedRows
+      (last as? Search.Failed)?.let { catalog.forget(it.failure) }
       searches = searches + (query to Search.Running)
       scope.launch {
         // Carried out even if the screen is closed, and not sent if the row is stored by now
         val listing = CardListing.Search(cardKey.game, cardKey.language, query)
-        catalogCardRepository.fetchNextPage(listing, after = null)
+        askedByUser { catalogCardRepository.fetchNextPage(listing, after = null) }
           .onSuccess { searches = searches - query }
           .onFailure { e ->
             bark(LogPriority.WARN, throwable = e) { "Could not load the cards related to ${cardKey.value}" }
-            searches = searches + (query to Search.Failed)
+            searches = searches + (query to Search.Failed(e))
           }
       }
     }
@@ -411,4 +416,7 @@ private class RelatedRows(
 private class StoredRow(val cards: RelatedRow.Cards?)
 
 /** A search that the user asked for, until it succeeds. */
-private enum class Search { Running, Failed }
+private sealed interface Search {
+  data object Running : Search
+  class Failed(val failure: Throwable) : Search
+}

@@ -27,6 +27,7 @@ import app.deckbox.games.api.GameDefinitions
 import app.deckbox.network.direct.CreditCosts
 import app.deckbox.ui.expansions.listRetryAfter
 import app.deckbox.ui.expansions.rememberRetriedLoad
+import app.deckbox.ui.expansions.retryByUser
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.collectAsRetainedState
@@ -110,7 +111,7 @@ class ExpansionDetailPresenter(
     ) { event ->
       when (event) {
         ExpansionDetailUiEvent.NavigateBack -> navigator.pop()
-        ExpansionDetailUiEvent.Retry -> expansion.retry()
+        ExpansionDetailUiEvent.Retry -> expansion.retryByUser(catalog)
         ExpansionDetailUiEvent.OpenDirectModeSettings ->
           navigator.goTo(SettingsScreen(SettingsScreen.Page.Scrydex))
         is ExpansionDetailUiEvent.CardSelected ->
