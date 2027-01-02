@@ -5,4 +5,11 @@
   <string name="browse_japanese_tip_text">Switch them on in Settings to browse Japanese expansions and search Japanese cards.</string>
   <string name="browse_japanese_tip_open_settings">Open settings</string>
   <string name="browse_japanese_tip_dismiss">Dismiss</string>
+  <!-- Read out when a search has finished. 1 is the number of cards -->
+  <plurals name="browse_results">
+    <item quantity="one">%1$d card found</item>
+    <item quantity="other">%1$d cards found</item>
+  </plurals>
+  <!-- Read out instead when there are none -->
+  <string name="browse_results_none">No cards found</string>
 </resources>

@@ -85,6 +85,22 @@ class CatalogStatusTest {
   }
 
   @Test
+  fun aBlockThatEndsInAPauseIsNoticedAfterIt() = runComposeUiTest {
+    var status by mutableStateOf(CatalogStatus(CatalogNotice.NoKey))
+    var isPaused by mutableStateOf(true)
+    var tries = 0
+    setContent { OnCatalogUnblocked(status, isPaused) { tries++ } }
+    waitForIdle()
+    status = CatalogStatus()
+    waitForIdle()
+    assertThat(tries).isEqualTo(0)
+
+    isPaused = false
+    waitForIdle()
+    assertThat(tries).isEqualTo(1)
+  }
+
+  @Test
   fun inDirectModeOnlyAUserWhoEndsTheBlockMakesItTryAgain() {
     for (mode in CatalogMode.entries) {
       connection.access = CatalogAccess.LimitReached

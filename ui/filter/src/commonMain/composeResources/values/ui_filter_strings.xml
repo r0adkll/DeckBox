@@ -22,4 +22,20 @@
   <string name="sheet_list_clear">Clear</string>
   <string name="sheet_list_search">Search</string>
   <string name="sheet_list_no_matches">No matches</string>
+
+  <!-- The filters under the search bar. Design 0006, Appendix F -->
+  <!-- A filter on a small button. 1 is the name of the field, such as "Type". 2 is the value, such as "Fire", "100 or more" or an expansion's name -->
+  <string name="applied_filter">%1$s: %2$s</string>
+  <!-- Text that the user typed, as 2 in applied_filter. Use the quotation marks of the language -->
+  <string name="applied_filter_text">“%1$s”</string>
+  <!-- Read out for that button. 1 is its whole text, such as "Type: Fire" -->
+  <string name="applied_filter_remove">Remove filter: %1$s</string>
+  <!-- Read out for the row of these buttons -->
+  <string name="applied_filters">Applied filters</string>
+  <!-- Read out after one of them was used -->
+  <string name="applied_filter_removed">Filter removed</string>
+  <!-- Shown for a few seconds after "Clear all" -->
+  <string name="applied_filters_cleared">Filters cleared</string>
+  <!-- Button beside it, which puts the filters back -->
+  <string name="applied_filters_undo">Undo</string>
 </resources>

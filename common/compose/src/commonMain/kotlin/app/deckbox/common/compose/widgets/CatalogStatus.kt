@@ -100,14 +100,17 @@ class CatalogStatusPresenter(
  *
  * In direct mode a request costs the user a credit. So there it is called only if the user ended the block, and not
  * when the day's count started again: then the screen waits for a tap. Design 0005, amendment 4, A11.
+ *
+ * @param isPaused whether to wait with the call until this ends
  */
 @Composable
-fun OnCatalogUnblocked(status: CatalogStatus, onUnblocked: () -> Unit) {
+fun OnCatalogUnblocked(status: CatalogStatus, isPaused: Boolean = false, onUnblocked: () -> Unit) {
   val isBlocked = status.blocked != null
   var wasBlocked by rememberSaveable { mutableStateOf(isBlocked) }
   val unblocks = status.userUnblocks
   var seenUnblocks by rememberSaveable { mutableStateOf(unblocks) }
-  LaunchedEffect(isBlocked, unblocks) {
+  LaunchedEffect(isBlocked, unblocks, isPaused) {
+    if (isPaused) return@LaunchedEffect
     val isByUser = unblocks == null || unblocks > (seenUnblocks ?: 0)
     if (wasBlocked && !isBlocked && isByUser) onUnblocked()
     wasBlocked = isBlocked
@@ -118,12 +121,15 @@ fun OnCatalogUnblocked(status: CatalogStatus, onUnblocked: () -> Unit) {
 /**
  * [OnCatalogUnblocked] for the pages of a listing. In direct mode it does not repeat a refresh of [cards] that are
  * stored: that one has a cost that the user has to see first, so the offer stands again instead.
+ *
+ * @param isPaused whether to wait, because the user is leaving [cards] for another search
  */
 @Composable
-fun RetryOnceUnblocked(cards: LazyPagingItems<*>, status: CatalogStatus) = OnCatalogUnblocked(status) {
-  val isFailedRefresh = cards.itemCount > 0 && cards.loadState.refresh is PagingLoadState.Error
-  if (status.userUnblocks == null || !isFailedRefresh) cards.retry()
-}
+fun RetryOnceUnblocked(cards: LazyPagingItems<*>, status: CatalogStatus, isPaused: Boolean = false) =
+  OnCatalogUnblocked(status, isPaused) {
+    val isFailedRefresh = cards.itemCount > 0 && cards.loadState.refresh is PagingLoadState.Error
+    if (status.userUnblocks == null || !isFailedRefresh) cards.retry()
+  }
 
 /**
  * Takes the place of everything a screen could not load: why the catalog cannot be asked, or else [message] and a way
@@ -178,17 +184,22 @@ fun CatalogError(
 val LazyPagingItems<*>.hasFirstPageFailed: Boolean
   get() = itemCount == 0 && loadState.refresh is PagingLoadState.Error
 
-/** Takes the place of cards whose first page failed. */
+/**
+ * Takes the place of cards whose first page failed.
+ *
+ * @param isPaused whether trying again does nothing, because the user is leaving [cards] for another search
+ */
 @Composable
 fun CardsErrorView(
   cards: LazyPagingItems<*>,
   status: CatalogStatus,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  isPaused: Boolean = false,
 ) = CatalogErrorView(
   status = status,
   message = stringResource(Res.string.cards_error_message),
-  onRetry = cards::retry,
+  onRetry = { if (!isPaused) cards.retry() },
   onOpenSettings = onOpenSettings,
   modifier = modifier,
 )
@@ -196,32 +207,48 @@ fun CardsErrorView(
 /**
  * Goes after the cards when the next page of them failed, or when they end early because their refresh failed: Paging
  * then does not ask for the next page. Trying again would repeat that refresh, so where it has a cost this says it.
+ *
+ * @param isPaused as in [CardsErrorView]
  */
-fun LazyGridScope.laterPageError(cards: LazyPagingItems<*>, status: CatalogStatus, onOpenSettings: () -> Unit) {
+fun LazyGridScope.laterPageError(
+  cards: LazyPagingItems<*>,
+  status: CatalogStatus,
+  onOpenSettings: () -> Unit,
+  isPaused: Boolean = false,
+) {
   val isCutShort = cards.loadState.refresh is PagingLoadState.Error && (status.totalCount ?: 0) > cards.itemCount
   if (cards.itemCount == 0 || !isCutShort && cards.loadState.append !is PagingLoadState.Error) return
   val offer = status.offer
   item(key = "LaterPageError", span = { GridItemSpan(maxLineSpan) }) {
     if (isCutShort && offer != null) {
-      RefreshOffer(cards, offer, status, onOpenSettings, Modifier.padding(vertical = 16.dp))
+      RefreshOffer(cards, offer, status, onOpenSettings, isPaused, Modifier.padding(vertical = 16.dp))
       return@item
     }
     CatalogError(
       status = status,
       message = stringResource(Res.string.cards_later_page_error_message),
-      onRetry = cards::retry,
+      onRetry = { if (!isPaused) cards.retry() },
       onOpenSettings = onOpenSettings,
       modifier = Modifier.padding(vertical = 16.dp),
     )
   }
 }
 
-/** Goes before stored cards that the user can refresh. The refresh is that of [cards]. */
-fun LazyGridScope.refreshOffer(cards: LazyPagingItems<*>, status: CatalogStatus, onOpenSettings: () -> Unit) {
+/**
+ * Goes before stored cards that the user can refresh. The refresh is that of [cards].
+ *
+ * @param isPaused as in [CardsErrorView]
+ */
+fun LazyGridScope.refreshOffer(
+  cards: LazyPagingItems<*>,
+  status: CatalogStatus,
+  onOpenSettings: () -> Unit,
+  isPaused: Boolean = false,
+) {
   val offer = status.offer
   if (offer == null || cards.itemCount == 0) return
   item(key = "RefreshOffer", span = { GridItemSpan(maxLineSpan) }) {
-    RefreshOffer(cards, offer, status, onOpenSettings)
+    RefreshOffer(cards, offer, status, onOpenSettings, isPaused)
   }
 }
 
@@ -231,6 +258,7 @@ private fun RefreshOffer(
   offer: CatalogNotice.RefreshOffered,
   status: CatalogStatus,
   onOpenSettings: () -> Unit,
+  isPaused: Boolean,
   modifier: Modifier = Modifier,
 ) = CatalogNotice(
   notice = offer.copy(
@@ -238,6 +266,6 @@ private fun RefreshOffer(
     hasFailed = cards.loadState.refresh is PagingLoadState.Error,
   ),
   onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
-  onRefresh = cards::refresh,
+  onRefresh = { if (!isPaused) cards.refresh() },
   modifier = modifier,
 )

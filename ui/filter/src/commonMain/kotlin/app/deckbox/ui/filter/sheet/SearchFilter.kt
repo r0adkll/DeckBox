@@ -23,6 +23,12 @@ data class SearchFilter(
   fun select(fieldId: String, selection: FieldSelection?): SearchFilter = SearchFilter(
     if (selection == null || selection.isBlank) selections - fieldId else selections + (fieldId to selection),
   )
+
+  /** Removes one value of a field, or its whole range or text. */
+  internal fun remove(filter: AppliedFilter): SearchFilter {
+    val values = (selections[filter.fieldId] as? FieldSelection.Values)?.values
+    return select(filter.fieldId, values?.let { FieldSelection.Values(it - filter.values) })
+  }
 }
 
 /** The selection of one field. Design 0006, Appendix A. */
@@ -71,7 +77,8 @@ sealed interface FieldSelection {
 fun SearchFilter.toClauses(schema: SearchSchema): List<Clause> =
   schema.fields.mapNotNull { field -> selections[field.id]?.toClause(field) }
 
-private fun FieldSelection.toClause(field: SearchField): Clause? {
+/** Null if [field] cannot express it. */
+internal fun FieldSelection.toClause(field: SearchField): Clause? {
   if (isBlank) return null
   return when (this) {
     is FieldSelection.Values -> when {

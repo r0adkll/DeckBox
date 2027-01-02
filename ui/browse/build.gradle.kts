@@ -1,5 +1,6 @@
 plugins {
   id("app.deckbox.ui")
+  alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {

@@ -23,6 +23,7 @@ class FilterPresenter {
    * @param language code of the language that the search runs in. When it changes, the selected expansions are cleared,
    * because another language has other expansions
    * @param expansions those of [language], or none while they load
+   * @param storedExpansions those of [language] that are stored, which name an applied filter. Null while they are read
    */
   @Composable
   fun present(
@@ -30,6 +31,7 @@ class FilterPresenter {
     presentation: Map<String, FilterPresentation>,
     language: String,
     expansions: List<Expansion>,
+    storedExpansions: List<Expansion>? = expansions,
   ): FilterUiState {
     val groups = remember(schema, presentation, expansions) { filterGroups(schema, presentation, expansions) }
     val expansionFields = remember(groups) {
@@ -42,12 +44,19 @@ class FilterPresenter {
     val current = saved.inLanguage(language, expansionFields)
     SideEffect { saved = saved.inLanguage(language, expansionFields) }
 
+    val applied = current.appliedWhileOpen ?: current.filter
+    val appliedFilters = remember(schema, groups, applied, storedExpansions) {
+      applied.toAppliedFilters(schema, groups, storedExpansions)
+    }
+
     return FilterUiState(
       groups = groups,
       isOpen = current.appliedWhileOpen != null,
       filter = current.filter,
-      applied = current.appliedWhileOpen ?: current.filter,
+      applied = applied,
+      appliedFilters = appliedFilters,
       expansionCleared = current.expansionCleared,
+      canUndoClear = current.cleared != null,
     ) { event ->
       val latest = saved.inLanguage(language, expansionFields)
       saved = when (event) {
@@ -56,8 +65,17 @@ class FilterPresenter {
         is FilterUiEvent.Select -> latest.copy(
           filter = latest.filter.select(event.fieldId, event.selection),
           expansionCleared = latest.expansionCleared && event.fieldId !in expansionFields,
+          cleared = null,
         )
-        FilterUiEvent.Clear -> latest.copy(filter = SearchFilter(), expansionCleared = false)
+        FilterUiEvent.Clear -> latest.copy(filter = SearchFilter(), expansionCleared = false, cleared = null)
+        is FilterUiEvent.Remove -> latest.copy(filter = latest.filter.remove(event.filter), cleared = null)
+        FilterUiEvent.ClearApplied -> latest.copy(
+          filter = SearchFilter(),
+          expansionCleared = false,
+          cleared = latest.filter,
+        )
+        FilterUiEvent.UndoClear -> latest.copy(filter = latest.cleared ?: latest.filter, cleared = null)
+        FilterUiEvent.UndoExpired -> latest.copy(cleared = null)
         FilterUiEvent.ExpansionNoticeShown -> latest.copy(expansionCleared = false)
       }
     }
@@ -67,6 +85,7 @@ class FilterPresenter {
 /**
  * @property language the one that [filter] was made in
  * @property appliedWhileOpen the filter from before the sheet was opened. Null while it is closed
+ * @property cleared what [FilterUiEvent.UndoClear] puts back, or null when it is not offered
  */
 @Serializable
 internal data class SavedFilter(
@@ -74,6 +93,7 @@ internal data class SavedFilter(
   val filter: SearchFilter = SearchFilter(),
   val expansionCleared: Boolean = false,
   val appliedWhileOpen: SearchFilter? = null,
+  val cleared: SearchFilter? = null,
 ) {
 
   fun inLanguage(language: String, expansionFields: Set<String>): SavedFilter {
@@ -84,6 +104,7 @@ internal data class SavedFilter(
       filter = SearchFilter(kept),
       expansionCleared = expansionCleared || kept.size < filter.selections.size,
       appliedWhileOpen = appliedWhileOpen?.let { SearchFilter(it.selections - expansionFields) },
+      cleared = null,
     )
   }
 

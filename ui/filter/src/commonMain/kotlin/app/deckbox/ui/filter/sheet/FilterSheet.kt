@@ -54,7 +54,8 @@ import org.jetbrains.compose.resources.stringResource
  * The filter sheet of any game, over the screen that has it. Design 0006, section 4 and Appendix F.
  *
  * Call it at all times inside a [GameScope][app.deckbox.games.api.ui.GameScope], also while it is closed: it is then
- * that a change of language clears the expansion filter, which it says in a snackbar.
+ * that a change of language clears the expansion filter, which it says in a snackbar. It also offers to undo *Clear all*
+ * in [AppliedFilters].
  *
  * @param snackbarHostState the one of the screen
  * @param fixedFilter says what else the screen filters by, above the user's own selections. Clearing them leaves it
@@ -78,6 +79,8 @@ fun FilterSheet(
       eventSink(FilterUiEvent.ExpansionNoticeShown)
     }
   }
+
+  if (state.canUndoClear) UndoClearSnackbar(snackbarHostState, state.eventSink)
 
   if (state.isOpen) {
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
