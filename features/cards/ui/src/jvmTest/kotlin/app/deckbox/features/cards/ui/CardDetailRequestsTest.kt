@@ -469,6 +469,26 @@ class CardDetailRequestsTest {
     assertThat(api.forgotten.size).isEqualTo(1)
   }
 
+  /** In the pager a card that was swiped to offers its prices, and does not know that they failed elsewhere. */
+  @Test
+  fun anOfferOfPricesIsSentAlsoIfTheyFailedOnAnotherScreen() = requestsTest {
+    api.remembersFailures = true
+    api.onGetPrices = { Result.failure(IllegalStateException("500")) }
+    open(CardDetailScreen(cards[1]))
+    waitUntilExactlyOneExists(hasText("Retry · 1 credit"), ROW_TIMEOUT)
+    api.onGetPrices = { call -> Result.success(prices(call.ids)) }
+    leave()
+    open(deck)
+    swipe { swipeLeft() }
+    waitUntilExactlyOneExists(hasText("Refresh prices · 1 credit"), ROW_TIMEOUT)
+    api.calls.clear()
+
+    tap("Refresh prices · 1 credit")
+
+    waitUntil(timeoutMillis = ROW_TIMEOUT) { api.calls.size == 1 }
+    assertThat(api.forgotten.size).isEqualTo(0)
+  }
+
   @Test
   fun aRelatedRowThatFailedIsSentAgainByATap() = requestsTest {
     api.remembersFailures = true
