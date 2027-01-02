@@ -12,6 +12,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 ### Added
 
 - A client for the Scrydex API (`:backend:scrydex`), for the server and for your own key on desktop. Nothing uses it yet.
+- Searches can be written in Scrydex's query syntax, for your own key on desktop. One that Scrydex cannot answer is refused before it costs a credit. Nothing uses it yet.
 - [Desktop] Settings lists the Scrydex connection. Your own Scrydex key is kept until you quit, and is checked for free when you save it. Nothing else uses it yet.
 - Browse and the card picker show the filters that are on under the search bar. A tap removes one, and *Clear all*, which can be undone, removes them all.
 - [Desktop] With your own Scrydex key, a card's related rows that are not downloaded have a button that loads them and says what it costs

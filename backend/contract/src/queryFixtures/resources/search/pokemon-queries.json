@@ -1,16 +1,76 @@
 [
-  { "name": "everything", "query": {} },
-  { "name": "name contains", "query": { "text": { "text": "char", "mode": "contains" } } },
-  { "name": "name prefix", "query": { "text": { "text": "リザードン", "mode": "prefix" } } },
-  { "name": "name exact", "query": { "text": { "text": "Mr. Mime", "mode": "exact" } } },
-
+  {
+    "name": "everything",
+    "query": {},
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
+  {
+    "name": "name contains",
+    "query": { "text": { "text": "char", "mode": "contains" } },
+    "scrydex": {
+      "q": "name:\"*char*\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "On Japanese cards the printed or the English name matches, as on the backend."
+    }
+  },
+  {
+    "name": "name prefix",
+    "query": { "text": { "text": "リザードン", "mode": "prefix" } },
+    "scrydex": {
+      "q": "name:\"リザードン*\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Finds the start of any word of the name. The backend finds only the start of the name."
+    }
+  },
+  {
+    "name": "name exact",
+    "query": { "text": { "text": "Mr. Mime", "mode": "exact" } },
+    "scrydex": {
+      "q": "!name:\"Mr. Mime\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Exact in letter case too. The backend ignores it."
+    }
+  },
+  {
+    "name": "name with a quotation mark",
+    "query": { "text": { "text": "\"char\"", "mode": "contains" } },
+    "scrydex": {
+      "refused": "character"
+    }
+  },
+  {
+    "name": "name with an asterisk",
+    "query": { "text": { "text": "char*mander", "mode": "contains" } },
+    "scrydex": {
+      "refused": "character"
+    }
+  },
+  {
+    "name": "name with a backslash",
+    "query": { "text": { "text": "char\\", "mode": "exact" } },
+    "scrydex": {
+      "refused": "character"
+    }
+  },
   {
     "name": "one type",
-    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire"] }] }
+    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire"] }] },
+    "scrydex": {
+      "q": "!types:\"Fire\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
   {
     "name": "several types",
-    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire", "Water"] }] }
+    "query": { "clauses": [{ "type": "anyOf", "field": "types", "values": ["Fire", "Water"] }] },
+    "scrydex": {
+      "q": "(types:\"Fire\" OR types:\"Water\") -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Also finds values that only contain one of these words, in any letter case."
+    }
   },
   {
     "name": "values with spaces and accents",
@@ -20,11 +80,48 @@
         { "type": "anyOf", "field": "subtypes", "values": ["Stage 2", "ex"] },
         { "type": "anyOf", "field": "rarity", "values": ["Rare Holo"] }
       ]
+    },
+    "scrydex": {
+      "q": "!supertype:\"Pokémon\" (subtypes:\"Stage 2\" OR subtypes:\"ex\") !rarity:\"Rare Holo\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Also finds values that only contain one of these words, in any letter case. Here also the subtype EX."
     }
   },
   {
     "name": "expansions",
-    "query": { "clauses": [{ "type": "anyOf", "field": "expansion", "values": ["base1", "sv3"] }] }
+    "query": { "clauses": [{ "type": "anyOf", "field": "expansion", "values": ["base1", "sv3"] }] },
+    "scrydex": {
+      "q": "(expansion.id:\"base1\" OR expansion.id:\"sv3\") -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Also finds values that only contain one of these words, in any letter case."
+    }
+  },
+  {
+    "name": "subtype with two spellings",
+    "query": { "clauses": [{ "type": "anyOf", "field": "subtypes", "values": ["MEGA"] }] },
+    "scrydex": {
+      "q": "(subtypes:\"MEGA\" OR subtypes:\"Mega\") -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Some Japanese cards have the second spelling. On the backend every card has the first."
+    }
+  },
+  {
+    "name": "rarity with two spellings",
+    "query": { "clauses": [{ "type": "equals", "field": "rarity", "value": "Rare Secret" }] },
+    "scrydex": {
+      "q": "(rarity:\"Rare Secret\" OR rarity:\"Secret Rare\") -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Some Japanese cards have the second spelling. On the backend every card has the first."
+    }
+  },
+  {
+    "name": "subtype that the mapper adds",
+    "query": { "clauses": [{ "type": "equals", "field": "subtypes", "value": "ACE SPEC" }] },
+    "scrydex": {
+      "q": "!subtypes:\"ACE SPEC\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Finds no Japanese cards, and neither does Radiant. Basic misses some basic Energy. The backend has the subtypes that the mapper adds."
+    }
   },
   {
     "name": "weakness and resistance",
@@ -33,48 +130,116 @@
         { "type": "anyOf", "field": "weaknesses", "values": ["Water"] },
         { "type": "anyOf", "field": "resistances", "values": ["Fighting"] }
       ]
+    },
+    "scrydex": {
+      "q": "!weaknesses.type:\"Water\" !resistances.type:\"Fighting\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
     }
   },
   {
     "name": "evolves from contains",
-    "query": { "clauses": [{ "type": "contains", "field": "evolvesFrom", "value": "char" }] }
+    "query": { "clauses": [{ "type": "contains", "field": "evolvesFrom", "value": "char" }] },
+    "scrydex": {
+      "q": "evolves_from:\"*char*\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
   {
     "name": "evolves from equals",
-    "query": { "clauses": [{ "type": "equals", "field": "evolvesFrom", "value": "Charmeleon" }] }
+    "query": { "clauses": [{ "type": "equals", "field": "evolvesFrom", "value": "Charmeleon" }] },
+    "scrydex": {
+      "q": "!evolves_from:\"Charmeleon\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
-
-  { "name": "hp at least", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 100 }] } },
-  { "name": "hp at most", "query": { "clauses": [{ "type": "range", "field": "hp", "max": 60 }] } },
-  { "name": "hp between", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 60, "max": 340 }] } },
-  { "name": "hp exactly", "query": { "clauses": [{ "type": "range", "field": "hp", "min": 120, "max": 120 }] } },
+  {
+    "name": "hp at least",
+    "query": { "clauses": [{ "type": "range", "field": "hp", "min": 100 }] },
+    "scrydex": {
+      "q": "hp:[100 TO *] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
+  {
+    "name": "hp at most",
+    "query": { "clauses": [{ "type": "range", "field": "hp", "max": 60 }] },
+    "scrydex": {
+      "q": "hp:[* TO 60] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
+  {
+    "name": "hp between",
+    "query": { "clauses": [{ "type": "range", "field": "hp", "min": 60, "max": 340 }] },
+    "scrydex": {
+      "q": "hp:[60 TO 340] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
+  {
+    "name": "hp exactly",
+    "query": { "clauses": [{ "type": "range", "field": "hp", "min": 120, "max": 120 }] },
+    "scrydex": {
+      "q": "hp:[120 TO 120] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
   {
     "name": "retreat cost at least",
-    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "min": 3 }] }
+    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "min": 3 }] },
+    "scrydex": {
+      "q": "converted_retreat_cost:[3 TO *] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
   {
     "name": "retreat cost at most",
-    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "max": 1 }] }
+    "query": { "clauses": [{ "type": "range", "field": "retreatCost", "max": 1 }] },
+    "scrydex": {
+      "q": "converted_retreat_cost:[* TO 1] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Misses most cards with free retreat, whose cost Scrydex leaves out. The backend has 0 for them."
+    }
   },
   {
     "name": "attack cost at least",
-    "query": { "clauses": [{ "type": "range", "field": "attackCost", "min": 4 }] }
+    "query": { "clauses": [{ "type": "range", "field": "attackCost", "min": 4 }] },
+    "scrydex": {
+      "q": "attacks.converted_energy_cost:[4 TO *] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
   {
     "name": "attack cost at most",
-    "query": { "clauses": [{ "type": "range", "field": "attackCost", "max": 0 }] }
+    "query": { "clauses": [{ "type": "range", "field": "attackCost", "max": 0 }] },
+    "scrydex": {
+      "q": "attacks.converted_energy_cost:[* TO 0] -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
   },
   {
     "name": "attack damage at least",
-    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 100 }] }
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 100 }] },
+    "scrydex": {
+      "refused": "query",
+      "note": "Scrydex compares damage as text."
+    }
   },
   {
     "name": "attack damage at most",
-    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "max": 30 }] }
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "max": 30 }] },
+    "scrydex": {
+      "refused": "query",
+      "note": "Scrydex compares damage as text."
+    }
   },
   {
     "name": "beyond the bounds of the schema",
-    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 350 }] }
+    "query": { "clauses": [{ "type": "range", "field": "attackDamage", "min": 350 }] },
+    "scrydex": {
+      "refused": "query",
+      "note": "Scrydex compares damage as text."
+    }
   },
   {
     "name": "not",
@@ -84,15 +249,93 @@
         { "type": "not", "clause": { "type": "range", "field": "hp", "min": 200 } },
         { "type": "not", "clause": { "type": "contains", "field": "evolvesFrom", "value": "char" } }
       ]
+    },
+    "scrydex": {
+      "refused": "query",
+      "note": "Because of the range: a negated one finds nothing."
     }
   },
-
+  {
+    "name": "not one value",
+    "query": { "clauses": [{ "type": "not", "clause": { "type": "anyOf", "field": "subtypes", "values": ["ex"] } }] },
+    "scrydex": {
+      "q": "-subtypes:\"ex\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Also leaves out values that only contain the word, in any letter case, such as EX."
+    }
+  },
+  {
+    "name": "not several values",
+    "query": {
+      "clauses": [
+        { "type": "not", "clause": { "type": "anyOf", "field": "types", "values": ["Fire", "Water"] } }
+      ]
+    },
+    "scrydex": {
+      "q": "-types:\"Fire\" -types:\"Water\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order"
+    }
+  },
+  {
+    "name": "not evolves from contains",
+    "query": {
+      "clauses": [
+        { "type": "not", "clause": { "type": "contains", "field": "evolvesFrom", "value": "char" } }
+      ]
+    },
+    "scrydex": {
+      "q": "-evolves_from:\"*char*\" -expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "Keeps the cards that evolve from nothing, as on the backend."
+    }
+  },
   {
     "name": "sorted by release with the oldest first",
-    "query": { "sort": "release", "descending": false }
+    "query": { "sort": "release", "descending": false },
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "expansion.release_date,expansion_sort_order"
+    }
   },
-  { "name": "sorted by name", "query": { "sort": "name" } },
-  { "name": "sorted by number", "query": { "sort": "number" } },
-  { "name": "sorted by price", "query": { "sort": "price" } },
-  { "name": "third page", "query": { "page": 3 } }
+  {
+    "name": "sorted by name",
+    "query": { "sort": "name" },
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "name"
+    }
+  },
+  {
+    "name": "sorted by name from Z to A",
+    "query": { "sort": "name", "descending": true },
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "-name"
+    }
+  },
+  {
+    "name": "sorted by number",
+    "query": { "sort": "number" },
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "expansion_sort_order"
+    }
+  },
+  {
+    "name": "sorted by price",
+    "query": { "sort": "price" },
+    "scrydex": {
+      "refused": "query",
+      "note": "Scrydex accepts it, but the order is not by price."
+    }
+  },
+  {
+    "name": "third page",
+    "query": { "page": 3 },
+    "scrydex": {
+      "q": "-expansion.is_online_only:true",
+      "orderBy": "-expansion.release_date,expansion_sort_order",
+      "note": "The page is not part of q."
+    }
+  }
 ]

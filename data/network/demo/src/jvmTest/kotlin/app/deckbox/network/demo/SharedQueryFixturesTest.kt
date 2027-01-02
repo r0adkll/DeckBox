@@ -35,7 +35,17 @@ class SharedQueryFixturesTest {
     }
 
     assertThat(queries.keys).isNotEmpty()
-    assertThat(empty.keys.toList()).containsExactly("name exact", "beyond the bounds of the schema", "third page")
+    assertThat(empty.keys.toList()).containsExactly(
+      "name exact",
+      "name with a quotation mark",
+      "name with an asterisk",
+      "name with a backslash",
+      "subtype with two spellings",
+      "rarity with two spellings",
+      "subtype that the mapper adds",
+      "beyond the bounds of the schema",
+      "third page",
+    )
   }
 
   @Test
