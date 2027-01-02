@@ -49,13 +49,13 @@ class KtorScrydexApi internal constructor(
 
   private val client by lazy(createClient)
 
-  override suspend fun expansions(language: String?, page: Int) = getPage(
-    path = listOfNotNull(POKEMON, VERSION, language, "expansions"),
+  override suspend fun expansions(language: String, page: Int) = getPage(
+    path = listOf(POKEMON, VERSION, language, "expansions"),
     page = page,
     serializer = ScrydexExpansion.serializer(),
   )
 
-  override fun expansionPages(language: String?, firstPage: Int) = flow {
+  override fun expansionPages(language: String, firstPage: Int) = flow {
     var page: Int? = firstPage
     while (page != null) {
       val result = expansions(language, page)
@@ -65,13 +65,13 @@ class KtorScrydexApi internal constructor(
   }
 
   override suspend fun expansionCards(
-    language: String?,
+    language: String,
     expansionId: String,
     page: Int,
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>> {
     if (!expansionId.canBeId) return refused("not an expansion id")
     return getPage(
-      path = listOfNotNull(POKEMON, VERSION, language, "expansions", expansionId, "cards"),
+      path = listOf(POKEMON, VERSION, language, "expansions", expansionId, "cards"),
       parameters = mapOf("include" to "prices"),
       page = page,
       serializer = ScrydexPokemonCard.serializer(),

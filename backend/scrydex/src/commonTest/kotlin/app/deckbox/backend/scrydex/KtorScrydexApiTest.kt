@@ -58,7 +58,7 @@ class KtorScrydexApiTest {
   @Test
   fun thePathsAndParameters() = runTest {
     api.expansions("en")
-    api.expansions(language = null, page = 3)
+    api.expansions("ja", page = 3)
     api.expansionCards("ja", "zz2_ja", page = 2)
     api.cards("en", q = """name:"*two words*" -types:"Fire"""", orderBy = "-name,hp")
     api.cards("ja", page = 4)
@@ -70,7 +70,7 @@ class KtorScrydexApiTest {
 
     assertThat(requests).containsExactly(
       "/pokemon/v1/en/expansions?page=1&page_size=100",
-      "/pokemon/v1/expansions?page=3&page_size=100",
+      "/pokemon/v1/ja/expansions?page=3&page_size=100",
       "/pokemon/v1/ja/expansions/zz2_ja/cards?include=prices&page=2&page_size=100",
       "/pokemon/v1/en/cards?q=name%3A%22%2Atwo%20words%2A%22%20-types%3A%22Fire%22&orderBy=-name%2Chp" +
         "&include=prices&page=1&page_size=100",

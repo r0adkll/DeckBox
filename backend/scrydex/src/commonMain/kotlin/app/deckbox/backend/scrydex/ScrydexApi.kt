@@ -10,15 +10,15 @@ import kotlinx.coroutines.flow.Flow
  * far.
  *
  * - Every failure is a [ScrydexException].
- * - **Each call is one request and is never repeated here**, because a failed one usually costs a credit too. A request
- *   costs 1 credit, except for [usage].
+ * - **A request is never repeated here**, because a failed one usually costs a credit too. Each costs 1 credit, except for
+ *   [usage], and each call is one request, except for [expansionPages].
  * - Cards always come with their prices, which cost nothing extra.
- * - A `language` is `en` or `ja`. Null asks for both.
+ * - A `language` is `en` or `ja`.
  * - Pages have [PAGE_SIZE] items.
  */
 interface ScrydexApi {
 
-  suspend fun expansions(language: String?, page: Int = 1): Result<ScrydexResponse<ScrydexPage<ScrydexExpansion>>>
+  suspend fun expansions(language: String, page: Int = 1): Result<ScrydexResponse<ScrydexPage<ScrydexExpansion>>>
 
   /**
    * All pages of [expansions] from [firstPage] on, one request each. A page is requested only when the one before it has
@@ -26,12 +26,12 @@ interface ScrydexApi {
    * and a later call can go on from there.
    */
   fun expansionPages(
-    language: String?,
+    language: String,
     firstPage: Int = 1,
   ): Flow<Result<ScrydexResponse<ScrydexPage<ScrydexExpansion>>>>
 
   suspend fun expansionCards(
-    language: String?,
+    language: String,
     expansionId: String,
     page: Int = 1,
   ): Result<ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>>
@@ -39,6 +39,7 @@ interface ScrydexApi {
   /**
    * The cards that [q] finds, or all cards without it.
    *
+   * @param language null for cards in every language
    * @param q in Scrydex's query syntax, not encoded
    * @param orderBy field names with a comma between them, and a `-` before one that is descending
    */
