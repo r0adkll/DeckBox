@@ -1,0 +1,36 @@
+package app.deckbox.network.direct
+
+import app.deckbox.backend.scrydex.ScrydexPage
+import app.deckbox.backend.scrydex.dto.ScrydexExpansion
+import app.deckbox.backend.scrydex.dto.ScrydexPokemonCard
+import app.deckbox.backend.scrydex.dto.ScrydexPrice
+import app.deckbox.backend.scrydex.dto.ScrydexVariant
+
+// Everything here is invented. Never copy a real answer of Scrydex: it has not said yet whether they may be published.
+
+internal fun expansion(id: String, isOnlineOnly: Boolean = false) =
+  ScrydexExpansion(id = id, name = "Expansion $id", languageCode = "EN", isOnlineOnly = isOnlineOnly)
+
+internal fun card(
+  id: String,
+  languageCode: String = "EN",
+  isOnlineOnly: Boolean = false,
+  prices: List<ScrydexPrice> = listOf(rawPrice),
+) = ScrydexPokemonCard(
+  id = id,
+  name = "Card $id",
+  languageCode = languageCode,
+  expansion = ScrydexPokemonCard.Expansion(id.substringBeforeLast('-'), isOnlineOnly = isOnlineOnly),
+  variants = listOf(ScrydexVariant(name = "normal", prices = prices)),
+)
+
+internal val rawPrice = ScrydexPrice(type = "raw", condition = "NM", market = 1.11, currency = "USD")
+internal val gradedPrice =
+  ScrydexPrice(type = "graded", company = "Nobody", grade = "1", market = 2.22, currency = "USD")
+
+internal fun <T> pageOf(
+  vararg items: T,
+  page: Int = 1,
+  totalCount: Int = items.size,
+  unreadable: List<String?> = emptyList(),
+) = ScrydexPage(items.toList(), page, pageSize = 100, count = items.size, totalCount, unreadable)
