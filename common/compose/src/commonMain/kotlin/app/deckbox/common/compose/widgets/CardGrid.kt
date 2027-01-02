@@ -92,6 +92,7 @@ val LazyPagingItems<*>.isFirstPageLoading: Boolean
  * A grid of cards that load in pages as the user scrolls, such as a search. Design 0006, section 3.
  *
  * @param cards from [rememberRetainedPagingItems]. A screen can use the same object to refresh, and to see an error
+ * @param isPaused whether scrolling loads no further page. It goes on when this ends
  * @param counts the numbers on a card's tile; null for none. [itemContent] replaces them
  * @param headerContent scrolls with the cards, and is shown in every state
  * @param footerContent comes after the cards that have loaded
@@ -107,6 +108,7 @@ fun CardGrid(
   state: LazyGridState = rememberLazyGridState(),
   contentPadding: PaddingValues = PaddingValues(),
   columns: Int = DEFAULT_COLUMNS,
+  isPaused: Boolean = false,
   counts: (CardKey) -> CardCounts? = { null },
   headerContent: LazyGridScope.() -> Unit = {},
   footerContent: LazyGridScope.() -> Unit = {},
@@ -127,7 +129,8 @@ fun CardGrid(
       count = cards.itemCount,
       key = cards.itemKey { it.gridKey },
     ) { index ->
-      val card = cards[index]
+      // Only reading a card with `get` tells Paging where the user is
+      val card = if (isPaused) cards.peek(index) else cards[index]
       if (card != null && itemContent != null) {
         itemContent(card)
         return@items

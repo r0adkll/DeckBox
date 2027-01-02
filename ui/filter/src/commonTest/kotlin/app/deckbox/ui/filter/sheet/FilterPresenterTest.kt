@@ -209,6 +209,76 @@ class FilterPresenterTest {
     assertThat(changed.applied).isEqualTo(SearchFilter(everyKind))
   }
 
+  // region Applied filters
+
+  /** Each of them was made from the same state, as two taps of one frame are. */
+  @Test
+  fun quickRemovalsAllCount() = testPresenter {
+    val state = selected(everyKind)
+    state.appliedFilters.dropLast(1).forEach { state.eventSink(FilterUiEvent.Remove(it)) }
+
+    val removed = settled()
+    assertThat(removed.applied).isEqualTo(SearchFilter(everyKind.filterKeys { it == PokemonFieldIds.EVOLVES_FROM }))
+    assertThat(removed.appliedFilters).isEqualTo(state.appliedFilters.takeLast(1))
+    assertThat(removed.canUndoClear).isFalse()
+  }
+
+  @Test
+  fun clearedFiltersCanBePutBack() = testPresenter {
+    selected(everyKind + expansionFilter).eventSink(FilterUiEvent.ClearApplied)
+    val cleared = settled()
+    assertThat(cleared.applied).isEqualTo(SearchFilter())
+    assertThat(cleared.canUndoClear).isTrue()
+
+    cleared.eventSink(FilterUiEvent.UndoClear)
+    val restored = settled()
+    assertThat(restored.applied).isEqualTo(SearchFilter(everyKind + expansionFilter))
+    assertThat(restored.canUndoClear).isFalse()
+  }
+
+  @Test
+  fun anyOtherChangeEndsTheOfferToPutThemBack() {
+    val changes: List<(FilterUiState) -> Unit> = listOf(
+      { it.eventSink(FilterUiEvent.Select(PokemonFieldIds.HP, Range(min = 60.0))) },
+      { it.eventSink(FilterUiEvent.Clear) },
+      { it.eventSink(FilterUiEvent.UndoExpired) },
+      { switchToJapanese() },
+    )
+    changes.forEach { change ->
+      scope = LanguageScope("en", english)
+      testPresenter {
+        selected(everyKind).eventSink(FilterUiEvent.ClearApplied)
+        val cleared = settled()
+        change(cleared)
+        val changed = settled()
+        assertThat(changed.canUndoClear).isFalse()
+
+        // Too late, such as from a snackbar that is on its way out
+        val before = changed.applied
+        changed.eventSink(FilterUiEvent.UndoClear)
+        changed.eventSink(FilterUiEvent.Open)
+        assertThat(settled().applied).isEqualTo(before)
+      }
+    }
+  }
+
+  @Test
+  fun clearAllInTheSheetCannotBeUndone() = testPresenter {
+    val state = selected(everyKind)
+    state.eventSink(FilterUiEvent.Open)
+    settled().eventSink(FilterUiEvent.Clear)
+
+    assertThat(settled().canUndoClear).isFalse()
+  }
+
+  // endregion
+
+  private suspend fun Settling.selected(selections: Map<String, FieldSelection>): FilterUiState {
+    val state = settled()
+    selections.forEach { (field, selection) -> state.eventSink(FilterUiEvent.Select(field, selection)) }
+    return settled()
+  }
+
   private var saved: Map<String, List<Any?>>? = null
 
   private fun switchToJapanese() {
