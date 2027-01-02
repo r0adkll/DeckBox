@@ -150,7 +150,7 @@ A5, A33 and A34 come from [#629](https://github.com/r0adkll/DeckBox/issues/629) 
 
 ## Amendment 5 (2027-01-01): applied filters under the search bar
 
-**Proposed, not accepted.** Figure 07 draws a removable chip, "Fire ×", under the search bar on Browse. The switch-over did not build it, because no text specified it (amendment 4, A6). [#632](https://github.com/r0adkll/DeckBox/issues/632) asks to specify the wording, then build. This amendment is the first half. Building starts once it is accepted, and #632 stays open until the chips are built.
+**Proposed, not accepted** (PR #643). Figure 07 draws a removable chip, "Fire ×", under the search bar on Browse. The switch-over did not build it, because no text specified it (amendment 4, A6). [#632](https://github.com/r0adkll/DeckBox/issues/632) asks to specify the wording, then build. This amendment is the first half. Building starts once it is accepted, and #632 stays open until the chips are built.
 
 The rules are in section 4, ["Applied filters"](#applied-filters), with figure 11. The strings are in Appendix F.
 
