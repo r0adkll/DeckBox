@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import app.deckbox.backend.contract.search.CardQuery
 import app.deckbox.backend.contract.search.SearchSchema
 import app.deckbox.backend.contract.search.TextMatch
@@ -41,6 +40,7 @@ import app.deckbox.features.settings.api.GameSettings.Companion.JAPANESE
 import app.deckbox.features.settings.api.screen.SettingsScreen
 import app.deckbox.games.api.GameDefinitions
 import app.deckbox.network.direct.CreditCosts
+import app.deckbox.ui.filter.sheet.AppliedFilter
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import app.deckbox.ui.filter.sheet.toClauses
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -50,15 +50,11 @@ import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.presenter.Presenter
 import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-private const val SEARCH_DEBOUNCE_MS = 500L
 
 @CircuitInject(BrowseScreen::class, UiScope::class)
 @Inject
@@ -85,37 +81,28 @@ class BrowsePresenter(
   private val isEditing = screen.deckId != null || screen.packId != null
   private val offersJapanese = JAPANESE in definition?.capabilities?.languages.orEmpty()
 
-  @OptIn(FlowPreview::class)
   @Composable
   override fun present(): BrowseUiState {
     val coroutineScope = rememberCoroutineScope()
 
-    var query by rememberSaveable { mutableStateOf<String?>(null) }
-    val typedQuery = remember { mutableStateOf(query) }
-    LaunchedEffect(typedQuery) {
-      snapshotFlow { typedQuery.value }
-        .debounce(SEARCH_DEBOUNCE_MS)
-        .collect { query = it }
-    }
+    var typedQuery by rememberSaveable { mutableStateOf<String?>(null) }
 
     var language by remember { mutableStateOf(gameSettings.searchLanguage(screen.game)) }
     LaunchedEffect(Unit) {
-      gameSettings.observeSearchLanguage(screen.game).collect {
-        // Together with the text typed so far, which would otherwise be a second search once typing pauses
-        query = typedQuery.value
-        language = it
-      }
+      gameSettings.observeSearchLanguage(screen.game).collect { language = it }
     }
     val languages by remember { gameSettings.observeEnabledLanguages(screen.game) }.collectAsState()
 
     val isJapaneseTipDone by remember { gameSettings.observeJapaneseTipDone() }.collectAsState()
 
     var expansions by rememberRetained(language) { mutableStateOf(emptyList<Expansion>()) }
+    var storedExpansions by rememberRetained(language) { mutableStateOf<List<Expansion>?>(null) }
     val filterUiState = filterPresenter.present(
       schema = schema,
       presentation = definition?.filterPresentation.orEmpty(),
       language = language,
       expansions = expansions,
+      storedExpansions = storedExpansions,
     )
     // Only the open sheet lists them, and fetching them can cost a credit that opening Browse should not.
     // Opening the sheet again tries again
@@ -127,12 +114,31 @@ class BrowsePresenter(
       }
     }
 
+    // To name them, which is not worth a request
+    val hasExpansionFilter = filterUiState.appliedFilters.any { it.value is AppliedFilter.Value.OfExpansion }
+    LaunchedEffect(hasExpansionFilter, language) {
+      if (hasExpansionFilter) {
+        expansionRepository.observeStoredExpansions(screen.game, language)
+          .catch { e ->
+            bark(throwable = e) { "The expansion filters have no names" }
+            emit(null)
+          }
+          .collect { storedExpansions = it?.value.orEmpty() }
+      }
+    }
+
+    val started = rememberStartedSearch(
+      latest = BrowseSearch(typedQuery, filterUiState.applied, language),
+      isSheetOpen = filterUiState.isOpen,
+    )
+    val searched = started.search
+    val userClauses = searched.filter.toClauses(schema)
     val listing = CardListing.Search(
       game = screen.game,
-      language = language,
+      language = searched.language,
       query = CardQuery(
-        text = query?.let { TextMatch(it, TextMatch.Mode.Contains) },
-        clauses = picker?.clauses.orEmpty() + filterUiState.applied.toClauses(schema),
+        text = searched.text?.let { TextMatch(it, TextMatch.Mode.Contains) },
+        clauses = picker?.clauses.orEmpty() + userClauses,
       ),
     )
     // Another instance would make the request again. See `rememberRetainedPagingItems`
@@ -153,7 +159,10 @@ class BrowsePresenter(
     return BrowseUiState(
       game = screen.game,
       isEditing = isEditing,
-      query = query,
+      typedQuery = typedQuery,
+      query = searched.text,
+      isFiltered = userClauses.isNotEmpty(),
+      isSearchPending = started.isPending,
       languageScope = LanguageScope.of(languages, selected = language),
       // Not where nothing can be browsed
       showJapaneseTip = offersJapanese && !isEditing && !isJapaneseTipDone && JAPANESE !in languages &&
@@ -168,11 +177,11 @@ class BrowsePresenter(
       when (event) {
         BrowseUiEvent.NavigateBack -> navigator.pop()
 
-        is BrowseUiEvent.SearchUpdated -> typedQuery.value = event.query?.trim()?.ifEmpty { null }
+        is BrowseUiEvent.SearchUpdated -> typedQuery = event.query?.trim()?.ifEmpty { null }
 
         BrowseUiEvent.SearchCleared -> {
-          typedQuery.value = null
-          query = null
+          typedQuery = null
+          started.startNow()
         }
 
         is BrowseUiEvent.LanguageChanged -> gameSettings.setSearchLanguage(screen.game, event.language)

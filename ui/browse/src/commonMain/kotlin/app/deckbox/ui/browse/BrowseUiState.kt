@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * @property isEditing whether a tap adds the card to a deck or booster pack, instead of opening it
+ * @property typedQuery the text in the search field; null for none
  * @property query the text that [cards] were searched with; null for none
+ * @property isFiltered whether [cards] were searched with filters of the user
+ * @property isSearchPending whether the user has changed the search, and [cards] are still those of the one before. They
+ * must make no request then. What is in [filterUiState] is already changed
  * @property languageScope the language of [cards]; null while the game has only one language on
  * @property showJapaneseTip whether to say that Japanese cards can be switched on
  * @property picker words the part of the search that the user cannot change; null when there is none
@@ -28,7 +32,10 @@ import kotlinx.coroutines.flow.Flow
 data class BrowseUiState(
   val game: Game,
   val isEditing: Boolean,
+  val typedQuery: String?,
   val query: String?,
+  val isFiltered: Boolean,
+  val isSearchPending: Boolean,
   val languageScope: LanguageScope?,
   val showJapaneseTip: Boolean,
   val picker: Label?,

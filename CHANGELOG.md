@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- Browse and the card picker show the filters that are on under the search bar. A tap removes one, and *Clear all*, which can be undone, removes them all.
 - [Desktop] With your own Scrydex key, a card's related rows that are not downloaded have a button that loads them and says what it costs
 - The expansion's name on a card's page opens that expansion
 - The deck and booster pack builders say why prices cannot be fetched when none are downloaded. The tip about Japanese cards waits until cards can be browsed.
