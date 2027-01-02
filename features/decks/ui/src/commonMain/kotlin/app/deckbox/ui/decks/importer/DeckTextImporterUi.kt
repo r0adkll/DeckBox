@@ -34,6 +34,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -59,6 +62,8 @@ import deckbox.features.decks.ui.generated.resources.import_minimum_cost
 import deckbox.features.decks.ui.generated.resources.import_retry_about_cost
 import deckbox.features.decks.ui.generated.resources.import_retry_minimum_cost
 import deckbox.features.decks.ui.generated.resources.import_text_title
+import deckbox.features.decks.ui.generated.resources.import_unmatched_line
+import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -129,22 +134,27 @@ fun DeckTextImporter(
         .padding(paddingValues)
         .padding(horizontal = 16.dp),
     ) {
-      if (state.isLookUpFailed) {
+      if (state.isLookUpFailed || state.unmatchedLines.isNotEmpty()) {
         // Above the text, clear of the import button, and never more than half so that the text can be edited
-        Box(
+        Column(
           Modifier
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState()),
         ) {
-          CatalogError(
-            status = state.catalog,
-            message = stringResource(Res.string.import_error_message),
-            onRetry = { eventSink(DeckTextImporterUiEvent.RetryLookUp) },
-            onOpenSettings = { eventSink(DeckTextImporterUiEvent.OpenDirectModeSettings) },
-            modifier = Modifier.padding(bottom = 16.dp),
-            retryText = state.lookUpCost
-              ?.label(Res.plurals.import_retry_about_cost, Res.plurals.import_retry_minimum_cost),
-          )
+          if (state.unmatchedLines.isNotEmpty()) {
+            UnmatchedLines(state.unmatchedLines, Modifier.padding(bottom = 16.dp))
+          }
+          if (state.isLookUpFailed) {
+            CatalogError(
+              status = state.catalog,
+              message = stringResource(Res.string.import_error_message),
+              onRetry = { eventSink(DeckTextImporterUiEvent.RetryLookUp) },
+              onOpenSettings = { eventSink(DeckTextImporterUiEvent.OpenDirectModeSettings) },
+              modifier = Modifier.padding(bottom = 16.dp),
+              retryText = state.lookUpCost
+                ?.label(Res.plurals.import_retry_about_cost, Res.plurals.import_retry_minimum_cost),
+            )
+          }
         }
       }
       Box(
@@ -223,6 +233,20 @@ fun DeckTextImporter(
           )
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun UnmatchedLines(lines: ImmutableList<String>, modifier: Modifier = Modifier) {
+  Column(modifier) {
+    lines.distinct().forEach { line ->
+      Text(
+        text = stringResource(Res.string.import_unmatched_line, line),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      )
     }
   }
 }

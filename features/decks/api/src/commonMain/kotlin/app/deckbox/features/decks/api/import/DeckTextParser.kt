@@ -125,6 +125,12 @@ data class CardSpec(
     sealed interface Failure : Validation {
       data class InvalidSetCode(val setCode: String) : Failure
       data class InvalidNumber(val setCode: String, val setNumber: String) : Failure
+
+      /**
+       * No card has this name and number. Only for a code that several expansions share, where the name says which
+       * card is meant.
+       */
+      data class InvalidNameAndNumber(val setCode: String, val setNumber: String) : Failure
     }
   }
 }

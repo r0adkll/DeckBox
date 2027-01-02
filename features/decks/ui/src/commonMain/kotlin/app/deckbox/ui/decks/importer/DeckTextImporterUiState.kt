@@ -6,6 +6,8 @@ import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.features.decks.api.import.LookUpCost
 import com.slack.circuit.runtime.CircuitUiEvent
 import com.slack.circuit.runtime.CircuitUiState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * @property textField the text, with the parts of each line styled by whether its card was found or is not looked up yet
@@ -15,6 +17,7 @@ import com.slack.circuit.runtime.CircuitUiState
  * to be looked up, or if that costs nothing
  * @property isLookUpFailed whether cards of the text could not be looked up, which says nothing about whether they exist
  * @property catalog why they cannot be
+ * @property unmatchedLines the lines of the text for which no card has both the name and the number
  */
 @Stable
 data class DeckTextImporterUiState(
@@ -24,6 +27,7 @@ data class DeckTextImporterUiState(
   val lookUpCost: LookUpCost? = null,
   val isLookUpFailed: Boolean = false,
   val catalog: CatalogStatus = CatalogStatus(),
+  val unmatchedLines: ImmutableList<String> = persistentListOf(),
   val eventSink: (DeckTextImporterUiEvent) -> Unit,
 ) : CircuitUiState
 

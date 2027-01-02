@@ -11,6 +11,7 @@ TODO: Use https://github.com/ffurrer2/extract-release-notes when crafting a rele
 
 ### Added
 
+- A deck list that is imported no longer takes the wrong card where several expansions share a set code, such as CEL: the name has to match too, and a line that matches none says so. Exported lines of the few cards whose printed number is not in their id now lead back to them.
 - A client for the Scrydex API (`:backend:scrydex`), for the server and for your own key on desktop. Nothing uses it yet.
 - Scrydex cards, prices and expansions are turned into the app's own format, with English values for Japanese cards. Nothing uses it yet.
 - Searches can be written in Scrydex's query syntax, for your own key on desktop. One that Scrydex cannot answer is refused before it costs a credit. Nothing uses it yet.

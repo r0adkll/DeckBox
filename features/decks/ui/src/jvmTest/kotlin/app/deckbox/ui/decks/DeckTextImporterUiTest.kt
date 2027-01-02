@@ -29,6 +29,7 @@ import app.deckbox.ui.decks.importer.DeckTextImporterUiState
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalTestApi::class)
 class DeckTextImporterUiTest {
@@ -102,6 +103,20 @@ class DeckTextImporterUiTest {
         ImageIO.write(image, "png", file)
       }
     }
+  }
+
+  @Test
+  fun aLineWithNoCardOfItsNameAndNumberSaysSoAboveTheText() = runComposeUiTest {
+    val text = "1 Charizard CEL 4"
+    val state = state(text, isImportEnabled = false).copy(unmatchedLines = persistentListOf(text))
+    setContent { DeckBoxTheme { DeckTextImporter(state, Modifier.requiredSize(400.dp, 800.dp).testTag(SCREEN)) } }
+
+    onNodeWithText("No card has this name and number: $text").assertIsDisplayed()
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    onNodeWithText(text).assertIsDisplayed()
+    val image = onNodeWithTag(SCREEN).captureToImage().toAwtImage()
+    val file = File("build/renders/importer-unmatched.png").apply { parentFile.mkdirs() }
+    ImageIO.write(image, "png", file)
   }
 
   private fun state(text: String, isImportEnabled: Boolean) = DeckTextImporterUiState(

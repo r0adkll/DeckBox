@@ -24,6 +24,8 @@
     <item quantity="one">Retry · at least %1$d credit</item>
     <item quantity="other">Retry · at least %1$d credits</item>
   </plurals>
+  <!-- Design 0006, section 2. %1$s is the line of the deck text, as the user wrote it -->
+  <string name="import_unmatched_line">No card has this name and number: %1$s</string>
   <string name="import_error_message">Uh-oh! Unable to look up these cards</string>
   <string name="decks_error_message">Uh-oh! Unable to load your decks</string>
   <string name="deck_error_message">Uh-oh! Unable to load your deck</string>

@@ -11,6 +11,7 @@ import app.deckbox.features.decks.api.import.DeckSpec
 import app.deckbox.features.decks.api.import.LookUpCost
 import app.deckbox.network.test.FakeCatalogApi.Call
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -377,6 +378,152 @@ class DefaultDeckTextParserTest : DeckTextTestCase() {
     api.calls.clear()
     assertThat(text.newParser().parse(Game.Pokemon, "1 Pikachu OBF 58").canImport).isTrue()
     assertThat(api.calls).isEmpty()
+  }
+
+  // endregion
+
+  // region A code that several expansions share
+
+  @Test
+  fun `a classic card is exported and imported as itself`() = deckTextTest { text ->
+    addCelebrations()
+    val deck = text.deckOf("cel25c-4_A" to 2)
+    val exported = text.export(deck)
+    assertThat(exported).contains("\n2 Charizard CEL 4_A\n")
+    text.clearCatalog()
+
+    val spec = text.newParser().parse(Game.Pokemon, exported)
+
+    assertThat(spec.cards.map { it.card.key }).containsExactly(keyOf("cel25c-4_A"))
+  }
+
+  @Test
+  fun `an old Japanese card whose number is not in its id is exported and imported as itself`() =
+    deckTextTest { text ->
+      addToCatalog(ExtraExpansion("base1_ja", code = null, listOf(ExtraCard("base1_ja-21", "リザードン", "6"))))
+      val exported = text.export(text.deckOf("base1_ja-21" to 1))
+      assertThat(exported).contains("\n1 リザードン base1_ja 21\n")
+      text.clearCatalog()
+
+      val spec = text.newParser().parse(Game.Pokemon, exported)
+
+      assertThat(spec.cards.map { it.card.key }).containsExactly(keyOf("base1_ja-21"))
+    }
+
+  @Test
+  fun `a printed number that is another card's is not found rather than that card`() = deckTextTest { text ->
+    addCelebrations()
+
+    val spec = text.parse("1 Charizard CEL 4")
+
+    assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNameAndNumber("CEL", "4"))
+    assertThat(spec.canImport).isFalse()
+    assertThat(spec.cards).isEmpty()
+  }
+
+  @Test
+  fun `a number that no expansion with the code has is not found with its name`() = deckTextTest { text ->
+    addCelebrations()
+
+    assertThat(text.parse("1 Charizard CEL 999").lines.single().validation)
+      .isEqualTo(Validation.Failure.InvalidNameAndNumber("CEL", "999"))
+  }
+
+  @Test
+  fun `names are compared ignoring case`() = assertFindsByName(card = "Flying Pikachu V", line = "flying PIKACHU v")
+
+  @Test
+  fun `names are compared ignoring accents of the card`() = assertFindsByName(card = "Poké Ball", line = "Poke Ball")
+
+  @Test
+  fun `names are compared ignoring accents of the line`() = assertFindsByName(card = "Poke Ball", line = "Poké Ball")
+
+  @Test
+  fun `names are compared ignoring accents written as marks`() =
+    assertFindsByName(card = "Flab\u00e9b\u00e9", line = "Flabe\u0301be\u0301")
+
+  @Test
+  fun `names are compared ignoring extra spaces`() =
+    assertFindsByName(card = "Professor's  Research ", line = "Professor's   Research")
+
+  @Test
+  fun `names are compared ignoring a part in parentheses at the end of the line`() =
+    assertFindsByName(card = "Boss's Orders", line = "Boss's Orders (Cyrus)")
+
+  @Test
+  fun `names are compared ignoring a part in parentheses at the end of the card`() =
+    assertFindsByName(card = "Boss's Orders (Ghetsis)", line = "Boss's Orders")
+
+  @Test
+  fun `the English name of a card matches too`() = deckTextTest { text ->
+    addShared(ExtraCard("one-1", name = "Autre", number = "1", nameEn = "Poké Ball"))
+
+    assertThat(text.parse("1 poke ball SHR 1").cards.map { it.card.key.id }).containsExactly("one-1")
+  }
+
+  @Test
+  fun `marks that are part of a Japanese letter are not accents`() = deckTextTest { text ->
+    addShared(ExtraCard("one-1", name = "ガ", number = "1", nameEn = null))
+
+    assertThat(text.parse("1 カ SHR 1").cards).isEmpty()
+  }
+
+  @Test
+  fun `a line with no name takes the card if only one expansion with the code has its number`() =
+    deckTextTest { text ->
+      addCelebrations()
+
+      assertThat(text.parse("1 CEL 4_A").cards.map { it.card.key.id }).containsExactly("cel25c-4_A")
+    }
+
+  @Test
+  fun `a line with no name is not found if more than one expansion with the code has its number`() =
+    deckTextTest { text ->
+      addShared(ExtraCard("one-1", "Pikachu", "1"), ExtraCard("two-1", "Eevee", "1"))
+
+      assertThat(text.parse("1 SHR 1").lines.single().validation)
+        .isEqualTo(Validation.Failure.InvalidNameAndNumber("SHR", "1"))
+    }
+
+  @Test
+  fun `a code of one expansion does not check the name`() = deckTextTest { text ->
+    assertThat(text.parse("1 Somebody Else OBF 26").cards.map { it.card.key.id }).containsExactly("sv3-26")
+  }
+
+  @Test
+  fun `in direct mode two stored cards settle a line with no name without another request`() =
+    deckTextTest(CatalogMode.Direct) { text ->
+      addToCatalog(
+        ExtraExpansion("one", "SHR", listOf(ExtraCard("one-1", "Pikachu", "1"))),
+        ExtraExpansion("two", "SHR", listOf(ExtraCard("two-1", "Eevee", "1"))),
+        ExtraExpansion("three", "SHR", emptyList()),
+      )
+      text.lookUp("1 Pikachu SHR 1")
+      text.lookUp("1 Eevee SHR 1")
+      api.calls.clear()
+
+      val spec = text.newParser().parse(Game.Pokemon, "1 SHR 1")
+
+      assertThat(spec.lines.single().validation).isEqualTo(Validation.Failure.InvalidNameAndNumber("SHR", "1"))
+      assertThat(spec.lookUpCost).isNull()
+      assertThat(api.calls).isEmpty()
+    }
+
+  private fun addCelebrations() = addToCatalog(
+    ExtraExpansion("cel25", "CEL", listOf(ExtraCard("cel25-4", "Flying Pikachu V", "4"))),
+    ExtraExpansion("cel25c", "CEL", listOf(ExtraCard("cel25c-4_A", "Charizard", "4"))),
+  )
+
+  /** Two expansions with the code SHR, `one` and `two`. */
+  private fun addShared(vararg cards: ExtraCard) = addToCatalog(
+    ExtraExpansion("one", "SHR", cards.filter { it.id.startsWith("one-") }),
+    ExtraExpansion("two", "SHR", cards.filter { it.id.startsWith("two-") }),
+  )
+
+  private fun assertFindsByName(card: String, line: String) = deckTextTest { text ->
+    addShared(ExtraCard("one-1", "Somebody Else", "1"), ExtraCard("two-1", card, "1"))
+
+    assertThat(text.parse("1 $line SHR 1").cards.map { it.card.key.id }).containsExactly("two-1")
   }
 
   // endregion
