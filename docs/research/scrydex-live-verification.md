@@ -1,10 +1,10 @@
 # Scrydex live verification
 
-The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC**, and in a second round of 11 requests at 03:14 UTC, with `scripts/scrydex-spike`.
+The answers of the live Scrydex API to the questions that the designs left open (#425). Measured on **2027-01-02, 02:20 to 02:27 UTC**, in a second round of 11 requests at 03:14 UTC, and in a third round of one request at 17:41 UTC, with `scripts/scrydex-spike`.
 
 **No sample responses are in this repository.** The maintainer keeps the recordings outside it until Scrydex confirms in writing that sample responses may be published (question 11 of the email to Scrydex). The "Recording" columns below name the samples that `scripts/scrydex-spike/fixtures.py` cuts from those recordings, so they cannot be opened from here. #428 also needs three cards from the recordings: `sv5a_ja-53`, `swsh12a_ja-15` and `clv-33`. All three were recorded with `select`, so they have only some of their fields and no prices.
 
-**Credits spent: 92** (81 in the first round, 11 in the second), by the usage endpoint (0 before, 92 after) and by the sum of the `x-credits-cost` headers. The spike's own ledger says 100, because it counts the free requests as 1 too. 100 requests were sent. The limit was 100, so the script sends nothing more.
+**Credits spent: 93** (81 in the first round, 11 in the second, 1 in the third), by the sum of the `x-credits-cost` headers. The usage endpoint said 0 before the first round and 92 after the second. It was not read again after the third, whose answer had `x-credits-remaining: 4907` of 5,000. The spike's own ledger says 101, because it counts the free requests as 1 too. 101 requests were sent. The limit was 100, and was raised to 101 for the third round. It is used up again, so the script sends nothing more.
 
 **Plan.** The usage endpoint reports 5,000 allocated credits and $0.006 per overage credit, which is Starter on the pricing page. It reports `credit_cap: 5000`. The docs do not define that field. Whether an overage cap is set (#424) is **not confirmed by the maintainer**, so nothing here relies on one.
 
@@ -23,7 +23,7 @@ The answers of the live Scrydex API to the questions that the designs left open 
 9. **Sorting by price does not work.**
 10. **A card's id is not always expansion and number.** Old Japanese expansions give the Pokédex number as `number`, so it is not unique there, and some cards have no number.
 11. **`!field:"x"` is exact, also in letter case**, and works on lists such as `subtypes`.
-12. **A search can leave out Pocket** with `-expansion.is_online_only:true`.
+12. **A search can leave out Pocket** with `-expansion.is_online_only:true`, also beside another clause and an `orderBy`.
 13. **A value with a `"` cannot be sent with a backslash before it:** that is a 400, and costs a credit. `\*` does not find a literal asterisk.
 
 ## Design 0002, Appendix C
@@ -230,7 +230,8 @@ A card with an unlisted subtype beside a common one would not have been found.
 | `!rarity:"Rare"`, `!subtypes:"ex"` | Exact, in the case given. On a list, one entry has to match |
 | `name:"char*"` | The start of **any word** of the name |
 | `name:"*hariz*"` on `/ja/cards` | Part of an English word finds Japanese cards |
-| `-expansion.is_online_only:true` | Right: no Pocket cards |
+| `-expansion.is_online_only:true` | Right: no Pocket cards. Accepted beside another clause and an `orderBy` |
+| `!expansion.id:"sv3"` | Exact: `!` works on a nested field |
 | `-converted_retreat_cost:*` | Leaves nothing out |
 | `name:"*\"Gang\"*"` | 400 |
 | `name:"*\**"`, `name:"*\\*"` | Accepted, finds nothing |
@@ -260,11 +261,30 @@ These answer the list "Still to be tried" in Appendix C of design 0002, as amend
 What follows from it:
 
 - **Choices can be exact** with `!field:"x"`. Without `!`, a clause finds longer values and other letter case.
-- **Hiding Pocket costs nothing extra in direct mode.** In a sync by language it leaves 216 English pages of 261, if the clause works together with `orderBy`, which was not tried.
+- **Hiding Pocket costs nothing extra in direct mode.** In a sync by language it leaves 216 English pages of 261, if the clause works together with that `orderBy`. The third round shows that it works with `orderBy=expansion_sort_order`. It was not tried with `expansion.release_date`.
 - **Do not send a `"`.** No form that works was found. Replacing it with a wildcard (`name:"*Capone*Gang*"`) is likely to work, since wildcards work at both ends, but one in the middle of a value was not tried. A literal `*` and a backslash cannot be searched for, though they cause no error in the forms above. A single backslash right before the closing quotation mark was not tried and may be a 400, so remove backslashes too.
 - **The order by release date has ties.** In English, 70 of 229 expansions share their date with another, and two cards can have the same date and sort order. Nothing shows that ties keep their order between requests. A third key such as `id` would settle it, and was not tried.
 
 Not tried: the alternative to item 6, by series name, because the first form works.
+
+### Third round
+
+One request, 1 credit. It combines forms that the query renderer (#429) writes and that had not been measured. Every search depends on the Pocket clause.
+
+`/pokemon/v1/en/cards?q=!expansion.id:"sv3" -expansion.is_online_only:true&orderBy=expansion_sort_order&page_size=100&select=id,name,number,expansion`
+
+| Question | Answer | Sample |
+|---|---|---|
+| Does the Pocket clause work beside another clause? | **Yes.** Status 200, and the cards are those of `sv3` | 100 of 230 hits |
+| Is `!` exact on the nested field `expansion.id`? | **Yes.** Every card is from `sv3`, none from `sv3pt5`. `total_count` is 230, the same as for `/expansions/sv3/cards` and as the expansion's `total`. `sv3pt5` has 207 cards, so they are not among the hits | `total_count`, and 100 cards |
+| Is `expansion_sort_order` accepted as the only sort key? | **Yes.** The cards came in ascending order, `sv3-1` to `sv3-100` | 100 cards, against their `expansion_sort_order` from the first round |
+| What did it cost? | `x-credits-cost: 1`, `x-credits-remaining: 4907` | |
+
+What it does not show:
+
+- **That the Pocket clause removes cards in a combined query.** `sv3` has no Pocket cards, so there was nothing to remove. That it removes them was seen in the second round, where it stood alone.
+- **That the order comes from `orderBy`.** `/expansions/sv3/cards` gave the same 100 cards in the same order without it.
+- **That `!` is needed here.** `expansion.id:sv3` without it was never seen to find another expansion either.
 
 ## Research document, open items
 

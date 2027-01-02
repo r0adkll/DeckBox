@@ -17,7 +17,9 @@ from pathlib import Path
 
 HOST = "api.scrydex.com"  # https://scrydex.com/docs/getting-started/authentication
 USAGE_PATH = "/account/v1/usage"
-BUDGET = 100  # credits for the whole spike. This is the only limit: assume none is set in Scrydex's dashboard.
+# Credits for the whole spike, raised from 100 for the one request of the third round. This is the only limit: assume
+# none is set in Scrydex's dashboard.
+BUDGET = 101
 DELAY_SECONDS = 1.0
 TIMEOUT_SECONDS = 60
 MAX_ATTEMPTS = 2  # the first try and one retry, for transport failures only

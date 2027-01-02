@@ -176,6 +176,11 @@ GROUPS = {
     "second-round-alternative": {
         "not-pocket-series": search('-expansion.series:"Pokémon TCG Pocket"'),
     },
+    # The third round: the forms of the query renderer (#429) that every search depends on, in one request.
+    "third-round": {
+        "pocket-clause-combined": search('!expansion.id:"sv3" -expansion.is_online_only:true',
+                                         select="id,name,number,expansion", orderBy="expansion_sort_order"),
+    },
     "language-sequence": {
         f"en-by-release-p{page}": ("/pokemon/v1/en/cards",
                                    {"orderBy": "expansion.release_date,expansion_sort_order", "page": page,
