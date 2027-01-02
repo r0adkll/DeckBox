@@ -91,15 +91,22 @@ Such a card has a text of its own, "This card was not found on Scrydex.", with R
 <a id="amendment-5"></a>
 ## Amendment 5 (2027-01-01): prices in two currencies
 
-**Proposed, not accepted** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0001](0001-multi-game-card-model.md#amendment-7), which has the evidence for A1.
+**Accepted by the maintainer on 2027-01-02** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0001](0001-multi-game-card-model.md#amendment-7), which has the evidence for A1.
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 2, items 2 to 4; "What changes underneath" | The price card has one row per condition **and currency**, so a Japanese variant can have two near-mint rows. | All 300 priced Japanese variants in the sample have a near-mint price in JPY, and 248 have one in USD. The other conditions are in USD. |
-| A2 | Section 4, rule 1; Appendix A | A card is valued in one currency, which one function decides for every caller. Which one is open: [Q1 in design 0001](0001-multi-game-card-model.md#amendment-7-q1). | Taking both would count the card twice. Today's code takes the row that comes first, variant by variant, which was JPY each time. |
+| A2 | Section 4, rule 1; Appendix A | A card is valued in one currency, that of its own market, which one function decides for every caller ([Q1 in design 0001](0001-multi-game-card-model.md#amendment-7-q1)). | Taking both would count the card twice. Today's code takes the row that comes first, variant by variant, which was JPY each time. |
 | A3 | Section 2, after item 4; "What changes underneath" | Corrects a fact: Scrydex does send marketplaces, with a purchase link. Nothing is added to the price card. | The decision to drop buy links stands (design 0001, amendment 7, A10). |
 | A4 | Appendix E | Says which items are answered. | |
 | A5 | Section 2, "States" | In direct mode, opening a card again does not repeat a request that failed and was charged. | Design 0002, amendment 7, A3. |
+
+**Maintainer decisions** (2027-01-02)
+
+| Row | Point | Decision |
+|---|---|---|
+| A2 | Currency of a Japanese card | Its own market: JPY. Totals in two currencies are never added together |
+| A5 | Failures that cost credits | Not repeated without a tap ([Q5 in design 0005](0005-settings.md#amendment-5-q5)) |
 
 ## Changes in this revision
 
@@ -257,7 +264,7 @@ In direct mode design 0002's 24-hour window therefore means "old enough to offer
 
 **Rules.**
 
-1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants. Only prices in one currency are compared, and a card adds to one subtotal; which currency is open ([Q1](0001-multi-game-card-model.md#amendment-7-q1)) *(amendment 5, A2)*.
+1. **Each card counts at its cheapest near-mint price, times its count.** A card's cheapest price is the lowest near-mint raw `market` value among its variants, ignoring flagged rows and rows without a market value. This is what the deck total means today (the lowest market price across variants), and it answers the question a deck builder asks: what does this deck cost to build. It does not depend on the order of variants. Only prices in one currency are compared, and a card adds to one subtotal: JPY for a Japanese card, USD for an English one, and the other if it has no near-mint price there ([Q1](0001-multi-game-card-model.md#amendment-7-q1)) *(amendment 5, A2)*.
 2. **One subtotal per currency. Subtotals are never added together** and nothing is converted. Order is fixed: USD, then JPY, then any other code alphabetically, so the numbers do not swap places while editing.
 3. **A card with no near-mint market price is unpriced.** It adds nothing, and the summary says how many cards are unpriced. A missing price is never zero.
 4. **"At least" precedes a subtotal** whenever any card is unpriced, not loaded or reported missing, so a partial sum is not read as the total.
@@ -465,7 +472,10 @@ data class Subtotal(val money: Money, val cards: Int)
 A Japanese variant can have a near-mint row in two currencies *(amendment 5, A2)*. One function in `:core` owns the choice, and nothing else reads a near-mint row without it:
 
 ```kotlin
-/** The currency that a card with these prices counts in: one list per variant. Null if none has a near-mint market price. */
+/**
+ * The currency that a card with these prices counts in: one list per variant. JPY for `ja`, otherwise USD; the other one if
+ * no variant has a near-mint market price in it. Null if none has one at all.
+ */
 fun valuationCurrency(language: String, prices: List<List<Price.Raw>>): String?
 ```
 

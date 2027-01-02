@@ -112,7 +112,7 @@ Status:
 | A25 | Section 3 | Silent | The download button is gone from expansion cards (PR #619) | It did nothing | Accepted as built |
 | A26 | Section 3 | Silent | The deck builder's switch "Only show cards in collection" is gone (PR #627, #614) | It did nothing | Accepted as built (round 19) |
 | A27 | Section 3, "Deck tags" | The deck list has a legality sort | The booster pack list does not offer one. A saved one counts as "Last updated" (`BoosterPackOrder.kt`, PR #610) | A pack has no format and is not checked | Accepted as built |
-| A28 | Section 3 | Silent on errors | "Uh-oh! Unable to load this card", "… these cards", "… more cards", "… this expansion", "… your decks", "Uh-oh! Unable to look up these cards" and "Uh-oh! Looks like the expansions failed to load." All but the first, and the related rows on card detail, come with "Retry". The importer's Retry looks the cards up and does not import them (PRs #609, #617, #623 and #624) | A failure looked like an empty list, or loaded forever | Accepted as built. Amendment 6, A9 proposes to change Retry |
+| A28 | Section 3 | Silent on errors | "Uh-oh! Unable to load this card", "… these cards", "… more cards", "… this expansion", "… your decks", "Uh-oh! Unable to look up these cards" and "Uh-oh! Looks like the expansions failed to load." All but the first, and the related rows on card detail, come with "Retry". The importer's Retry looks the cards up and does not import them (PRs #609, #617, #623 and #624) | A failure looked like an empty list, or loaded forever | Accepted as built. Retry is changed by amendment 6, A9 |
 | A29 | Section 3 | Silent | "No cards found" for an empty related row, and for filters that find nothing without a search text (PRs #609 and #623) | The old texts named a Pokémon row, or quoted an empty search | Accepted as built |
 | A30 | Section 3 | Silent on an expansion whose size is not known | "12 of ?", and no progress bar (`CollectionProgress.kt`, PR #617) | The catalog may not give the number | Accepted as built |
 | A31 | Section 3 | Silent on a deck without a name | "Added to deck", without the name (`CardDetailPresenter`, PR #602) | It said `Added to ""` | Accepted as built |
@@ -191,28 +191,36 @@ The rules are in section 4, ["Applied filters"](#applied-filters), with figure 1
 <a id="amendment-6"></a>
 ## Amendment 6 (2027-01-01): what the live API returns
 
-**Proposed, not accepted** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of designs [0001](0001-multi-game-card-model.md#amendment-7) and [0002](0002-scrydex-access-and-proxy.md#amendment-7), which have the evidence and the open questions.
+**Accepted by the maintainer on 2027-01-02** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of designs [0001](0001-multi-game-card-model.md#amendment-7) and [0002](0002-scrydex-access-and-proxy.md#amendment-7), which have the evidence and questions Q1 to Q4.
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | Section 2, "Search"; section 4 | In direct mode a Japanese search matches the English name too, and filters take English values. | Measured. |
-| A2 | Section 4, "Rules" | In direct mode several choices at once can find more than was chosen, and the attack damage range may be left out (Q4). | Design 0002, amendment 7, A4. |
+| A2 | Section 4, "Rules" | In direct mode several choices at once can find more than was chosen, and there is no attack damage range (Q4). | Design 0002, amendment 7, A4. |
 | A3 | Section 2, "Deck text export and import" | A line ends with the part of the card's id after its expansion's id, not `number`. The form is no longer provisional. | The two are the same on 1,183 of 1,191 numbered cards. They differ on `cel25c-20_A`, `cel25c-4_A` and six Charizards in old Japanese expansions, such as `base1_ja-21` with the number 6, and a line with the number would not lead back to those. |
 | A4 | The same | When a code stands for several expansions, the importer takes only a card with the line's name, loosely compared. Otherwise the line is not found. **Some lines that are found today will not be** (Q6). | "Charizard CEL 4" from another tool means `cel25c-4_A`. Today the importer takes the other card with the number 4, `cel25-4`, without a word. |
 | A5 | Section 3, "Tips" and "Expansion groups" | `sve-1` to `sve-8` are confirmed, and every expansion has a series. | Measured. |
-| A6 | Section 2, "Deck checks"; section 3, "Deck tags"; Appendix D | Scrydex has legality data, and it is not good enough to use as it is. Whether to build a rule is open (Q2), and with it whether the deck list keeps its "Legality" sort. | Design 0001, section 9. |
+| A6 | Section 2, "Deck checks"; section 3, "Deck tags"; Appendix D | #565 builds the format rule on Scrydex's statuses, with caveats (Q2). The tags and the "Legality" sort work once it does. Two points are open. | Maintainer decision. What is wrong with the statuses is in design 0001, section 9. |
 | A7 | Appendix D | Gundam's expansion list exists, and One Piece's reprints come with the expansion. | Measured. |
 | A8 | "To verify with a live key" | Says what is answered. | |
 | A9 | Amendment 4, A28 | **Changes accepted text:** in direct mode these "Retry" buttons name their cost, and a search that cannot succeed has none. | Design 0005, amendment 5, [Q5](0005-settings.md#amendment-5-q5). |
 
-<a id="amendment-6-q6"></a>**Q6, for the maintainer. Lines with a code that several expansions share.** Nine English codes are shared, such as `BRS`, `LOR`, `SIT` and `CRZ`, and they include whole main sets.
+**Maintainer decisions** (2027-01-02)
+
+| Row | Point | Decision |
+|---|---|---|
+| A2 | Attack damage filter in direct mode (Q4) | Left out, also inside an expansion |
+| A4 | Lines with a shared set code (Q6) | The name has to match, loosely compared. A line reported as not found is better than the wrong card |
+| A6 | Format legality (Q2) | Scrydex's data with caveats. #565 stays open and the "Legality" sort stays |
+| A9 | Retry in direct mode (Q5) | Names its cost, and nothing that was charged is repeated without a tap. **Changes the accepted amendment 4, A28** |
+| | Pokémon TCG Pocket cards (Q3) | Hidden everywhere |
+
+<a id="amendment-6-q6"></a>**Q6. Lines with a code that several expansions share,** as it was put. Chosen: the first option. Nine English codes are shared, such as `BRS`, `LOR`, `SIT` and `CRZ`, and they include whole main sets.
 
 | Option | Effect | To build |
 |---|---|---|
 | **Recommended: the name has to match** (A4) | Never a wrong card. A line whose name is spelled differently is reported as not found, and the user can add that card by hand | Small |
 | As today: if no name matches, take the first card with that number | Such lines are found, and now and then the deck silently gets a wrong card | Nothing |
-
-Whether Pokémon TCG Pocket cards appear on any screen is open too ([Q3](0001-multi-game-card-model.md#amendment-7-q3)).
 
 ## Changes in this revision
 
@@ -368,12 +376,13 @@ So switching Japanese off again removes the scope switch and resets the scope to
 
 The figure's "Passed" list is dropped *(amendment 4, A4)*.
 
-- **English and Japanese prints of a card count as the same card** for the copy limit, matched on the English name. Language is irrelevant to format legality: a Japanese print is checked exactly as its English print is.
+- **English and Japanese prints of a card count as the same card** for the copy limit, matched on the English name. Language is irrelevant to format legality: a Japanese print is checked exactly as its English print is. **Scrydex's statuses do not allow this as they are:** they differ between the two prints, and nothing links one to the other. How #565 checks Japanese prints is open ([Q2](0001-multi-game-card-model.md#amendment-7-q2)) *(amendment 6, A6)*.
 - **A card that cannot be matched is "could not be checked".** That covers a card the canonical mapper could not complete, and a card with no English name. Such a card is never passed silently and never counted as a separate card. This closes a false pass in design 0001, where a missing English name fell back to the printed name and four English plus four Japanese copies would validate; it needs the amendment listed below.
-- **Format legality has no rule yet** *(amendment 3, A6)*. Scrydex's statuses call basic Energy "Not Legal" in Standard and show no bans (design 0001, section 9), so whether #565 adds one is open ([Q2](0001-multi-game-card-model.md#amendment-7-q2)) *(amendment 6, A6)*.
+- **Format legality has no rule yet** *(amendment 3, A6)*. #565 builds it on Scrydex's statuses, with basic Energy always legal and a note that bans may be missing. Some results will be wrong (design 0001, section 9, "The format rule") *(amendment 6, A6)*.
   - *The game has no legality data* (`GameCapabilities.hasLegalityData` is false, as for Pokémon today), *or the deck has no format:* the check sheet shows one note for the whole deck, "Construction rules only. Not a legality check." (figure 09). The note is not an issue: it lists no cards and does not make the deck invalid. The screen derives it from those two values.
   - *The game has data, and the deck is checked against a format:* a card with no value for that format, or with a value the game does not recognise, is `Unchecked`. A recognised value other than legal is a broken rule.
   - No Phase 3 screen sets `Deck.format`, so every deck shows the note until a later design lets the user choose one. Until then the second case is used only for deck tags (section 3).
+  - *(Amendment 6, A6.)* So the note about bans has no place yet: the sheet shows the note above for every deck, and the tag stands on the deck list. Where the user reads it, and its words, are open and come before #565 is built.
 - The summary never says a deck is valid while any card is unchecked, and the unchecked cards are listed with what the user should check by hand.
 
 **Deck text export and import.**
@@ -497,7 +506,7 @@ A tip can also suggest what to add: `CardSuggestion(label: Label, count: Int, ca
 - *(Amendment 3, A7.)* The deck's contents are checked once per format, in the order of `GameDefinition.formats`: `validate(contents.copy(format = f.id))`. `Deck.format` plays no part. The deck gets one tag, for the first format that passes, as today. The results are cached in memory per format.
 - While `hasLegalityData` is false there is no format tag, because the check cannot support one. The user's own tags still show. The format name in the builder's header follows the same rule.
 - **A tag requires card legality only,** as today, not a deck that passes the whole check. A format passes when `validate(contents.copy(format = f.id))` gives no issue that `validate(contents.copy(format = null))` does not also give. What is left after that comparison comes from the legality rule, so only that rule may read the format. An unfinished deck, or one that breaks a copy limit, keeps its tag. A card that is not legal, or whose legality is unknown, removes it.
-- **The deck list's legality sort uses the tag:** untagged decks first, then Unlimited, Expanded and Standard (the reverse of `GameDefinition.formats`), as today. Decks with the same tag keep the order they came in. This sort needs the tag of every deck, not only of those on screen; the check reads stored snapshots and its results are cached. While `hasLegalityData` is false every deck is untagged and nothing is checked for the sort. The sort is offered anyway and changes nothing; whether it goes is part of [Q2](0001-multi-game-card-model.md#amendment-7-q2) *(amendment 6, A6)*.
+- **The deck list's legality sort uses the tag:** untagged decks first, then Unlimited, Expanded and Standard (the reverse of `GameDefinition.formats`), as today. Decks with the same tag keep the order they came in. This sort needs the tag of every deck, not only of those on screen; the check reads stored snapshots and its results are cached. While `hasLegalityData` is false every deck is untagged and nothing is checked for the sort. The sort stays, and changes nothing until #565 *(amendment 6, A6)*.
 - Until #565, real Pokémon decks show no format tag. #484 tests tags and the sort with a game definition that has legality data and a legality rule.
 
 **Boards** are Phase 4: a main list, a pinned slot and a headed section, drawn in one scroll ([Appendix D](#appendix-d-phase-4-boards-and-games-with-gaps)). Pokémon has one board and draws no board headers.
@@ -522,7 +531,7 @@ The maintainer decided the generic filter sheet is built for the switch-over. To
 - **Changing language scope keeps every selection except the expansion,** which is cleared with a short notice ("Expansion filter cleared: expansions differ by language"). Japanese expansions have different ids. Expansion options are loaded per scope. Today's "visible expansion format" option goes the same way.
 - **Option labels are the schema's English values** in the first release. Per-option string resources would be hundreds per game.
 - **A field the schema has and the presentation lacks** is still shown, last, under "More", and a test fails so it gets a proper place.
-- In desktop direct mode filters take English values for Japanese cards too *(amendment 6, A1)*. A single choice is exact. Several at once can find longer values as well, until a test shows an exact form (design 0002, "Direct mode differs"). The attack damage range may be left out, also inside an expansion ([Q4](0002-scrydex-access-and-proxy.md#amendment-7-q4)) *(amendment 6, A2)*.
+- In desktop direct mode filters take English values for Japanese cards too *(amendment 6, A1)*. A single choice is exact. Several at once can find longer values as well, until a test shows an exact form (design 0002, "Direct mode differs"). There is no attack damage range there, also not inside an expansion ([Q4](0002-scrydex-access-and-proxy.md#amendment-7-q4)) *(amendment 6, A2)*.
 
 **Sequencing.** It depends only on the contract (#426) and `:games:api` (#433), so it can be built and tested as an unused module ahead of #440 and swapped in there. Size and risk are in the scope document.
 
@@ -874,7 +883,7 @@ Illustrative, from the research note; each game's review decides, and nothing he
 | Gap | What the UI does | Flag |
 |---|---|---|
 | Magic has no legality data (decided in the roadmap) | The check covers construction rules and says "Construction rules only". Format tags and the legality filter are hidden. | Legality data |
-| Pokémon's legality data has errors *(amendment 6, A6)* | `hasLegalityData` is false, and the check sheet shows the "Construction rules only" note. Whether that changes is open ([Q2](0001-multi-game-card-model.md#amendment-7-q2)). | Legality data |
+| Pokémon's legality data has errors *(amendment 6, A6)* | Until #565, `hasLegalityData` is false and the check sheet shows the "Construction rules only" note. Then the rule uses the data, with basic Energy always legal and a note that bans may be missing ([Q2](0001-multi-game-card-model.md#amendment-7-q2)). | Legality data |
 | Riftbound's documented card is thin | Card detail shows the image, header and rules text. Sections with no data are absent. | None |
 | One Piece and Riftbound are in beta on Scrydex, whose terms allow withdrawal | A "Beta" label wherever games are listed. If the backend's config stops listing a game, its tabs say the catalog is unavailable and its decks still open from snapshots. Desktop direct mode has no config and learns of a withdrawal only from failed requests. | Maturity, `/v1/config` |
 | Gundam has no documented expansions endpoint | It exists, with 28 expansions, so nothing is needed *(amendment 6, A7)*. | None |

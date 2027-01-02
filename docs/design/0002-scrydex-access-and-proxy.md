@@ -106,14 +106,14 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 <a id="amendment-7"></a>
 ## Amendment 7 (2027-01-01): what the live API returns
 
-**Proposed, not accepted** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC on the Starter plan with 92 credits. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0001, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006. No route changes.
+**Accepted by the maintainer on 2027-01-02** (PR #648). The first measurement with a live key (#425), made on 2027-01-02 UTC on the Starter plan with 92 credits. The findings and their evidence are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with amendment 7 of design 0001, amendment 5 of designs 0004 and 0005, and amendment 6 of design 0006. No route changes.
 
 | # | Where | Change | Why |
 |---|---|---|---|
 | A1 | "Context" | Measured costs, plan limits and usage figures replace what the docs say. | 1 credit for 100 cards with prices. No graded prices or trends on Starter. The usage endpoint is free, agreed with the response headers in all four comparisons, and has the dates of the billing period. |
 | A2 | "Direct mode", cards batch | `q=id:a OR id:b …`, at most 100 ids. The fallback is removed. | `q=id:(a OR b)` was a `500` (sent once). The new form found 100 cards in two languages in one request. |
 | A3 | "Direct mode", "Credit ledger" | How credits are reserved and counted. **Failed requests count,** and a request that failed is not sent again until the user asks. Forms of a query that were never seen to work are refused before sending. | 400, 404, 500 and a page past the end cost 1 credit each. Only a 401 was free. 403 and 429 were not seen. |
-| A4 | "Direct mode differs" | How each clause is written and what it finds. Japanese cards are found by English values too. Damage ranges are wrong; whether to offer them is open (Q4). | See the table there. |
+| A4 | "Direct mode differs" | How each clause is written and what it finds. Japanese cards are found by English values too. Damage ranges are wrong, so direct mode does not offer them (Q4). Pocket cards are left out of every search. | See the table there. |
 | A5 | "Prices on the wire", "Price snapshots" | Raw rows are keyed by condition and currency, and so is a snapshot. The table is on `modern`, so its key needs a migration. | Design 0001, amendment 7, A1. With today's key a day's JPY and USD rows would collide. |
 | A6 | "A card's expansion reference" | The mapper fills `code` and `nameEn` in direct mode too. | Scrydex sends both. |
 | A7 | "How sync works", "What Starter sustains", Appendix A | The oldest-first refresh pages through a **whole language** instead of each expansion, which needs a change of two tables. New arithmetic. | 487 pages instead of 742. The rest of the catalog is refreshed about every 4 days, not 6. |
@@ -124,7 +124,13 @@ Design 0006's amendment 2 has one more, on a slider at the end of its track.
 | A12 | "Scrydex's terms" | Questions 7 and 8 are marked as answered by measurement. | |
 | A13 | Appendix C | Says what is answered and which three tests are left. | |
 
-**Open, for the maintainer.** Q1 to Q3 are in [design 0001, amendment 7](0001-multi-game-card-model.md#amendment-7).
+**Maintainer decisions** (2027-01-02). Q1 to Q3 are in [design 0001, amendment 7](0001-multi-game-card-model.md#amendment-7), and Q5 is in [design 0005, amendment 5](0005-settings.md#amendment-5-q5).
+
+| Question | Decision |
+|---|---|
+| Q4. Attack damage filter | Left out in direct mode, also inside an expansion |
+| Q3. Pokémon TCG Pocket cards | Hidden everywhere: see "Search" and "Direct mode differs" |
+| Q5. Failures that cost credits | As proposed: nothing that was charged is repeated without a tap |
 
 <a id="amendment-7-q4"></a>**Q4. The attack damage filter in direct mode.** Scrydex compares damage as text: of the first 100 cards found for "200 or more", 87 had no such attack. The backend will do it right. Direct mode is the desktop app and Android debug builds.
 
@@ -339,7 +345,7 @@ Search over our own data is a second search engine, and direct mode makes two. T
   | Subtypes | `Delta Species` | |
   | Rarities | `Mega Attack Rare`, `RGB Rare` | `MEGA_ATTACK_RARE`. `Rare Holo ex` and `Rare Shining` were not seen, which does not prove that they are unused |
   | Rarities of Japanese cards | `ACE SPEC`, `Art Rare`, `Character Rare`, `Mega Ultra Rare`, `Rare Holo ☆`, `Shiny Super Rare`, `Special Art Rare`, `Super Rare`, `Triple Rare` | |
-  | Pocket only ([Q3](0001-multi-game-card-model.md#amendment-7-q3)) | `Tool`, `1 Diamond` to `4 Diamond`, `1 Star` to `3 Star`, `Crown` | |
+  | Pocket only: not offered, because Pocket is hidden ([Q3](0001-multi-game-card-model.md#amendment-7-q3)) | `Tool`, `1 Diamond` to `4 Diamond`, `1 Star` to `3 Star`, `Crown` | |
 
   The Japanese subtype `Mega` and rarity `Secret Rare` are spellings of bundled values (design 0001, section 3). The Japanese subtype `Z` is left to #523.
 - **Is bundling alone sufficient?** Yes, with that alert. The one gap is the days between a new value appearing and the next app release, which affects one filter option and no data.
@@ -367,7 +373,7 @@ Search over our own data is a second search engine, and direct mode makes two. T
 - `Contains` becomes a case-insensitive `LIKE` on `text_value`, with the value's wildcard characters escaped *(amendment 4, A2)*. The direction selects one of two fixed fragments and is not taken from the request as text.
 - SQLDelight's PostgreSQL dialect is used for everything else (ledger, sync, upserts, lookups).
 
-**Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both, unless [Q4](#amendment-7-q4) takes the damage range out of direct mode; results may differ at the edges. Measured on 2027-01-02 *(amendment 7, A4)*. What is still untested is in [Appendix C](#still-to-be-tried):
+**Direct mode differs, by accepted decision.** Desktop renders the same `CardQuery` to Scrydex's `q` and Scrydex does the matching. The filter set is the same on both, except that direct mode has no attack damage range ([Q4](#amendment-7-q4)); results may differ at the edges. Measured on 2027-01-02 *(amendment 7, A4)*. What is still untested is in [Appendix C](#still-to-be-tried):
 
 | Aspect | Direct mode |
 |---|---|
@@ -377,7 +383,8 @@ Search over our own data is a second search engine, and direct mode makes two. T
 | Choices | One: `!field:"x"`, which is exact, also in letter case and on lists (`ex` is not `EX`). Several: `(!field:"x" OR !field:"y")` once test 1 passes. Until then `(field:"x" OR field:"y")`, which **finds more than asked:** whole words in any letter case, so "Rare Holo ex" found "Rare Holo EX", and "Rare" found "Shiny Rare" |
 | Subtypes that the mapper adds | `ACE SPEC` and `Radiant` find no Japanese cards, and `Basic` misses some basic Energy (design 0001, section 3) |
 | Values with two spellings | The renderer asks for both, such as `MEGA` and `Mega` (design 0001, section 3) |
-| Ranges | Right for `hp` and `attackCost`. `retreatCost`: "at most n" misses most free-retreat cards, whose cost is null (the backend has 0); no query that finds them is known. `attackDamage`: compared as text, see [Q4](#amendment-7-q4) |
+| Ranges | Right for `hp` and `attackCost`. `retreatCost`: "at most n" misses most free-retreat cards, whose cost is null (the backend has 0); no query that finds them is known. `attackDamage`: compared as text, so it is not offered and the renderer refuses it ([Q4](#amendment-7-q4)) |
+| Pokémon TCG Pocket ([Q3](0001-multi-game-card-model.md#amendment-7-q3)) | Direct mode adds `-expansion.is_online_only:true` to every Pokémon search and drops expansions with that flag from its list. The server does not store them and answers `404` for their ids |
 | `Contains` *(amendment 4, A2)* | `evolves_from:"*x*"`, negated with `-`. A card with no value is kept by the negation, as on the backend. `Equals` on this field, which the "evolves from this card" picker sends, is `!evolves_from:"x"`; the form was seen to be exact on `name`, `rarity` and `subtypes` |
 | `Not` | `-field:"x"`, which also leaves out the longer values. `Not` of a range finds nothing, so direct mode refuses it. No screen sends one |
 | Sort by price | Not offered: Scrydex accepts it, and the order is not by price |
@@ -792,7 +799,7 @@ Technical, settled in the spike: everything in Appendix C.
 Design 0001's Phase 3 builds the app's new data layer as unused modules and then switches every feature over in one change, with 2027-03-01 as the target.
 
 1. **Key, cap and questions.** The maintainer obtains a key, sets the overage cap and sends the questions.
-2. **Verification spike.** A script works through Appendix C in well under 100 credits and records real responses as the first fixtures. Both designs are updated with the results.
+2. **Verification spike.** A script works through Appendix C in well under 100 credits and records real responses as the first fixtures. They are kept outside the repository until Scrydex answers *(amendment 7)*. Both designs are updated with the results.
 3. **Contract, Scrydex module and direct mode first.** `:backend:contract`, `:backend:scrydex` and `DirectCatalogApi`. This alone gives the app Scrydex data on desktop and in debug builds, and protects the cutoff. Needs Phase 1 at #407.
 4. **Server, in parallel with step 3 once the contract exists.** Sync, ledger, admin page, read routes, snapshots, App Check in monitor-only mode. **Self-hosted test deployment first** (see [Self-hosted testing](#self-hosted-testing)), with the admin page behind Access and the backfill run there. **Moved to Fly.io before public release.**
 5. **Switch-over.** The app's features move to the new data layer in one change. Mobile binds the backend.
@@ -841,7 +848,7 @@ The assumed figure was 60.
 | Cycle, 32 recent pages a day | 487 ÷ 112 = 4.3 days | 710 ÷ 112 = 6.3 days |
 | Every page daily, a month | 487 × 30 = 14,610. Over Starter | 742 × 30 = 22,260 |
 
-The sequence by language also passes the recent cards, so all 487 pages count. If Pocket is hidden ([Q3](0001-multi-game-card-model.md#amendment-7-q3)), `-expansion.is_online_only:true` leaves 216 English pages, and 442 pages at 134 a day take 3.3 days. That clause together with `orderBy` is test 2. Until it passes, the sequence fetches all 487 pages and does not store the Pocket cards.
+The sequence by language also passes the recent cards, so all 487 pages count. Pocket is hidden ([Q3](0001-multi-game-card-model.md#amendment-7-q3)), and `-expansion.is_online_only:true` leaves 216 English pages, and 442 pages at 134 a day take 3.3 days. That clause together with `orderBy` is test 2. Until it passes, the sequence fetches all 487 pages and does not store the Pocket cards.
 
 **English only, for comparison.** 150 − 3 = 147 a day. Backfill 261 ÷ 147 = 1.8 days; cycle 261 ÷ 136 = 1.9 days.
 

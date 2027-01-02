@@ -113,7 +113,7 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 <a id="amendment-5"></a>
 ## Amendment 5 (2027-01-01): measured costs
 
-**Proposed, not accepted** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0002](0002-scrydex-access-and-proxy.md#amendment-7).
+**Accepted by the maintainer on 2027-01-02** (PR #648). From the first measurement with a live key (#425), made on 2027-01-02 UTC. The findings are in `docs/research/scrydex-live-verification.md`, which reaches `modern` with PR #646. It goes with [amendment 7 of design 0002](0002-scrydex-access-and-proxy.md#amendment-7).
 
 | # | Where | Change | Why |
 |---|---|---|---|
@@ -124,18 +124,23 @@ A11, A15 and A16 come from [#629](https://github.com/r0adkll/DeckBox/issues/629)
 | A5 | Section 5; Appendix E, "Valid" | The sentence about a delay of 20 to 30 minutes goes. | The figure agreed with the response headers in all four comparisons. That is a small sample, so the pane promises nothing either way. |
 | A6 | Section 5; Appendix B | `used` is `total_credits_consumed` and `total` is `allocated_credits`. | The field names are known. |
 | A7 | Appendix J, item 6 | Says what is answered. | |
-| A8 | Section 4; Appendix E, "Retry" | In direct mode **every Retry that sends a request names its cost**. Changes accepted text (Q5). | A failed request costs as much as one that works. |
-| A9 | Section 4; Appendix E, "Requests that are not sent" | A failure that was charged is shown again, not sent again, until the user presses Retry. After a `400` there is no Retry. A query that the app knows it cannot ask is refused for free. Changes accepted text (Q5). | Design 0002, amendment 7, A3. |
+| A8 | Section 4; Appendix E, "Retry" | In direct mode **every Retry that sends a request names its cost**. Changes accepted design 0006, amendment 4, A28 (Q5). | A failed request costs as much as one that works. |
+| A9 | Section 4; Appendix E, "Requests that are not sent" | A failure that was charged is shown again, not sent again, until the user presses Retry. After a `400` there is no Retry. A query that the app knows it cannot ask is refused for free (Q5). | Design 0002, amendment 7, A3. |
 
-<a id="amendment-5-q5"></a>**Q5, for the maintainer. Failures that cost credits.** The rule is that nothing spends the user's credits without an action that has shown its cost. Now that failures are charged, two accepted behaviours get around it: most Retry buttons name no cost (design 0006, amendment 4, A28), and opening a screen again sends the failed request again.
+**Maintainer decisions** (2027-01-02)
+
+| Row | Point | Decision |
+|---|---|---|
+| A8 | Retry in direct mode | Names its cost, as proposed |
+| A9 | Failures that were charged | Not repeated without a tap, as proposed |
+
+<a id="amendment-5-q5"></a>**Q5. Failures that cost credits,** as it was put. Chosen: the first option. The rule is that nothing spends the user's credits without an action that has shown its cost. Now that failures are charged, two accepted behaviours get around it: most Retry buttons name no cost (design 0006, amendment 4, A28), and opening a screen again sends the failed request again.
 
 | Option | Effect | To build |
 |---|---|---|
-| **Recommended: A8 and A9 below** | Every Retry that can cost something says so, and a failure that was paid for is sent again only by Retry | Small to medium: `CatalogError` already takes the text; the memory of failures is new, in the direct client |
+| **Recommended: A8 and A9** | Every Retry that can cost something says so, and a failure that was paid for is sent again only by Retry | Small to medium: `CatalogError` already takes the text; the memory of failures is new, in the direct client |
 | Name the cost only | A screen that keeps failing still costs 1 credit for each visit | Small |
 | Leave both | The expansion list's plain "Retry" costs 3 credits | Nothing |
-
-This one is written into the text below as recommended, because the direct client (#431) cannot be built without it.
 
 ## Changes in this revision
 
