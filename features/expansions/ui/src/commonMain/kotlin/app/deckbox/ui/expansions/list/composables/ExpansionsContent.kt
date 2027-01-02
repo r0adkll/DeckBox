@@ -21,6 +21,7 @@ import app.deckbox.common.compose.widgets.CatalogNotice
 import app.deckbox.common.compose.widgets.CatalogStatus
 import app.deckbox.common.compose.widgets.ContentLoadingSize
 import app.deckbox.common.compose.widgets.DefaultEmptyView
+import app.deckbox.common.compose.widgets.RetryOption
 import app.deckbox.common.compose.widgets.SearchEmptyView
 import app.deckbox.common.compose.widgets.SpinningPokeballLoadingIndicator
 import app.deckbox.core.cards.Expansion
@@ -37,6 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExpansionsContent(
   query: String?,
   groups: LoadState<out List<ExpansionGroup>>,
+  retry: RetryOption,
   catalog: CatalogStatus,
   collectedCards: Map<ExpansionKey, Int>,
   hasFavorites: Boolean,
@@ -59,7 +61,13 @@ internal fun ExpansionsContent(
       if (groups == LoadState.Loading) {
         LoadingContent()
       } else {
-        CatalogErrorView(catalog, stringResource(Res.string.expansions_error_message), onRetry, onOpenSettings)
+        CatalogErrorView(
+          status = catalog,
+          message = stringResource(Res.string.expansions_error_message),
+          onRetry = onRetry,
+          onOpenSettings = onOpenSettings,
+          retry = retry,
+        )
       }
     }
     is LoadState.Loaded -> if (groups.data.isEmpty()) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -58,6 +59,8 @@ import app.deckbox.games.api.Label
 import app.deckbox.games.api.ui.LocalGameUis
 import app.deckbox.games.pokemon.impl.PokemonGameDefinition
 import app.deckbox.games.pokemon.ui.PokemonGameUi
+import app.deckbox.network.catalog.UnsearchableTextException
+import app.deckbox.network.catalog.UnsupportedSearchException
 import app.deckbox.ui.filter.sheet.FieldSelection
 import app.deckbox.ui.filter.sheet.FilterPresenter
 import app.deckbox.ui.filter.sheet.FilterUiEvent
@@ -303,6 +306,51 @@ class BrowseUiTest {
         onNodeWithContentDescription("Charizard").assertIsDisplayed()
         onNodeWithText("Retry").run { if (catalog.blocked == null) assertExists() else assertDoesNotExist() }
         render("browse-later-page-${catalog.blocked ?: "failed"}")
+      }
+    }
+  }
+
+  @Test
+  fun `in direct mode trying a page again names its cost`() {
+    val modes = mapOf(
+      CatalogStatus() to "Retry",
+      CatalogStatus(userUnblocks = 0) to "Retry · 1 credit",
+    )
+    for ((catalog, button) in modes) {
+      for ((shown, states) in listOf(emptyList<Card>() to FirstPageFailed, cards to LaterPageFailed)) {
+        runComposeUiTest {
+          setBrowse(pages = flowOf(PagingData.from(shown, states)), catalog = catalog)
+          waitUntilExactlyOneExists(hasText(button) and hasClickAction())
+          onAllNodesWithText("Retry", substring = true).assertCountEquals(1)
+          render("browse-retry-${if (shown.isEmpty()) "first" else "later"}-${catalog.userUnblocks ?: "backend"}")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `a search that cannot succeed has no retry`() {
+    val messages = mapOf(
+      UnsearchableTextException() to
+        "DeckBox cannot search for the characters \" * \\ here. Leave them out.",
+      UnsupportedSearchException() to
+        "DeckBox cannot make this search. Change the text or the filters.",
+    )
+    for ((failure, message) in messages) {
+      val failed = LoadState.Error(failure)
+      val pages = mapOf(
+        "first" to PagingData.from(emptyList<Card>(), Loaded.copy(refresh = failed)),
+        "later" to PagingData.from(cards, Loaded.copy(append = failed)),
+      )
+      for ((page, data) in pages) {
+        runComposeUiTest {
+          setBrowse(pages = flowOf(data), catalog = CatalogStatus(userUnblocks = 0))
+          waitUntilExactlyOneExists(hasText(message))
+          onNodeWithText(message).assert(isAnnounced)
+          onAllNodesWithText("Retry", substring = true).assertCountEquals(0)
+          onAllNodesWithText("Uh-oh!", substring = true).assertCountEquals(0)
+          render("browse-refused-$page-${failure::class.simpleName}")
+        }
       }
     }
   }

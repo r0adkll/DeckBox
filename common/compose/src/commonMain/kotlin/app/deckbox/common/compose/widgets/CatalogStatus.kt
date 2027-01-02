@@ -28,10 +28,16 @@ import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.catalog.Freshness
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
+import app.deckbox.network.catalog.UnsearchableTextException
+import app.deckbox.network.catalog.UnsupportedSearchException
+import app.deckbox.network.direct.CreditCosts
 import deckbox.common.compose.generated.resources.Res
 import deckbox.common.compose.generated.resources.cards_error_message
 import deckbox.common.compose.generated.resources.cards_later_page_error_message
+import deckbox.common.compose.generated.resources.catalog_search_characters
+import deckbox.common.compose.generated.resources.catalog_search_refused
 import dev.zacsweers.metro.Inject
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -51,7 +57,11 @@ data class CatalogStatus(
   val canOpenSettings: Boolean = false,
   val userUnblocks: Int? = null,
   val totalCount: Int? = null,
-)
+) {
+
+  /** Whether each request costs the user, as in direct mode. It has to name its cost then, and wait for a tap. */
+  val spendsCredits: Boolean get() = userUnblocks != null
+}
 
 /** Works out the [CatalogStatus] of a screen. It makes no request. */
 @Inject
@@ -120,7 +130,8 @@ fun OnCatalogUnblocked(status: CatalogStatus, isPaused: Boolean = false, onUnblo
 
 /**
  * [OnCatalogUnblocked] for the pages of a listing. In direct mode it does not repeat a refresh of [cards] that are
- * stored: that one has a cost that the user has to see first, so the offer stands again instead.
+ * stored: that one has a cost that the user has to see first, so the offer stands again instead. Nor does it repeat a
+ * request that failed for another reason than the block.
  *
  * @param isPaused whether to wait, because the user is leaving [cards] for another search
  */
@@ -128,12 +139,15 @@ fun OnCatalogUnblocked(status: CatalogStatus, isPaused: Boolean = false, onUnblo
 fun RetryOnceUnblocked(cards: LazyPagingItems<*>, status: CatalogStatus, isPaused: Boolean = false) =
   OnCatalogUnblocked(status, isPaused) {
     val isFailedRefresh = cards.itemCount > 0 && cards.loadState.refresh is PagingLoadState.Error
-    if (status.userUnblocks == null || !isFailedRefresh) cards.retry()
+    val failures = listOfNotNull(cards.loadState.refresh.failure, cards.loadState.append.failure)
+    if (!status.spendsCredits || !isFailedRefresh && failures.all(status::repeatsOnceUnblocked)) cards.retry()
   }
 
 /**
  * Takes the place of everything a screen could not load: why the catalog cannot be asked, or else [message] and a way
  * to try again.
+ *
+ * @param retry what trying again costs, or that it would fail again. Then a block is not why, and is not mentioned
  */
 @Composable
 fun CatalogErrorView(
@@ -142,6 +156,7 @@ fun CatalogErrorView(
   onRetry: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  retry: RetryOption = RetryOption.Free,
 ) {
   Box(
     contentAlignment = Alignment.Center,
@@ -149,14 +164,12 @@ fun CatalogErrorView(
       .fillMaxSize()
       .verticalScroll(rememberScrollState()),
   ) {
-    CatalogError(status, message, onRetry, onOpenSettings)
+    CatalogError(status, message, onRetry, onOpenSettings, retry = retry)
   }
 }
 
 /**
  * [CatalogErrorView] as high as it needs, for a place among other content.
- *
- * @param retryText in place of "Retry", where trying again has a cost that has to be named
  */
 @Composable
 fun CatalogError(
@@ -165,10 +178,10 @@ fun CatalogError(
   onRetry: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
-  retryText: String? = null,
+  retry: RetryOption = RetryOption.Free,
 ) {
   val blocked = status.blocked
-  if (blocked != null) {
+  if (blocked != null && retry != RetryOption.None) {
     CatalogNotice(
       notice = blocked,
       onOpenSettings = onOpenSettings.takeIf { status.canOpenSettings },
@@ -176,9 +189,24 @@ fun CatalogError(
       modifier = modifier,
     )
   } else {
-    ErrorView(message, onRetry, modifier, retryText)
+    ErrorView(message, onRetry, modifier, retry)
   }
 }
+
+private val PagingLoadState.failure: Throwable? get() = (this as? PagingLoadState.Error)?.error
+
+/** A page of an expansion costs the same as one of a search. */
+private val PageCost = RetryOption.Costs(CreditCosts.SEARCH_PAGE)
+
+/** What to say about cards that failed to load: that the search cannot be made, or else [other]. */
+@Composable
+private fun Throwable?.message(other: StringResource): String = stringResource(
+  when (this) {
+    is UnsearchableTextException -> Res.string.catalog_search_characters
+    is UnsupportedSearchException -> Res.string.catalog_search_refused
+    else -> other
+  },
+)
 
 /** Whether the first page failed, so that an empty list does not mean that there are no cards. */
 val LazyPagingItems<*>.hasFirstPageFailed: Boolean
@@ -196,13 +224,17 @@ fun CardsErrorView(
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
   isPaused: Boolean = false,
-) = CatalogErrorView(
-  status = status,
-  message = stringResource(Res.string.cards_error_message),
-  onRetry = { if (!isPaused) cards.retry() },
-  onOpenSettings = onOpenSettings,
-  modifier = modifier,
-)
+) {
+  val failure = cards.loadState.refresh.failure
+  CatalogErrorView(
+    status = status,
+    message = failure.message(Res.string.cards_error_message),
+    onRetry = { if (!isPaused) cards.retry() },
+    onOpenSettings = onOpenSettings,
+    modifier = modifier,
+    retry = status.retryAfter(failure, PageCost),
+  )
+}
 
 /**
  * Goes after the cards when the next page of them failed, or when they end early because their refresh failed: Paging
@@ -224,12 +256,14 @@ fun LazyGridScope.laterPageError(
       RefreshOffer(cards, offer, status, onOpenSettings, isPaused, Modifier.padding(vertical = 16.dp))
       return@item
     }
+    val failure = cards.loadState.append.failure ?: cards.loadState.refresh.failure
     CatalogError(
       status = status,
-      message = stringResource(Res.string.cards_later_page_error_message),
+      message = failure.message(Res.string.cards_later_page_error_message),
       onRetry = { if (!isPaused) cards.retry() },
       onOpenSettings = onOpenSettings,
       modifier = Modifier.padding(vertical = 16.dp),
+      retry = status.retryAfter(failure, PageCost),
     )
   }
 }

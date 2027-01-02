@@ -126,6 +126,7 @@ internal fun ExpansionDetail(
         onRetry = { state.eventSink(ExpansionDetailUiEvent.Retry) },
         onOpenSettings = { state.eventSink(ExpansionDetailUiEvent.OpenDirectModeSettings) },
         modifier = Modifier.padding(paddingValues),
+        retry = state.retry,
       )
       is LoadState.Loaded -> ExpansionCards(
         expansion = expansion.data,

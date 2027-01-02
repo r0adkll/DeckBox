@@ -15,6 +15,8 @@ import app.deckbox.backend.contract.search.PokemonFieldIds
 import app.deckbox.core.catalog.CatalogAccess
 import app.deckbox.core.catalog.CatalogMode
 import app.deckbox.core.games.Game
+import app.deckbox.network.catalog.UnsupportedSearchException
+import app.deckbox.network.test.CatalogFixtures
 import app.deckbox.network.test.FakeCatalogApi.Call
 import app.deckbox.ui.filter.sheet.FilterUiEvent
 import assertk.assertThat
@@ -39,7 +41,7 @@ class BrowseRequestsTest : BrowseScreenTest() {
     settle()
     assertThat(api.calls.size).isEqualTo(0)
 
-    onNodeWithText("Retry").performClick()
+    onNodeWithText("Retry · 1 credit").performClick()
     waitUntilExactlyOneExists(hasContentDescription("Charizard"))
     assertThat(api.calls.size).isEqualTo(1)
   }
@@ -61,6 +63,50 @@ class BrowseRequestsTest : BrowseScreenTest() {
         }
       }
     }
+  }
+
+  /** It was paid for, and the block that ended is not why it failed. */
+  @Test
+  fun inDirectModeAFailureThatWasChargedIsRepeatedOnlyByATap() {
+    for (mode in CatalogMode.entries) {
+      api.calls.clear()
+      requestsTest(mode) {
+        api.onSearchCards = { Result.failure(IllegalStateException("500")) }
+        setBrowse()
+        waitUntilExactlyOneExists(hasText("Retry", substring = true))
+        api.onSearchCards = { Result.success(CatalogFixtures.CardsPage.value) }
+
+        connection.access = CatalogAccess.LimitReached
+        waitUntilExactlyOneExists(hasText("Today's credit limit is reached."))
+        connection.access = CatalogAccess.Allowed
+        settle()
+
+        if (mode == CatalogMode.Direct) {
+          assertThat(api.calls.size).isEqualTo(1)
+          onNodeWithText("Retry · 1 credit").performClick()
+        }
+        waitUntilExactlyOneExists(hasContentDescription("Charizard"))
+        assertThat(api.calls.size).isEqualTo(2)
+      }
+    }
+  }
+
+  @Test
+  fun aSearchThatCannotSucceedIsNeverRepeated() = requestsTest(CatalogMode.Direct) {
+    api.onSearchCards = { Result.failure(UnsupportedSearchException()) }
+    setBrowse()
+    val message = "DeckBox cannot make this search. Change the text or the filters."
+    waitUntilExactlyOneExists(hasText(message))
+
+    // A key or a higher limit would not help
+    connection.access = CatalogAccess.LimitReached
+    settle()
+    onNodeWithText(message).assertExists()
+    connection.access = CatalogAccess.Allowed
+    settle()
+
+    onNodeWithText(message).assertExists()
+    assertThat(api.calls.size).isEqualTo(1)
   }
 
   @Test
@@ -353,18 +399,18 @@ class BrowseRequestsTest : BrowseScreenTest() {
       filteredTest(common) {
         api.onSearchCards = { Result.failure(IllegalStateException("offline")) }
         filterInSheet(common, rare)
-        awaitText("Retry")
+        awaitText("Retry · 1 credit")
         assertThat(api.calls.size).isEqualTo(1)
         begin()
         pass(50)
-        onNodeWithText("Retry").performClick()
+        onNodeWithText("Retry · 1 credit").performClick()
         pass(100)
         settle()
         assertThat(api.calls.size).isEqualTo(1)
 
         end()
         pass(PAUSE)
-        onNodeWithText("Retry").performClick()
+        onNodeWithText("Retry · 1 credit").performClick()
         pass(50)
         waitUntil(timeoutMillis = TIMEOUT) { api.calls.size == 2 }
       }
