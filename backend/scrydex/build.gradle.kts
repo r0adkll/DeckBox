@@ -26,5 +26,10 @@ kotlin {
         implementation(libs.ktor.client.mock)
       }
     }
+
+    jvmTest {
+      // The query fixtures shared with the server and the app. See the contract module's build file.
+      resources.srcDir(rootProject.layout.projectDirectory.dir("backend/contract/src/queryFixtures/resources"))
+    }
   }
 }
