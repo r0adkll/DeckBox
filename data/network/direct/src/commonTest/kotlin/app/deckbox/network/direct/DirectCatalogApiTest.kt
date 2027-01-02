@@ -11,8 +11,8 @@ import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.games.Game
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
-import app.deckbox.network.catalog.CatalogQueryException
-import app.deckbox.network.catalog.CatalogQueryException.Reason
+import app.deckbox.network.catalog.UnsearchableTextException
+import app.deckbox.network.catalog.UnsupportedSearchException
 import assertk.Assert
 import assertk.assertThat
 import assertk.assertions.containsExactly
@@ -22,7 +22,6 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
-import assertk.assertions.prop
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -168,10 +167,10 @@ class DirectCatalogApiTest {
   fun aSearchThatScrydexCannotAnswerIsNotSent() = test { api ->
     val damage = Clause.Range(PokemonFieldIds.ATTACK_DAMAGE, min = 100.0)
 
-    assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(TextMatch("a*b", TextMatch.Mode.Contains)))).hasReason(
-      Reason.Character,
-    )
-    assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(clauses = listOf(damage)))).hasReason(Reason.Query)
+    assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(TextMatch("a*b", TextMatch.Mode.Contains))))
+      .failed().isInstanceOf<UnsearchableTextException>()
+    assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(clauses = listOf(damage))))
+      .failed().isInstanceOf<UnsupportedSearchException>()
     assertSent(credits = 0)
     assertThat(ledger.reservations).isEmpty()
   }
@@ -278,9 +277,6 @@ class DirectCatalogApiTest {
   }
 
   private fun CardDto.gradedPrices() = variants.single().gradedPrices
-
-  private fun Assert<Result<*>>.hasReason(reason: Reason) =
-    failed().isInstanceOf<CatalogQueryException>().prop(CatalogQueryException::reason).isEqualTo(reason)
 }
 
 internal fun Assert<Result<*>>.failed(): Assert<Throwable> = transform { it.exceptionOrNull() }.isNotNull()

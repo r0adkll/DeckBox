@@ -8,8 +8,9 @@ import app.deckbox.common.test.coroutines.asTestDispatcherProvider
 import app.deckbox.common.test.time.FakeFatherTime
 import app.deckbox.core.games.Game
 import app.deckbox.network.catalog.CatalogApi
-import app.deckbox.network.catalog.CatalogQueryException
 import app.deckbox.network.catalog.NoScrydexKeyException
+import app.deckbox.network.catalog.RequestRejectedException
+import app.deckbox.network.catalog.UnsupportedSearchException
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
@@ -260,7 +261,7 @@ class DirectCreditsTest {
 
   @Test
   fun aFailureThatWasPaidForIsNotRepeated() = test { api ->
-    val errors = listOf(400, 405, 500, 503).map { ScrydexException.Rejected(charged, it, code = null) } +
+    val errors = listOf(405, 500, 503).map { ScrydexException.Rejected(charged, it, code = null) } +
       ScrydexException.NotFound(charged)
     for ((index, error) in errors.withIndex()) {
       scrydex.answer = { Result.failure(error) }
@@ -277,6 +278,38 @@ class DirectCreditsTest {
     // Exactly that request
     scrydex.answer = { answerOf(card("zz1-99")) }
     assertThat(api.getCard("zz1-99").isSuccess).isTrue()
+  }
+
+  /** No screen offers to repeat it. */
+  @Test
+  fun anythingElseThatIsRejectedSaysSo() = test { api ->
+    scrydex.answer = { Result.failure(ScrydexException.Rejected(charged, status = 400, code = null)) }
+
+    repeat(2) {
+      assertThat(api.getCard()).failed().isInstanceOf<RequestRejectedException>()
+      assertThat(api.getExpansions()).failed().isInstanceOf<RequestRejectedException>()
+    }
+
+    assertThat(scrydex.sent).containsExactly("card zz1-7", "expansions en 1")
+  }
+
+  /** The card pager asks for the next page each time the user swipes near the end. */
+  @Test
+  fun aLaterPageThatWasPaidForIsNotRepeated() = test { api ->
+    val paidFor = listOf(400, 500).map { ScrydexException.Rejected(charged, it, code = null) } +
+      ScrydexException.NotFound(charged)
+    val calls = listOf<suspend (Int) -> Result<*>>(
+      { api.searchCards(Game.Pokemon, "en", CardQuery(page = it)) },
+      { api.getExpansionCards(Game.Pokemon, "en", "zz1", page = it) },
+    )
+    for (call in calls) {
+      for ((index, error) in paidFor.withIndex()) {
+        scrydex.answer = { Result.failure(error) }
+        assertCounts(1, "$error") { repeat(3) { assertThat(call(index + 2).isFailure).isTrue() } }
+      }
+      scrydex.answer = { noAnswer() }
+      assertCounts(3, "no answer") { repeat(3) { assertThat(call(9).isFailure).isTrue() } }
+    }
   }
 
   @Test
@@ -329,7 +362,7 @@ class DirectCreditsTest {
 
     repeat(2) {
       val result = api.searchCards(Game.Pokemon, "en", CardQuery())
-      assertThat(result).failed().isInstanceOf<CatalogQueryException>()
+      assertThat(result).failed().isInstanceOf<UnsupportedSearchException>()
     }
     assertThat(api.searchCards(Game.Pokemon, "en", CardQuery(page = 2)).isFailure).isTrue()
 

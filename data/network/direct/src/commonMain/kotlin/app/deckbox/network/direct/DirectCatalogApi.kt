@@ -28,8 +28,11 @@ import app.deckbox.core.logging.bark
 import app.deckbox.core.time.FatherTime
 import app.deckbox.core.time.nowInstant
 import app.deckbox.network.catalog.CatalogApi
-import app.deckbox.network.catalog.CatalogQueryException
+import app.deckbox.network.catalog.CatalogRefusedException
 import app.deckbox.network.catalog.NoScrydexKeyException
+import app.deckbox.network.catalog.RequestRejectedException
+import app.deckbox.network.catalog.UnsearchableTextException
+import app.deckbox.network.catalog.UnsupportedSearchException
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -45,8 +48,8 @@ import kotlinx.coroutines.withContext
  * **Every call but [getConfig] can cost credits each time it is made.** Only [getExpansion] answers from memory, if it
  * has the list. So a caller makes one only for data that is not stored, or when the user has seen the cost.
  *
- * Failures are [DailyCreditLimitReachedException], [NoScrydexKeyException], [CatalogQueryException] for a search that
- * cannot be made, and otherwise a [ScrydexException]. One that was paid for is returned again without sending the same
+ * Failures are [DailyCreditLimitReachedException], [NoScrydexKeyException], [CatalogRefusedException] for what
+ * cannot succeed, and otherwise a [ScrydexException]. One that was paid for is returned again without sending the same
  * request, until the app restarts.
  */
 internal class DirectCatalogApi(
@@ -119,14 +122,11 @@ internal class DirectCatalogApi(
   override suspend fun searchCards(game: Game, language: String, query: CardQuery): Result<PageDto<CardDto>> =
     call(game, language) {
       when (val rendered = query.toScrydexQuery()) {
-        is ScrydexQuery.Refused -> Result.failure(CatalogQueryException(rendered.reason.toReason()))
+        is ScrydexQuery.Refused -> Result.failure(rendered.reason.toException())
         is ScrydexQuery.Ready ->
           requests.send(ScrydexRequest.Search(language, rendered.q, rendered.orderBy, query.page))
             .map { it.toPageDto() }
-            .recoverCatching { error ->
-              val isRejected = error is ScrydexException.Rejected && error.status == BAD_REQUEST
-              throw if (isRejected) CatalogQueryException(CatalogQueryException.Reason.Query) else error
-            }
+            .recoverCatching { throw if (it.isBadRequest) UnsupportedSearchException() else it }
       }
     }
 
@@ -154,7 +154,13 @@ internal class DirectCatalogApi(
       return Result.failure(ScrydexException.Refused("not a game and language of this build"))
     }
     return withContext(dispatchers.io) { block() }
-      .recoverCatching { throw if (it is ScrydexException.NoKey) NoScrydexKeyException() else it }
+      .recoverCatching {
+        throw when {
+          it is ScrydexException.NoKey -> NoScrydexKeyException()
+          it.isBadRequest -> RequestRejectedException()
+          else -> it
+        }
+      }
   }
 
   private fun ScrydexResponse<ScrydexPage<ScrydexPokemonCard>>.toPageDto(): PageDto<CardDto> {
@@ -224,8 +230,6 @@ internal class DirectCatalogApi(
   private companion object {
     /** What this build supports, as the backend's config says it for its own. */
     val Languages = listOf("en", "ja")
-
-    const val BAD_REQUEST = 400
   }
 }
 
@@ -238,7 +242,9 @@ private fun List<CardDto>.toPrices(): Map<String, Map<String, VariantPricesDto>>
 private fun notFound(credits: ScrydexCredits = ScrydexCredits(cost = null, remaining = null)) =
   ScrydexException.NotFound(credits)
 
-private fun ScrydexQuery.Reason.toReason() = when (this) {
-  ScrydexQuery.Reason.Character -> CatalogQueryException.Reason.Character
-  ScrydexQuery.Reason.Query -> CatalogQueryException.Reason.Query
+private val Throwable.isBadRequest: Boolean get() = this is ScrydexException.Rejected && status == 400
+
+private fun ScrydexQuery.Reason.toException(): CatalogRefusedException = when (this) {
+  ScrydexQuery.Reason.Character -> UnsearchableTextException()
+  ScrydexQuery.Reason.Query -> UnsupportedSearchException()
 }
